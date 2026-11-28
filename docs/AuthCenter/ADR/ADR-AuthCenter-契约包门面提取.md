@@ -2,7 +2,7 @@
 
 > **版本**：v1.1（实施阻断后机制修订，Oracle5 裁定）
 > **状态**：v1.1 已重审通过（Oracle5 裁定契约基接口模式；2026-11-20 实施闭环 + code-reviewer PASS WITH CONDITIONS 3 项条件闭环）；v1.0 已批准
-> **关联**：开发方案 `docs/AuthCenter/v0.3.0-AuthCenter.Abstractions契约包门面提取-开发方案.md`；EduPlatform 反馈 B1/B2 核实裁定 `docs/转告/2026-11-20-B1B2三方处置转告.md`；G17A §7.6/7.8、G17B §10.2、ADR03（消费方仓）
+> **关联**：开发方案 `docs/AuthCenter/v0.3.0-AuthCenter.Abstractions契约包门面提取-开发方案.md`；EduPlatform 反馈 B1/B2 核实裁定 `../_TKWF/docs/03_扩展模块/转达/转达-B1B2三方处置记录-请框架组核实.md`；G17A §7.6/7.8、G17B §10.2、ADR03（消费方仓）
 
 ## 目的与目标
 

@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: f87e8fe37f306d9c96ca071386bff1727cd9ea081d9b06fc65e82233261ce712]
 // 模型: BusinessAuditEntity (TKWF.Ext.AuditLogging.BusinessAuditEntity)
-// 生成时间: 2026-11-27 19:27:11
+// 生成时间: 2026-11-29 07:47:26
 // </auto-generated>
 #nullable enable
 using System;

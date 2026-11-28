@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28",
+  "generatedAt": "2026-11-29",
   "repo": "TKWF.Extensions",
   "note": "发布事实源 = git tag（{Package}/vX.Y.Z）；README 版本一览表为展示层，打 tag 后须同步。生成：build/gen-versions.ps1",
   "commonTags": [
@@ -19,9 +19,9 @@
   ],
   "packages": {
     "Account": {
-      "version": "0.5.0",
-      "tag": "Account/v0.5.0",
-      "created": "2026-10-04"
+      "version": "0.6.0",
+      "tag": "Account/v0.6.0",
+      "created": "2026-11-29"
     },
     "Account.Abstractions": {
       "version": "0.1.2",
@@ -302,6 +302,11 @@
       "version": "0.4.0",
       "tag": "TrustCenter.Abstractions/v0.4.0",
       "created": "2026-10-21"
+    },
+    "UI.Abstractions": {
+      "version": "0.1.1",
+      "tag": "UI.Abstractions/v0.1.1",
+      "created": "2026-11-28"
     },
     "UserCenter": {
       "version": "0.1.0",

@@ -318,7 +318,7 @@
          仅 Web 扩展生成注册表 + dispatcher 空守卫 + IsDataService 跳过）+ 4.10.85（门控精化——
          referencesAspNetCore 从 StartsWith(Microsoft.AspNetCore) 改精确名单——TKWF.Domain 传递依赖
          DataProtection 误命中致非 Web 扩展 CS0234，CI NuGet 模式实证）；AGENTS §6 本地 feed 机制临时锁 4.10.85-local 已解除 -->
-    <!-- ✅ 本地 feed 双包（AGENTS §6 本地测试机制，2026-11-29 lockstep）：CodeGeneration + Abstractions 均锁 4.10.146-local
+    <!-- ✅ 本地 feed 双包（AGENTS §6 本地测试机制，2026-11-29 lockstep）：CodeGeneration + Abstractions 均锁 4.10.151-local
          （本地部署版本，非在线正式号；框架 v4.10.122~146 均仅打 tag、未发 NuGet）——框架在线发布后切正式号并删本地源。
          基线说明（2026-11-29）：主框架 tag v4.10.151、部署 refs 已至 v4.10.151（v4.10.143 = 契约收口与门控补强——S1 删除 IDomainDto.ToEntity（ApplyToEntity 单入口）/ S5 生成物 C# 关键字单源转义 / S6 xcodegen 脚本单源 / S3 声明式基建 503 / S7 表结构同步回填治理；v4.10.144 = DataServiceApi 保留字渲染契约 + ContentCache 时序对齐；v4.10.145 = xCodeGen 重生成 CS0103(CSharpIdentifier) 根治——同名程序集去重 + 目标 bin 陈旧副本预检；v4.10.146 = 扩展 DLL ↔ 框架 ABI 部署门禁（MissingMethodException 前置拦截））；
          Analyzer 双锁 4.10.151-local（local-feed 仅存该 -local 双包，旧 4.10.144-local 已下架——必须跟，否则 restore NU1102）；正式号行同步 4.10.151（NuGet 模式按 tag 取版本，在线最新仍 4.10.121——本地联调走 DLL 模式）。 -->

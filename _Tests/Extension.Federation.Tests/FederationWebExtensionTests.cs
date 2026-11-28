@@ -1123,6 +1123,16 @@ public sealed class FederationWebExtensionTests
         var domainProps = typeof(FederationChannelRegistryOptions).GetProperties();
         Assert.DoesNotContain(domainProps, p => p.Name == nameof(FederationEndpointOptions.RoutePrefix));
     }
+
+    [Fact]
+    public void ConfigLayering_FederationAnonymousSensitiveEndpoints_DefaultClosed()
+    {
+        // N1 fail-closed：匿名兑票测试端点 + 免登落地端点默认关（生产禁暴露）。
+        // 显式开启属消费方有意的暴露面决策；默认 false 防调试/落地端点被意外映射。
+        var options = new FederationEndpointOptions();
+        Assert.False(options.TestTicketEndpointEnabled);
+        Assert.False(options.LandEndpointEnabled);
+    }
 }
 
 /// <summary>authorize/start 响应（FederationWebExtension JSON——snake_case 契约）。</summary>

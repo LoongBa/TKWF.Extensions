@@ -31,4 +31,37 @@ public class NotificationsHubWebExtensionTests
         Assert.Equal("notificationReceived", options.MethodName);
         Assert.False(options.AllowAnonymous);
     }
+
+    // ═══════════════════ T3 配置分层护栏（2026-11-29）═══════════════════
+    // 判据 T4 反镜像：Hub 暴露面 Options 不得镜像 notifications 领域行为（防双源）。
+
+    [Fact]
+    public void ConfigLayering_WebOptions_DoNotMirrorDomainConfig()
+    {
+        // 暴露面节 TKWF:Notifications:SignalR 只含 Hub 端点路径/客户端方法名/认证元数据。
+        var actual = typeof(NotificationsSignalROptions)
+            .GetProperties()
+            .Select(p => p.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        var exposureOnly = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "MethodName",     // 客户端订阅方法名（wire 约定，非领域决策）
+            "Path",           // Hub 端点路径（HTTP 暴露面）
+            "AllowAnonymous"  // 仅端点 AllowAnonymous 元数据（N3：默认 false fail-closed）
+        };
+        Assert.Equal(exposureOnly, actual);
+
+        // 领域 Options（TKWF:Notifications）不得含 Hub 暴露面属性。测试项目已引用 Notifications 主包，
+        // 直接类型引用即可（无需新增项目引用）。
+        var domainProps = typeof(TKWF.Ext.Notifications.NotificationsOptions)
+            .GetProperties()
+            .Select(p => p.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        Assert.DoesNotContain("Path", domainProps);
+        Assert.DoesNotContain("AllowAnonymous", domainProps);
+        Assert.DoesNotContain("MethodName", domainProps);
+
+        // N3 fail-closed 默认（与上方 ConfigureServices 经 DI 的断言互补——此处为纯 POCO 默认值，零宿主）
+        Assert.False(new NotificationsSignalROptions().AllowAnonymous);
+    }
 }

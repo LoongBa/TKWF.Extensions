@@ -158,6 +158,7 @@ $script:CheckCatalog = @(
     @{ Id = 'HK-B2'; Name = '表/视图/索引前缀与撞名' }
     @{ Id = 'HK-B3'; Name = '契约包成对与合法性' }
     @{ Id = 'HK-B4'; Name = '权限键抽样（弱）' }
+    @{ Id = 'HK-B5'; Name = '配置分层（Web Options 只承载暴露面，禁领域决策镜像）' }
     @{ Id = 'HK-C1'; Name = 'Markdown 相对链接有效性' }
     @{ Id = 'HK-C2'; Name = '文档命名与 ADR 三问' }
     @{ Id = 'HK-C3'; Name = '关键事实断言（文档不变量）' }
@@ -642,6 +643,69 @@ function Invoke-HKB4 {
     foreach ($kv in $keys.GetEnumerator()) {
         if ($kv.Value.Count -gt 1) {
             Add-Finding 'HK-B4' 'P2' '权限键跨扩展重复（确认是否共享语义）' $kv.Key ("涉及: " + (($kv.Value | Sort-Object) -join ', ')) '共享键须由属主声明并加注释'
+        }
+    }
+}
+
+function Invoke-HKB5 {
+    # 配置分层 P13：Web/暴露面 Options 只承载路由/端点/挂载/静态资源，禁镜像领域决策属性。
+    # 判据来源：docs/配置分层收敛-评估与清单.md §2 T4、§3.1、§3.3；领域决策黑名单只匹配属性声明名。
+    $exemptExts = @('RateLimiting', 'HealthCheck', 'Notifications.SignalR', 'Federation.Template', 'Permissions.Validation')
+    $domainNamePattern = '(EnabledAuthTypes|LoginProtection|PasswordPolicy|RateLimitThreshold|.*Secret.*|.*KeyPath|.*Lifetime.*|.*Policy.*|.*Whitelist.*|.*Retention.*)'
+    $exposureOwners = @('AuthCenter', 'Federation', 'HealthCheck', 'Notifications.SignalR', 'RateLimiting')
+
+    # ① 暴露面 Options 属性扫描（只读；bin/obj 由 Get-CsFiles 排除）
+    foreach ($f in @(Get-CsFiles $FrameworkRoot | Sort-Object FullName)) {
+        $rel = Get-RelPath $f.FullName
+        $parts = $rel -split '/'
+        $ext = if ($parts.Count -ge 2) { $parts[1] } else { $parts[0] }
+        if ($ext -match '\.Abstractions$' -or $exemptExts -contains $ext) { continue }
+        if (-not (Test-InScope $ext)) { continue }
+        $txt = Read-Text $f.FullName
+        if (-not $txt) { continue }
+        $candidates = @()
+        # 绑定 TKWF:*:Web 的 Options 类，或命名 *WebOptions / *EndpointOptions 的暴露面 POCO
+        foreach ($m in [regex]::Matches($txt, '(?ms)\[Options\(\s*"(?<sec>TKWF:[^"]+:Web)"\s*\)\]\s*(?:\[[^\]]*\]\s*)*class\s+(?<cls>\w+)\b')) {
+            $candidates += [pscustomobject]@{ Name = $m.Groups['cls'].Value; Index = $m.Index }
+        }
+        foreach ($m in [regex]::Matches($txt, '(?m)\bclass\s+(?<cls>\w*(?:Web|Endpoint)Options)\b')) {
+            $candidates += [pscustomobject]@{ Name = $m.Groups['cls'].Value; Index = $m.Index }
+        }
+        foreach ($c in ($candidates | Sort-Object Name -Unique)) {
+            $open = $txt.IndexOf('{', $c.Index)
+            if ($open -lt 0) { continue }
+            $depth = 0
+            $end = -1
+            for ($j = $open; $j -lt $txt.Length; $j++) {
+                if ($txt[$j] -eq '{') { $depth++ }
+                elseif ($txt[$j] -eq '}') { $depth--; if ($depth -eq 0) { $end = $j; break } }
+            }
+            if ($end -le $open) { continue }
+            $body = $txt.Substring($open + 1, $end - $open - 1)
+            foreach ($pm in [regex]::Matches($body, '(?m)^[ \t]*public\s+[\w\.<>\[\]\?,]+(?:\s+[\w\.<>\[\]\?,]+)*\s+(?<prop>[A-Z]\w*)\s*\{\s*get')) {
+                $prop = $pm.Groups['prop'].Value
+                if ($prop -notmatch $domainNamePattern) { continue }
+                $abs = $open + 1 + $pm.Index
+                $line = 1 + [regex]::Matches($txt.Substring(0, $abs), "`n").Count
+                Add-Finding 'HK-B5' 'P1' 'Web Options 镜像领域决策属性' "${rel}:$line" "类 $($c.Name) 属性 $prop" 'P13：领域决策只归 TKWF:{Ext}；Web 节只留显式暴露面（路由/端点/挂载）'
+            }
+        }
+    }
+
+    # ② 反镜像回归测试存在性（T3 并行补齐：缺失仅 P2 提示，非阻塞；命名宽松匹配）
+    # 只认真实 [Fact]/[Theory] 方法声明，避免注释/TODO 中的 ConfigLayering 字样被误判为已有测试。
+    $testPattern = '(?is)\[Fact(?:[^\]]*)?\]\s*(?:\[[^\]]+\]\s*)*(?:public|internal)\s+(?:async\s+)?(?:void|Task)\s+\w*(?:ConfigLayering|DoNotMirror|NoDomain|NoMirror|NotMirror|DomainDecision)\w*\s*\('
+    foreach ($ext in $exposureOwners) {
+        if (-not (Test-InScope $ext)) { continue }
+        $testDir = Join-Path $TestsRoot "Extension.$ext.Tests"
+        $found = $false
+        if (Test-Path -LiteralPath $testDir) {
+            foreach ($tf in @(Get-CsFiles $testDir)) {
+                if ((Read-Text $tf.FullName) -match $testPattern) { $found = $true; break }
+            }
+        }
+        if (-not $found) {
+            Add-Finding 'HK-B5' 'P2' '反镜像回归测试待补（P13）' "Extension.$ext.Tests" '未发现 ConfigLayering_* / DoNotMirror* 的 [Fact]/[Theory] 方法声明' '非阻塞提示：按 P13 三问补精确属性集断言（新增属性须同步更新白名单）；本项待测试落盘后自动转 OK'
         }
     }
 }
@@ -1145,7 +1209,7 @@ function Invoke-HKF2 {
 # ── 执行 ────────────────────────────────────────────────────────
 $started = Get-Date
 $l0Checks = @('Invoke-HKA1', 'Invoke-HKA2', 'Invoke-HKA3', 'Invoke-HKC1', 'Invoke-HKC2', 'Invoke-HKC4', 'Invoke-HKE1', 'Invoke-HKG2')
-$l1Checks = $l0Checks + @('Invoke-HKA4', 'Invoke-HKA5', 'Invoke-HKA6', 'Invoke-HKA7', 'Invoke-HKB1', 'Invoke-HKB2', 'Invoke-HKB3', 'Invoke-HKB4',
+$l1Checks = $l0Checks + @('Invoke-HKA4', 'Invoke-HKA5', 'Invoke-HKA6', 'Invoke-HKA7', 'Invoke-HKB1', 'Invoke-HKB2', 'Invoke-HKB3', 'Invoke-HKB4', 'Invoke-HKB5',
     'Invoke-HKC3', 'Invoke-HKD1', 'Invoke-HKD2', 'Invoke-HKD3', 'Invoke-HKE2', 'Invoke-HKE3', 'Invoke-HKE4', 'Invoke-HKF3', 'Invoke-HKG1', 'Invoke-HKG3', 'Invoke-HKG4')
 $checks = if ($Mode -eq 'L0') { $l0Checks } else { $l1Checks }
 if ($WithBuild) { $checks += 'Invoke-HKF1' }

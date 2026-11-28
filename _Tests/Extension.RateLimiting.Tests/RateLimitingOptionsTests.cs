@@ -96,4 +96,35 @@ public class RateLimitingOptionsTests
         Assert.Equal(10, policy.PermitLimit);              // TokenLimit
         Assert.Equal(2, policy.ReplenishmentTokensPerSecond); // TokensPerPeriod(每秒)
     }
+
+    // ═══════════════════ T3 配置分层护栏（2026-11-29）═══════════════════
+    // 判据 T4 反镜像：TKWF:RateLimiting 是 Web 中间件接线节，非领域频控策略镜像。
+
+    [Fact]
+    public void ConfigLayering_WebOptions_DoNotMirrorDomainConfig()
+    {
+        // 注意：本 Options 合法持有中间件策略形状值（Global/EndpointPolicies 内的 PermitLimit/WindowSeconds
+        // 等是 ASP.NET Core PartitionedRateLimiter 配置），并非领域策略镜像；领域侧 [RateLimit] AOP 与
+        // IRateLimitCheck（点检查原语）是独立路径（README §一/§七），Web 开关关不掉领域频控。
+        var actual = typeof(RateLimitingOptions)
+            .GetProperties()
+            .Select(p => p.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        var webWiringOnly = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Global",              // 中间件兜底策略模型
+            "Partition",           // HTTP 分区维度（IP/User/None）
+            "EndpointPolicies",    // 端点路径 → 中间件策略
+            "RejectionStatusCode", // HTTP 拒绝状态码
+            "RetryAfter"           // HTTP 响应头开关
+        };
+        Assert.Equal(webWiringOnly, actual);
+
+        // 显式排除"领域能力开关 / 安全策略镜像"型命名（防未来把领域决策塞进 Web 节）
+        Assert.DoesNotContain(actual, n => n.Contains("Enabled", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(actual, n => n.Contains("PolicyRegistry", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(actual, n => n.Contains("Secret", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(actual, n => n.Contains("Whitelist", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(actual, n => n.Contains("Lifetime", StringComparison.OrdinalIgnoreCase));
+    }
 }

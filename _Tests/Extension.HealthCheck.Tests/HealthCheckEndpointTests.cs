@@ -141,4 +141,44 @@ public class HealthCheckEndpointTests
         var response = await client.GetAsync("/health", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    // ═══════════════════ T3 配置分层护栏（2026-11-29）═══════════════════
+    // 判据 T4 反镜像：暴露面 Options 属性集合 ⊆ {路由/端点/挂载}；HealthCheck 无领域行为 Options 可镜像。
+
+    [Fact]
+    public void ConfigLayering_WebOptions_DoNotMirrorDomainConfig()
+    {
+        // HealthCheck 无领域行为 Options——健康探测本身即暴露面（探针由消费方经 IHealthCheck 注册，
+        // 非 Options 决策）。故显式锁定暴露面白名单：新增任何属性都必须先过 P13 三问判据。
+        var actual = typeof(HealthCheckEndpointOptions)
+            .GetProperties()
+            .Select(p => p.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        var exposureOnly = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Path",             // HTTP 路由
+            "Enabled",          // 端点存在性（HTTP 暴露面开关——false 仅不映射端点，非领域能力开关）
+            "AllowAnonymous",   // 仅追加端点 AllowAnonymous 元数据（HTTP 认证面 widen，非领域安全决策）
+            "Detailed"          // [Obsolete] 死配置键（v0.3.0 恒摘要 writer，保留仅兼容）
+        };
+        Assert.Equal(exposureOnly, actual);
+
+        // 显式排除能力/策略型命名（防未来误把领域决策塞进 TKWF:HealthCheck 节）
+        Assert.DoesNotContain(actual, n => n.Contains("Policy", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(actual, n => n.Contains("Secret", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(actual, n => n.Contains("Threshold", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(actual, n => n.Contains("Lifetime", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void ConfigLayering_AllowAnonymousDefault_IsExposureWiden_NotDomainFailClosed()
+    {
+        // N2 定性：/health 是 D04 框架生命线（认证豁免），AllowAnonymous 默认 true 属"暴露面 widen"
+        // 而非领域安全能力——LB/编排探活必须免认证；领域侧无可被该键关闭的决策。
+        // 注：立项 T3 文本曾写"默认 false"，与 v0.3.0 生产实现（及 HealthCheckRegistrationTests:44,67
+        // 既有断言）不符；本测试锁定实际默认 true（fail-open 仅针对 HTTP 认证面，非领域能力）。
+        var options = new HealthCheckEndpointOptions();
+        Assert.True(options.Enabled);
+        Assert.True(options.AllowAnonymous);
+    }
 }

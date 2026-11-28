@@ -333,6 +333,8 @@ _Tests/Extension.{扩展名}.Tests/
 
 **先例落地**：AuthCenter 对内端点（`AuthCenterWebOptions` `TKWF:AuthCenter:Web`）+ Federation 对外端点（`FederationWebOptions` `TKWF:Federation:Web`）均按此分层设计（2026-10-06 迭代）；领域侧 `AuthCenterOptions`（`TKWF:AuthCenter`）/`FederationOptions`（`TKWF:Federation`）承载能力/安全决策。
 
+**纪律固化（2026-11-29 用户裁定）**：**影响业务决策的配置只能由领域层持有，不扩散到表现层；仅明确留给表现层选择/配置的暴露面（路由、端点存在性、挂载）才留表现层——配置文件是载体，不等于决策权**。判据三问：① 是否改变领域能力/安全策略/业务规则 → 领域节；② 是否只改 HTTP 暴露面 → Web 节且须是设计时显式声明可配的三级开关清单（声明式 > 初始化器 > 表现层配置）；③ 两处都有 = 双源，禁止。已升格为设计原则 **P13**（`docs/扩展模块机制-设计原理与审核经验.md` §2）；全仓盘点/立项/适配通知见 `docs/配置分层收敛-*.md`。
+
 ### 构建/编译操作纪律
 
 - **dll 被占用（`CS2012`/`file in use by another process`）时，用 `dotnet build-server shutdown` 优雅关闭 MSBuild/VBCSCompiler 编译服务器**，而非强杀进程——编译服务器是常驻进程（MSBuild node + Roslyn compiler server），强杀会留下孤儿进程/状态损坏；shutdown 后重试构建即可。若 shutdown 后仍占用，再检查是否残留 dotnet 测试宿主进程。

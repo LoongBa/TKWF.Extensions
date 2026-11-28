@@ -28,9 +28,9 @@ public interface IReplyRuleService : IDomainService
     Task<IReadOnlyList<ReplyRuleEntity>> ListReplyRulesAsync(string channelId, int? sceneType = null, CancellationToken ct = default);
 
     /// <summary>保存规则（Id=0 新建 / 已有更新）——新建默认 SortOrder=同场景末尾 max+1。
-    /// <para>REST：<c>POST /api/wechat-ops/channels/{channelId}/rules</c>（单复杂参数 ReplyRuleEntity → [FromBody]；无敏感字段直通）。</para></summary>
+    /// <para>REST：<c>POST /api/wechat-ops/rules</c>（单复杂参数 ReplyRuleEntity → [FromBody]，ChannelId 取 body；无敏感字段直通）。</para></summary>
     [RequirePermission("WeChatOperations.Manage")]
-    [ApiExpose(RestRoute = "/channels/{channelId}/rules", RestMethod = "POST")]
+    [ApiExpose(RestRoute = "/rules", RestMethod = "POST")]
     Task<long> SaveReplyRuleAsync(ReplyRuleEntity rule, CancellationToken ct = default);
 
     /// <summary>删除规则（物理删）。<para><c>ExposeRest=false</c>：对齐既有 15 端点映射（现无删除端点）不新增暴露面。</para></summary>

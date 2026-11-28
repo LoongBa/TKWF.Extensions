@@ -89,7 +89,7 @@ public sealed class WeChatOperationsWebExtensionTests
     public async Task PostRules_EntityBody_Binds_200()
     {
         var client = WeChatOperationsEndpointHost.Server.CreateClient();
-        var resp = await client.PostAsJsonAsync(WeChatOperationsEndpointHost.Url($"/channels/{ChannelId}/rules"),
+        var resp = await client.PostAsJsonAsync(WeChatOperationsEndpointHost.Url("/rules"),
             new { ChannelId, SceneType = 2, TriggerKey = "优惠", Content = "欢迎", IsEnabled = true }, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);

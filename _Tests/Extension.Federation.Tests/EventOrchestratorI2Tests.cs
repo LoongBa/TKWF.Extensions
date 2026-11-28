@@ -301,6 +301,9 @@ public sealed class EventOrchestratorI2Tests : TestHostBase
 
         public Task DispatchAsync(Type eventType, object eventData) => Task.CompletedTask;
 
+        public Task<DispatchResult> DispatchForInboxAsync(Type eventType, object eventData, bool waitForDispatch, CancellationToken ct)
+            => Task.FromResult(DispatchResult.Empty);
+
         public IDisposable Subscribe<TEvent>(ILocalEventHandler<TEvent> handler) where TEvent : class
             => new NoopDisposable();
     }

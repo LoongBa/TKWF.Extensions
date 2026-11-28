@@ -153,6 +153,9 @@ internal sealed class EventCollector : ILocalEventBus
         return Task.CompletedTask;
     }
 
+    public Task<DispatchResult> DispatchForInboxAsync(Type eventType, object eventData, bool waitForDispatch, CancellationToken ct)
+        => Task.FromResult(DispatchResult.Empty);
+
     public IDisposable Subscribe<TEvent>(ILocalEventHandler<TEvent> handler) where TEvent : class
         => new NoopDisposable();
 }

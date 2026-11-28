@@ -1,45 +1,67 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using TKW.Framework.Core.AuthController;
 using TKW.Framework.Domain;
+using TKW.Framework.Domain.FreeSql;
 using TKWF.Ext.Testing.Shared;
 
 namespace TKWF.Ext.Account.Tests;
 
 /// <summary>
-/// DefaultPasswordResetFlow 测试——发起/完成/防枚举/过期/幂等 + 密码管理器缺失容错。
-/// <para>V4.10.53（领域自治根治，正确路线）：Flow 改<b>接线型</b>（skill §4.2）——ctor
-/// <c>(IServiceProvider, IOptions&lt;AccountOptions&gt;, ILogger)</c>，不注入 IDomainUser（永不注册 DI，生产
-/// AuthController 普通 DI 构造失败修复）；Store 经 <see cref="IServiceProvider"/> 延迟解析（C1 模式）。
-/// 测试经<b>真实 DI</b>（Initializer ConfigureServices + AddLogging）构建 Flow；Store 直构真实实例后注册
-/// （守卫工厂路径由 Initializer 测试 + 生产路径集成测试覆盖）。</para>
+/// DefaultPasswordResetFlow 测试（V0.6.0 帧内修复后）——发起/完成/防枚举/过期/幂等 + 密码管理器缺失容错。
+/// <para>不手工注册 DataService：真实 DI + SQLite 基础设施 + DomainUser.BindScope，Flow 在真实拦截器帧内
+/// 经 ambient 域用户解析具体 DataService；普通 DI 服务 IAccountPasswordManager 仍可缺失返回 false。</para>
 /// </summary>
 public class DefaultPasswordResetFlowTests
 {
-    private static IFreeSql CreateFreeSql()
+    private sealed class Fixture : IDisposable
     {
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
-        fsql.CodeFirst.SyncStructure<PasswordResetCodeEntity>();
-        return fsql;
-    }
+        public IFreeSql Fsql { get; }
+        public ServiceProvider Provider { get; }
+        public DomainUser<TestUserInfo> User { get; }
+        public IPasswordResetFlow Flow { get; }
+        public FakePasswordManager? Manager { get; }
 
-    private static DefaultPasswordResetFlow CreateFlow(IFreeSql fsql, IAccountPasswordManager? passwordManager = null)
-    {
-        var services = new ServiceCollection();
-        services.AddLogging();
-        new AccountExtensionInitializer<TestUserInfo>().ConfigureServices(services);
-        if (passwordManager != null)
-            services.AddSingleton(passwordManager);
-        // Store 直构真实实例注册（Flow 经 IServiceProvider 解析；守卫路径由其他测试覆盖）
-        services.AddSingleton(AccountTestHost.CreatePasswordResetDataService(fsql));
-        var sp = services.BuildServiceProvider();
-        return (DefaultPasswordResetFlow)sp.GetRequiredService<IPasswordResetFlow>();
+        public Fixture(FakePasswordManager? manager = null)
+        {
+            Manager = manager;
+            Fsql = new FreeSql.FreeSqlBuilder()
+                .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
+                .UseAutoSyncStructure(true)
+                .Build();
+            Fsql.CodeFirst.SyncStructure<PasswordResetCodeEntity>();
+
+            var services = new ServiceCollection();
+            services.AddLogging();
+            new AccountExtensionInitializer<TestUserInfo>().ConfigureServices(services);
+            if (manager is not null) services.AddSingleton<IAccountPasswordManager>(manager);
+            services.AddSingleton<IFreeSql>(Fsql);
+            services.AddSingleton<UnitOfWorkManager>();
+            services.AddSingleton<IEntityDAC<PasswordResetCodeEntity>, FreeSqlEntityDAC<PasswordResetCodeEntity>>();
+
+            Provider = services.BuildServiceProvider();
+            DomainUser<TestUserInfo>.BindScope(Provider);
+            User = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo("user-42", "测试用户") };
+            Flow = Provider.GetRequiredService<IPasswordResetFlow>();
+        }
+
+        public Task<bool> InitiateAsync(string userName)
+            => AccountTestHost.RunInFrameAsync(Provider, User, () => Flow.InitiateResetAsync(userName, CancellationToken.None));
+
+        public Task<ResetResult> CompleteAsync(string userName, string code, string hash = "HASH", string salt = "SALT")
+            => AccountTestHost.RunInFrameAsync(Provider, User, () => Flow.CompleteResetAsync(userName, code, hash, salt, CancellationToken.None));
+
+        public PasswordResetCodeEntityDataService DataService => User.Use<PasswordResetCodeEntityDataService>();
+
+        public void Dispose()
+        {
+            DomainUser<TestUserInfo>.UnBindScope();
+            Provider.Dispose();
+            Fsql.Dispose();
+        }
     }
 
     private sealed class FakePasswordManager : IAccountPasswordManager
@@ -49,8 +71,7 @@ public class DefaultPasswordResetFlowTests
         public string? SavedUserName { get; private set; }
         public string? SavedHash { get; private set; }
 
-        public Task<bool> UserExistsAsync(string userName, CancellationToken ct)
-            => Task.FromResult(UserExists);
+        public Task<bool> UserExistsAsync(string userName, CancellationToken ct) => Task.FromResult(UserExists);
 
         public Task<bool> SetPasswordAsync(string userName, string newClientHash, string salt, CancellationToken ct)
         {
@@ -63,16 +84,11 @@ public class DefaultPasswordResetFlowTests
     [Fact]
     public async Task InitiateReset_GeneratesCode_StoresToDatabase()
     {
-        var fsql = CreateFreeSql();
-        var flow = CreateFlow(fsql, new FakePasswordManager());
+        using var f = new Fixture(new FakePasswordManager());
 
-        var result = await flow.InitiateResetAsync("alice", CancellationToken.None);
-
-        Assert.True(result);
-        // 重置码由 flow 内部生成且不对外返回——Store.GetAsync(userName, resetCode) 需预知码才能读取，
-        // 故保留直查：验证落库条数 + 读回自动生成的码。
-        Assert.Equal(1, fsql.Select<PasswordResetCodeEntity>().Count()); // 无业务方法覆盖（流程内部生成码不返回），保留直查
-        var saved = fsql.Select<PasswordResetCodeEntity>().First(); // 无业务方法覆盖（需读回流程内部生成的码），保留直查
+        Assert.True(await f.InitiateAsync("alice"));
+        Assert.Equal(1, f.Fsql.Select<PasswordResetCodeEntity>().Count());
+        var saved = f.Fsql.Select<PasswordResetCodeEntity>().First();
         Assert.Equal("alice", saved.UserName);
         Assert.Equal(8, saved.ResetCode.Length);
     }
@@ -80,45 +96,35 @@ public class DefaultPasswordResetFlowTests
     [Fact]
     public async Task InitiateReset_NonExistentUser_ReturnsTrue_AntiEnumeration()
     {
-        var fsql = CreateFreeSql();
-        var manager = new FakePasswordManager { UserExists = false };
-        var flow = CreateFlow(fsql, manager);
+        using var f = new Fixture(new FakePasswordManager { UserExists = false });
 
-        var result = await flow.InitiateResetAsync("nobody", CancellationToken.None);
-
-        // 防用户枚举：用户不存在也返回 true，且不生成码
-        Assert.True(result);
-        Assert.Null(await AccountTestHost.CreatePasswordResetDataService(fsql).GetByUserNameAndCodeAsync("nobody", "NONEXIST", CancellationToken.None));
+        Assert.True(await f.InitiateAsync("nobody"));
+        Assert.Equal(0, f.Fsql.Select<PasswordResetCodeEntity>().Count());
     }
 
     [Fact]
     public async Task InitiateReset_NoPasswordManager_ReturnsFalse()
     {
-        var fsql = CreateFreeSql();
-        var flow = CreateFlow(fsql, passwordManager: null); // 未注册
+        using var f = new Fixture();
 
-        var result = await flow.InitiateResetAsync("alice", CancellationToken.None);
-
-        Assert.False(result);
-        Assert.Null(await AccountTestHost.CreatePasswordResetDataService(fsql).GetByUserNameAndCodeAsync("alice", "NONEXIST", CancellationToken.None));
+        Assert.False(await f.InitiateAsync("alice"));
+        Assert.Equal(0, f.Fsql.Select<PasswordResetCodeEntity>().Count());
     }
 
     [Fact]
     public async Task CompleteReset_ValidCode_SetsPassword_MarksUsed()
     {
-        var fsql = CreateFreeSql();
         var manager = new FakePasswordManager();
-        var flow = CreateFlow(fsql, manager);
-        await flow.InitiateResetAsync("alice", CancellationToken.None);
-        // 重置码由 flow 内部生成且不对外返回——Store.GetAsync 需预知码，保留直查读回已存码。
-        var saved = fsql.Select<PasswordResetCodeEntity>().First(); // 无业务方法覆盖（需读回流程内部生成的码），保留直查
+        using var f = new Fixture(manager);
+        await f.InitiateAsync("alice");
+        var saved = f.Fsql.Select<PasswordResetCodeEntity>().First();
 
-        var result = await flow.CompleteResetAsync("alice", saved.ResetCode, "CLIENT_HASH", "SALT", CancellationToken.None);
+        var result = await f.CompleteAsync("alice", saved.ResetCode, "CLIENT_HASH", "SALT");
 
         Assert.True(result.Success, $"重置失败: {result.Message}");
         Assert.Equal("alice", manager.SavedUserName);
         Assert.Equal("CLIENT_HASH", manager.SavedHash);
-        var updated = await AccountTestHost.CreatePasswordResetDataService(fsql).GetByUserNameAndCodeAsync("alice", saved.ResetCode, CancellationToken.None);
+        var updated = await f.DataService.GetByUserNameAndCodeAsync("alice", saved.ResetCode, CancellationToken.None);
         Assert.NotNull(updated);
         Assert.True(updated!.IsUsed);
     }
@@ -126,11 +132,10 @@ public class DefaultPasswordResetFlowTests
     [Fact]
     public async Task CompleteReset_WrongCode_ReturnsFailure()
     {
-        var fsql = CreateFreeSql();
-        var flow = CreateFlow(fsql, new FakePasswordManager());
-        await flow.InitiateResetAsync("alice", CancellationToken.None);
+        using var f = new Fixture(new FakePasswordManager());
+        await f.InitiateAsync("alice");
 
-        var result = await flow.CompleteResetAsync("alice", "WRONG000", "HASH", "SALT", CancellationToken.None);
+        var result = await f.CompleteAsync("alice", "WRONG000");
 
         Assert.False(result.Success);
         Assert.NotNull(result.Message);
@@ -139,65 +144,71 @@ public class DefaultPasswordResetFlowTests
     [Fact]
     public async Task CompleteReset_UsedCode_ReturnsFailure_NoDoubleConsume()
     {
-        var fsql = CreateFreeSql();
         var manager = new FakePasswordManager();
-        var flow = CreateFlow(fsql, manager);
-        await flow.InitiateResetAsync("alice", CancellationToken.None);
-        // 重置码由 flow 内部生成且不对外返回——Store.GetAsync 需预知码，保留直查读回已存码。
-        var saved = fsql.Select<PasswordResetCodeEntity>().First(); // 无业务方法覆盖（需读回流程内部生成的码），保留直查
+        using var f = new Fixture(manager);
+        await f.InitiateAsync("alice");
+        var saved = f.Fsql.Select<PasswordResetCodeEntity>().First();
 
-        await flow.CompleteResetAsync("alice", saved.ResetCode, "HASH1", "SALT", CancellationToken.None);
-        // 第二次使用同一码（已标记 Used）
-        var second = await flow.CompleteResetAsync("alice", saved.ResetCode, "HASH2", "SALT", CancellationToken.None);
+        await f.CompleteAsync("alice", saved.ResetCode, "HASH1");
+        var second = await f.CompleteAsync("alice", saved.ResetCode, "HASH2");
 
         Assert.False(second.Success);
-        Assert.NotEqual("HASH2", manager.SavedHash); // 未再落地
+        Assert.NotEqual("HASH2", manager.SavedHash);
     }
 
     [Fact]
     public async Task CompleteReset_ExpiredCode_ReturnsFailure()
     {
-        var fsql = CreateFreeSql();
-        var flow = CreateFlow(fsql, new FakePasswordManager());
-        await AccountTestHost.CreatePasswordResetDataService(fsql).SaveAsync(new PasswordResetCodeEntity {
+        using var f = new Fixture(new FakePasswordManager());
+        await f.DataService.SaveAsync(new PasswordResetCodeEntity
+        {
             UserName = "alice",
             ResetCode = "EXPIRED1",
-            ExpireTime = DateTime.Now.AddMinutes(-1) // 已过期
+            ExpireTime = DateTime.Now.AddMinutes(-1)
         }, CancellationToken.None);
 
-        var result = await flow.CompleteResetAsync("alice", "EXPIRED1", "HASH", "SALT", CancellationToken.None);
-
-        Assert.False(result.Success);
+        Assert.False((await f.CompleteAsync("alice", "EXPIRED1")).Success);
     }
 
     [Fact]
     public async Task CompleteReset_SetPasswordFails_CodeStillMarkedUsed_NoReplay()
     {
-        // V0.1.1 评审修复：先 MarkUsed 后 SetPassword——即使密码落地失败，码也已标记已用（防重放攻击）
-        var fsql = CreateFreeSql();
-        var manager = new FakePasswordManager { SetResult = false }; // 模拟密码落地失败
-        var flow = CreateFlow(fsql, manager);
-        await flow.InitiateResetAsync("alice", CancellationToken.None);
-        // 重置码由 flow 内部生成且不对外返回——Store.GetAsync 需预知码，保留直查读回已存码。
-        var saved = fsql.Select<PasswordResetCodeEntity>().First(); // 无业务方法覆盖（需读回流程内部生成的码），保留直查
+        var manager = new FakePasswordManager { SetResult = false };
+        using var f = new Fixture(manager);
+        await f.InitiateAsync("alice");
+        var saved = f.Fsql.Select<PasswordResetCodeEntity>().First();
 
-        var result = await flow.CompleteResetAsync("alice", saved.ResetCode, "HASH", "SALT", CancellationToken.None);
+        var result = await f.CompleteAsync("alice", saved.ResetCode);
 
         Assert.False(result.Success);
-        var updated = await AccountTestHost.CreatePasswordResetDataService(fsql).GetByUserNameAndCodeAsync("alice", saved.ResetCode, CancellationToken.None);
+        var updated = await f.DataService.GetByUserNameAndCodeAsync("alice", saved.ResetCode, CancellationToken.None);
         Assert.NotNull(updated);
-        Assert.True(updated!.IsUsed); // 码已标记已用——不可重放
+        Assert.True(updated!.IsUsed);
     }
 
     [Fact]
     public async Task CompleteReset_NoPasswordManager_ReturnsFailure()
     {
-        var fsql = CreateFreeSql();
-        var flow = CreateFlow(fsql, passwordManager: null);
+        using var f = new Fixture();
 
-        var result = await flow.CompleteResetAsync("alice", "ANY", "HASH", "SALT", CancellationToken.None);
+        var result = await f.CompleteAsync("alice", "ANY");
 
         Assert.False(result.Success);
         Assert.Equal("密码重置未启用", result.Message);
+    }
+
+    [Fact]
+    public async Task OutOfFrame_Initiate_ThrowsFailClosed()
+    {
+        using var f = new Fixture(new FakePasswordManager());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => f.Flow.InitiateResetAsync("alice", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task OutOfFrame_Complete_ThrowsFailClosed()
+    {
+        using var f = new Fixture(new FakePasswordManager());
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => f.Flow.CompleteResetAsync("alice", "ANY", "HASH", "SALT", CancellationToken.None));
     }
 }

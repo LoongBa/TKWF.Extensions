@@ -107,42 +107,31 @@ public class AccountProductionPathTests
     }
 
     [Fact]
-    public async Task Policy_FromPlainDi_CanExecuteLockoutCheck()
+    public async Task Policy_FromPlainDi_ExecutesLockoutCheckInFrame()
     {
         using var fsql = CreateInMemoryFreeSql();
         var services = new ServiceCollection();
         services.AddLogging();
         new AccountExtensionInitializer<TestUserInfo>().ConfigureServices(services);
+        services.Configure<AccountOptions>(o => o.MaxFailedAttempts = 3);
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
         services.AddSingleton<IEntityDAC<AccountLockoutEntity>, FreeSqlEntityDAC<AccountLockoutEntity>>();
-        services.AddSingleton(AccountTestHost.CreateLockoutDataService(fsql));
         using var sp = services.BuildServiceProvider();
-
+        DomainUser<TestUserInfo>.BindScope(sp);
+        var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo("user-42", "测试用户") };
         var policy = sp.GetRequiredService<TKW.Framework.Core.AuthController.IAccountLockoutPolicy>();
 
-        await policy.OnFailedLoginAsync("alice", CancellationToken.None);
-        await policy.OnFailedLoginAsync("alice", CancellationToken.None);
-        await policy.OnFailedLoginAsync("alice", CancellationToken.None);
+        await AccountTestHost.RunInFrameAsync(sp, user, async () =>
+        {
+            await policy.OnFailedLoginAsync("alice", CancellationToken.None);
+            await policy.OnFailedLoginAsync("alice", CancellationToken.None);
+            Assert.False(await policy.IsLockedAsync("alice", CancellationToken.None));
+            await policy.OnFailedLoginAsync("alice", CancellationToken.None);
+            Assert.True(await policy.IsLockedAsync("alice", CancellationToken.None));
+            Assert.False(await policy.IsLockedAsync("nonexistent", CancellationToken.None));
+        });
 
-        Assert.False(await policy.IsLockedAsync("alice", CancellationToken.None));
-        Assert.False(await policy.IsLockedAsync("nonexistent", CancellationToken.None));
-
-        var services2 = new ServiceCollection();
-        services2.AddLogging();
-        new AccountExtensionInitializer<TestUserInfo>().ConfigureServices(services2);
-        services2.Configure<AccountOptions>(o => o.MaxFailedAttempts = 3);
-        services2.AddSingleton<IFreeSql>(fsql);
-        services2.AddSingleton<UnitOfWorkManager>();
-        services2.AddSingleton<IEntityDAC<AccountLockoutEntity>, FreeSqlEntityDAC<AccountLockoutEntity>>();
-        services2.AddSingleton(AccountTestHost.CreateLockoutDataService(fsql));
-        using var sp2 = services2.BuildServiceProvider();
-
-        var policy2 = sp2.GetRequiredService<TKW.Framework.Core.AuthController.IAccountLockoutPolicy>();
-        await policy2.OnFailedLoginAsync("bob", CancellationToken.None);
-        await policy2.OnFailedLoginAsync("bob", CancellationToken.None);
-        await policy2.OnFailedLoginAsync("bob", CancellationToken.None);
-
-        Assert.True(await policy2.IsLockedAsync("bob", CancellationToken.None));
+        DomainUser<TestUserInfo>.UnBindScope();
     }
 }

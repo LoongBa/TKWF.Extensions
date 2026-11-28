@@ -1,8 +1,8 @@
 # TKWF.Ext.Account 账户管理扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.5.0（领域自治根治，ADR90） | **框架**: .NET 10 | **表名前缀简称**: `Acct`（扩展仓命名规则 §8.3 自声明——撞名追尾方全责，本扩展 `PasswordResetCode` 表用 `TKWF_Acct_`）
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.6.0（功能线，未打 tag；V0.5.0 = 领域自治根治 ADR90） | **框架**: .NET 10 | **表名前缀简称**: `Acct`（扩展仓命名规则 §8.3 自声明——撞名追尾方全责，本扩展 `PasswordResetCode` 表用 `TKWF_Acct_`）
 
-**核心约束**: 主框架缺口实现、FreeSql 持久化、异常静默处理、SG1 声明式实体、不重建 AuthController
+**核心约束**: 主框架缺口实现、FreeSql 持久化、fail-closed（V0.6.0 起装配/查询故障外抛）、SG1 声明式实体、不重建 AuthController
 
 ---
 
@@ -22,7 +22,7 @@
 
 ## 二、设计原理 (Design Principles)
 
-本扩展采用 **"主框架缺口默认实现 + FreeSql 持久化 + 消费方适配器 + 异常静默"** 架构。
+本扩展采用 **"主框架缺口默认实现 + FreeSql 持久化 + 消费方适配器 + fail-closed"** 架构（V0.6.0 起；历史 V0.5.0 的异常静默语义仅限消费方自定义实现的业务降级，不覆盖装配/DataService 故障）。
 
 ### 1. 结构分层
 
@@ -30,7 +30,7 @@
 
 - **重置码实体 (`PasswordResetCodeEntity`)**：用户名/重置码/过期时间/使用状态，SG1 声明式，FreeSql 持久化。
 
-- **存储抽象 (`IAccountLockoutStore` / `IPasswordResetStore`)**：锁定状态与重置码的 CRUD。扩展提供 FreeSql 默认实现。
+- **SG1 DataService (`AccountLockoutEntityDataService` / `PasswordResetCodeEntityDataService`)**：锁定状态与重置码的 CRUD；A5 Store-debt cleanup 后无 Store 薄包装，策略/流程须在领域 AOP 帧内经 ambient 域用户 Use 具体 DataService。
 
 - **策略默认实现 (`FreeSqlAccountLockoutPolicy` / `DefaultPasswordResetFlow`)**：**补主框架缺口**——实现 `IAccountLockoutPolicy` / `IPasswordResetFlow`（V4.9.45 扩展点），注册后框架 AuthController 自动调用。
 
@@ -41,14 +41,14 @@
 - **防用户枚举**：`InitiateResetAsync` 用户不存在也返回 true。
 - **幂等消费**：重置码使用后标记 `IsUsed`，重复提交无效。
 - **过期失效**：重置码超过有效期（默认 30 分钟）自动失效。
-- **异常静默**：存储/策略操作失败记录 Warning 日志，不抛出异常。
+- **fail-closed（V0.6.0）**：锁定策略的 DataService 装配/查询失败外抛，框架 LoginPipeline 包装为 503 拒绝登录；密码重置流程不经 LoginPipeline，其 DataService 装配/数据故障外抛由消费方自行映射，普通 DI 服务「密码管理器」业务故障保留返回 false；业务性“用户不存在/码无效”仍返回 false 防枚举/保持幂等。
 - **TryAdd 语义**：DI 注册用 `TryAddScoped`——消费方自定义实现优先。
 - **Scoped 生命周期**：存储/策略 Scoped，自动参与当前请求上下文。
 
 ### 3. 与主框架的关系
 
 - 复用主框架 `IAccountLockoutPolicy` / `IPasswordResetFlow` / `ResetResult` 契约（`TKW.Framework.Core.AuthController`）。
-- 本扩展提供**默认实现**，注册后框架 `AuthController.LoginByContextAsync` 自动执行锁定检查、密码重置 API 自动可用。
+- 本扩展提供**默认实现**，注册后框架 `AuthController.LoginByContextAsync` 自动执行锁定检查；密码重置流程无框架自动调用点，由消费方领域门面/控制器在 AOP 帧内调用。
 - 登录/注册/改密 API 本体仍由框架 `AuthController<TUserInfo>` 提供——本扩展不重建。
 
 ---
@@ -74,13 +74,11 @@ public class MyDomainInitializer : DomainHostInitializerBase<MyUserInfo>
 
 | 接口 | 实现 | 注册形态 | 消费方式 |
 |------|------|---------|---------|
-| `IAccountLockoutStore` | `AccountLockoutStore`（继承 `DomainServiceBase`） | **`AddConstructibleService`**（接口可构造守卫工厂 + 实现类 throw-factory） | `User.Use<IAccountLockoutStore>()` |
-| `IPasswordResetStore` | `PasswordResetStore`（继承 `DomainServiceBase`） | **`AddConstructibleService`** | `User.Use<IPasswordResetStore>()` |
-| `IAccountLockoutPolicy` | `FreeSqlAccountLockoutPolicy` | **接线型普通 DI**（TryAddScoped，ctor IServiceProvider/IOptions/ILogger——无 IDomainUser） | `AuthController` 经 `GetOptionalService` 自动调用 |
-| `IPasswordResetFlow` | `DefaultPasswordResetFlow` | **接线型普通 DI** | `AuthController` 经 `GetOptionalService` 自动调用 |
+| `IAccountLockoutPolicy` | `FreeSqlAccountLockoutPolicy` | **接线型普通 DI**（TryAddScoped，ctor IOptions/ILogger——无 IServiceProvider/IDomainUser） | `AuthController` 经 `GetOptionalService` 调用；策略方法须在领域 AOP 帧内（ambient `StaticDomainInterceptor.CurrentContext`），经 `Use<AccountLockoutEntityDataService>()` 读写 |
+| `IPasswordResetFlow` | `DefaultPasswordResetFlow` | **接线型普通 DI**（TryAddScoped，ctor IServiceProvider 仅解析普通服务 `IAccountPasswordManager`） | 同上；DataService 走帧内 ambient Use |
 | `ILoginHistoryService` | `LoginHistoryService`（继承 `DomainServiceBase`） | **`AddConstructibleService`**（V0.5.x 由接线型升门面——SecurityLog 契约已门面化须 AOP 帧） | `User.Use<ILoginHistoryService>()`；经基类 `User.Use<SecurityLog 契约>()` AOP 解析（C1 模式） |
 
-> **V0.5.0（V4.10.53 ADR90 领域自治根治）**：两 Store 继承 `DomainServiceBase`（经基类 `User` 获取用户上下文——**IDomainUser 永不注册 DI**，旧 TryAddScoped 构造注入 IDomainUser 生产解析必失败）+ `[DiContractIgnore]`；注册改 `AddConstructibleService`（消费方统一 `User.Use<接口>()` 解析）。Policy/Flow 改**接线型**（skill §4.2——显式 userName 参数、无需用户上下文，不继承 DomainServiceBase）：修复真实生产故障——旧 ctor 注入 IDomainUser 致 `AuthController.GetOptionalService` 构造失败、锁定检查静默失效；改后 ctor 全 DI 可解析，`IAccountLockoutPolicy`/`IPasswordResetFlow` 非 `IDomainService`（主框架契约不可改），`AddConstructibleService` 编译约束不满足、保持 TryAddScoped 普通 DI。Store 经 `IServiceProvider` C1 延迟解析（接线型边界不吞守卫语义，读取失败仍异常静默降级）。
+> **V0.5.0（历史，V0.6.0 已取代）**：领域自治根治（ADR90）——旧 Store 门面（A5 已删）曾继承 `DomainServiceBase` 走 `AddConstructibleService`；Policy/Flow 改接线型（非 `IDomainService`，保持 `TryAddScoped`）。该版的 `IServiceProvider` C1 延迟解析对 DataService **不成立**（throw-factory 帧外必抛），V0.6.0 已改为 ambient AOP 帧内 `Use<具体DataService>()` + fail-closed。详见 ADR-Account-非IDomainService扩展点帧内ambient解析。
 >
 > **V0.5.x（批次间交互遗留修复，2026-10-04）**：`ILoginHistoryService` 由接线型（ctor IServiceProvider + `GetRequiredService` 普通解析）升**门面**——SecurityLog V0.4.0 三契约已门面化（`AddConstructibleService` 守卫工厂），普通解析在域作用域帧外触「领域架构守卫」异常（跨扩展消费链断裂，全量测试暴露 6 用例失败）；升门面后继承 `DomainServiceBase` 经基类 `User.Use<ISecurityLogQueryService>()` / `User.Use<ISecurityLogAnalyticsService>()` AOP 路径解析（IDomainUser 永不注册 DI，D01 铁律）；注册改 `AddConstructibleService<ILoginHistoryService, LoginHistoryService>`。
 
@@ -102,9 +100,8 @@ public class MyDomainInitializer : DomainHostInitializerBase<MyUserInfo>
 注册 `IAccountLockoutPolicy` 后，框架 `AuthController.LoginByContextAsync` 自动执行：
 
 ```csharp
-// 手动检查/解锁（如管理后台）
-var locked = await lockoutPolicy.IsLockedAsync("alice");
-await lockoutPolicy.UnlockAsync("alice");
+// 手动检查/解锁须在领域 AOP 帧内（经领域门面/控制器方法调用策略）；帧外直调 fail-closed 抛异常
+// 例：在 DomainServiceBase 门面方法内 var locked = await lockoutPolicy.IsLockedAsync("alice");
 ```
 
 ### 4. 密码重置流程
@@ -136,7 +133,7 @@ var result = await passwordResetFlow.CompleteResetAsync("alice", resetCode, newC
 
 ### 6. 自定义策略/存储
 
-TryAdd 语义确保消费方实现优先；`IAccountLockoutStore` / `IPasswordResetStore` 自定义同理。
+TryAdd 语义确保消费方实现优先；自定义 `IAccountLockoutPolicy` / `IPasswordResetFlow` 实现须自行在 AOP 帧内访问数据（参 ADR-Account-非IDomainService扩展点帧内ambient解析）。
 
 ---
 
@@ -146,8 +143,6 @@ TryAdd 语义确保消费方实现优先；`IAccountLockoutStore` / `IPasswordRe
 |----------|---------|------------|
 | **`IAccountLockoutPolicy`** | 账户锁定策略（主框架扩展点） | `FreeSqlAccountLockoutPolicy`（本扩展） |
 | **`IPasswordResetFlow`** | 密码重置流程（主框架扩展点） | `DefaultPasswordResetFlow`（本扩展） |
-| **`IAccountLockoutStore`** | 锁定状态存储抽象 | `AccountLockoutStore`（本扩展，继承 `DomainServiceBase`，AddConstructibleService 注册） |
-| **`IPasswordResetStore`** | 重置码存储抽象 | `PasswordResetStore`（本扩展，继承 `DomainServiceBase`，AddConstructibleService 注册） |
 | **`IAccountPasswordManager`** | 密码落地抽象 | 消费方实现（适配 Identity IUserManager） |
 | **`ILoginHistoryService`** | 登录历史与异常检测查询（V0.3.0——消费 SecurityLog 扩展查询 API，不重复建表） | `LoginHistoryService`（本扩展，V0.5.x 升门面继承 `DomainServiceBase`——经基类 `User.Use<SecurityLog 契约>()` AOP 路径解析） |
 | **`AccountLockoutEntity`** | 锁定记录表实体（SG1 声明式） | 内置，`partial class` + `[DomainGenerateCode]` |
@@ -180,10 +175,15 @@ TryAdd 语义确保消费方实现优先；`IAccountLockoutStore` / `IPasswordRe
 
 ## 六、架构演进路线 (Architecture Roadmap)
 
-### V0.5.0（已实施：V4.10.53 领域自治根治，ADR90——正确路线）
-- **两 Store 继承 `DomainServiceBase`**（`AccountLockoutStore`/`PasswordResetStore`）——经基类 `User` 获取用户上下文（**IDomainUser 永不注册 DI**，旧 TryAddScoped 构造注入 IDomainUser 生产解析必失败——v0.3.3 同根缺陷）；`[DiContractIgnore]` 豁免 DI001；DataService 仍经 `User.Use<具体类>()` NoAop 懒加载（DI004 零豁免）
-- **注册形态改 `AddConstructibleService`**（Store）——接口可构造守卫工厂（CurrentAopUser 守卫）+ 实现类 throw-factory；消费方统一 `User.Use<IAccountLockoutStore>()` / `User.Use<IPasswordResetStore>()` 解析
-- **Policy/Flow 改接线型**（不继承 DomainServiceBase、不注入 IDomainUser）——修复真实生产故障：旧 ctor 注入 IDomainUser 致 `AuthController.GetOptionalService` 构造失败、锁定检查静默失效；改 ctor `(IServiceProvider, IOptions, ILogger)` 全 DI 可解析；Store 经 `IServiceProvider` C1 延迟解析；注册保持 TryAddScoped（`IAccountLockoutPolicy`/`IPasswordResetFlow` 主框架契约非 `IDomainService`，AddConstructibleService 编译约束不满足）
+### V0.6.0（功能线，未打 tag——帧内解析修复）
+- Policy/Flow 数据访问改 ambient AOP 帧内 `StaticDomainInterceptor.CurrentContext.DomainUser.Use<具体DataService>()`；帧外/查询失败 fail-closed 外抛（框架 LoginPipeline 包 503），策略不再吞异常
+- 删除 ctor `IServiceProvider` 解析 DataService；Flow 的 `IAccountPasswordManager`（普通 DI 服务）保留 GetService
+- 测试不手工注册 DataService：真实 DI + DomainUser.BindScope + 真实拦截器帧 + 帧外负向用例（48/48 绿）
+- ADR：`ADR-Account-非IDomainService扩展点帧内ambient解析.md`
+
+### V0.5.0（历史，已由 V0.6.0 取代：领域自治根治 ADR90）
+- 旧 Store 门面（A5 已删）曾继承 `DomainServiceBase` 并走 `AddConstructibleService`；DataService 经 `User.Use<具体类>()` NoAop 懒加载（DI004 零豁免）
+- Policy/Flow 保持接线型（非 `IDomainService`，`TryAddScoped`）；该版 `IServiceProvider` C1 延迟解析 DataService 已被 V0.6.0 证伪并替换
 - 测试宿主重写：真实 DI（Initializer ConfigureServices + FreeSql SQLite + AddLogging）+ `DomainUser<TestUserInfo>.BindScope` + `User.Use<接口>()` AOP 路径 + 注册形态断言（守卫工厂/throw-factory/TryAddScoped）；登录历史（`LoginHistoryService`）**V0.5.x 复核升门面**——SecurityLog V0.4.0 门面化后原接线型 `GetRequiredService` 普通解析触守卫异常，升 `DomainServiceBase` + `User.Use<SecurityLog 契约>()` AOP 解析
 - 51 用例全绿（禁止 slnx 构建，仅 Account 项目 + 测试项目）
 

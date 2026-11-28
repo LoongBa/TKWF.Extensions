@@ -11,8 +11,7 @@ namespace TKWF.Ext.Account
     /// <summary>
     /// 账户管理扩展初始化器——经 [TKWFExtension] 被 SG1 发现，三钩子接线：
     /// <list type="bullet">
-    /// <item><see cref="ConfigureServices"/>——注册锁定/重置存储（AddConstructibleService）+ 主框架缺口实现
-    ///     （接线型 TryAddScoped）+ 登录历史服务（门面 AddConstructibleService）</item>
+    /// <item><see cref="ConfigureServices"/>——主框架缺口实现（Policy/Flow 接线型 TryAddScoped）+ 登录历史服务（门面 AddConstructibleService）</item>
     /// <item>ConfigureFilters——不调用（V0.1.0 无过滤器）</item>
     /// <item>InitializeAsync——不调用（V0.1.0 无种子）</item>
     /// </list>
@@ -48,13 +47,11 @@ namespace TKWF.Ext.Account
         /// </summary>
         public override void ConfigureServices(IServiceCollection services)
         {
-            // V4.10.53（领域自治根治）：Store/门面继承 DomainServiceBase + AddConstructibleService——
-            // 消费方统一经 User.Use<IAccountLockoutStore>() / User.Use<IPasswordResetStore>() / User.Use<ILoginHistoryService>() 解析
-            // （AOP 路径先设 CurrentAopUser 再 GetRequiredService，工厂据此显式传入 DomainUser）。
+            // V4.10.53（领域自治根治）：登录历史门面继承 DomainServiceBase + AddConstructibleService——
+            // 消费方经 User.Use<ILoginHistoryService>() 解析（AOP 路径先设 CurrentAopUser 再 GetService，工厂显式传 DomainUser）。
             services.AddOptions<AccountOptions>(); // Policy/Flow ctor 依赖 IOptions<AccountOptions>（无 User 依赖）
-            // A5 Store-debt cleanup：IAccountLockoutStore/IPasswordResetStore（DataService 薄包装伪层）已删除——
-            // Policy/Flow 直接经 IServiceProvider 解析 AccountLockoutEntityDataService/PasswordResetCodeEntityDataService
-            // （SG1 消费方聚合自动注册，不手动注册 DataService）。
+            // A5 Store-debt cleanup 删除 Store 薄包装；V0.6.0：Policy/Flow 在领域 AOP 帧内经
+            // StaticDomainInterceptor.CurrentContext.DomainUser.Use<具体DataService>() 访问数据（不得帧外 GetRequiredService）。
 
             // 主框架扩展点：接线型普通 DI（AuthController 经 GetOptionalService 解析；不继承 DomainServiceBase）
             services.TryAddScoped<IAccountLockoutPolicy, FreeSqlAccountLockoutPolicy>();

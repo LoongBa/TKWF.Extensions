@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TKW.Framework.Core.AuthController;
+using TKW.Framework.Domain.Interception;
 
 namespace TKWF.Ext.Account
 {
@@ -20,9 +21,10 @@ namespace TKWF.Ext.Account
     /// 不继承 <see cref="TKW.Framework.Domain.DomainServiceBase"/>、不注入 <see cref="TKW.Framework.Domain.Interfaces.IDomainUser"/>。
     /// 主框架契约 <see cref="IPasswordResetFlow"/> 非 IDomainService（不可修改主框架）——旧 ctor 注入 IDomainUser 致
     /// AuthController 普通 DI 构造失败；改后 ctor 全为 DI 可解析基础设施。</para>
-    /// <para>A5 Store-debt cleanup：删除 IPasswordResetStore/PasswordResetStore（DataService 薄包装伪层），
-    /// 本流程直接经 <see cref="IServiceProvider"/> C1 延迟解析 <see cref="PasswordResetCodeEntityDataService"/>，
-    /// 异常静默语义保留在本流程内，对外行为不变。</para>
+    /// <para>V0.6.0 修复：A5 Store-debt cleanup 后 DataService 为 throw-factory，帧外 GetRequiredService 必抛守卫异常；
+    /// 改经 <see cref="StaticDomainInterceptor.CurrentContext"/> 在 AOP 帧内 Use 具体 DataService。
+    /// IAccountPasswordManager 仍是普通 DI 服务，保留 GetService；业务性“未配置/不存在/码无效”仍返回 false，
+    /// 装配/数据访问故障外抛（fail-closed）。</para>
     /// </summary>
     internal sealed class DefaultPasswordResetFlow : IPasswordResetFlow
     {
@@ -32,9 +34,17 @@ namespace TKWF.Ext.Account
         private readonly AccountOptions _options;
         private readonly ILogger<DefaultPasswordResetFlow> _logger;
 
-        private PasswordResetCodeEntityDataService? _dataService;
-        private PasswordResetCodeEntityDataService DataService =>
-            _dataService ??= _serviceProvider.GetRequiredService<PasswordResetCodeEntityDataService>();
+        private PasswordResetCodeEntityDataService DataService
+        {
+            get
+            {
+                var context = StaticDomainInterceptor.CurrentContext
+                    ?? throw new InvalidOperationException(
+                        "[AccountReset] 密码重置流程必须在领域 AOP 帧内调用（StaticDomainInterceptor.CurrentContext 为空）。");
+                var user = context.DomainUser ?? throw new InvalidOperationException("[AccountReset] AOP 帧内 DomainUser 为空。");
+                return user.Use<PasswordResetCodeEntityDataService>();
+            }
+        }
 
         public DefaultPasswordResetFlow(
             IServiceProvider serviceProvider,
@@ -60,27 +70,30 @@ namespace TKWF.Ext.Account
             }
             if (string.IsNullOrWhiteSpace(userName)) return false;
 
+            // 消费方密码管理器为普通 DI 服务：其业务/存储故障按既定「不可用返回 false」保留；
+            // DataService 装配故障（帧外/守卫）仍外抛 fail-closed。
+            bool exists;
             try
             {
-                // 防用户枚举：用户不存在也返回 true
-                var exists = await passwordManager.UserExistsAsync(userName, ct);
-                if (!exists) return true;
-
-                var code = GenerateResetCode();
-                await DataService.SaveAsync(new PasswordResetCodeEntity
-                {
-                    UserName = userName,
-                    ResetCode = code,
-                    ExpireTime = DateTime.Now.AddMinutes(_options.ResetCodeValidityMinutes)
-                }, ct);
-
-                return true;
+                exists = await passwordManager.UserExistsAsync(userName, ct);
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "密码重置发起失败: UserName={UserName}", userName);
+                _logger.LogWarning(ex, "密码重置不可用: UserExistsAsync UserName={UserName}", userName);
                 return false;
             }
+            // 防用户枚举：用户不存在也返回 true
+            if (!exists) return true;
+
+            var code = GenerateResetCode();
+            await DataService.SaveAsync(new PasswordResetCodeEntity
+            {
+                UserName = userName,
+                ResetCode = code,
+                ExpireTime = DateTime.Now.AddMinutes(_options.ResetCodeValidityMinutes)
+            }, ct);
+
+            return true;
         }
 
         /// <summary>
@@ -105,25 +118,26 @@ namespace TKWF.Ext.Account
             }
             if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(resetCode)) return new ResetResult(false, "参数无效");
 
+            var record = await DataService.GetByUserNameAndCodeAsync(userName, resetCode, ct);
+            if (record == null || record.IsUsed || record.ExpireTime < DateTime.Now)
+                return new ResetResult(false, "无效或已过期的重置码");
+
+            // 先标记已用（幂等消费）——确保码一次性，即使后续改密失败也不可重用
+            await DataService.MarkUsedAsync(record.Id, ct);
+
+            bool ok;
             try
             {
-                var record = await DataService.GetByUserNameAndCodeAsync(userName, resetCode, ct);
-                if (record == null || record.IsUsed || record.ExpireTime < DateTime.Now)
-                    return new ResetResult(false, "无效或已过期的重置码");
-
-                // 先标记已用（幂等消费）——确保码一次性，即使后续改密失败也不可重用
-                await DataService.MarkUsedAsync(record.Id, ct);
-
-                var ok = await passwordManager.SetPasswordAsync(userName, newClientHash, salt, ct);
-                if (!ok) return new ResetResult(false, "密码更新失败");
-
-                return new ResetResult(true);
+                ok = await passwordManager.SetPasswordAsync(userName, newClientHash, salt, ct);
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "密码重置完成失败: UserName={UserName}", userName);
+                _logger.LogWarning(ex, "密码重置不可用: SetPasswordAsync UserName={UserName}", userName);
                 return new ResetResult(false, "密码重置失败");
             }
+            if (!ok) return new ResetResult(false, "密码更新失败");
+
+            return new ResetResult(true);
         }
 
         /// <summary>生成 8 位随机重置码（加密随机源）。</summary>

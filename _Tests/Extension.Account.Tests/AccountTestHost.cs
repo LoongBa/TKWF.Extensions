@@ -4,17 +4,19 @@ using System.Threading.Tasks;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
+using TKW.Framework.Domain.Interception;
+using TKWF.Ext.Testing.Shared;
 
 namespace TKWF.Ext.Account.Tests;
 
 /// <summary>
-/// 测试公共设施——分层单测宿主（V4.10.53 领域自治根治后重写）。
-/// <para>生产路径等价：Store 现继承 <see cref="TKW.Framework.Domain.DomainServiceBase"/>，DataService 经基类
-/// <c>User</c> 懒加载（NoAop 路径）——测试用可配置 <see cref="StubDomainUser"/> 直构 Store（经基类 User 取上下文），
-/// 其 <c>Use&lt;T&gt;()</c> 按生产 NoAop 路径等价实现（<c>ActivatorUtilities.CreateInstance(provider, typeof(T), this)</c>，
-/// IEntityDAC 从 DI 解析——与 Settings/Tagging 测试同模式）。</para>
+/// 测试公共设施——DataService CRUD 分层单测辅助（非生产帧路径）。
+/// <para><c>CreateLockoutDataService/CreatePasswordResetDataService</c> 仅用于 FreeSql*StoreTests
+/// 直接测试 DataService 业务方法（经 StubDomainUser 的 NoAop 等价工厂）；策略/流程生产路径测试
+/// 一律经 <see cref="RunInFrameAsync(IServiceProvider, DomainUser{TestUserInfo}, Func{Task})"/> 真实拦截器帧。</para>
 /// <para>集成测试（真实 DI + BindScope + User.Use&lt;接口&gt;()）见 <see cref="AccountProductionPathTests"/>。</para>
 /// </summary>
 internal static class AccountTestHost
@@ -31,6 +33,43 @@ internal static class AccountTestHost
     {
         var user = BuildStub(fsql, typeof(PasswordResetCodeEntity));
         return user.Use<PasswordResetCodeEntityDataService>();
+    }
+
+    /// <summary>
+    /// 帧内执行辅助——驱动真实生产拦截器 <see cref="StaticDomainInterceptor"/> 构造 AOP 帧
+    /// （<c>CurrentContext</c> ambient 域用户，策略/流程经此在帧内解析具体 DataService）。
+    /// 移植自 WeChatOperationsTestHost.RunInFrameAsync（同型生产路径）。
+    /// </summary>
+    public static async Task<T> RunInFrameAsync<T>(
+        IServiceProvider provider, DomainUser<TestUserInfo> user, Func<Task<T>> action)
+    {
+        var interceptor = new StaticDomainInterceptor(
+            new TestFrameHost(user), provider.GetRequiredService<IServiceScopeFactory>());
+        var context = new InvocationContext(new object(), new FrameTarget(), nameof(FrameTarget.Invoke), []);
+        T result = default!;
+        await interceptor.InterceptAsync(context, async () => { result = await action(); });
+        return result;
+    }
+
+    public static async Task RunInFrameAsync(
+        IServiceProvider provider, DomainUser<TestUserInfo> user, Func<Task> action)
+    {
+        await RunInFrameAsync(provider, user, async () => { await action(); return true; });
+    }
+
+    private sealed class FrameTarget
+    {
+        public void Invoke() { }
+    }
+
+    private sealed class TestFrameHost(DomainUser<TestUserInfo> user) : IDomainHost
+    {
+        public DomainContext NewDomainContext(InvocationContext invocation, IServiceProvider sp)
+            => new DomainContext<TestUserInfo>(user, invocation, new DomainContracts<TestUserInfo>(), sp, NullLoggerFactory.Instance);
+
+        public IReadOnlyList<DomainFilterAttribute> GlobalFilters => Array.Empty<DomainFilterAttribute>();
+        public Microsoft.Extensions.Logging.ILoggerFactory LoggerFactory => NullLoggerFactory.Instance;
+        public DefaultExceptionLoggerFactory? ExceptionLoggerFactory => null;
     }
 
     private static StubDomainUser BuildStub(IFreeSql fsql, params Type[] entityTypes)

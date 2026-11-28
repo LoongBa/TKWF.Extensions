@@ -103,7 +103,7 @@ namespace TKWF.Ext.AuditLogging
             // V0.7.0：导出（G6）+ 完整性（哈希校验）+ 水位（G8 默认内存，可 Replace 持久化）
             services.AddConstructibleService<IAuditExportService, AuditExportService>();
             services.TryAddSingleton<IAuditIntegrityProvider, DefaultAuditIntegrityProvider>();
-            services.TryAddSingleton<IAuditWatermarkStore, InMemoryAuditWatermarkStore>();
+            services.TryAddSingleton<IAuditWatermarkStore, InMemoryAuditWatermarkProvider>();
         }
     }
 }

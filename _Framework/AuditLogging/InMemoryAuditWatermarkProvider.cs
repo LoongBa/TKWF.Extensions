@@ -5,9 +5,11 @@ using System.Threading.Tasks;
 namespace TKWF.Ext.AuditLogging
 {
     /// <summary>
-    /// 默认内存水位存储（G8）——消费方可 <c>services.Replace</c> 为持久化实现。
+    /// G8 事件水位的默认纯内存实现（ConcurrentDictionary）——不持久化、不建表、不参与 UoW，
+    /// <b>非 DataService 薄包装</b>；消费方可 <c>services.Replace</c> 为持久化实现。
+    /// <para>命名刻意用 Provider 而非 Store：本类仅是可替换的内存并发注册表，避免被误读为手写 Store 伪层。</para>
     /// </summary>
-    internal sealed class InMemoryAuditWatermarkStore : IAuditWatermarkStore
+    internal sealed class InMemoryAuditWatermarkProvider : IAuditWatermarkStore
     {
         private readonly ConcurrentDictionary<string, long> _watermarks = new();
 

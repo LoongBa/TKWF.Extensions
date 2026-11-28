@@ -43,6 +43,7 @@
 
 - **扩展 = 独立单元**：项目 + 测试 + 文档 + 版本各自独立；`TKWF.Extensions.slnx` 统一注册，**不进** `TKW.Framework.slnx`
 - **跨仓库引用**：主框架经 **PackageReference**（CPM 集中版本，`Directory.Packages.props`；`UseLocalFw=true` DLL 模式引用部署根 refs；`false` NuGet 发布模式走 nuget.org）；扩展间用 ProjectReference（编译期依赖），跨扩展消费契约走 `.Abstractions`（L2 门控 `TKWF0022`）
+- **DLL 模式契约程序集（v4.10.153 ATTR001）**：二进制引用扩展主包时，必须显式 `<Reference>` 方法级特性所在 `*.Abstractions`（如 `TKWF.Ext.Permissions.Abstractions`），否则 SG1b 报 `TKWF_SG1b_ATTR001` Error；不得压制该诊断（会 fail-open）。详见 `docs/扩展模块通用指南.md` §二 第 1 步
 - **MinVer 版本**：`V{major}.{minor}.{patch}`；扩展 tag 前缀 `{扩展名}/v`（各扩展独立），公共内容（构建基建）用无前缀 `v`；扩展版本独立于主框架
 - **扩展 ADR 命名**：`ADR-{扩展名称}-{title}.md`（不走主框架 ADR01-39 序号），三问必填
 - **Commit 纪律**：避免频繁，积累后统一提交（一次迭代 1-4 个）

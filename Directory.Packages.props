@@ -249,7 +249,7 @@
      本仓转达根因③被证伪——扩展项目不生成空壳注册，`.Controllers` 文件为旧 SDK 遗留产物）+ **4.10.97 无手写门面三件套闭包**（catalog 新增 `ImplementationTypes`（与 InterfaceNames 索引对齐）+ 实现类 `MetaType.Service` 注册——控制器经 `user.Use<实现类>()` 取服务；旧包回退命名约定，不命中报 `EXTIMPL001`；ADR122 SG3 桩命名空间取元数据原值，`.Api` 类型等价）；
      桥接历史见 L67 注记（4.10.89 CS0534 跳过 / 4.10.90 RestTypeInfoRegistry 修复 / 4.10.91 门面判定未放宽不可锁 /
      4.10.92 ADR118 根治 / 4.10.93 CS8785 数组特性参数 / 4.10.94 CS0535 装饰器命名口径 / 4.10.95 假名+TUSER001 / 4.10.96 排除集 / 4.10.97 三件套+SG3 桩） -->
-    <!-- ✅ TKWF.CodeGeneration 当前锁 = `4.10.153-local`（2026-11-29 框架 v4.10.153 lockstep；其后的 4.10.116 段落为历史注记——**4.10.113 lockstep（三版合并）**：框架 v4.10.111/v4.10.112/v4.10.113 已 tag 并本地部署 local-feed 双包；AGENTS §6 本地联调阶段恒用本地包，与 DLL refs 基线一致；在线正式号发布后切正式号并删本地源）。历史——**4.10.112-local**（2026-11-06：4.10.112 lockstep 期临时锁）；**4.10.108-local**（2026-11-06：4.10.108 lockstep 期临时锁；实况 nuget.org 在线最新 4.10.105，4.10.106+ 未在线发布）；**4.10.107-local**（2026-11-05：框架 v4.10.107 已 tag（CS0592 根治——GeneratedBySg AttributeUsage 补 Enum）但未在线发布，
+    <!-- ✅ TKWF.CodeGeneration 当前锁 = `4.10.154-local`（2026-11-29 框架 v4.10.154 复核整改批次 lockstep；前批 4.10.153 = SG1b ATTR001 诊断；其后的 4.10.116 段落为历史注记——**4.10.113 lockstep（三版合并）**：框架 v4.10.111/v4.10.112/v4.10.113 已 tag 并本地部署 local-feed 双包；AGENTS §6 本地联调阶段恒用本地包，与 DLL refs 基线一致；在线正式号发布后切正式号并删本地源）。历史——**4.10.112-local**（2026-11-06：4.10.112 lockstep 期临时锁）；**4.10.108-local**（2026-11-06：4.10.108 lockstep 期临时锁；实况 nuget.org 在线最新 4.10.105，4.10.106+ 未在线发布）；**4.10.107-local**（2026-11-05：框架 v4.10.107 已 tag（CS0592 根治——GeneratedBySg AttributeUsage 补 Enum）但未在线发布，
      本仓按 AGENTS §6 本地 feed 机制锁 `4.10.106-local`（TKWF Deploy Local Feed 源已启用）——Analyzer 走
      本机部署产物与 DLL 模式 refs（4.10.106）基线一致；框架在线发布 4.10.106 后切正式号并删本地源）。
      历史沿革——**4.10.105（2026-11-05）**：与本批次 lockstep 同版发布（32 包同批推送）

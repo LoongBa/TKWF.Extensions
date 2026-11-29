@@ -139,7 +139,7 @@ jobs:
         id: fw
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.FW_REPO_TOKEN }}
         run: |
           VER=$(grep -oE 'Include="TKWF\.Domain" Version="[^"]+"' Directory.Packages.props | head -1 | sed -E 's/.*Version="([^"]+)".*/\1/')
           echo "TKWF.Domain CPM version: '$VER'"

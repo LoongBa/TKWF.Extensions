@@ -62,6 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read   # fw-online 主判据：查框架仓 CI & Publish 的 publish job conclusion（无需等 nuget 索引传播）
     outputs:
       docs-only: ${{ steps.filter.outputs.docs-only }}
       test-targets: ${{ steps.filter.outputs.test-targets }}
@@ -137,6 +138,8 @@ jobs:
       - name: Resolve framework baseline availability
         id: fw
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           VER=$(grep -oE 'Include="TKWF\.Domain" Version="[^"]+"' Directory.Packages.props | head -1 | sed -E 's/.*Version="([^"]+)".*/\1/')
           echo "TKWF.Domain CPM version: '$VER'"
@@ -145,13 +148,52 @@ jobs:
             echo "::notice::Framework baseline '$VER' is a local/dev version (not on nuget.org) — NuGet-mode CI skipped (AGENTS §6 local-feed mode)."
             exit 0
           fi
-          IDX=$(curl -fsS "https://api.nuget.org/v3-flatcontainer/tkwf.domain/index.json" || true)
-          if echo "$IDX" | grep -q "\"$VER\""; then
+
+          # 主判据（2026-11-29 用户裁定）：查框架仓 CI & Publish 的 publish job conclusion=success
+          # ——与"publish job success 即视为已上架"纪律一致，零 nuget 索引传播等待。
+          # 仅认 workflow_dispatch 的 success run（push run 的 publish 多为 skipped，不能作判据）。
+          FW_PUBLISHED=false
+          if command -v gh >/dev/null 2>&1; then
+            # 版本核对：tag v{VER} 的 commit 必须是 publish run head_sha 的祖先（或相同），
+            # 否则多发的旧版 publish 会被误认成本版本（tag 后跟进提交属正常形态）。
+            TAG_COMMIT=$(git ls-remote --tags https://github.com/LoongBa/TKW.Framework.git "refs/tags/v${VER}^{}" | awk 'NR==1 {print $1}')
+            echo "Framework tag v$VER commit: '${TAG_COMMIT:-<not found>}'"
+            PUB_OK=$(gh api 'repos/LoongBa/TKW.Framework/actions/runs?event=workflow_dispatch&status=success&per_page=10' \
+              --jq '.workflow_runs[].id' 2>/dev/null | while read -r rid; do
+                HEAD_SHA=$(gh api "repos/LoongBa/TKW.Framework/actions/runs/$rid" --jq '.head_sha' 2>/dev/null || true)
+                [[ -z "$HEAD_SHA" ]] && continue
+                if [[ -n "$TAG_COMMIT" ]]; then
+                  CMP=$(gh api "repos/LoongBa/TKW.Framework/compare/$TAG_COMMIT...$HEAD_SHA" --jq '.status' 2>/dev/null || true)
+                  [[ "$CMP" != "ahead" && "$CMP" != "identical" ]] && continue
+                fi
+                JID=$(gh api "repos/LoongBa/TKW.Framework/actions/runs/$rid/jobs" \
+                  --jq '.jobs[] | select(.name=="publish" and .conclusion=="success") | .id' 2>/dev/null | head -1)
+                if [[ -n "$JID" ]]; then
+                  echo "$JID"
+                  break
+                fi
+              done || true)
+            if [[ -n "$PUB_OK" ]]; then
+              FW_PUBLISHED=true
+              echo "Framework publish job success confirmed via GitHub API (run job $PUB_OK)."
+            fi
+          fi
+
+          # 兜底判据：nuget.org flatcontainer 索引（API 不可用时；注意有传播延迟）
+          if [[ "$FW_PUBLISHED" != "true" ]]; then
+            IDX=$(curl -fsS "https://api.nuget.org/v3-flatcontainer/tkwf.domain/index.json" || true)
+            if echo "$IDX" | grep -q "\"$VER\""; then
+              FW_PUBLISHED=true
+              echo "Framework $VER found on nuget.org index (fallback)."
+            fi
+          fi
+
+          if [[ "$FW_PUBLISHED" == "true" ]]; then
             echo "fw-online=true" >> "$GITHUB_OUTPUT"
-            echo "Framework $VER is available on nuget.org — NuGet-mode CI enabled."
+            echo "Framework $VER publish confirmed — NuGet-mode CI enabled."
           else
             echo "fw-online=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Framework $VER is NOT published on nuget.org — NuGet-mode CI skipped until framework publish (AGENTS §6)."
+            echo "::notice::Framework $VER neither has a successful publish job nor is on nuget.org — NuGet-mode CI skipped until framework publish (AGENTS §6)."
           fi
 
   build-test:

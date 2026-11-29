@@ -1,6 +1,6 @@
 # TKWF.Ext.AuditLogging 审计日志扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: v0.5.1（已发布 tag `AuditLogging/v0.5.1`；沿革：V0.4.0 管理 API（5 REST 端点）→ V0.4.1 ci → V0.4.2 IDomainService 补标 → V0.4.3 领域自治根治（ADR90）→ V0.5.0 CPM lockstep → V0.5.1 F8 配套 + 表名 `TKWF_` 前缀批次，详见 §七） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: v0.9.1（已发布 tag `AuditLogging/v0.9.1`；沿革：V0.4.0 管理 API（5 REST 端点）→ V0.4.1 ci → V0.4.2 IDomainService 补标 → V0.4.3 领域自治根治（ADR90）→ V0.5.0 CPM lockstep → V0.5.1 F8 配套 + 表名 `TKWF_` 前缀批次 → V0.6.0 业务事实审计面 + Web 独立包回迁 → V0.9.0 发布 → **V0.9.1 配置分层整改：xCodeGen 生成物刷新（HK-A4）+ 内存水印 `InMemoryAuditWatermarkStore` 正名 `InMemoryAuditWatermarkProvider`（纯内存非 DataService 包装，消除手写 Store 红线误命中）；`AuditLogging.Web` 补 README.md（HK-A2）**，详见 §七） | **框架**: .NET 10
 
 **核心约束**: 方法级审计日志持久化、查询 API、统计聚合 + 保留天数清理、**管理 API（V0.4.0：`[GenerateController]` + ExcludeMethods 排除含 ArgumentsJson 标准 CRUD）**、异常静默处理、ORM 无关存储抽象、SG1 声明式实体
 

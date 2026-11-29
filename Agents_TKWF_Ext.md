@@ -110,6 +110,7 @@
   | 在线部署（nuget.org） | 仅「发布」动作（对外期开启 / 里程碑 / 用户裁定） | `workflow_dispatch` 攒批（tags 逗号分隔，`--skip-duplicate` 幂等补版本缺口） |
   | CI 质量门禁（build+test） | master push 自动 | **不因降频放松**（全局面变更 → `__ALL__` 全量；单扩展 → 反向图受影响面） |
   **铁律**：不得因「还没在线发布」而压 tag/压版本——版本号连续性是独立价值，本地部署不依赖在线发布。
+- **攒批发布粒度（2026-11-29 用户裁定：框架组已发 nuget、本仓也发，但后续开发仍以本地部署为准——高效优先）**：攒批 `workflow_dispatch` 的 `tags` **只填各包最新有效版本**（该包最新 tag，且内容已被后续版本覆盖的中间 tag 一律跳过——中间 tag 的版本号连续性由 tag 本身保证，不靠在线发布体现）。**例外**：中间版本被 **CPM 锁定**（如某扩展 CPM 显式锁该版）或**消费方锁定**（DMP-Lite 等项目 csproj 固定该版）时，才把该中间 tag 单独加入 `tags` 补发（`--skip-duplicate` 幂等）。判定顺序：① `docs/versions.json` 取各包最新 tag → ② `rg` CPM/消费方 csproj 是否锁中间版 → ③ 仅最新有效版 + 被锁中间版入批。**开发态不变**：在线发布后继续用 `UseLocalFw=true` DLL 模式 + `{版本}-local` Analyzer 包（本地 refs 零等待），在线包只服务 NuGet 模式消费方与发布门禁验证。
 - **扩展在线发布依赖框架组先行发布（2026-11-05 确认）**：扩展 CI 发布门禁走 **NuGet 模式**（`UseLocalFw=false`），restore 的是 nuget.org 上的 `TKWF.*` 包——**框架最新包未上架 → 扩展发布 NU1102 失败**（4.10.105 桥接期实证）。因此：
   - **跟随发布**：扩展在线发布只可在框架最新包已上架之后（框架组 dispatch publish job success 即视为已上架，不必等 nuget 索引传播）；
   - **提前申请**：扩展需要在线发布时，**先申请/提醒框架组发布当前框架最新**（转达文档或口头，给出期望的框架 tag 版本），框架组发布后再走扩展 `workflow_dispatch`。权威发布纪律见主框架 `docs/AE-Kit/skills/tkwf-design-principles/references/guides/迭代与发布纪律.md` §二（本仓库无独立副本）。

@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "875ccc02-d60a-4927-8f99-6f5fa0dfc32f",
+  "deliveryReceiptId": "aa5239ce-cbe8-41fd-9819-2e1bdcc14a2b",
   "artifact": {
     "path": "F:\\LoongBa_Git\\_TKWF.Extensions\\.archify\\diagrams\\A2-ext-map\\a2-ext-map.html",
-    "sha256": "93e9c64024c189b3d9a565b12a7923ee5a51475468c6488ea165259d48c941ca",
-    "bytes": 770262
+    "sha256": "be3703e17a737c7947c63a67d771454812c40fb04406fddf4ec2dc7da716d76a",
+    "bytes": 958362
   },
   "state": {
     "detail": "read",
@@ -54,7 +54,7 @@
         "viewBoxWidth": 1483,
         "minimumProjectedNodeTextPx": 6.262575859743763,
         "minimumProjectedNonEdgeTextPx": 6.262575859743763,
-        "minimumProjectedEdgeTextPx": 7.260957518543493,
+        "minimumProjectedEdgeTextPx": 7.896291301416048,
         "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -104,7 +104,7 @@
         "viewBoxWidth": 1483,
         "minimumProjectedNodeTextPx": 6.9,
         "minimumProjectedNonEdgeTextPx": 6.9,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 8.7,
         "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -154,7 +154,7 @@
         "viewBoxWidth": 1483,
         "minimumProjectedNodeTextPx": 6.9,
         "minimumProjectedNonEdgeTextPx": 6.9,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 8.7,
         "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -204,7 +204,7 @@
         "viewBoxWidth": 1483,
         "minimumProjectedNodeTextPx": 6.9,
         "minimumProjectedNonEdgeTextPx": 6.9,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 8.7,
         "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -307,7 +307,7 @@
         "viewBoxWidth": 1483,
         "minimumProjectedNodeTextPx": 6.262575859743763,
         "minimumProjectedNonEdgeTextPx": 6.262575859743763,
-        "minimumProjectedEdgeTextPx": 7.260957518543493,
+        "minimumProjectedEdgeTextPx": 7.896291301416048,
         "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -357,7 +357,7 @@
         "viewBoxWidth": 1483,
         "minimumProjectedNodeTextPx": 6.9,
         "minimumProjectedNonEdgeTextPx": 6.9,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 8.7,
         "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -407,7 +407,7 @@
         "viewBoxWidth": 1483,
         "minimumProjectedNodeTextPx": 6.9,
         "minimumProjectedNonEdgeTextPx": 6.9,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 8.7,
         "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -457,7 +457,7 @@
         "viewBoxWidth": 1483,
         "minimumProjectedNodeTextPx": 6.9,
         "minimumProjectedNonEdgeTextPx": 6.9,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 8.7,
         "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -512,7 +512,7 @@
         "viewBoxWidth": 1483,
         "minimumProjectedNodeTextPx": 6.262575859743763,
         "minimumProjectedNonEdgeTextPx": 6.262575859743763,
-        "minimumProjectedEdgeTextPx": 7.260957518543493,
+        "minimumProjectedEdgeTextPx": 7.896291301416048,
         "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -562,7 +562,7 @@
         "viewBoxWidth": 1483,
         "minimumProjectedNodeTextPx": 6.9,
         "minimumProjectedNonEdgeTextPx": 6.9,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 8.7,
         "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -612,7 +612,7 @@
         "viewBoxWidth": 1483,
         "minimumProjectedNodeTextPx": 6.9,
         "minimumProjectedNonEdgeTextPx": 6.9,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 8.7,
         "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
@@ -662,7 +662,7 @@
         "viewBoxWidth": 1483,
         "minimumProjectedNodeTextPx": 6.9,
         "minimumProjectedNonEdgeTextPx": 6.9,
-        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedEdgeTextPx": 8.7,
         "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {

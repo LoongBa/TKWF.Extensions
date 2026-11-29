@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "875ccc02-d60a-4927-8f99-6f5fa0dfc32f",
+  "receiptId": "aa5239ce-cbe8-41fd-9819-2e1bdcc14a2b",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
   "input": "F:\\LoongBa_Git\\_TKWF.Extensions\\.archify\\diagrams\\A2-ext-map\\candidate.json",
   "output": "F:\\LoongBa_Git\\_TKWF.Extensions\\.archify\\diagrams\\A2-ext-map\\a2-ext-map.html",
   "specification": {
-    "sha256": "c2535de140598da318cbc96bb1cb6052c4eddd9b71e73d9be2abbab3b54549b4",
-    "bytes": 9349
+    "sha256": "92de3ae95d4233b47b26d018bb7ae2c923c985f97afee671f7a6011c18418608",
+    "bytes": 9449
   },
   "artifact": {
-    "sha256": "93e9c64024c189b3d9a565b12a7923ee5a51475468c6488ea165259d48c941ca",
-    "bytes": 770262
+    "sha256": "be3703e17a737c7947c63a67d771454812c40fb04406fddf4ec2dc7da716d76a",
+    "bytes": 958362
   }
 }

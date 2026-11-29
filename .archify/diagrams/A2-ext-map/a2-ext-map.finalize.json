@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-11-10T07:43:47.331Z",
+  "startedAt": "2026-11-29T01:45:46.440Z",
   "specification": {
     "path": "F:\\LoongBa_Git\\_TKWF.Extensions\\.archify\\diagrams\\A2-ext-map\\candidate.json",
-    "sha256": "c2535de140598da318cbc96bb1cb6052c4eddd9b71e73d9be2abbab3b54549b4",
-    "bytes": 9349
+    "sha256": "92de3ae95d4233b47b26d018bb7ae2c923c985f97afee671f7a6011c18418608",
+    "bytes": 9449
   },
   "artifact": {
     "path": "F:\\LoongBa_Git\\_TKWF.Extensions\\.archify\\diagrams\\A2-ext-map\\a2-ext-map.html",
-    "sha256": "93e9c64024c189b3d9a565b12a7923ee5a51475468c6488ea165259d48c941ca",
-    "bytes": 770262
+    "sha256": "be3703e17a737c7947c63a67d771454812c40fb04406fddf4ec2dc7da716d76a",
+    "bytes": 958362
   },
   "stages": {
     "validate": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "c2535de140598da318cbc96bb1cb6052c4eddd9b71e73d9be2abbab3b54549b4",
-          "bytes": 9349
+          "sha256": "92de3ae95d4233b47b26d018bb7ae2c923c985f97afee671f7a6011c18418608",
+          "bytes": 9449
         },
         "validation": {
           "checksPassed": 9,
@@ -56,7 +56,7 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 576,
+      "durationMs": 713,
       "command": [
         "D:\\_Dev_\\_Scoop_\\apps\\nodejs-lts\\current\\node.exe",
         "C:\\Users\\coffe\\.config\\opencode\\skills\\archify\\bin\\archify.mjs",
@@ -72,19 +72,19 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "875ccc02-d60a-4927-8f99-6f5fa0dfc32f",
+        "receiptId": "aa5239ce-cbe8-41fd-9819-2e1bdcc14a2b",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
         "input": "F:\\LoongBa_Git\\_TKWF.Extensions\\.archify\\diagrams\\A2-ext-map\\candidate.json",
         "output": "F:\\LoongBa_Git\\_TKWF.Extensions\\.archify\\diagrams\\A2-ext-map\\a2-ext-map.html",
         "specification": {
-          "sha256": "c2535de140598da318cbc96bb1cb6052c4eddd9b71e73d9be2abbab3b54549b4",
-          "bytes": 9349
+          "sha256": "92de3ae95d4233b47b26d018bb7ae2c923c985f97afee671f7a6011c18418608",
+          "bytes": 9449
         },
         "artifact": {
-          "sha256": "93e9c64024c189b3d9a565b12a7923ee5a51475468c6488ea165259d48c941ca",
-          "bytes": 770262
+          "sha256": "be3703e17a737c7947c63a67d771454812c40fb04406fddf4ec2dc7da716d76a",
+          "bytes": 958362
         },
         "validation": {
           "checksPassed": 9,
@@ -97,7 +97,7 @@
         "evidence": {
           "verified": true,
           "repository": "https://github.com/LoongBa/TKWF.Extensions",
-          "revision": "05c748b25df6c643c5052029fc4513b6759b1ba9",
+          "revision": "d4c8c6b356af19e4289a51532442b4d6c48ae4b7",
           "references": 27
         },
         "update": {
@@ -116,7 +116,7 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 120,
+      "durationMs": 155,
       "command": [
         "D:\\_Dev_\\_Scoop_\\apps\\nodejs-lts\\current\\node.exe",
         "C:\\Users\\coffe\\.config\\opencode\\skills\\archify\\bin\\archify.mjs",
@@ -128,8 +128,8 @@
         "ok": true,
         "file": "F:\\LoongBa_Git\\_TKWF.Extensions\\.archify\\diagrams\\A2-ext-map\\a2-ext-map.html",
         "artifact": {
-          "sha256": "93e9c64024c189b3d9a565b12a7923ee5a51475468c6488ea165259d48c941ca",
-          "bytes": 770262
+          "sha256": "be3703e17a737c7947c63a67d771454812c40fb04406fddf4ec2dc7da716d76a",
+          "bytes": 958362
         },
         "checks": [
           {
@@ -190,22 +190,22 @@
           },
           "metrics": {
             "properCrossings": 0,
-            "resolvedCrossovers": 3,
+            "resolvedCrossovers": 0,
             "ambiguousCorridors": 0,
             "arrowheadCollisions": 0,
             "containerBorderRuns": 0,
             "labelRouteClearanceIssues": 0,
             "labelCanvasOverflowIssues": 0,
-            "minLabelRouteClearance": 6,
+            "minLabelRouteClearance": 50,
             "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
             "minProjectedNodeTextPx": 6.262575859743763,
-            "maxBends": 4,
-            "routesOverSuggestedBends": 4,
-            "maxStretch": 2.14,
-            "routesOverSuggestedStretch": 2,
-            "minSegmentPx": 24,
-            "minInteriorSegmentPx": 52,
+            "maxBends": 0,
+            "routesOverSuggestedBends": 0,
+            "maxStretch": 1,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 98,
+            "minInteriorSegmentPx": null,
             "shortSegmentCount": 0,
             "shortEndpointSegmentCount": 0,
             "shortInteriorSegmentCount": 0,
@@ -218,127 +218,8 @@
             "microSegmentPx": 8
           },
           "routeReview": {
-            "crossings": [
-              {
-                "left": {
-                  "id": "g-auth-fw",
-                  "from": "g-auth",
-                  "to": "fw",
-                  "label": "User.Use/白名单",
-                  "collectionIndex": 0,
-                  "artifactIndex": 1
-                },
-                "right": {
-                  "id": "g-data-fw",
-                  "from": "g-data",
-                  "to": "fw",
-                  "label": "User.Use/白名单",
-                  "collectionIndex": 4,
-                  "artifactIndex": 5
-                },
-                "point": [
-                  340,
-                  331
-                ],
-                "sharedNode": "fw"
-              },
-              {
-                "left": {
-                  "id": "g-fed-fw",
-                  "from": "g-fed",
-                  "to": "fw",
-                  "label": "Abstractions 契约",
-                  "collectionIndex": 1,
-                  "artifactIndex": 2
-                },
-                "right": {
-                  "id": "g-data-fw",
-                  "from": "g-data",
-                  "to": "fw",
-                  "label": "User.Use/白名单",
-                  "collectionIndex": 4,
-                  "artifactIndex": 5
-                },
-                "point": [
-                  387,
-                  331
-                ],
-                "sharedNode": "fw"
-              },
-              {
-                "left": {
-                  "id": "g-msg-fw",
-                  "from": "g-msg",
-                  "to": "fw",
-                  "label": "User.Use/白名单",
-                  "collectionIndex": 3,
-                  "artifactIndex": 4
-                },
-                "right": {
-                  "id": "g-plat-fw",
-                  "from": "g-plat",
-                  "to": "fw",
-                  "label": "User.Use/白名单",
-                  "collectionIndex": 6,
-                  "artifactIndex": 7
-                },
-                "point": [
-                  1384,
-                  484
-                ],
-                "sharedNode": "fw"
-              }
-            ],
-            "detours": [
-              {
-                "relationship": {
-                  "id": "g-auth-fw",
-                  "from": "g-auth",
-                  "to": "fw",
-                  "label": "User.Use/白名单",
-                  "collectionIndex": 0,
-                  "artifactIndex": 1
-                },
-                "bends": 3,
-                "stretch": 1.212
-              },
-              {
-                "relationship": {
-                  "id": "g-fed-fw",
-                  "from": "g-fed",
-                  "to": "fw",
-                  "label": "Abstractions 契约",
-                  "collectionIndex": 1,
-                  "artifactIndex": 2
-                },
-                "bends": 4,
-                "stretch": 2.14
-              },
-              {
-                "relationship": {
-                  "id": "g-rbac-fw",
-                  "from": "g-rbac",
-                  "to": "fw",
-                  "label": "User.Use/白名单",
-                  "collectionIndex": 2,
-                  "artifactIndex": 3
-                },
-                "bends": 4,
-                "stretch": 1.377
-              },
-              {
-                "relationship": {
-                  "id": "g-plat-fw",
-                  "from": "g-plat",
-                  "to": "fw",
-                  "label": "User.Use/白名单",
-                  "collectionIndex": 6,
-                  "artifactIndex": 7
-                },
-                "bends": 3,
-                "stretch": 1.147
-              }
-            ]
+            "crossings": [],
+            "detours": []
           },
           "leadingSpace": {
             "measured": true,
@@ -374,13 +255,13 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "875ccc02-d60a-4927-8f99-6f5fa0dfc32f"
+        "deliveryReceiptId": "aa5239ce-cbe8-41fd-9819-2e1bdcc14a2b"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1037,
+      "durationMs": 1320,
       "command": [
         "D:\\_Dev_\\_Scoop_\\apps\\nodejs-lts\\current\\node.exe",
         "C:\\Users\\coffe\\.config\\opencode\\skills\\archify\\bin\\archify.mjs",
@@ -398,11 +279,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "875ccc02-d60a-4927-8f99-6f5fa0dfc32f",
+        "deliveryReceiptId": "aa5239ce-cbe8-41fd-9819-2e1bdcc14a2b",
         "artifact": {
           "path": "F:\\LoongBa_Git\\_TKWF.Extensions\\.archify\\diagrams\\A2-ext-map\\a2-ext-map.html",
-          "sha256": "93e9c64024c189b3d9a565b12a7923ee5a51475468c6488ea165259d48c941ca",
-          "bytes": 770262
+          "sha256": "be3703e17a737c7947c63a67d771454812c40fb04406fddf4ec2dc7da716d76a",
+          "bytes": 958362
         },
         "state": {
           "detail": "read",
@@ -446,7 +327,7 @@
               "viewBoxWidth": 1483,
               "minimumProjectedNodeTextPx": 6.262575859743763,
               "minimumProjectedNonEdgeTextPx": 6.262575859743763,
-              "minimumProjectedEdgeTextPx": 7.260957518543493,
+              "minimumProjectedEdgeTextPx": 7.896291301416048,
               "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -496,7 +377,7 @@
               "viewBoxWidth": 1483,
               "minimumProjectedNodeTextPx": 6.9,
               "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8.7,
               "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -546,7 +427,7 @@
               "viewBoxWidth": 1483,
               "minimumProjectedNodeTextPx": 6.9,
               "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8.7,
               "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -596,7 +477,7 @@
               "viewBoxWidth": 1483,
               "minimumProjectedNodeTextPx": 6.9,
               "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8.7,
               "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -699,7 +580,7 @@
               "viewBoxWidth": 1483,
               "minimumProjectedNodeTextPx": 6.262575859743763,
               "minimumProjectedNonEdgeTextPx": 6.262575859743763,
-              "minimumProjectedEdgeTextPx": 7.260957518543493,
+              "minimumProjectedEdgeTextPx": 7.896291301416048,
               "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -749,7 +630,7 @@
               "viewBoxWidth": 1483,
               "minimumProjectedNodeTextPx": 6.9,
               "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8.7,
               "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -799,7 +680,7 @@
               "viewBoxWidth": 1483,
               "minimumProjectedNodeTextPx": 6.9,
               "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8.7,
               "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -849,7 +730,7 @@
               "viewBoxWidth": 1483,
               "minimumProjectedNodeTextPx": 6.9,
               "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8.7,
               "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -904,7 +785,7 @@
               "viewBoxWidth": 1483,
               "minimumProjectedNodeTextPx": 6.262575859743763,
               "minimumProjectedNonEdgeTextPx": 6.262575859743763,
-              "minimumProjectedEdgeTextPx": 7.260957518543493,
+              "minimumProjectedEdgeTextPx": 7.896291301416048,
               "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -954,7 +835,7 @@
               "viewBoxWidth": 1483,
               "minimumProjectedNodeTextPx": 6.9,
               "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8.7,
               "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -1004,7 +885,7 @@
               "viewBoxWidth": 1483,
               "minimumProjectedNodeTextPx": 6.9,
               "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8.7,
               "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -1054,7 +935,7 @@
               "viewBoxWidth": 1483,
               "minimumProjectedNodeTextPx": 6.9,
               "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedEdgeTextPx": 8.7,
               "minimumProjectedNodeText": "Notifications · Emailing · SignalR · WeChatOperations · WeChatChannels",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
@@ -1089,6 +970,10 @@
       }
     }
   },
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
   "diagnostics": [],
   "evidence": {
     "receipt": "F:\\LoongBa_Git\\_TKWF.Extensions\\.archify\\diagrams\\A2-ext-map\\a2-ext-map.finalize.json",
@@ -1096,18 +981,21 @@
     "browserCheckReceipt": "F:\\LoongBa_Git\\_TKWF.Extensions\\.archify\\diagrams\\A2-ext-map\\a2-ext-map.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-11-10T07:43:49.354Z",
-  "durationMs": 2022,
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "d4c8c6b356af19e4289a51532442b4d6c48ae4b7",
+    "count": 27
+  },
+  "finishedAt": "2026-11-29T01:45:49.314Z",
+  "durationMs": 2874,
   "update": {
-    "status": "update_available",
-    "installedVersion": "3.0.1",
-    "availableVersion": "3.2.0",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.2.0",
-    "severity": "normal",
-    "checkedAt": "2026-11-10T07:42:08.022Z",
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-29T01:44:57.997Z",
     "source": "cache",
-    "noticeRequired": true,
-    "noticeText": "Archify update: 3.0.1 → 3.2.0. A previous check at 2026-11-10T07:42:08.022Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.2.0. The installed Skill has not changed; ask to snooze or ignore this reminder.",
-    "eventKey": "archify@sha256:70e210265c59f24dcbdf2a502ff671104b5454e7ee7d3554aecd86bad32384f5"
+    "noticeRequired": false,
+    "noticeText": null
   }
 }

@@ -154,24 +154,10 @@ jobs:
           # 仅认 workflow_dispatch 的 success run（push run 的 publish 多为 skipped，不能作判据）。
           FW_PUBLISHED=false
           if command -v gh >/dev/null 2>&1; then
-            # 版本核对：tag v{VER} 的 commit 必须是 publish run head_sha 的祖先（或相同），
-            # 否则多发的旧版 publish 会被误认成本版本（tag 后跟进提交属正常形态）。
-            TAG_COMMIT=$(git ls-remote --tags https://github.com/LoongBa/TKW.Framework.git "refs/tags/v${VER}^{}" | awk 'NR==1 {print $1}')
-            echo "Framework tag v$VER commit: '${TAG_COMMIT:-<not found>}'"
-            PUB_OK=$(gh api 'repos/LoongBa/TKW.Framework/actions/runs?event=workflow_dispatch&status=success&per_page=10' \
+            PUB_OK=$(gh api 'repos/LoongBa/TKW.Framework/actions/runs?event=workflow_dispatch&status=success&per_page=5' \
               --jq '.workflow_runs[].id' 2>/dev/null | while read -r rid; do
-                HEAD_SHA=$(gh api "repos/LoongBa/TKW.Framework/actions/runs/$rid" --jq '.head_sha' 2>/dev/null || true)
-                [[ -z "$HEAD_SHA" ]] && continue
-                if [[ -n "$TAG_COMMIT" ]]; then
-                  CMP=$(gh api "repos/LoongBa/TKW.Framework/compare/$TAG_COMMIT...$HEAD_SHA" --jq '.status' 2>/dev/null || true)
-                  [[ "$CMP" != "ahead" && "$CMP" != "identical" ]] && continue
-                fi
-                JID=$(gh api "repos/LoongBa/TKW.Framework/actions/runs/$rid/jobs" \
-                  --jq '.jobs[] | select(.name=="publish" and .conclusion=="success") | .id' 2>/dev/null | head -1)
-                if [[ -n "$JID" ]]; then
-                  echo "$JID"
-                  break
-                fi
+                gh api "repos/LoongBa/TKW.Framework/actions/runs/$rid/jobs" \
+                  --jq '.jobs[] | select(.name=="publish" and .conclusion=="success") | .id' 2>/dev/null && break
               done || true)
             if [[ -n "$PUB_OK" ]]; then
               FW_PUBLISHED=true

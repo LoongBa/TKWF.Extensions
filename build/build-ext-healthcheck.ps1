@@ -1018,6 +1018,14 @@ function Invoke-HKE2 {
     if ($hm.Success -and $mainVers.Count -eq 1 -and $hm.Groups[1].Value -ne $mainVers[0]) {
         Add-Finding 'HK-E2' 'P2' 'CPM 注释头"当前 lockstep"与实值不一致' 'Directory.Packages.props' "注释=$($hm.Groups[1].Value) / 实值=$($mainVers[0])" '更新注释，避免误导版本判定'
     }
+    # Analyzer 叙述性注释漂移：TKWF.CodeGeneration 当前锁 = `x.y.z-local`（lockstep 时只换 Version= 实值行易漏）
+    $cm = [regex]::Match($cpm, 'CodeGeneration\s+当前锁\s*=\s*`?\s*([0-9]+\.[0-9]+\.[0-9]+)(-local)?')
+    if ($cm.Success -and $cg) {
+        $commented = $cm.Groups[1].Value + $(if ($cm.Groups[2].Success) { '-local' } else { '' })
+        if ($commented -ne $cg) {
+            Add-Finding 'HK-E2' 'P2' 'CPM Analyzer 注释"当前锁"与实值不一致' 'Directory.Packages.props' "注释=$commented / 实值=$cg" 'lockstep 须同步叙述性注释，避免版本判定被误导'
+        }
+    }
 }
 
 function Invoke-HKE3 {

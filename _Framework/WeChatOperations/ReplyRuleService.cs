@@ -33,9 +33,10 @@ public interface IReplyRuleService : IDomainService
     [ApiExpose(RestRoute = "/rules", RestMethod = "POST")]
     Task<long> SaveReplyRuleAsync(ReplyRuleEntity rule, CancellationToken ct = default);
 
-    /// <summary>删除规则（物理删）。<para><c>ExposeRest=false</c>：对齐既有 15 端点映射（现无删除端点）不新增暴露面。</para></summary>
+    /// <summary>删除规则（物理删）。<para>REST：<c>DELETE /api/wechat-ops/rules/{ruleId}</c>（V0.11.0 T40——AdminUI 规则页删除
+    /// 有真实 wire 消费证据，按 ADR 判据补 REST 面；GraphQL 维持关闭）。</para></summary>
     [RequirePermission("WeChatOperations.Manage")]
-    [ApiExpose(ExposeRest = false, ExposeGraphQL = false)]
+    [ApiExpose(RestRoute = "/rules/{ruleId}", RestMethod = "DELETE", ExposeGraphQL = false)]
     Task<bool> DeleteReplyRuleAsync(long ruleId, CancellationToken ct = default);
 
     /// <summary>关注欢迎语规则（SceneType=Subscribe——单条；风格最受欢迎的 SortOrder 最小）。

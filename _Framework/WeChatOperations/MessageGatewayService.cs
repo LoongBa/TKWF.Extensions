@@ -92,11 +92,14 @@ public interface IMessageGatewayService : IDomainService
 
     /// <summary>转发日志查询（<see cref="MessageForwardLogEntity"/>——全链留痕：Queued/Success/Fail/Timeout/SkippedDuplicate/NoRule；
     /// ChannelId 必填；<paramref name="from"/>/<paramref name="to"/> 可空 = 不过滤（按 CreateTime 过滤，含边界）。
-    /// <para>REST：<c>GET /api/wechat-ops/gateway/forward-logs?channel_id=&amp;from=&amp;to=</c>；CreateTime 降序。</para>
-    /// <para>V0.4.0 新增（反馈 §二 网关端点补全——转发网关页面对账列表）。</para></summary>
+    /// <para>REST：<c>GET /api/wechat-ops/gateway/forward-logs?channel_id=&amp;from=&amp;to=&amp;msg_id=&amp;forward_log_id=</c>；CreateTime 降序。</para>
+    /// <para>V0.4.0 新增（反馈 §二 网关端点补全——转发网关页面对账列表）。</para>
+    /// <para>V0.11.0 增 <paramref name="msgId"/>/<paramref name="forwardLogId"/> 可选过滤（T40——交互日志单条详情按
+    /// <see cref="InteractionLogEntity.ForwardLogId"/> 直取终态行，避免 500 上限列表扫描）。</para></summary>
     [RequirePermission("WeChatOperations.Query")]
     [ApiExpose(RestRoute = "/gateway/forward-logs", RestMethod = "GET")]
-    Task<IReadOnlyList<MessageForwardLogEntity>> ListForwardLogsAsync(string channelId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default);
+    Task<IReadOnlyList<MessageForwardLogEntity>> ListForwardLogsAsync(string channelId, DateTime? from = null, DateTime? to = null,
+        string? msgId = null, long? forwardLogId = null, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -369,14 +372,17 @@ public sealed class MessageGatewayService : DomainServiceBase, IMessageGatewaySe
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<MessageForwardLogEntity>> ListForwardLogsAsync(string channelId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
+    public async Task<IReadOnlyList<MessageForwardLogEntity>> ListForwardLogsAsync(string channelId, DateTime? from = null, DateTime? to = null,
+        string? msgId = null, long? forwardLogId = null, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(channelId))
             return Array.Empty<MessageForwardLogEntity>();
         return await LogDs.EntitySelectAsync(
             l => l.ChannelId == channelId
                 && (from == null || l.CreateTime >= from.Value)
-                && (to == null || l.CreateTime <= to.Value),
+                && (to == null || l.CreateTime <= to.Value)
+                && (msgId == null || l.MsgId == msgId)
+                && (forwardLogId == null || l.Id == forwardLogId.Value),
             0, 500,
             q => q.OrderByDescending(l => l.CreateTime),
             ct);
@@ -432,9 +438,9 @@ public sealed class MessageGatewayService : DomainServiceBase, IMessageGatewaySe
             else
             {
                 // 命中即重复（Pending/Forwarded/Skipped 均跳过）——静默跳过留痕（转发日志 SkippedDuplicate）
-                await LogDs.EntityCreateAsync(CreateForwardLog(ctx, WeChatMessageForwardLogStatus.SkippedDuplicate, null, 0, null, null, DateTime.UtcNow), ct);
+                var duplicateLog = await LogDs.EntityCreateAsync(CreateForwardLog(ctx, WeChatMessageForwardLogStatus.SkippedDuplicate, null, 0, null, null, DateTime.UtcNow), ct);
                 return new GatewayRouteResult(ForwardAction.LocalOnly, ForwardDegradeStage.None, null,
-                    Handled: true, Result: null, SkippedDuplicate: true);
+                    Handled: true, Result: null, SkippedDuplicate: true, ForwardLogId: duplicateLog.Id);
             }
         }
         else
@@ -459,9 +465,9 @@ public sealed class MessageGatewayService : DomainServiceBase, IMessageGatewaySe
                 // 唯一冲突（并发双建）——败者重查；见胜者 → 同样按"键已占用"跳过（竞态下胜者未及置 Forwarded 亦不重复转发）
                 var fresh = await IdemDs.GetByKeyAsync(key, ct);
                 if (fresh is null) throw;   // 非冲突异常——原样抛
-                await LogDs.EntityCreateAsync(CreateForwardLog(ctx, WeChatMessageForwardLogStatus.SkippedDuplicate, null, 0, null, null, DateTime.UtcNow), ct);
+                var conflictLog = await LogDs.EntityCreateAsync(CreateForwardLog(ctx, WeChatMessageForwardLogStatus.SkippedDuplicate, null, 0, null, null, DateTime.UtcNow), ct);
                 return new GatewayRouteResult(ForwardAction.LocalOnly, ForwardDegradeStage.None, null,
-                    Handled: true, Result: null, SkippedDuplicate: true);
+                    Handled: true, Result: null, SkippedDuplicate: true, ForwardLogId: conflictLog.Id);
             }
         }
 
@@ -474,9 +480,9 @@ public sealed class MessageGatewayService : DomainServiceBase, IMessageGatewaySe
         {
             // 无匹配规则 → 幂等 LastStatus=Skipped（无规则）+ 转发日志 NoRule + 未接管（handler 走本地默认兜底）
             await FinalizeIdempotencyAsync(key, WeChatMessageIdempotencyStatus.Skipped, null, ct);
-            await LogDs.EntityCreateAsync(CreateForwardLog(ctx, WeChatMessageForwardLogStatus.NoRule, null, 0, null, null, DateTime.UtcNow), ct);
+            var noRuleLog = await LogDs.EntityCreateAsync(CreateForwardLog(ctx, WeChatMessageForwardLogStatus.NoRule, null, 0, null, null, DateTime.UtcNow), ct);
             return new GatewayRouteResult(ForwardAction.LocalOnly, ForwardDegradeStage.None, null,
-                Handled: false, Result: null, SkippedDuplicate: false);
+                Handled: false, Result: null, SkippedDuplicate: false, ForwardLogId: noRuleLog.Id);
         }
 
         // ④ 转发决策——SyncProxy/PreprocessSync 真实出站透传（V0.3.0 P0-1 选 A 落地——RawXml 逃逸口就绪）：
@@ -511,7 +517,7 @@ public sealed class MessageGatewayService : DomainServiceBase, IMessageGatewaySe
                 }
                 await FinalizeIdempotencyAsync(key, WeChatMessageIdempotencyStatus.Forwarded, logId, ct);
                 return new GatewayRouteResult(ForwardAction.AsyncCopy, ForwardDegradeStage.None, matched,
-                    Handled: false, Result: null, SkippedDuplicate: false);
+                    Handled: false, Result: null, SkippedDuplicate: false, ForwardLogId: logId);
 
             case ForwardAction.LocalOnly:
                 // 本地处理不转发（幂等 Forwarded——已处理语义，防重复回调重复渲染）
@@ -554,7 +560,7 @@ public sealed class MessageGatewayService : DomainServiceBase, IMessageGatewaySe
                 matched.ForwardMode, endpointId, "同步透传原始报文缺失（RawXml null——未解密/未富化）", now), ct);
             await FinalizeIdempotencyAsync(key, WeChatMessageIdempotencyStatus.Forwarded, log.Id, ct);
             return new GatewayRouteResult(ForwardAction.LocalFallback, ForwardDegradeStage.LocalRender, matched,
-                Handled: false, Result: null, SkippedDuplicate: false);
+                Handled: false, Result: null, SkippedDuplicate: false, ForwardLogId: log.Id);
         }
 
         // ② 下游端点解析（同 channel 启用校验——规则引用须同 channel；禁用/缺失 → Fail 降级，对齐异步抄送语义）
@@ -568,7 +574,7 @@ public sealed class MessageGatewayService : DomainServiceBase, IMessageGatewaySe
                 matched.ForwardMode, endpointId, $"下游端点不存在/已禁用（EndpointId={endpointId}）", now), ct);
             await FinalizeIdempotencyAsync(key, WeChatMessageIdempotencyStatus.Forwarded, log.Id, ct);
             return new GatewayRouteResult(ForwardAction.LocalFallback, ForwardDegradeStage.LocalRender, matched,
-                Handled: false, Result: null, SkippedDuplicate: false);
+                Handled: false, Result: null, SkippedDuplicate: false, ForwardLogId: log.Id);
         }
 
         // ③ 熔断判定（运行库三态——每 EndpointId 独立；开闸期直接 LocalFallback 不转发，防下游持续故障雪崩）
@@ -581,7 +587,7 @@ public sealed class MessageGatewayService : DomainServiceBase, IMessageGatewaySe
                 matched.ForwardMode, endpointId, "熔断开闸（CircuitBreaker Open）——下游连续失败保护，直接降级本地渲染", now), ct);
             await FinalizeIdempotencyAsync(key, WeChatMessageIdempotencyStatus.Forwarded, log.Id, ct);
             return new GatewayRouteResult(ForwardAction.LocalFallback, ForwardDegradeStage.LocalRender, matched,
-                Handled: false, Result: null, SkippedDuplicate: false);
+                Handled: false, Result: null, SkippedDuplicate: false, ForwardLogId: log.Id);
         }
 
         // ④ AuthToken AES-GCM 解密（明文仅出站瞬时——不落日志不落转发日志，方案 §十·六 ③）
@@ -610,7 +616,7 @@ public sealed class MessageGatewayService : DomainServiceBase, IMessageGatewaySe
                 ? ForwardAction.PreprocessSync
                 : ForwardAction.SyncProxy;
             return new GatewayRouteResult(action, ForwardDegradeStage.None, matched,
-                Handled: true, Result: new WechatReplyPayload(RawXml: result.ResponseXml), SkippedDuplicate: false);
+                Handled: true, Result: new WechatReplyPayload(RawXml: result.ResponseXml), SkippedDuplicate: false, ForwardLogId: created.Id);
         }
 
         // ⑦ 降级：超时/失败/非 XML → 熔断失败计数（连续 ≥ 阈值开闸）+ 转发日志 Timeout/Fail + LocalFallback 本地渲染链
@@ -635,7 +641,7 @@ public sealed class MessageGatewayService : DomainServiceBase, IMessageGatewaySe
         _logger?.LogWarning("微信同步透传失败 → 降级本地渲染：EndpointId={EndpointId} Key={Key} Status={Status} Error={Error}",
             endpointId, key, status, errorMsg);
         return new GatewayRouteResult(ForwardAction.LocalFallback, ForwardDegradeStage.LocalRender, matched,
-            Handled: false, Result: null, SkippedDuplicate: false);
+            Handled: false, Result: null, SkippedDuplicate: false, ForwardLogId: createdFail.Id);
     }
 
     // ─────────────────────────── 内部 ───────────────────────────
@@ -743,13 +749,16 @@ public sealed class MessageGatewayService : DomainServiceBase, IMessageGatewaySe
 /// <param name="Handled">是否已由网关接管本次回复（true=幂等跳过短路——handler 直接 return Result；false=继续本地链）。</param>
 /// <param name="Result">网关接管时返回的回复载荷（幂等跳过 null——静默跳过不回复）。</param>
 /// <param name="SkippedDuplicate">是否幂等跳过（重复回调留痕——审计对账）。</param>
+/// <param name="ForwardLogId">本次决策对应转发日志行 id（V0.11.0 T40——交互日志 <c>ForwardLogId</c> 快照源；
+/// 未产生日志行（LocalOnly 规则命中 / decider 默认降级 / NotHandled）为 null）。</param>
 public sealed record GatewayRouteResult(
     ForwardAction Action,
     ForwardDegradeStage DegradeStage,
     MessageRouteRuleDescriptor? MatchedRule,
     bool Handled,
     WechatReplyPayload? Result,
-    bool SkippedDuplicate)
+    bool SkippedDuplicate,
+    long? ForwardLogId = null)
 {
     /// <summary>未接管（默认开关关 / 上下文不可路由——handler 原样本地处理；零回归路径）。</summary>
     public static GatewayRouteResult NotHandled { get; } =

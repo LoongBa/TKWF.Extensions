@@ -47,6 +47,7 @@ public class WeChatOperationsExtensionInitializerTests
     [InlineData(typeof(IWeChatMessageRouter))]
     [InlineData(typeof(IMessageForwardDispatcher))]
     [InlineData(typeof(IWeChatOperationsStatusService))]
+    [InlineData(typeof(IMessageBusinessService))]
     public void ConfigureServices_Registers_Facade_FactoryDescriptor(Type facadeType)
     {
         var services = new ServiceCollection();
@@ -70,6 +71,7 @@ public class WeChatOperationsExtensionInitializerTests
     [InlineData(typeof(MessageGatewayService))]
     [InlineData(typeof(MessageForwardDispatcher))]
     [InlineData(typeof(WeChatOperationsStatusService))]
+    [InlineData(typeof(MessageBusinessService))]
     public void ConfigureServices_Registers_Impl_ThrowFactory(Type implType)
     {
         var services = new ServiceCollection();

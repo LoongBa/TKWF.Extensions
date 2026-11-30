@@ -66,4 +66,25 @@ public sealed class UnboundedTextColumnLockTests
 
         Assert.Equal(expected, actual);
     }
+
+    /// <summary>V0.11.0 T40：交互日志转发关联列形状锁——MsgId 有界 100（标识列）、ForwardLogId/ForwardAction 可空、
+    /// (ChannelId,MsgId) 索引存在（与 ListInteractionsAsync msgId 过滤配对）。</summary>
+    [Fact]
+    public void InteractionLog_ForwardColumns_BoundedAndNullable()
+    {
+        var msgId = typeof(InteractionLogEntity).GetProperty(nameof(InteractionLogEntity.MsgId))!;
+        Assert.Equal(100, msgId.GetCustomAttribute<MaxLengthAttribute>()!.Length);
+
+        Assert.Equal(typeof(long?), typeof(InteractionLogEntity).GetProperty(nameof(InteractionLogEntity.ForwardLogId))!.PropertyType);
+        Assert.Equal(typeof(int?), typeof(InteractionLogEntity).GetProperty(nameof(InteractionLogEntity.ForwardAction))!.PropertyType);
+
+        var stringArgs = CustomAttributeData.GetCustomAttributes(typeof(InteractionLogEntity))
+            .Where(a => a.AttributeType.Name == "IndexAttribute")
+            .SelectMany(a => a.ConstructorArguments)
+            .Where(arg => arg.ArgumentType == typeof(string))
+            .Select(arg => (string?)arg.Value)
+            .ToArray();
+
+        Assert.Contains("ChannelId,MsgId", stringArgs);
+    }
 }

@@ -67,6 +67,9 @@ public class WeChatOperationsTestHost : IDisposable
     /// StaticChannelRegistry 聚合选区——测试经此注入 template 通道，最小生产等价面扩展）。</summary>
     public IReadOnlyList<TKWF.Ext.Federation.ChannelConfig>? ExtraChannels { get; set; }
 
+    /// <summary>额外服务注册（ConfigureHost 之后执行——测试专属 Fake/装饰器，最后注册优先）。</summary>
+    public Action<IServiceCollection>? ConfigureExtraServices { get; set; }
+
     /// <summary>绑定域作用域（生产路径等价）：真实 DI + FreeSql 文件库 + 真实 <see cref="DomainUser{TUserInfo}"/>
     /// BindScope。返回 <c>(provider, user)</c>——经 <c>User.Use&lt;接口&gt;()</c> AOP 路径解析门面
     /// （AddConstructibleService 守卫工厂帧内供给）。</summary>
@@ -79,6 +82,7 @@ public class WeChatOperationsTestHost : IDisposable
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
         ConfigureHost(services);
+        ConfigureExtraServices?.Invoke(services);
         var provider = services.BuildServiceProvider();
         DomainUser<TestUserInfo>.BindScope(provider);
         var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo("user-42", "测试用户") };

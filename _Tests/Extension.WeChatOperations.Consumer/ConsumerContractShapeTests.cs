@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Reflection;
 using TKW.Framework.CodeGeneration;
@@ -126,5 +127,64 @@ public class ConsumerContractShapeTests
             Assert.Equal(verb, expose.RestMethod);
             Assert.False(expose.ExposeGraphQL, $"{method.Name} ExposeGraphQL 应保持 false（最小暴露面）");
         }
+    }
+
+    /// <summary>V0.11.0 T40：规则删除进 wire 面（AdminUI 真实删除消费）——DELETE /rules/{ruleId}，
+    /// GraphQL 保持关闭，权限键 WeChatOperations.Manage。</summary>
+    [Fact]
+    public void Contract_DeleteReplyRule_HasRestRoute_GraphQLClosed()
+    {
+        var method = typeof(IReplyRuleService).GetMethod("DeleteReplyRuleAsync")!;
+        var expose = method.GetCustomAttributes()
+            .OfType<TKW.Framework.CodeGeneration.ApiExposeAttribute>()
+            .SingleOrDefault();
+
+        Assert.NotNull(expose);
+        Assert.True(expose!.ExposeRest);
+        Assert.Equal("/rules/{ruleId}", expose.RestRoute);
+        Assert.Equal("DELETE", expose.RestMethod);
+        Assert.False(expose.ExposeGraphQL);
+        Assert.Equal(new[] { "WeChatOperations.Manage" }, PermissionKeys(method));
+    }
+
+    /// <summary>V0.11.0 T40：消息业务总开关受控读写端点——GET/POST /message-business，GraphQL 关闭，
+    /// Query/Manage 权限键（页面经 SG3 生成代理读写）。</summary>
+    [Fact]
+    public void Contract_MessageBusiness_Endpoints_HaveRestRoutes_GraphQLClosed()
+    {
+        var cases = new (System.Reflection.MethodInfo Method, string Verb, string Permission)[]
+        {
+            (typeof(IMessageBusinessService).GetMethod("GetMessageBusinessAsync")!, "GET", "WeChatOperations.Query"),
+            (typeof(IMessageBusinessService).GetMethod("SetMessageBusinessEnabledAsync")!, "POST", "WeChatOperations.Manage"),
+        };
+
+        foreach (var (method, verb, permission) in cases)
+        {
+            var expose = method.GetCustomAttributes()
+                .OfType<TKW.Framework.CodeGeneration.ApiExposeAttribute>()
+                .SingleOrDefault();
+
+            Assert.NotNull(expose);
+            Assert.True(expose!.ExposeRest);
+            Assert.Equal("/message-business", expose.RestRoute);
+            Assert.Equal(verb, expose.RestMethod);
+            Assert.False(expose.ExposeGraphQL);
+            Assert.Equal(new[] { permission }, PermissionKeys(method));
+        }
+    }
+
+    private static string[] PermissionKeys(MethodInfo method)
+        => method.GetCustomAttributes()
+            .Where(a => a.GetType().FullName == "TKWF.Ext.Permissions.Abstractions.RequirePermissionAttribute")
+            .SelectMany(a => (string[]?)a.GetType().GetProperty("Permissions")?.GetValue(a) ?? Array.Empty<string>())
+            .ToArray();
+
+    /// <summary>V0.11.0 T40：新门面进 SG1b catalog（消费方生成 MessageBusinessController 的前提）。</summary>
+    [Fact]
+    public void Sg1b_InterfaceNames_IncludesMessageBusinessService()
+    {
+        const string expectedIface = "TKWF.Ext.WeChatOperations.IMessageBusinessService";
+
+        Assert.Contains(expectedIface, TKW.Framework.SourceGen.GeneratedControllerRegistrations.InterfaceNames);
     }
 }

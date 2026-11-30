@@ -14,6 +14,7 @@ namespace TKWF.Ext.WeChatOperations
     /// </summary>
     [Table("TKWF_WeChatInteractionLog")]
     [FreeSql.DataAnnotations.Index("TKWFIX_WeChatInteractionLog_Channel_Time", nameof(ChannelId) + "," + nameof(MsgTime))]
+    [FreeSql.DataAnnotations.Index("TKWFIX_WeChatInteractionLog_Channel_Msg", nameof(ChannelId) + "," + nameof(MsgId))]
     [DomainGenerateCode(DefaultPageSize = 50)]
     public partial class InteractionLogEntity
     {
@@ -81,5 +82,24 @@ namespace TKWF.Ext.WeChatOperations
     /// <summary>更新时间（UTC）。</summary>
     [FreeSql.DataAnnotations.Column(Position = 13)]
     public DateTime UpdateTime { get; set; } = DateTime.UtcNow;
+
+    /// <summary>微信消息 id（V0.11.0 T40——与 <see cref="MessageForwardLogEntity.MsgId"/> 关联键；
+    /// <b>事件类消息（Subscribe/Click/LOCATION 等）为空</b>，此类消息只能按 (ChannelId, OpenId, 时间窗) 关联）。</summary>
+    [FreeSql.DataAnnotations.Column(Position = 14)]
+    [MaxLength(100)]
+    public string? MsgId { get; set; }
+
+    /// <summary>本次决策对应转发日志行 id（V0.11.0 T40——<see cref="MessageForwardLogEntity"/>；
+    /// <b>终态以该行 Status 为准</b>（AsyncCopy 决策时为 Queued，Success/Fail/Timeout 由后台作业回写）；
+    /// null = 未产生转发日志行（LocalOnly 规则命中 / decider 默认降级 / 网关未接管）。</summary>
+    [FreeSql.DataAnnotations.Column(Position = 15)]
+    public long? ForwardLogId { get; set; }
+
+    /// <summary>网关转发决策快照（V0.11.0 T40——运行库 <c>ForwardAction</c> 值域：
+    /// 1=LocalOnly / 2=AsyncCopy / 3=SyncProxy / 4=PreprocessSync / 5=LocalFallback（同步透传失败降级）；
+    /// <b>null = 无网关决策</b>（网关关闭/未启用/上下文不可路由）——据此区分"LocalOnly 规则命中"与"网关整体未决策"）。
+    /// <para>注：SyncProxy/PreprocessSync 成功由网关接管（不写交互日志），故 3/4 仅出现在转发日志视图。</para></summary>
+    [FreeSql.DataAnnotations.Column(Position = 16)]
+    public int? ForwardAction { get; set; }
     }
 }

@@ -54,6 +54,7 @@ public class MessageGatewayRoutingTests : WeChatOperationsTestHost
         Assert.NotNull(result.MatchedRule);
         Assert.Equal(ruleId, result.MatchedRule!.Id);
         Assert.False(result.SkippedDuplicate);
+        Assert.Null(result.ForwardLogId);
         // 本地处理不转发——无转发日志
         var logs = await provider.GetRequiredService<IFreeSql>().Select<MessageForwardLogEntity>()
             .Where(l => l.ChannelId == ChA).ToListAsync(TestContext.Current.CancellationToken);
@@ -95,6 +96,11 @@ public class MessageGatewayRoutingTests : WeChatOperationsTestHost
         Assert.Equal(ruleId, queued!.MatchRuleId);
         Assert.Equal(epId, queued.DownstreamEndpointId);
         Assert.Equal(WeChatMessageForwardModes.AsyncCopy, queued.ForwardMode);
+        // 决策快照回填转发日志行 id（本宿主缺 BackgroundJobs → fail-safe Fail 行；链路断言 MsgId 一致）
+        Assert.NotNull(result.ForwardLogId);
+        var linked = await provider.GetRequiredService<IFreeSql>().Select<MessageForwardLogEntity>()
+            .Where(l => l.Id == result.ForwardLogId).FirstAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("m-copy", linked.MsgId);
         Assert.Equal("m-copy", queued.MsgId);
         // 幂等 Forwarded（P1-2：已入队待投递语义）
         var idem = await provider.GetRequiredService<IFreeSql>().Select<WeChatMessageIdempotencyEntity>()
@@ -385,6 +391,7 @@ public class MessageGatewayRoutingTests : WeChatOperationsTestHost
             .FirstAsync(TestContext.Current.CancellationToken);
         Assert.NotNull(log);
         Assert.Contains("非合法微信被动回复 XML", log!.ErrorMsg);
+        Assert.Equal(log.Id, result.ForwardLogId);
         Assert.DoesNotContain("AuthToken", log.ErrorMsg);   // ErrorMsg 脱敏（不含凭证）
         // 幂等 Forwarded（降级也算已处理）
         var idem = await provider.GetRequiredService<IFreeSql>().Select<WeChatMessageIdempotencyEntity>()

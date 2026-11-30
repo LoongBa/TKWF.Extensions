@@ -97,6 +97,38 @@ public sealed class WeChatOperationsWebExtensionTests
     }
 
     [Fact]
+    public async Task DeleteRule_ReturnsOk_200()
+    {
+        var client = WeChatOperationsEndpointHost.Server.CreateClient();
+        var resp = await client.DeleteAsync(WeChatOperationsEndpointHost.Url("/rules/7"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.True(WeChatOperationsEndpointHost.ReplyRule.DeleteInvoked);
+    }
+
+    [Fact]
+    public async Task GetMessageBusiness_ReturnsState_200()
+    {
+        var client = WeChatOperationsEndpointHost.Server.CreateClient();
+        var resp = await client.GetAsync(WeChatOperationsEndpointHost.Url("/message-business"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.True(WeChatOperationsEndpointHost.MessageBusiness.GetInvoked);
+    }
+
+    [Fact]
+    public async Task PostMessageBusiness_RequestBinds_200()
+    {
+        var client = WeChatOperationsEndpointHost.Server.CreateClient();
+        var resp = await client.PostAsJsonAsync(WeChatOperationsEndpointHost.Url("/message-business"),
+            new SetMessageBusinessEnabledRequest(false), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.True(WeChatOperationsEndpointHost.MessageBusiness.SetInvoked);
+        Assert.False(WeChatOperationsEndpointHost.MessageBusiness.LastEnabled);
+    }
+
+    [Fact]
     public async Task GetMaterials_ReturnsList_200()
     {
         var client = WeChatOperationsEndpointHost.Server.CreateClient();

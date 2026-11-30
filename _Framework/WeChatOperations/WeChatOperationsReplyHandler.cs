@@ -72,6 +72,11 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     /// ② Options <c>true</c>（默认）→ 运行时经 FeatureManagement DB 权威：<c>WeChatOperations.MessageBusiness</c>
     /// 存值覆盖（DB 写 <c>SetValueAsync</c> → 运行时可切换）；<b>未存值 → 默认开（"true"——业务语义默认开放，
     /// 与 V0.2.1 Options 默认一致；勿用 IsEnabledAsync——其对未定义/未存值恒 fail-closed false，不读 DefaultValue）</b>。
+    /// <b>V0.11.0 T40：Feature 定义声明 <c>AllowedProviders = ["Global"]</c></b>——读侧强制跳过 User/Role/Tenant 层，
+    /// 本方法的分层调用在任意帧（匿名/认证）均解析为 Global，与管理门面 <see cref="IMessageBusinessService"/> 单一权威
+    /// （写侧不拒绝非 Global 写，属死值；定义级约束见 <see cref="WeChatOperationsFeatureDefinitionContributor"/>）。
+    /// <b>前提</b>：消费方 SG1 已聚合该 Feature 定义；定义缺失时读侧回退分层解析（生产微信回调为匿名帧，
+    /// 匿名短路仍只查 Global——功能不回退）。
     /// fail-closed：FeatureManager 域外解析 / 读源异常 → 关闭（维护提示兜底，不静默放开）。</para>
     /// </summary>
     private async Task<bool> IsMessageBusinessEnabledAsync(CancellationToken ct)
@@ -98,6 +103,11 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     /// <see cref="RecordInteractionAsync"/> 序列化为 <see cref="InteractionLogEntity.MatchTraceJson"/>
     /// （best-effort——仅旁路采集，不影响回复决策）。</summary>
     private readonly List<MatchTraceStep> _trace = new();
+
+    /// <summary>本次消息的网关决策快照（V0.11.0 T40——与 <see cref="_trace"/> 同款单请求实例状态：
+    /// 11 个回复分支在 <c>Gateway.RouteAsync</c> 后赋值，<see cref="RecordInteractionAsync"/> 据此写入
+    /// <see cref="InteractionLogEntity.ForwardAction"/>/<see cref="InteractionLogEntity.ForwardLogId"/>）。</summary>
+    private GatewayRouteResult? _forward;
 
     /// <summary>
     /// 匹配过程追踪单步（序列化进 <see cref="InteractionLogEntity.MatchTraceJson"/>——JSON 数组，PascalCase 属性名，
@@ -148,6 +158,7 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     {
         // 网关挂载（方案 §十·五 ①——幂等最前短路：重复回调直接跳过，不计数不转发）
         var gate = await Gateway.RouteAsync(ctx, ct);
+        _forward = gate;
         if (gate.Handled) return gate.Result;
 
         // 消息业务总开关（DMP-Lite 5.8——关闭后本地回复停发，统一维护提示；网关已先行不受控）
@@ -169,6 +180,7 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     {
         // 网关挂载（方案 §十·五 ①——幂等最前短路）
         var gate = await Gateway.RouteAsync(ctx, ct);
+        _forward = gate;
         if (gate.Handled) return gate.Result;
 
         // 消息业务总开关（DMP-Lite 5.8——关闭后本地回复停发，统一维护提示；网关已先行不受控）
@@ -232,6 +244,7 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     {
         // 网关挂载（方案 §十·五 ①——幂等最前短路）
         var gate = await Gateway.RouteAsync(ctx, ct);
+        _forward = gate;
         if (gate.Handled) return gate.Result;
 
         // 消息业务总开关（DMP-Lite 5.8——关闭后本地回复停发，统一维护提示；网关已先行不受控）
@@ -255,6 +268,7 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     {
         // 网关挂载（方案 §十·五 ①——幂等最前短路）
         var gate = await Gateway.RouteAsync(ctx, ct);
+        _forward = gate;
         if (gate.Handled) return gate.Result;
 
         // 消息业务总开关（DMP-Lite 5.8——关闭后本地回复停发，统一维护提示；网关已先行不受控）
@@ -281,6 +295,7 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     {
         // 网关挂载（方案 §十·五 ①——幂等最前短路）
         var gate = await Gateway.RouteAsync(ctx, ct);
+        _forward = gate;
         if (gate.Handled) return gate.Result;
 
         // 消息业务总开关（DMP-Lite 5.8——关闭后本地回复停发，统一维护提示；网关已先行不受控）
@@ -293,6 +308,7 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     {
         // 网关挂载（方案 §十·五 ①——幂等最前短路）
         var gate = await Gateway.RouteAsync(ctx, ct);
+        _forward = gate;
         if (gate.Handled) return gate.Result;
 
         // 消息业务总开关（DMP-Lite 5.8——关闭后本地回复停发，统一维护提示；网关已先行不受控）
@@ -305,6 +321,7 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     {
         // 网关挂载（方案 §十·五 ①——幂等最前短路）
         var gate = await Gateway.RouteAsync(ctx, ct);
+        _forward = gate;
         if (gate.Handled) return gate.Result;
 
         // 消息业务总开关（DMP-Lite 5.8——关闭后本地回复停发，统一维护提示；网关已先行不受控）
@@ -317,6 +334,7 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     {
         // 网关挂载（方案 §十·五 ①——幂等最前短路）
         var gate = await Gateway.RouteAsync(ctx, ct);
+        _forward = gate;
         if (gate.Handled) return gate.Result;
 
         // 消息业务总开关（DMP-Lite 5.8——关闭后本地回复停发，统一维护提示；网关已先行不受控）
@@ -329,6 +347,7 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     {
         // 网关挂载（方案 §十·五 ①——幂等最前短路）
         var gate = await Gateway.RouteAsync(ctx, ct);
+        _forward = gate;
         if (gate.Handled) return gate.Result;
 
         // 消息业务总开关（DMP-Lite 5.8——关闭后本地回复停发，统一维护提示；网关已先行不受控）
@@ -341,6 +360,7 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     {
         // 网关挂载（方案 §十·五 ①——幂等最前短路）
         var gate = await Gateway.RouteAsync(ctx, ct);
+        _forward = gate;
         if (gate.Handled) return gate.Result;
 
         // 消息业务总开关（DMP-Lite 5.8——关闭后本地回复停发，统一维护提示；网关已先行不受控）
@@ -353,6 +373,7 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     {
         // 网关挂载（方案 §十·五 ① P2-2 精确化——LOCATION 上报事件补入：可转发应补；本地无回复逻辑 → null）
         var gate = await Gateway.RouteAsync(ctx, ct);
+        _forward = gate;
         if (gate.Handled) return gate.Result;
         return null;
     }
@@ -450,12 +471,18 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     /// <summary>记录交互日志（best-effort——记录失败不阻塞回复；⚠️ 帧内执行，无帧外解析守卫问题；
     /// <see cref="InteractionLogEntity.DurationMs"/> = 本次消息处理耗时（Stopwatch 入口起→记录时止）；
     /// <see cref="InteractionLogEntity.MatchTraceJson"/> = 本次匹配过程逐行追踪（<see cref="_trace"/>
-    /// → <c>System.Text.Json</c> 序列化 JSON 数组；无追踪步 → null）。</summary>
+    /// → <c>System.Text.Json</c> 序列化 JSON 数组；无追踪步 → null）；
+    /// <see cref="InteractionLogEntity.MsgId"/>/<see cref="InteractionLogEntity.ForwardAction"/>/
+    /// <see cref="InteractionLogEntity.ForwardLogId"/> = 本次网关决策快照（<see cref="_forward"/>——V0.11.0 T40，
+    /// 仅当确有网关决策（命中规则或产生转发日志行）时写 ForwardAction，否则 null）。</summary>
     private async Task RecordInteractionAsync(WechatEventContext ctx, int triggerType, WechatReplyPayload payload, long? materialId, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(ctx.ChannelId) || payload is null) return;
         try
         {
+            var forward = _forward;
+            var hasForwardDecision = forward is not null
+                && (forward.MatchedRule is not null || forward.ForwardLogId is not null);
             await LogDs.EntityCreateAsync(new InteractionLogEntity
             {
                 ChannelId = ctx.ChannelId,
@@ -468,6 +495,9 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
                 ReplyMaterialId = materialId,
                 DurationMs = _sw.ElapsedMilliseconds,   // V0.3.0 耗时字段——Stopwatch 入口起→记录时止
                 MatchTraceJson = _trace.Count > 0 ? JsonSerializer.Serialize(_trace) : null,   // V0.3.1 匹配过程追踪（仅旁路采集）
+                MsgId = string.IsNullOrWhiteSpace(ctx.MsgId) ? null : ctx.MsgId,
+                ForwardLogId = hasForwardDecision ? forward!.ForwardLogId : null,
+                ForwardAction = hasForwardDecision ? (int)forward!.Action : null,
                 CreateTime = DateTime.UtcNow,
                 UpdateTime = DateTime.UtcNow,
             }, ct);

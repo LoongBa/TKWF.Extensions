@@ -18,10 +18,11 @@ namespace TKWF.Ext.WeChatOperations;
 /// 微信公众号运营扩展初始化器——经 [TKWFExtension] 被 SG1 发现，三钩子接线（设计文档 §3.3/§5.11）。
 /// <para>ConfigureServices（2026-11-05 拆分改造——通道面下沉 WeChatChannels 后移除通道注册；V4.10.53 领域自治根治，ADR90 正确路线）：</para>
 /// <list type="bullet">
-/// <item><b>门面（AddConstructibleService）</b>——8 接口 : IDomainService
+/// <item><b>门面（AddConstructibleService）</b>——9 接口 : IDomainService
 ///     （IMenuService / IReplyRuleService / IMaterialService /
 ///     ISubscriptionStatService / ILogQueryService + 网关 2 + <b>系统状态聚合
-///     IWeChatOperationsStatusService（DMP-Lite 5.8 状态卡——只读聚合，V0.3.0 增）</b>）→
+///     IWeChatOperationsStatusService（DMP-Lite 5.8 状态卡——只读聚合，V0.3.0 增）</b> +
+///     <b>消息业务总开关 IMessageBusinessService（V0.11.0 T40——受控读写 + 业务审计）</b>）→
 ///     接口可构造守卫工厂 + 实现类 throw-factory；
 ///     消费方统一经 <c>User.Use&lt;接口&gt;()</c> 解析（帧内 CurrentAopUser 供给 ctor IDomainUser）。
 ///     <b>IChannelConfigService 已随 V0.9.0 拆分下沉 WeChatChannels（契约在 WeChatChannels.Abstractions，
@@ -131,6 +132,9 @@ public class WeChatOperationsExtensionInitializer<TUserInfo> : ExtensionInitiali
         //   自动回复命中率/转发成功率；只读聚合——ChannelConfig AOP 解析（IChannelConfigService）+
         //   DataService Count 原语）
         services.AddConstructibleService<IWeChatOperationsStatusService, WeChatOperationsStatusService>();
+
+        // V0.11.0 T40 消息业务总开关受控读写（权威仍在 FeatureManagement Global 层；本门面 = 权限键 + 业务审计投影）
+        services.AddConstructibleService<IMessageBusinessService, MessageBusinessService>();
 
         // D03 1.10 运营配置面：管理门面（5 域 GET/PUT + 乐观并发）+ 只读查询（契约在 FA——Federation 编排链
         //   经 User.Use<IOperationsConfigQuery>() 帧内解析降级文案/模板/TicketMode）

@@ -38,6 +38,10 @@ public sealed class WeChatOperationsFeatureDefinitionContributor : IFeatureDefin
             Group = "WeChatOperations",
             ValueType = FeatureValueType.Boolean,
             DefaultValue = "true",
+            // 定义级 Global-only（V0.11.0 T40，Oracle 裁定）：模块级全局开关——读侧强制跳过
+            // User/Role/Tenant 层（FeatureManager.ResolveViaProvidersAsync 的 AllowedProviders 过滤），
+            // 使管理门面（Global 直读）与实际运行时（任意帧）单一权威；写侧校验留待 FeatureManagement 后续迭代。
+            AllowedProviders = [FeatureProviders.Global],
         });
     }
 }

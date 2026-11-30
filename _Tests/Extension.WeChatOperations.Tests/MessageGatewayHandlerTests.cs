@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using FreeSql;
 using TKW.Framework.Domain;
+using TKW.Framework.Domain.BackgroundJobs;
 using TKWF.Ext.Testing.Shared;
 using TKWF.Federation.WeChat;
 using TKWF.Federation.WeChat.MessageGateway;
@@ -119,7 +122,174 @@ public class MessageGatewayHandlerTests : WeChatOperationsTestHost
         Assert.Equal("event", log.MessageType);   // 转发日志 MessageType 为消息类型协议串（event 事件类消息）
     }
 
+    // ═══════════════════ V0.11.0 T40 交互日志转发快照 ═══════════════════
+
+    /// <summary>AsyncCopy 命中 → 交互日志写 MsgId + ForwardAction=2 + ForwardLogId（指向 Queued 转发日志行）。</summary>
+    [Fact]
+    public async Task AsyncCopy_InteractionLog_CarriesForwardSnapshot()
+    {
+        ConfigureGatewayOptions = o => o.GatewayEnabled = true;
+        ConfigureExtraServices = s => s.AddSingleton<IBackgroundJobManager>(new NoopBackgroundJobManager());
+        using var _ = this;
+        var (provider, user) = BindScope();
+        ResetGatewayEnabledOverride();
+        var epId = await SeedEndpointAsync(user, ChA, "snap-ep", "https://down.example.com");
+        await SeedGatewayRuleAsync(user, ChA, WeChatMessageForwardModes.AsyncCopy, endpointId: epId, msgType: "text");
+
+        var reply = await handler(user).HandleAsync(Ctx(("msg_type", "text"), ("content", "快照"),
+            ("from_user_name", OpenId), ("channel_id", ChA),
+            ("__decrypted_xml", WeChatOperationsTestSupport.WxXml(("MsgType", "text"), ("Content", "快照"),
+                ("MsgId", "m-snap"), ("CreateTime", "1730000001")))), CancellationToken.None);
+        Assert.NotNull(reply);
+
+        var fsql = provider.GetRequiredService<IFreeSql>();
+        var log = await fsql.Select<InteractionLogEntity>()
+            .Where(l => l.ChannelId == ChA).FirstAsync(TestContext.Current.CancellationToken);
+        var linked = await fsql.Select<MessageForwardLogEntity>()
+            .Where(l => l.Id == log.ForwardLogId).FirstAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("m-snap", log.MsgId);
+        Assert.Equal(2, log.ForwardAction);
+        Assert.Equal("m-snap", linked.MsgId);
+        Assert.Equal(WeChatMessageForwardModes.AsyncCopy, linked.ForwardMode);
+        Assert.Equal(WeChatMessageForwardLogStatus.Queued, linked.Status);
+    }
+
+    /// <summary>无匹配规则 → 交互日志 ForwardLogId 指向 NoRule 转发日志行（ForwardAction=1）。</summary>
+    [Fact]
+    public async Task NoRule_InteractionLog_ForwardLogIdPointsToNoRuleRow()
+    {
+        ConfigureGatewayOptions = o => o.GatewayEnabled = true;
+        using var _ = this;
+        var (provider, user) = BindScope();
+        ResetGatewayEnabledOverride();
+
+        await handler(user).HandleAsync(Ctx(("msg_type", "text"), ("content", "无规则"),
+            ("from_user_name", OpenId), ("channel_id", ChA),
+            ("__decrypted_xml", WeChatOperationsTestSupport.WxXml(("MsgType", "text"), ("Content", "无规则"),
+                ("MsgId", "m-norule"), ("CreateTime", "1730000002")))), CancellationToken.None);
+
+        var fsql = provider.GetRequiredService<IFreeSql>();
+        var noRule = await fsql.Select<MessageForwardLogEntity>()
+            .Where(l => l.ChannelId == ChA && l.Status == WeChatMessageForwardLogStatus.NoRule)
+            .FirstAsync(TestContext.Current.CancellationToken);
+        var log = await fsql.Select<InteractionLogEntity>()
+            .Where(l => l.ChannelId == ChA).FirstAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("m-norule", log.MsgId);
+        Assert.Equal(1, log.ForwardAction);
+        Assert.Equal(noRule.Id, log.ForwardLogId);
+    }
+
+    /// <summary>网关关闭 → 交互日志 ForwardAction/ForwardLogId 均为 null（无网关决策，区别于 LocalOnly 规则命中）。</summary>
+    [Fact]
+    public async Task GatewayDisabled_InteractionLog_NoForwardSnapshot()
+    {
+        using var _ = this;
+        var (provider, user) = BindScope();
+        await SeedReplyRuleAsync(user, ChA, WeChatReplySceneTypes.Keyword, triggerKey: "你好", matchMode: 1, replyText: "你好呀！");
+
+        await handler(user).HandleAsync(Ctx(("msg_type", "text"), ("content", "你好"),
+            ("from_user_name", OpenId), ("channel_id", ChA),
+            ("__decrypted_xml", WeChatOperationsTestSupport.WxXml(("MsgType", "text"), ("Content", "你好"),
+                ("MsgId", "m-off"), ("CreateTime", "1730000003")))), CancellationToken.None);
+
+        var log = await provider.GetRequiredService<IFreeSql>().Select<InteractionLogEntity>()
+            .Where(l => l.ChannelId == ChA).FirstAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("m-off", log.MsgId);
+        Assert.Null(log.ForwardAction);
+        Assert.Null(log.ForwardLogId);
+    }
+
+    /// <summary>LocalOnly 规则命中 → ForwardAction=1 且 ForwardLogId=null（无转发日志行）。</summary>
+    [Fact]
+    public async Task LocalOnlyRule_InteractionLog_ForwardActionOne_NoForwardLogId()
+    {
+        ConfigureGatewayOptions = o => o.GatewayEnabled = true;
+        using var _ = this;
+        var (provider, user) = BindScope();
+        ResetGatewayEnabledOverride();
+        await SeedGatewayRuleAsync(user, ChA, WeChatMessageForwardModes.LocalOnly, msgType: "text");
+
+        await handler(user).HandleAsync(Ctx(("msg_type", "text"), ("content", "本地"),
+            ("from_user_name", OpenId), ("channel_id", ChA),
+            ("__decrypted_xml", WeChatOperationsTestSupport.WxXml(("MsgType", "text"), ("Content", "本地"),
+                ("MsgId", "m-local"), ("CreateTime", "1730000004")))), CancellationToken.None);
+
+        var log = await provider.GetRequiredService<IFreeSql>().Select<InteractionLogEntity>()
+            .Where(l => l.ChannelId == ChA).FirstAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("m-local", log.MsgId);
+        Assert.Equal(1, log.ForwardAction);
+        Assert.Null(log.ForwardLogId);
+    }
+
+    /// <summary>SyncProxy 失败降级 → 交互日志 ForwardAction=5（LocalFallback）+ ForwardLogId 指向 Fail 行。</summary>
+    [Fact]
+    public async Task SyncProxyFailure_InteractionLog_ForwardActionFive_AndFailLogId()
+    {
+        ConfigureGatewayOptions = o => o.GatewayEnabled = true;
+        Handler = new StubDownstreamHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError)));
+        using var _ = this;
+        var (provider, user) = BindScope();
+        ResetGatewayEnabledOverride();
+        var epId = await SeedEndpointAsync(user, ChA, "snap-fail-ep", "https://down.example.com");
+        await SeedGatewayRuleAsync(user, ChA, WeChatMessageForwardModes.SyncProxy, endpointId: epId, msgType: "text");
+
+        var reply = await handler(user).HandleAsync(Ctx(("msg_type", "text"), ("content", "同步失败"),
+            ("from_user_name", OpenId), ("channel_id", ChA),
+            ("__decrypted_xml", WeChatOperationsTestSupport.WxXml(("MsgType", "text"), ("Content", "同步失败"),
+                ("MsgId", "m-syncfail"), ("CreateTime", "1730000005")))), CancellationToken.None);
+        Assert.NotNull(reply);
+
+        var fsql = provider.GetRequiredService<IFreeSql>();
+        var log = await fsql.Select<InteractionLogEntity>()
+            .Where(l => l.ChannelId == ChA).FirstAsync(TestContext.Current.CancellationToken);
+        var linked = await fsql.Select<MessageForwardLogEntity>()
+            .Where(l => l.Id == log.ForwardLogId).FirstAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(5, log.ForwardAction);
+        Assert.Equal(WeChatMessageForwardLogStatus.Fail, linked.Status);
+    }
+
+    /// <summary>SyncProxy 成功由网关接管（Handled=true 早返回）→ 不写交互日志（语义锁）。</summary>
+    [Fact]
+    public async Task SyncProxySuccess_WritesNoInteractionLog()
+    {
+        ConfigureGatewayOptions = o => o.GatewayEnabled = true;
+        Handler = new StubDownstreamHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(WeChatOperationsTestSupport.WxXml(("MsgType", "text"), ("Content", "下游回复")), System.Text.Encoding.UTF8, "application/xml"),
+        }));
+        using var _ = this;
+        var (provider, user) = BindScope();
+        ResetGatewayEnabledOverride();
+        var epId = await SeedEndpointAsync(user, ChA, "snap-ok-ep", "https://down.example.com");
+        await SeedGatewayRuleAsync(user, ChA, WeChatMessageForwardModes.SyncProxy, endpointId: epId, msgType: "text");
+
+        var reply = await handler(user).HandleAsync(Ctx(("msg_type", "text"), ("content", "同步成功"),
+            ("from_user_name", OpenId), ("channel_id", ChA),
+            ("__decrypted_xml", WeChatOperationsTestSupport.WxXml(("MsgType", "text"), ("Content", "同步成功"),
+                ("MsgId", "m-syncok"), ("CreateTime", "1730000006")))), CancellationToken.None);
+
+        Assert.NotNull(reply);
+        var logCount = await provider.GetRequiredService<IFreeSql>().Select<InteractionLogEntity>()
+            .Where(l => l.ChannelId == ChA).CountAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(0, logCount);
+    }
+
     // ═══════════════════ 辅助 ═══════════════════
+
+    private sealed class NoopBackgroundJobManager : IBackgroundJobManager
+    {
+        public Task<string> EnqueueAsync<TJob>(object args, TimeSpan? delay = null, long? tenantId = null)
+            where TJob : IBackgroundJob
+            => Task.FromResult("job-test");
+
+        public Task ExecuteAsync<TJob>(object args) where TJob : IBackgroundJob
+            => Task.CompletedTask;
+    }
 
     private WeChatOperationsReplyHandler handler(DomainUser<TestUserInfo> user)
         => user.Use<WeChatOperationsReplyHandler>();

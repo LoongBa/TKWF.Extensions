@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using TKW.Framework.Domain;
+using TKWF.Ext.AuditLogging;
+using TKWF.Ext.FeatureManagement;
 using TKWF.Ext.Testing.Shared;
 using TKWF.Federation.WeChat;
 using TKWF.Federation.WeChat.MessageGateway;
@@ -119,7 +122,217 @@ public class MessageBusinessSwitchTests : WeChatOperationsTestHost
         Assert.Contains($"<Content><![CDATA[{MaintenanceText}]]></Content>", reply!.Content);
     }
 
+    // ═══════════════════ V0.11.0 T40 受控读写门面 ═══════════════════
+
+    /// <summary>默认态：Global 层无存值 → Effective=true / DbValue=null / OptionsOverride=false。</summary>
+    [Fact]
+    public async Task Facade_Default_EffectiveTrue_NoDbValue()
+    {
+        using var _ = this;
+        var (_, user) = BindScope();
+
+        var state = await user.Use<IMessageBusinessService>().GetMessageBusinessAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(state.EffectiveEnabled);
+        Assert.True(state.OptionsEnabled);
+        Assert.Null(state.DbValue);
+        Assert.False(state.OptionsOverride);
+    }
+
+    /// <summary>Set(false) → Global 行落库 + 门面读一致 + handler 实际行为一致（文本消息维护提示）。</summary>
+    [Fact]
+    public async Task Facade_SetFalse_PersistsGlobalRow_AndHandlerParity()
+    {
+        ConfigureOperationsOptions = o => o.DefaultReplyText = MaintenanceText;
+        using var _ = this;
+        var (provider, user) = BindScope();
+        await SeedReplyRuleAsync(user, ChA, WeChatReplySceneTypes.Keyword, triggerKey: "你好", matchMode: 1, replyText: "你好呀！");
+
+        var state = await user.Use<IMessageBusinessService>()
+            .SetMessageBusinessEnabledAsync(new SetMessageBusinessEnabledRequest(false), TestContext.Current.CancellationToken);
+
+        Assert.False(state.EffectiveEnabled);
+        Assert.False(state.DbValue);
+        Assert.False(state.OptionsOverride);
+
+        var row = await provider.GetRequiredService<IFreeSql>().Select<FeatureValueEntity>()
+            .Where(v => v.Name == WeChatOperationsFeatureNames.MessageBusiness && v.ProviderName == FeatureProviders.Global)
+            .FirstAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("false", row.Value);
+
+        var reply = await HandlerFor(user).HandleAsync(Ctx(("msg_type", "text"), ("content", "你好"),
+            ("from_user_name", OpenId), ("channel_id", ChA)), CancellationToken.None);
+        Assert.NotNull(reply);
+        Assert.Contains($"<Content><![CDATA[{MaintenanceText}]]></Content>", reply!.Content);
+    }
+
+    /// <summary>Options 硬关 + Set(true) → DB 写 true 但不生效，OptionsOverride 如实回显。</summary>
+    [Fact]
+    public async Task Facade_OptionsHardOff_SetTrue_NotEffective_OptionsOverrideTrue()
+    {
+        ConfigureOperationsOptions = o => o.MessageBusinessEnabled = false;
+        using var _ = this;
+        var (_, user) = BindScope();
+
+        var state = await user.Use<IMessageBusinessService>()
+            .SetMessageBusinessEnabledAsync(new SetMessageBusinessEnabledRequest(true), TestContext.Current.CancellationToken);
+
+        Assert.True(state.DbValue);
+        Assert.False(state.EffectiveEnabled);
+        Assert.True(state.OptionsOverride);
+    }
+
+    /// <summary>读语义锁定 Global 层：User 层写入同 feature 干扰值不影响门面状态（与微信回调匿名读路径一致）。</summary>
+    [Fact]
+    public async Task Facade_Read_IgnoresNonGlobalLayers()
+    {
+        using var _ = this;
+        var (_, user) = BindScope();
+        await user.Use<IFeatureManager>().SetValueAsync(
+            WeChatOperationsFeatureNames.MessageBusiness, "false", FeatureProviders.User, "user-42",
+            TestContext.Current.CancellationToken);
+
+        var state = await user.Use<IMessageBusinessService>().GetMessageBusinessAsync(TestContext.Current.CancellationToken);
+
+        Assert.Null(state.DbValue);
+        Assert.True(state.EffectiveEnabled);
+    }
+
+    /// <summary>审计：注册 IBusinessAuditWriter → 写开关产生一条业务审计（Actor/Target/Before/After）。</summary>
+    [Fact]
+    public async Task Facade_Set_WritesBusinessAudit()
+    {
+        var writer = new RecordingBusinessAuditWriter();
+        ConfigureExtraServices = s => s.AddSingleton<IBusinessAuditWriter>(writer);
+        using var _ = this;
+        var (_, user) = BindScope();
+
+        await user.Use<IMessageBusinessService>()
+            .SetMessageBusinessEnabledAsync(new SetMessageBusinessEnabledRequest(true), TestContext.Current.CancellationToken);
+
+        var entry = Assert.Single(writer.Entries);
+        Assert.Equal(WeChatOperationsFeatureNames.MessageBusiness, entry.Target.TargetId);
+        Assert.Equal(AuditActionType.Configured, entry.ActionType);
+        Assert.Equal(AuditActorType.User, entry.Actor.Type);
+        Assert.Equal("user-42", entry.Actor.Id);
+        Assert.Null(entry.Before);
+        Assert.Equal("true", entry.After);
+    }
+
+    /// <summary>审计严格失败 → 写端点抛错且开关写入补偿恢复（不留下未审计变更）。</summary>
+    [Fact]
+    public async Task Facade_AuditStrictFailure_RestoresSwitchWrite()
+    {
+        var writer = new RecordingBusinessAuditWriter { ThrowOnStrict = true };
+        ConfigureExtraServices = s => s.AddSingleton<IBusinessAuditWriter>(writer);
+        using var _ = this;
+        var (_, user) = BindScope();
+        var service = user.Use<IMessageBusinessService>();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SetMessageBusinessEnabledAsync(
+            new SetMessageBusinessEnabledRequest(false), TestContext.Current.CancellationToken));
+
+        var state = await service.GetMessageBusinessAsync(TestContext.Current.CancellationToken);
+        Assert.Null(state.DbValue);
+        Assert.True(state.EffectiveEnabled);
+    }
+
+    /// <summary>未启用 AuditLogging（writer 未注册）→ 写开关不抛、状态生效（WARN 留痕）。</summary>
+    [Fact]
+    public async Task Facade_NoAuditWriter_DoesNotThrow()
+    {
+        using var _ = this;
+        var (_, user) = BindScope();
+
+        var state = await user.Use<IMessageBusinessService>()
+            .SetMessageBusinessEnabledAsync(new SetMessageBusinessEnabledRequest(false), TestContext.Current.CancellationToken);
+
+        Assert.False(state.EffectiveEnabled);
+    }
+
+    /// <summary>handler 忽略非 Global 层（定义级 AllowedProviders=["Global"]）——User 层写 false 不影响实际回复。</summary>
+    [Fact]
+    public async Task Handler_IgnoresNonGlobalLayers()
+    {
+        ConfigureOperationsOptions = o => o.DefaultReplyText = MaintenanceText;
+        using var _ = this;
+        var (_, user) = BindScope();
+        await SeedReplyRuleAsync(user, ChA, WeChatReplySceneTypes.Keyword, triggerKey: "你好", matchMode: 1, replyText: "你好呀！");
+        await user.Use<IFeatureManager>().SetValueAsync(
+            WeChatOperationsFeatureNames.MessageBusiness, "false", FeatureProviders.User, "user-42",
+            TestContext.Current.CancellationToken);
+
+        var reply = await HandlerFor(user).HandleAsync(Ctx(("msg_type", "text"), ("content", "你好"),
+            ("from_user_name", OpenId), ("channel_id", ChA)), CancellationToken.None);
+
+        Assert.NotNull(reply);
+        Assert.Contains("<Content><![CDATA[你好呀！]]></Content>", reply!.Content);
+        Assert.DoesNotContain(MaintenanceText, reply.Content);
+    }
+
+    /// <summary>干扰态 parity：Global=false + User 层 true → 门面 Effective=false 且 handler 维护提示（Global 单一权威）。</summary>
+    [Fact]
+    public async Task Handler_GlobalFalse_UserLayerTrue_StillMaintenance_Parity()
+    {
+        ConfigureOperationsOptions = o => o.DefaultReplyText = MaintenanceText;
+        using var _ = this;
+        var (_, user) = BindScope();
+        await SeedReplyRuleAsync(user, ChA, WeChatReplySceneTypes.Keyword, triggerKey: "你好", matchMode: 1, replyText: "你好呀！");
+        await user.Use<IMessageBusinessService>()
+            .SetMessageBusinessEnabledAsync(new SetMessageBusinessEnabledRequest(false), TestContext.Current.CancellationToken);
+        await user.Use<IFeatureManager>().SetValueAsync(
+            WeChatOperationsFeatureNames.MessageBusiness, "true", FeatureProviders.User, "user-42",
+            TestContext.Current.CancellationToken);
+
+        var state = await user.Use<IMessageBusinessService>().GetMessageBusinessAsync(TestContext.Current.CancellationToken);
+        var reply = await HandlerFor(user).HandleAsync(Ctx(("msg_type", "text"), ("content", "你好"),
+            ("from_user_name", OpenId), ("channel_id", ChA)), CancellationToken.None);
+
+        Assert.False(state.EffectiveEnabled);
+        Assert.NotNull(reply);
+        Assert.Contains($"<Content><![CDATA[{MaintenanceText}]]></Content>", reply!.Content);
+    }
+
+    /// <summary>定义形状锁：MessageBusiness 定义声明 <c>AllowedProviders</c> 仅 Global（读侧强制 Global 的前提）。</summary>
+    [Fact]
+    public async Task Definition_DeclaresGlobalOnlyAllowedProviders()
+    {
+        using var _ = this;
+        var (_, user) = BindScope();
+
+        var definitions = await user.Use<IFeatureManager>().GetDefinitionsAsync(TestContext.Current.CancellationToken);
+        var definition = Assert.Single(definitions, d => d.Name == WeChatOperationsFeatureNames.MessageBusiness);
+
+        Assert.NotNull(definition.AllowedProviders);
+        Assert.Equal(new[] { FeatureProviders.Global }, definition.AllowedProviders);
+    }
+
     // ═══════════════════ 辅助 ═══════════════════
+
+    private sealed class RecordingBusinessAuditWriter : IBusinessAuditWriter
+    {
+        public List<BusinessAuditEntry> Entries { get; } = new();
+        public bool ThrowOnStrict { get; set; }
+
+        public Task SaveAsync(BusinessAuditEntry entry, CancellationToken ct = default)
+        {
+            Entries.Add(entry);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveBatchAsync(IReadOnlyList<BusinessAuditEntry> entries, CancellationToken ct = default)
+        {
+            Entries.AddRange(entries);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveStrictAsync(BusinessAuditEntry entry, CancellationToken ct = default)
+        {
+            if (ThrowOnStrict) throw new InvalidOperationException("audit-down");
+            Entries.Add(entry);
+            return Task.CompletedTask;
+        }
+    }
 
     private static WeChatOperationsReplyHandler HandlerFor(DomainUser<TestUserInfo> user)
         => user.Use<WeChatOperationsReplyHandler>();

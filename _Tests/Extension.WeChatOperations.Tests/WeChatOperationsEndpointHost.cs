@@ -48,6 +48,7 @@ internal static class WeChatOperationsEndpointHost
     public static FakeMessageGatewayService Gateway { get; } = new();
     public static FakeStatusService Status { get; } = new();
     public static FakeOperationsConfigService OpsConfig { get; } = new();
+    public static FakeMessageBusinessService MessageBusiness { get; } = new();
 
     private static TestServer CreateServer()
     {
@@ -79,6 +80,7 @@ internal static class WeChatOperationsEndpointHost
             svc.Replace(ServiceDescriptor.Scoped<IMessageGatewayService>(_ => Gateway));
             svc.Replace(ServiceDescriptor.Scoped<IWeChatOperationsStatusService>(_ => Status));
             svc.Replace(ServiceDescriptor.Scoped<IOperationsConfigService>(_ => OpsConfig));
+            svc.Replace(ServiceDescriptor.Scoped<IMessageBusinessService>(_ => MessageBusiness));
         })
         .UseWebSession()
         .UseWebExtensions<TestUserInfo>(e =>
@@ -193,8 +195,13 @@ internal static class WeChatOperationsEndpointHost
             return Task.FromResult(7L);
         }
 
+        public bool DeleteInvoked { get; private set; }
+
         public Task<bool> DeleteReplyRuleAsync(long ruleId, CancellationToken ct = default)
-            => Task.FromResult(true);
+        {
+            DeleteInvoked = true;
+            return Task.FromResult(true);
+        }
 
         public Task<ReplyRuleEntity?> GetWelcomeAsync(string channelId, CancellationToken ct = default)
             => Task.FromResult<ReplyRuleEntity?>(null);
@@ -247,6 +254,28 @@ internal static class WeChatOperationsEndpointHost
         }
     }
 
+    /// <summary>消息业务总开关门面 Fake——Invoked 捕获 + 固定状态（V0.11.0 T40 端点挂载冒烟）。</summary>
+    internal sealed class FakeMessageBusinessService : IMessageBusinessService
+    {
+        public bool GetInvoked { get; private set; }
+        public bool SetInvoked { get; private set; }
+        public bool? LastEnabled { get; private set; }
+
+        public Task<MessageBusinessStateDto> GetMessageBusinessAsync(CancellationToken ct = default)
+        {
+            GetInvoked = true;
+            return Task.FromResult(new MessageBusinessStateDto(true, true, null, false));
+        }
+
+        public Task<MessageBusinessStateDto> SetMessageBusinessEnabledAsync(
+            SetMessageBusinessEnabledRequest request, CancellationToken ct = default)
+        {
+            SetInvoked = true;
+            LastEnabled = request.Enabled;
+            return Task.FromResult(new MessageBusinessStateDto(request.Enabled, true, request.Enabled, false));
+        }
+    }
+
     /// <summary>日志查询门面 Fake——Invoked 捕获 + 空日志列表。</summary>
     internal sealed class FakeLogQueryService : ILogQueryService
     {
@@ -255,7 +284,7 @@ internal static class WeChatOperationsEndpointHost
 
         public Task<IReadOnlyList<InteractionLogEntity>> ListInteractionsAsync(
             string channelId, string? openId = null, DateTime? from = null, DateTime? to = null,
-            int? triggerType = null, CancellationToken ct = default)
+            int? triggerType = null, string? msgId = null, CancellationToken ct = default)
         {
             InteractionsInvoked = true;
             return Task.FromResult<IReadOnlyList<InteractionLogEntity>>(Array.Empty<InteractionLogEntity>());
@@ -330,7 +359,8 @@ internal static class WeChatOperationsEndpointHost
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<MessageForwardLogEntity>> ListForwardLogsAsync(string channelId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
+        public Task<IReadOnlyList<MessageForwardLogEntity>> ListForwardLogsAsync(string channelId, DateTime? from = null, DateTime? to = null,
+            string? msgId = null, long? forwardLogId = null, CancellationToken ct = default)
         {
             ForwardLogsInvoked = true;
             return Task.FromResult<IReadOnlyList<MessageForwardLogEntity>>(Array.Empty<MessageForwardLogEntity>());

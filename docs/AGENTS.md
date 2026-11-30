@@ -24,7 +24,9 @@
 | 扩展路线图、跟踪执行状态？ | 主框架私有 `../_TKWF/docs/03_扩展模块/任务看板.md` |
 | 设计思路 / ABP 兼容策略？ | `docs/扩展模块设计思路与ABP兼容策略.md` |
 | 扩展机制基座（TKWFExtension/三钩子/扩展包发现）？ | 主框架 `_TKWF/docs/D17-*.md` + `ADR37-39` |
-| 扩展机制设计原理 / 复核清单 / 门控矩阵 / 反例库？ | `docs/扩展模块机制-设计原理与审核经验.md` |
+| 扩展机制设计原理 / 复核清单 / 门控矩阵 / 反例库？ | `docs/扩展模块机制-设计原理与审核经验.md`（P1–P13 唯一权威） |
+| 设计/评审扩展（方案评审、设计复审、断代裁定、ADR 论证）？ | **`tkwf-ext-design-principles` skill**（执行协议：阶段确认→三问→冲突序→P1–P13 对表）+ `docs/扩展模块机制-设计原理与审核经验.md`（定义） |
+| 数据访问红线 / Store 处置 / 新增数据访问形态判别？ | `docs/数据访问红线与Store治理.md`（判据三问 + 四类台账 + HK-A5 豁免） |
 | 配置分层纪律 / 业务决策配置归属（领域 vs Web）？ | `docs/扩展模块机制-设计原理与审核经验.md` §2 **P13**；盘点与判据 `docs/配置分层收敛-评估与清单.md`；整改 `docs/配置分层收敛-立项修复方案.md`；消费方 `docs/适配通知/配置分层收敛-适配通知.md` |
 | 扩展通用接入/启用/接线（消费方视角、公共内容单一事实源）？ | `docs/扩展模块通用指南.md` |
 | 某个扩展怎么用？ | `_Framework/{扩展名}/README.md`（技术规范）；`docs/{扩展名}/`（使用指南） |
@@ -33,7 +35,7 @@
 | 文档模板？ | `docs/模板/` |
 | 讨论中未定稿？ | `docs/草稿/` |
 | 扩展测试事务约定（SQLite 物理事务边界 / Noop 限制 / PG 测试容器评估）？ | `docs/测试约定-SQLite物理事务与Noop限制.md` |
-| 评审开发方案？ | **Oracle**（Momus 仅评审 `.sisyphus/plans/` 目录工作计划，不评审 TKWF 开发方案） |
+| 评审开发方案？ | **Oracle**（须加载 `tkwf-ext-design-principles`：R1 求最优 / R2 合规复审；Momus 仅评审 `.sisyphus/plans/` 目录工作计划，不评审 TKWF 开发方案） |
 | 跨组转达正文落哪里？ | 框架仓 `../_TKWF/docs/03_扩展模块/转达/`（唯一正文落点）；本仓 `docs/转告/README.md` 仅索引，不再新增正文 |
 | 自检 / 优化（文档-代码同步、跨模块一致性、版本表漂移）？ | 说「自检」或「优化」→ `docs/扩展模块健康自检与优化机制.md`（一键：`pwsh build/build-ext-healthcheck.ps1`，报告落 `docs/健康自检/`） |
 | 设计扩展 UI 装配面 / 消费方接扩展 UI / UI 拆回？ | 框架 AE-Kit skills（`.agents/skills/tkwf` Junction 即时生效）：`../_TKWF/docs/AE-Kit/skills/tkwf-extension-ui/SKILL.md`、`../_TKWF/docs/AE-Kit/skills/tkwf-use-extension-ui/SKILL.md`、`../_TKWF/docs/AE-Kit/skills/tkwf-ui-split-back/SKILL.md`；契约单一事实源 = tkwf-extension-ui 技能内的 page-contract.md |

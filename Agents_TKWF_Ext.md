@@ -43,13 +43,14 @@
 
 1. 编写扩展**使用指南**：`docs/{扩展名}/xxx-使用指南.md`（公开，随 NuGet 发布）
 2. 编写扩展**设计文档/开发方案**：`docs/{扩展名}/xxx-开发方案.md`（**公开**本仓库，2026-09-15 裁定后新方案落公开仓库；历史方案在私有主框架，渐进迁移）
-3. **方案评审（实施前必做）** → 由 **Oracle** 评审开发方案（Momus **仅评审** `.sisyphus/plans/` 目录下的工作计划，不评审 TKWF 开发方案）；结论 `PASS WITH CONDITIONS` 须逐条闭环后修订方案，`FAIL`/`BLOCKER` 须修订后重审
+3. **方案评审（实施前必做）** → 由 **Oracle** 评审开发方案（Momus **仅评审** `.sisyphus/plans/` 目录下的工作计划，不评审 TKWF 开发方案）；**Oracle 须加载 `tkwf-ext-design-principles`（L2 评审协议：阶段确认→三问→冲突序→P1–P13 对表→证据锚点输出）**；默认两轮——**R1 求最优**（不预设原则束缚，允许推翻现状/先例，但输出须含阶段确认与适配影响面）、**R2 合规复审**（强制加载 L2 + 本仓 `docs/扩展模块机制-设计原理与审核经验.md` P1–P13；涉及框架级机制/门控再叠加 `tkwf-design-principles`）；简单变更（单文件 / 无对外契约 / 无诊断码 / 不涉跨模块协议 / **不触及原则定义** 五项全满足）可一轮，审核报告须记录判定依据；连续 2 次限流失败转分片评审，不得静默跳过。结论 `PASS WITH CONDITIONS` 须逐条闭环后修订方案，`FAIL`/`BLOCKER` 须修订后重审
 4. 评审通过后按方案实施（代码 + 测试）
 5. 涉及架构决策 → 编写 **ADR**：`docs/{扩展名}/ADR/ADR-{扩展名}-{title}.md`（公开本仓库；历史 ADR 在私有主框架，渐进迁移）
 6. **代码审核**：开发完成 → 调 **`code-reviewer`** 做迭代级代码审核（逐文件审 + 双向有效性/回归证据核查，见 §8 审核-修复闭环）→ **由 Sisyphus（主 Agent）汇总评审意见、编写/更新审核报告**——Sisyphus 职责：① 从 code-reviewer 报告提炼整改清单（文件+行号+动作+优先级+依赖），② 按 §8 并行分派规则安排修复（无依赖条目可并行 deep1~8），③ 修复完成后**按需二次审核**（code-reviewer 复审；用户点名时主代理亲自审核），④ **亲自编写/更新**审核报告（不得把报告撰写委派给子代理）→ 落 `docs/{扩展名称}/vX.Y.Z-*-审核报告.md`（**公开**，2026-09-15 裁定；历史报告在 `_TKWF/docs/03_扩展模块/{扩展名称}/`）
+   - **适配通知按需编写（2026-12-01 裁定，对齐主框架 §2 步骤 6）**：**需要消费方适配**（触发四轴任一：对外契约/端点签名、SG 生成物（消费方须重编）、配置/接线、数据迁移）→ 写**单文档**落 `docs/适配通知/`，内部按「消费方（项目组）必做 / 扩展模块组自查」分节，不按对象拆分；命名跟**驱动源**——扩展迭代 `v{扩展版本}-{扩展名}-{主题}-适配通知.md`、框架 lockstep `v{框架版本}-适配通知.md`、治理主题 `{主题}-适配通知.md`；通知头含**状态行**（tag / 本地部署 / 在线发布三态，对齐 §5 双轨）。**纯措辞更新或无需适配 → 不写适配文档**，审核报告必含**「适配状态」行**（`无需适配 / 已通知（附文档链接）/ 待适配`，禁止留空）；**有适配时必须发出文字通知**消费方（DMP-Lite / EduPlatform 等）按文档自查适配，**仅落文件未通知 = 收尾未完成**；回执写入通知文字、默认不落新文档。
 7. **迭代收尾自检**：`pwsh build/build-ext-healthcheck.ps1`（L1，可 `-Scope`）→ 报告落 `docs/健康自检/`；P0/P1 清零（存量债务见基线）后进入推送
 8. 更新**主框架** `_TKWF/docs/03_扩展模块/任务看板.md`（状态勾选）
-9. **推送（push）但不打 tag** → **tag 必须征求同意**（见 §5）
+9. **推送（push）但不打 tag** → **tag 必须征求同意**（见 §5）。**收尾核对（push 前）**：① 适配状态闭环——有适配 → 已文字通知消费方（仅落文件未通知 = 未完成）；无需适配 → 审核报告已显式注明；② 本迭代关联转达收到框架组回执 → 已核验并更新源转达状态行（见 §3 提交纪律·跨组转达落点）。
 
 > **方案评审 / 代码审核 / 审核报告 工具分工**（对齐主框架 ada41e32）：
 > - **方案评审统一用 `oracle`**（实施前必做）。`momus` 只能评审 `/.plan`/`.sisyphus/plans/` 目录下的工作计划，对本仓库开发方案评审**不可用**（实测基础设施错误），不要重试。
@@ -101,6 +102,7 @@
 - **任何 `git tag` 操作（创建/推送）必须事先征求用户同意**。tag = 版本发布确认（触发 MinVer 版本号）。
 - 日常开发、迭代完成 → 只 `push` 提交，**不自动打 tag**。
 - 用户明确同意打 tag 后，使用 `v` 前缀（如 `v0.1.0`），版本号与开发方案目标一致。
+- **兼容承诺起点 = 对外发布（2026-12-01 用户裁定）**：**内部测试期（当前）不背历史兼容包袱**——0.x minor 可承载破坏性重构，**不留 Obsolete 双通道/回退分支/迁移垫片**；tag 仅确认版本号与本地部署，**不构成兼容承诺**。**对外期（用户明示切换后）**：破坏性变更须 major（1.0 起）或受控弃用周期（`[Obsolete]` 带迁移指引与移除版本），并附迁移指南。**对外发布前置门禁**：健康自检 P0/P1=0 + HK-A5=0 + 公开 API 面冻结评审（「一次定型」检查点）。
 - **发布入口（v4.10.101 起，与主框架对齐）**：tag 推送**不触发 CI、不发布**；发布走 `workflow_dispatch`（`tags` 逗号分隔，可攒批）或创建 GitHub Release（单 tag，发布该 tag）。**默认只填最后一个 tag**（它包含前面所有变更）；仅当①被锁定版本需先行发布（如某扩展 CPM 锁定中间框架版本、消费方锁定某扩展版本）②补发/回滚时才填多个。全量测试在发布门禁跑一次，publish 循环各 tag 只 build/pack/push（CI publish 已带 `--skip-duplicate` 幂等补版本缺口）。
 - **双轨发布节奏（2026-11-05 用户裁定，对齐框架组规则全景）**——tag 照打、本地部署即时，在线部署只随「发布」动作：
   | 动作 | 触发 | 何时做 |
@@ -147,6 +149,7 @@
 | `docs/目录结构与版本管理规则.md` | 组织目录、版本管理、发布流程 | 规则变更时 |
 | `docs/AGENTS.md` | Agent 路由导航（问题→去读哪篇） | 路由关系变化时 |
 | `docs/扩展模块健康自检与优化机制.md` | 仓库级巡检/漂移治理/执行时机（**一句话入口见文首**） | 检查项目录/节奏/闭环规则变更时 |
+| `docs/数据访问红线与Store治理.md` | Store 处置/新增数据访问形态判别（判据三问 + 四类台账 + HK-A5 豁免） | 判例台账/基线变化时 |
 | `docs/{扩展名}/xxx-使用指南.md` | 了解某个扩展怎么用 | 扩展功能变更时 |
 | `_Framework/{扩展名}/README.md` | 扩展技术规范（随 NuGet 发布） | API 变更时 |
 
@@ -196,8 +199,10 @@ _Tests/Extension.{扩展名}.Tests/
 > **✅ V0.3.0+ 正确路线（v4.10.53 ADR90 领域自治根治，主框架 `tkwf-extension` skill 磨合版定稿——`../_TKWF/docs/AE-Kit/skills/tkwf-extension/SKILL.md` §4.7 六条心得必读）**：扩展模块 = 业务领域开发方式（Entity → SG1 → xCodeGen → DataService → Service 门面继承 `DomainServiceBase` → 消费方 `User.Use<T>()`）。**本仓库 40+ Store/Service/Provider/Manager 类须按此范式分批整改**——代表性实证：Settings V0.3.0（删 `ISettingStore/SettingStore`；`SettingManager : DomainServiceBase` + `AddConstructibleService`）、Permissions V0.9.1（删 `EntityDACPermissionStore`；`PermissionChecker : DomainServiceBase<TUserInfo>`）、Tagging V0.4.4（三 Store 继承基类 + `AddConstructibleService`）。铁律：**IDomainUser 永不注册 DI（经基类 `User`）；领域服务必须继承 `DomainServiceBase`；禁 Store 伪 DataService 层；DataService 禁构造注入（DI004 默认 Error）；`InitializeAsync` 启动加载经 System 作用域**。
 
 > **⛔ 红线：不手写 Store（2026-10-05 显式强化——AuthCenter 归层阶段 1 曾犯，已回退）**：**禁止创建任何 `I{Xxx}Store`/`{Xxx}Store`（DataService 薄包装）**——SG1/xCodeGen 生成的 DataService 已提供全部 CRUD 原子方法（`EntityGetAsync`/`EntitySelectAsync`/`EntityCreateAsync`/`EntityUpdateAsync`/`EntityUpdateWhereAsync`/`EntityCreateBatchAsync`/`EntityDeleteBatchAsync` 等），**领域服务门面直接经 `User.Use<XxxDataService>()` 懒加载组合即可，不需要也不允许再包一层 Store**（CRUD 与 DataService 完全重叠 = 伪层；settings `ISettingStore`/Permissions `EntityDACPermissionStore` 曾为反例）。
-> - **判据**：门面需要数据访问时 → 直接 `User.Use<具体 DataService>()`（如 `User.Use<SsoClientEntityDataService>()`）；**只有当契约需跨扩展消费（数据属主在他扩展主包）时才经 Abstractions 契约包定义接口**——但该接口是**对外的领域服务门面契约**（含业务语义），不是 DataService 的 CRUD 薄包装；零手写 CRUD（SG1 已生成）。
-> - **自检**：新增文件若以 `Store` 结尾或方法仅是 `EntityXxxAsync` 的透传 → 删除，改门面直接组合 DataService。
+> - **判据三问（2026-12-01 Oracle 裁定，细化 2026-10-05 红线）**：① **契约锚定**——实现 `.Abstractions`/主框架接口 → 契约实现，保留、类名呼应契约；② **伪层**——方法面 1:1 镜像 DataService（或仅 `EntityXxxAsync` 透传）、零映射零语义 → 删除，门面直组 `User.Use<XxxDataService>()`；③ **名字诚实**——无 DB 的内存设施不得叫 Store、实现类不得挂 ORM 前缀（`FreeSql*`）、类名与所实现接口角色一致。
+> - **四类处置**：**A** 契约实现（保留，如 `SecurityLogStore`/`NoOpPermissionStore`）；**B** 伪层（删除，如 Identity `UserStore`/`RoleStore`、PrintTemplates `TemplateStore`）；**C** 领域模型适配/业务语义门面（保留 + 去 ORM 前缀，如 `FreeSqlTagHitStore`→`TagHitStore`）；**D** 非持久化内存设施（正名 Cache/Holder，如 `CaptchaChallengeStateStore`→`CaptchaChallengeStateCache`）。**完整判例 + 存量台账 + 迁移顺序：`docs/数据访问红线与Store治理.md`**。
+> - **新契约命名**：避免 `Store` 后缀——写端口用 `Sink`/`Writer`，读端口用 `Provider`/`Port`/`Manager`；公开契约接口名不随意改（内部测试期允许破坏，按治理文档 §七 顺序执行）。
+> - **HK-A5 口径**：实现 `.Abstractions`/主框架 `I*Store` 契约 → 豁免；主包内**新建** `I*Store` → 仍标记（棘轮防新增）；豁免逐条 justification（基线见 `docs/扩展模块健康自检与优化机制.md`）。
 
 ### 扩展开发强制 Skill 路由（2026-10-05 新增，2026-10-18 修正路由组合，违反即失败）
 
@@ -205,6 +210,9 @@ _Tests/Extension.{扩展名}.Tests/
 
 | 任务 | 必须使用的 Skill | 关键参数 | 禁止行为 |
 |------|-----------------|---------|---------|
+| 新扩展设计（出开发方案/ADR） | **`tkwf-ext-design-principles` + `tkwf-extension`**（先评审协议、后范式底座） | `{Ext}=扩展名` | 禁无阶段确认/无证据锚点的方案；禁在方案中复制原则定义 |
+| 扩展方案评审（Oracle 实施前必做）/设计复审/破坏性变更裁定 | **`tkwf-ext-design-principles`**（唯一评审协议；R2 强制 + 本仓 P1–P13；框架级再叠加 `tkwf-design-principles`） | — | 禁"整体符合"式结论；禁跳过阶段确认；禁 Momus 评 TKWF 方案 |
+| Store 治理（伪 Store/红线残留清理） | 判定 **`tkwf-ext-design-principles`**（P4/§8 红线/反例库取证）；修复 **`tkwf-extension`** §4.1 | `{Ext}=扩展名` | 禁只删代码不更新指南/README；禁以"先例"抗辩红线；禁为零容忍改名 gaming |
 | 扩展整体开发/重构/整改（门面/Store/Service/Initializer/测试宿主/装配） | **`tkwf-extension`**（扩展范式总纲——门面规则/注册形态/测试宿主/铁律） | `{Ext}=扩展名` | 禁手写 Store/构造注入/裸 ORM（红线）；禁通用 category 绕过 |
 | 扩展门面/Service 设计（领域服务门面 + 业务规则 + DataService 组合） | **`tkwf-extension` + `tkwf-service`**（扩展=准消费方：扩展范式 + 领域 Service 设计） | `{Ext}=扩展名` | 禁手动写 Service、禁绕过门面范式（DomainServiceBase + AddConstructibleService） |
 | 扩展实体设计（Entity 数据底座） | **`tkwf-extension` + `tkwf-entity`**（扩展范式 + 实体声明式编写） | `{Ext}=扩展名` `{Entity}=实体名` | 禁手写 `IDomainEntity`/`[Key]`/`IsFromPersistentSource`（SG1 自动生成） |
@@ -214,7 +222,7 @@ _Tests/Extension.{扩展名}.Tests/
 | 消费方 UI 拆回扩展（回收评审与拆包） | **`tkwf-ui-split-back`** | `{Ext}=扩展名` | 禁六标准未满足即回收；禁回收时改路由或权限键 |
 | 接入/启用/使用他扩展（引用→白名单→Web 装配→`User.Use` 门面） | **`tkwf-extension` + `tkwf-use-extension`** | `{Ext}=被消费扩展名` | 禁绕过白名单/门面 AOP 路径 |
 
-> **组合语义**：扩展开发任务**必须**含 `tkwf-extension`（扩展范式总纲——铁律/门面形态/注册/测试宿主约定），按子任务叠加 `tkwf-service`（门面/Service 设计）/`tkwf-entity`（实体）/`tkwf-test`（测试）/`tkwf-use-extension`（消费他扩展）。设计阶段（出方案/设计文档）以 `tkwf-extension` + `tkwf-service` 为主体。
+> **组合语义**：扩展开发任务**必须**含 `tkwf-extension`（扩展范式总纲——铁律/门面形态/注册/测试宿主约定），按子任务叠加 `tkwf-service`（门面/Service 设计）/`tkwf-entity`（实体）/`tkwf-test`（测试）/`tkwf-use-extension`（消费他扩展）。**设计与评审阶段以 `tkwf-ext-design-principles` 为协议入口**（方案设计/方案评审/设计复审/断代裁定），范式底座仍叠加 `tkwf-extension`。
 > **前置检查**：接到扩展开发任务时，第一步先加载并阅读对应 Skill 全文，按其规范执行，不得凭记忆或通用做法替代（对齐消费方 `Agents_Use_TKWF.md §7` 前置检查）。
 > **Skill 位置**：主框架 `../_TKWF/docs/AE-Kit/skills/{skill名}/SKILL.md`（本仓库通过软链/路径引用，无需手动加载——OpenCode 按 AGENTS.md 路由自动装载）。
 

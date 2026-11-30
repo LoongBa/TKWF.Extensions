@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>TKWF.Ext.Testing.Pg</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- PG 容器 A 级物理事务测试依赖——仅本项目 + OU/FM/Approval 三测试项目引用，
+         避免污染 41 个引用 Extension.Testing.Shared 的测试项目（方案 §3.2 D1） -->
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="FreeSql.Provider.PostgreSQL" />
+    <PackageReference Include="xunit.v3.extensibility.core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.DependencyInjection.Extensions" />
+    <Using Include="TKW.Framework.Domain.Interfaces" />
+    <Using Include="TKW.Framework.Domain.Hosting" />
+    <Using Include="TKW.Framework.Core.Hosting" />
+    <Using Include="TKW.Framework.Domain.Session" />
+    <Using Include="TKW.Framework.Enumerations" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 复用 Shared 的 TestUserInfo / StubDomainUser 等公共测试基座 -->
+    <ProjectReference Include="..\Extension.Testing.Shared\TKWF.Ext.Testing.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 主框架双模式引用（DLL 模式 UseLocalFw=true / NuGet 模式 UseLocalFw=false，对齐 Shared 样板） -->
+    <PackageReference Include="TKWF.CodeGeneration.Abstractions" Condition="'$(UseLocalFw)' != 'true'" />
+    <Reference Include="TKWF.CodeGeneration.Abstractions" HintPath="$(_LocalFwRefsDir)TKWF.CodeGeneration.Abstractions.dll" Condition="'$(UseLocalFw)' == 'true' And Exists('$(_LocalFwRefsDir)TKWF.CodeGeneration.Abstractions.dll')" />
+    <!-- FreeSqlEntityDAC / FreeSqlTransactionManager / UnitOfWorkManager 所在程序集（DLL 模式 raw Reference 不跨 ProjectReference 传递，须显式） -->
+    <PackageReference Include="TKWF.Domain.FreeSql" Condition="'$(UseLocalFw)' != 'true'" />
+    <Reference Include="TKWF.Domain.FreeSql" HintPath="$(_LocalFwRefsDir)TKWF.Domain.FreeSql.dll" Condition="'$(UseLocalFw)' == 'true' And Exists('$(_LocalFwRefsDir)TKWF.Domain.FreeSql.dll')" />
+    <!-- PG 容器基座（PgContainerTestFixture）双模式引用 -->
+    <PackageReference Include="TKWF.Domain.Testing.xUnit" Condition="'$(UseLocalFw)' != 'true'" />
+    <Reference Include="TKWF.Domain.Testing.xUnit" HintPath="$(_LocalFwRefsDir)TKWF.Domain.Testing.xUnit.dll" Condition="'$(UseLocalFw)' == 'true' And Exists('$(_LocalFwRefsDir)TKWF.Domain.Testing.xUnit.dll')" />
+  </ItemGroup>
+
+</Project>

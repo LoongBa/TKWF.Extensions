@@ -239,6 +239,9 @@
   <Folder Name="/_Tests/Extension.FeatureManagement.Tests/">
     <Project Path="_Tests/Extension.FeatureManagement.Tests/TKWF.Ext.FeatureManagement.Tests.csproj" />
   </Folder>
+  <Folder Name="/_Tests/Extension.Testing.Pg/">
+    <Project Path="_Tests/Extension.Testing.Pg/TKWF.Ext.Testing.Pg.csproj" />
+  </Folder>
 <Folder Name="/_Tests/Extension.AuthCenter.Tests/">
     <Project Path="_Tests/Extension.AuthCenter.Tests/TKWF.Ext.AuthCenter.Tests.csproj" />
   </Folder>

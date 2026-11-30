@@ -16,7 +16,10 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="xunit.v3" Version="3.2.2" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="3.2.2" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
+    <!-- 容器 A 级物理事务测试（PG）——对齐主框架 CPM Testcontainers.PostgreSql 4.17.0 -->
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <!-- 构建工具 -->
     <PackageVersion Include="MinVer" Version="8.0.0" />
     <!-- Microsoft Extensions（扩展常需 Options/DI/Caching） -->
@@ -47,6 +50,7 @@
     <PackageVersion Include="FreeSql.DbContext" Version="3.5.311" />
     <PackageVersion Include="FreeSql.Extensions.Linq" Version="3.5.311" />
     <PackageVersion Include="FreeSql.Provider.Sqlite" Version="3.5.311" />
+    <PackageVersion Include="FreeSql.Provider.PostgreSQL" Version="3.5.311" />
     <!-- 邮件发送（MailKit SMTP 实现库） -->
     <PackageVersion Include="MailKit" Version="4.18.2" />
     <!-- Scriban（打印模板引擎——PrintTemplates 扩展首个非存储类第三方运行时依赖，ADR 已裁定选型） -->

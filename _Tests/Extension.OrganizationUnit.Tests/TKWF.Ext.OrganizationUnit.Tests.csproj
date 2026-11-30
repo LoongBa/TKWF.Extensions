@@ -39,6 +39,10 @@
     <!-- 本仓库扩展（OrganizationUnit）+ 主框架（TKWFSourceRoot 定义于 ../Directory.Build.props） -->
     <ProjectReference Include="..\..\_Framework\OrganizationUnit\TKWF.Ext.OrganizationUnit.csproj" />
     <ProjectReference Include="..\Extension.Testing.Shared\TKWF.Ext.Testing.Shared.csproj" />
+    <ProjectReference Include="..\Extension.Testing.Pg\TKWF.Ext.Testing.Pg.csproj" />
+    <!-- PG 容器 A 级物理事务测试：TKWF.Domain.Testing.xUnit 双模式（DLL 模式 raw Reference 不跨 ProjectReference 传递，C-4） -->
+    <PackageReference Include="TKWF.Domain.Testing.xUnit" Condition="'$(UseLocalFw)' != 'true'" />
+    <Reference Include="TKWF.Domain.Testing.xUnit" HintPath="$(_LocalFwRefsDir)TKWF.Domain.Testing.xUnit.dll" Condition="'$(UseLocalFw)' == 'true' And Exists('$(_LocalFwRefsDir)TKWF.Domain.Testing.xUnit.dll')" />
     <PackageReference Include="TKWF.Core" Condition="'$(UseLocalFw)' != 'true'" />
     <PackageReference Include="TKWF.Domain" Condition="'$(UseLocalFw)' != 'true'" />
     <Reference Include="TKWF.CodeGeneration.Abstractions" HintPath="$(_LocalFwRefsDir)TKWF.CodeGeneration.Abstractions.dll" Condition="'$(UseLocalFw)' == 'true' And Exists('$(_LocalFwRefsDir)TKWF.CodeGeneration.Abstractions.dll')" />

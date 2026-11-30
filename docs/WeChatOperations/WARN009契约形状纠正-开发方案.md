@@ -158,7 +158,7 @@ services.AddConstructibleService<IWeChatMessageRouter, MessageGatewayService>();
 2. **框架转达（修正版，替换原"`Federation.*` 前缀跳过"候选）**：SG2a DTO 收集面按 **expose 承诺门控**（P4）——`ExposeRest=false && ExposeGraphQL=false`（全通道关闭）的方法不参与 DTO 图收集；附带建议 `ApiExpose` XML doc 注明"`ExposeRest=false` ≠ 不暴露（GraphQL 默认开）"脚注（本次 9 处误读实证）。
 3. **对 DMP-Lite 回执（修正）**：方案 A 一行 Reference **仅作止损**（标注"V0.10.0 后可移除"，且**不 NoWarn**）；**修正此前转达要点第 3 条**——"待框架收集面精化后该场景在所有模式天然消除"不成立：根因消除归本迭代契约形状纠正（零框架依赖、一次修所有模式），框架精化仅是加固（辅助性）；若 DMP 系未来引入 HotChocolate，V0.10.0 落地前须先临时补 `ExposeGraphQL=false` 堵漏洞。
 4. **仓内其余 9 处同型登记（C2 新增）**：WeChatChannels.Abstractions `IChannelConfigService.cs` L34/41/59（均带 `[RequirePermission]`）+ AuthCenter `ITokenService.cs` L66/71/92、`IOAuthTicketService.cs` L74/93、**`IFederatedLoginOrchestrator.cs` L38**（"共享子编排为内部服务…不生成端点"——与 `RouteAsync` **完全同型**的"内部编排入口驻契约面"，且属匿名签发链，安全敏感）——按本迭代同款处置规则（显式补 `ExposeGraphQL=false` 或撤出契约）分属 WeChatChannels/AuthCenter 各扩展迭代跟进，**不扩本迭代范围、不得静默遗漏**（P2/P7）。
-5. **文档同步四项（C7 新增）**：根 README 版本行（V0.9.1 → V0.10.0 + 功能线说明）+ `_Framework/WeChatOperations/README.md`（版本记录行 + §三端点表注） + `docs/变更记录.md` + 使用指南（`RouteAsync` 移除破坏性说明 + `IWeChatMessageRouter` 新接口消费形态）。
+5. **文档同步四项（C7 新增）**：根 README 版本行（V0.9.1 → V0.10.0 + 功能线说明）+ `_Framework/WeChatOperations/README.md`（版本记录行 + §三端点表注） + `../_TKWF/docs/03_扩展模块/变更记录.md` + 使用指南（`RouteAsync` 移除破坏性说明 + `IWeChatMessageRouter` 新接口消费形态）。
 
 ---
 

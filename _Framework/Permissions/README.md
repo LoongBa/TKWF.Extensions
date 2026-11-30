@@ -327,7 +327,7 @@ CREATE TABLE [TKWF_PermissionGrant] (
 | **V0.5.0 编译期权限名校验** | ADR38 D7——SG 扫描 `Define()` 字符串常量（见 §六.2） | 中 |
 | **成员级权限（Member provider）** | `IPermissionStore` 已支持任意 provider；`PermissionChecker` 扩展成员级判定 | 低 |
 | **默认角色授权映射** | 角色→权限的种子配置化（`PermissionOptions` 支持） | 低 |
-| **Navigation 迁出** | Navigation 依赖 Permissions，待 Permissions 稳定后迁出至扩展仓库（主框架 `总览和跟踪.md` §3.2） | 待定 |
+| **Navigation 迁出** | Navigation 依赖 Permissions，待 Permissions 稳定后迁出至扩展仓库（主框架 `任务看板.md` §3.2） | 待定 |
 | **发布 tag** | 已发布 v0.9.9（v0.1.0~v0.6.0 早期线 + v0.9.0~v0.9.9 整改线，见 §八.7）；后续迭代完成须征得同意后打 tag | — |
 
 ---

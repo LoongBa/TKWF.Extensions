@@ -125,7 +125,7 @@
 
 1. **本方案 Oracle 评审**（实施前必做——本期交付物为方案本身）
 2. DMP 实现完成后：code-reviewer 迭代审核 → 回收验收（§七）→ 审核报告；**拆回时另起 `WeChatOperations.UI` 开发方案 → Oracle 评审（实施前必做，Oracle2 C3——新建扩展循 AGENTS §3 步骤 3）→ 实施 → code-reviewer 审核 → 审核报告**
-3. 主框架 `总览和跟踪.md` 微信域状态勾选；WEB GUI 拆回时更新根 README 版本表
+3. 主框架 `任务看板.md` 微信域状态勾选；WEB GUI 拆回时更新根 README 版本表
 
 | 日期 | 变更 |
 |------|------|

@@ -88,12 +88,12 @@
 
 > 列说明：**README** = 扩展技术规范（仓库内文档，位于 `_Framework/{扩展名}/README.md`）；**指南** = 使用指南（公开文档，位于 `docs/{扩展名}/`）。**NuGet 包页面显示的 README 为仓库根 `README.md`**（Directory.Build.props 全局打包，`PackageReadmeFile=README.md`——2026-09-15 裁定，随所有包发布）；契约抽象包（`*.Abstractions`）与附属包无独立指南（或并入主包指南），详见对应主扩展的 README 与指南。
 
-> **版本口径**（2026-10-26 固化）：本表"版本"列 = **已发布 tag**（`git tag` 按包名前缀 `{Package}/vX.Y.Z` 取最新，权威源）；打 tag 后须同步本表 + `_Framework/{扩展名}/README.md` + `docs/变更记录.md`。**机器可读清单**：`docs/versions.json`（`build/gen-versions.ps1` 从 git tag 生成，57 包 + 公共 v tag）；功能线领先行用双值写法（如 AuthCenter `V0.12.0（功能线）／已发布 v0.10.1`）。发布检查清单见 `docs/目录结构与版本管理规则.md` §3.2/§3.3。
+> **版本口径**（2026-10-26 固化）：本表"版本"列 = **已发布 tag**（`git tag` 按包名前缀 `{Package}/vX.Y.Z` 取最新，权威源）；打 tag 后须同步本表 + `_Framework/{扩展名}/README.md` + `../_TKWF/docs/03_扩展模块/变更记录.md`。**机器可读清单**：`docs/versions.json`（`build/gen-versions.ps1` 从 git tag 生成，57 包 + 公共 v tag）；功能线领先行用双值写法（如 AuthCenter `V0.12.0（功能线）／已发布 v0.10.1`）。发布检查清单见 `docs/目录结构与版本管理规则.md` §3.2/§3.3。
 
 > 受影响面定向（2026-10-25——AuthCenter V0.12.0 端点契约化 B3a/B3b，L1）：**AuthCenter 198 用例全绿**（181→198：+17——errorCode 存活断言 1 + DeclareEndpoints 门控锁定 2 + 既有适配 14）+ **Federation 119 全绿** + **WeChatOperations 143 全绿**；**双模式复验**（DLL refs + NuGet 正式 4.10.84）slnx 构建 0 错误；框架 Domain.SG 297 + ApiService.SG 121 全绿；扩展 CI 40118994339 success；全量回归待发布前 L2。
 > 受影响面定向（2026-10-20——Iteration 2 渠道关注关系域，L1）：**Federation 114 用例全绿**（79→114：+35 关注域实体/门面/编排记录在后/域事件/免登入口）+ **Federation.WeChat 110 全绿**（100→110：+10 EventType 归一/`wechat.` 前缀 Attributes/IFollowChannelQuery 反查/Capabilities 声明/`{ticket}` 免登）+ **WeChatOperations 143 全绿**（+2 派生改造适配——删 `SubscriptionStatEntity` 委托关注域）；slnx 构建 0 错误（L0 编译门）；全量回归待发布前 L2。
 > 受影响面定向（2026-10-19——AuthCenter V0.10.0 票据 SPA 兑现迭代，L1）：**AuthCenter 177 用例全绿**（146→177：+31——`FederatedLoginOrchestratorTests` 8 + `ExternalTicketLoginServiceTests` 9 + 端点冒烟 5 + 配置断言 2 + 既有适配 7）+ **Federation 79 全绿**（事件链签票→兑现闭环关联方）；slnx 构建 0 错误（L0 编译门）；全量回归待发布前 L2。
-> 全量 **2343 测试全绿**（43 测试项目 / 0 失败 0 跳过）——**2026-10-27 CPM lockstep 4.10.85→4.10.87 双模式复验**：NuGet 模式（`-p:UseLocalFw=false`，13 包全解析 4.10.87）执行 L2 全量回归 + DLL 模式（refs 4.10.88-preview）slnx 构建 0 错误；历史基线演进链（2019→2098→2195→2206→2220→2233→2343）见 [`docs/变更记录.md`](./docs/变更记录.md)。
+> 全量 **2343 测试全绿**（43 测试项目 / 0 失败 0 跳过）——**2026-10-27 CPM lockstep 4.10.85→4.10.87 双模式复验**：NuGet 模式（`-p:UseLocalFw=false`，13 包全解析 4.10.87）执行 L2 全量回归 + DLL 模式（refs 4.10.88-preview）slnx 构建 0 错误；历史基线演进链（2019→2098→2195→2206→2220→2233→2343）见 [`../_TKWF/docs/03_扩展模块/变更记录.md`](./../_TKWF/docs/03_扩展模块/变更记录.md)。
 
 ---
 
@@ -352,7 +352,7 @@ Tag 纪律：必须有开发方案 + 审核报告，且征得用户同意
 
 版本一览表口径（2026-10-26 固化，转达登记）：
 - 发布事实源 = git tag（{Package}/vX.Y.Z 前缀，按包取最新）；本表"版本"列填已发布 tag 版本
-- 打 tag 后必须同步本表（+ _Framework/{扩展名}/README.md + docs/变更记录.md），防止展示层滞后
+- 打 tag 后必须同步本表（+ _Framework/{扩展名}/README.md + ../_TKWF/docs/03_扩展模块/变更记录.md），防止展示层滞后
 - 功能线领先于已发布 → 双值写法：Vx.y.z（功能线）／已发布 vA.B.C（当前 57 包无领先行，全部为已发布 tag；形态保留备后续迭代）
 - 发布检查清单与详细约定见 docs/目录结构与版本管理规则.md §3.2/§3.3
 ```
@@ -378,7 +378,7 @@ Tag 纪律：必须有开发方案 + 审核报告，且征得用户同意
 - ✅ **WeChatChannels 通道底座拆分发布闭环（2026-11-05，run 41931855000 全绿）**——4 tag 攒批 workflow_dispatch 发布成功（`Federation.WeChat/v0.17.1` + `WeChatChannels.Abstractions/v0.1.0` + `WeChatChannels/v0.1.0` + `WeChatOperations/v0.9.0`；publish job 日志逐包 Pushing + `=== OK` + `All 4 tag(s) published successfully`，`--skip-duplicate` 幂等）；拆分形态 = 通道底座（WeChatChannels 主包 + Abstractions 契约包）+ 运营扩展 V0.9.0 破坏性（通道面迁出，Merchant 双白名单）；code-reviewer BLOCKER（MapGenerated 程序集错位）经非 Web 形态修复闭环；验证 slnx 0 错误 + WeChatChannels 15 + WeChatOperations 206 + L1（Federation 167/WeChat 136/Gateway 57/Feature 135）全绿
 - ✅ **Federation 系列持续发布（2026-10-21~27，Iteration 2 关注域 + 微信测试反馈增强）**——`Federation/v0.11.0~v0.15.0`（I2 渠道关注关系域 + 复查修复 + 审核 P1/P2 + 测试端点 HTML 化）+ `Federation.Abstractions/v0.2.0~v0.5.0`（I2 契约收口 + 联动 bump）+ `Federation.WeChat/v0.6.0~v0.16.1`（明文模式 + 图文模板解析链 4 级 + 免登链接基址 + `{text}` 占位符动态化）+ `WeChatOperations/v0.5.0~v0.6.1`（I2-10 订阅统计派生改造 + 事件回复排他单模型）+ `Federation.WeChat.MessageGateway/v0.1.1`；当前 57 包最新发布版本见 `docs/versions.json`（`build/gen-versions.ps1` 生成）。
 
-> 设计思路与 ABP 兼容策略（最优设计为默认、兼容 ABP 为特殊需求、碰巧兼容只记录）+ 各扩展设计分类见 [`docs/扩展模块设计思路与ABP兼容策略.md`](./docs/扩展模块设计思路与ABP兼容策略.md)；扩展机制的设计原理 / 审核清单 / 门控矩阵 / 反例库见 [`docs/扩展模块机制-设计原理与审核经验.md`](./docs/扩展模块机制-设计原理与审核经验.md)；状态跟踪见主框架私有 [`_TKWF/docs/03_扩展模块/总览和跟踪.md`](https://github.com/LoongBa/TKW.Framework/blob/master/docs/03_扩展模块/总览和跟踪.md)。
+> 设计思路与 ABP 兼容策略（最优设计为默认、兼容 ABP 为特殊需求、碰巧兼容只记录）+ 各扩展设计分类见 [`docs/扩展模块设计思路与ABP兼容策略.md`](./docs/扩展模块设计思路与ABP兼容策略.md)；扩展机制的设计原理 / 审核清单 / 门控矩阵 / 反例库见 [`docs/扩展模块机制-设计原理与审核经验.md`](./docs/扩展模块机制-设计原理与审核经验.md)；状态跟踪见主框架私有 [`_TKWF/docs/03_扩展模块/任务看板.md`](https://github.com/LoongBa/TKW.Framework/blob/master/docs/03_扩展模块/任务看板.md)。
 
 ---
 

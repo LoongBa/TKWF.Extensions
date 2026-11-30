@@ -347,7 +347,7 @@
 | `_Framework/Federation.WeCom/README.md` | 同型：§四 `wecom_event` 行补两方法（echostr 握手从"归装配层调原语"改为"装配层调 channel.VerifyUrlAsync（内委托 Crypto）"——WC-2 声称修正）；§三组件清单；§九版本记录 V0.4.2 行 |
 | `docs/Federation/联邦互联-使用指南.md` | 平台矩阵表（§一/§五区域若含两平台事件能力描述）补"事件编排可达（I2-2 契约跟进）"；故障排查（§七）若含 `WECHAT_URL_VERIFY_FAILED` 条目注明"WeCom V0.4.2+ 已实现 VerifyUrlAsync，配置期校验闭环" |
 | 根 `README.md` 扩展一览表 | 两库行描述尾注补 I2-2（DingTalk/WeCom 事件编排链可达 + URL 验证握手）；版本列（如有 tag 更新）同步 |
-| `docs/变更记录.md` | 追加 V0.4.2 × 2（+ 可能的主包 V0.18.1）条目（含评审闭环注记） |
+| `../_TKWF/docs/03_扩展模块/变更记录.md` | 追加 V0.4.2 × 2（+ 可能的主包 V0.18.1）条目（含评审闭环注记） |
 
 ---
 

@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: 7d97fef93a38c9a6bae1f9aacc4c8b7184ccf0b50bb7e0a13e5bda5650567cae]
 // 模型: ArticleReplyOpsConfigEntity (TKWF.Ext.WeChatOperations.ArticleReplyOpsConfigEntity)
-// 生成时间: 2026-11-23 00:27:52
+// 生成时间: 2026-12-01 02:59:12
 // </auto-generated>
 #nullable enable
 using System;

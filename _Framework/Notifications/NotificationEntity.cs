@@ -32,7 +32,7 @@ public partial class NotificationEntity
 
     /// <summary>通知数据（键值对 JSON，<see cref="NotificationData.ToJson"/> 产出）。</summary>
     [FreeSql.DataAnnotations.Column(Position = 4, IsNullable = true)]
-    [MaxLength(4000)]
+    [MaxLength(-1)]
     public string? DataJson { get; set; }
 
     /// <summary>严重级别（<see cref="NotificationSeverity"/> 枚举值）。</summary>

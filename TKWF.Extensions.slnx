@@ -167,6 +167,9 @@
   <Folder Name="/_Tests/Extension.AuditLogging.Tests/">
     <Project Path="_Tests/Extension.AuditLogging.Tests/TKWF.Ext.AuditLogging.Tests.csproj" />
   </Folder>
+  <Folder Name="/_Tests/Extension.AuditLogging.Web.Tests/">
+    <Project Path="_Tests/Extension.AuditLogging.Web.Tests/TKWF.Ext.AuditLogging.Web.Tests.csproj" />
+  </Folder>
   <Folder Name="/_Tests/Extension.Settings.Tests/">
     <Project Path="_Tests/Extension.Settings.Tests/TKWF.Ext.Settings.Tests.csproj" />
   </Folder>

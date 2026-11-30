@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: 1844e47e2ba9d9cddfe05b5ff30227f6a9510374faff5ac6857232300e6b0d3d]
 // 模型: NotificationEntity (TKWF.Ext.Notifications.NotificationEntity)
-// 生成时间: 2026-11-23 00:27:31
+// 生成时间: 2026-12-01 02:59:08
 // </auto-generated>
 #nullable enable
 using System;

@@ -55,6 +55,7 @@
 | **Navigation**               | V0.1.2 | 菜单数据模型 / 贡献机制 / 权限过滤（从主框架迁出）                       | `Navigation/v0.1.2` | [README](./_Framework/Navigation/README.md) | [指南](./docs/Navigation/导航扩展-使用指南.md)  |
 | **Navigation.Abstractions**  | V0.1.0 | 导航契约抽象（`IMenuContributor`/`MenuItemDefinition`/`MenuConfigurationContext`——ADR48 D7 依赖倒置，零框架引用纯 BCL）| — | — | —（并入 Navigation）|
 | **AuditLogging**             | V0.9.1 | 审计日志 FreeSql 存储 + SG1 实体 + 查询 API + 统计聚合与清理（V0.3.0）+ **管理 API（V0.4.0：`[GenerateController]` + ExcludeMethods 排除含 ArgumentsJson 标准 CRUD + 4 REST 端点；V0.6.0 起 append-only 收敛，删除类方法不暴露）** + **聚合 SQL 下推（V0.4.2：TopN 经 `GroupCountAsync`——V4.10.39 分组聚合 API）** + **V0.9.1 配置分层整改：生成物刷新 + 内存水印 Store 正名 Provider（非持久化，红线合规）** | `AuditLogging/v0.9.1` | [README](./_Framework/AuditLogging/README.md)  | [指南](./docs/AuditLogging/审计日志扩展-使用指南.md) |
+| **AuditLogging.Abstractions** | V0.2.2 | 审计日志契约抽象（`IAuditLogQueryService`/`IAuditLogAnalyticsService`/`IBusinessAuditWriter`/`AuditActor`/`AuditTarget`/`BusinessAuditEntry`；**V0.11.0 起 WeChatOperations 开关审计消费 `IBusinessAuditWriter`**） | `AuditLogging.Abstractions/v0.2.2` | — | —（并入 AuditLogging 指南） |
 | **AuditLogging.Web** | V0.1.0 | 审计业务读面 Web 端点（业务审计受控 REST——列表安全 DTO + 受控详情；opt-in，仅引 AuditLogging.Abstractions） | `AuditLogging.Web/v0.1.0` | — | —（并入 AuditLogging 指南） |
 | **Settings**                 | V0.3.1 | 全局/用户级配置持久化 + 分层读取                                         | `Settings/v0.3.1` | [README](./_Framework/Settings/README.md)      | [指南](./docs/Settings/设置管理扩展-使用指南.md) |
 | **BlobStoring**              | V0.3.1 | 二进制大对象本地文件系统存储 + FreeSql 记录 + **FileStream 流式下载（V0.2.0）** | `BlobStoring/v0.3.1` | [README](./_Framework/BlobStoring/README.md)   | [指南](./docs/BlobStoring/二进制存储扩展-使用指南.md) |
@@ -392,5 +393,6 @@ Copyright © 2026 LoongBa · [Apache-2.0](./LICENSE)
 
 - [TKW.Framework（主框架）](https://github.com/LoongBa/TKW.Framework) — 领域框架 + 扩展机制（`TKWFExtensionAttribute` + `ExtensionInitializer` 三钩子 + SG1 发现 + `[TKWFEnabledExtension]` 白名单启用 + 三层门控 ADR50）
 - [LoongBa-Scaffold](https://github.com/LoongBa/LoongBa-Scaffold) — 文档体系脚手架来源
+
 
 

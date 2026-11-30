@@ -46,6 +46,7 @@ namespace TKWF.Ext.AuditLogging
 
         /// <summary>参数 JSON（已脱敏）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 6)]
+        [MaxLength(-1)]
         public string? ArgumentsJson { get; set; }
 
         /// <summary>执行时间。</summary>

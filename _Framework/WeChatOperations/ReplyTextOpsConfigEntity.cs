@@ -22,7 +22,7 @@ namespace TKWF.Ext.WeChatOperations
 
         /// <summary>S3 通道停用提示文案（空 = 未配置 → 消费方 Options 降级默认「服务暂停中，请稍后再试」）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 2)]
-        [MaxLength(500)]
+        [MaxLength(-1)]
         public string? DisabledChannelReplyTemplate { get; set; }
 
         /// <summary>S5 兜底回复文案（空 = 未配置 → 消费方 Options 降级默认「感谢您的关注，请稍后再试」）。</summary>

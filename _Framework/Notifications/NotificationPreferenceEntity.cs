@@ -31,7 +31,7 @@ public partial class NotificationPreferenceEntity
 
     /// <summary>通道列表 JSON（如 ["Email"]；null = 回退定义级——P2-3 统一 JSON 存储）。</summary>
     [FreeSql.DataAnnotations.Column(Position = 4, IsNullable = true)]
-    [MaxLength(256)]
+    [MaxLength(-1)]
     public string? ChannelsJson { get; set; }
 
     /// <summary>创建时间（UTC）。</summary>

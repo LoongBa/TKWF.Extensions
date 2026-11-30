@@ -22,7 +22,7 @@ namespace TKWF.Ext.WeChatOperations
 
         /// <summary>图文链接 URL 模板（可空 = 未配置 → 消费方回退内置测试端点 URL）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 2)]
-        [MaxLength(1000)]
+        [MaxLength(-1)]
         public string? UrlTemplate { get; set; }
 
         /// <summary>乐观并发令牌（R7——PUT 带 expected version，冲突 OPS_CONFIG_VERSION_CONFLICT（HTTP 400——框架 DomainException 映射；409 需框架扩展 ErrorCode→Status 映射））。</summary>

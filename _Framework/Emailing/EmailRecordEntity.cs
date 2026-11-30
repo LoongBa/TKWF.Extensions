@@ -50,6 +50,7 @@ namespace TKWF.Ext.Emailing
 
         /// <summary>错误信息（发送失败时记录）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 8)]
+        [MaxLength(-1)]
         public string? ErrorMessage { get; set; }
 
         /// <summary>重试次数。</summary>

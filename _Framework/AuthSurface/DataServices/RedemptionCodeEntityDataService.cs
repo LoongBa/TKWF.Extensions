@@ -71,6 +71,14 @@ partial class RedemptionCodeEntityDataService(IDomainUser user, IEntityDAC<Redem
         => (int)await CountAsync(e => e.BatchId == batchId && e.Status == 0, ct);
 
     /// <summary>
+    /// 时间窗已兑换（Status=1）码计数（v0.4.0）——半开区间 [fromUtc, toUtc)，SQL COUNT 下推（零全量拉取）。
+    /// </summary>
+    public async Task<int> CountRedeemedInWindowAsync(DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
+        => (int)await CountAsync(
+            e => e.Status == 1 && e.RedeemedAtUtc != null && e.RedeemedAtUtc >= fromUtc && e.RedeemedAtUtc < toUtc,
+            ct);
+
+    /// <summary>
     /// 该批统计分桶（v0.3.0 T-2 列表/详情统计口径）——拉取该批全部码行（status + expire_at_utc 两投影列），C# 分桶
     /// （R2 降级方案：批次码行量级 ≤5000/批、页 ≤100 批——"单查询分组优先，降级 C# 分桶"，统计正确性优先）：
     /// redeemed=Status==1；revoked=Status==3；expired=Status==0 且 expire_at_utc≤now（时间派生，禁按 Status==2 计数）；

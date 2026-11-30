@@ -24,6 +24,19 @@ public interface IAuthGrantQueryService : IDomainService
     /// 生成器不透传 [FromQuery]，文档化微差）。</summary>
     [ApiExpose(RestRoute = "/grants", RestMethod = "GET")]   // AllowAnonymous=false（默认省略）——已认证端点，Bearer 必需（RequireAuthorization）
     Task<GrantsResponse> GetGrantsAsync(string? appId = null, CancellationToken ct = default);
+
+    /// <summary>
+    /// 按指定 userId 查询有效授权（Status=Active，按 CreateTime 倒序；appId 可空=全部）——真门面路径入口，
+    /// <b>不经 ambient Bearer，不做 401 判别</b>（调用方负责 userId 的鉴权归属——消费方编排/管理端二次鉴权）。
+    /// <para>直接委托 <see cref="AuthGrantEntityDataService.GetGrantsAsync(string,string?,CancellationToken)"/>——
+    /// <b>已知边界</b>：底层硬编码 <c>limit: 100</c>（<c>AuthGrantEntityDataService.cs:31</c>），本方法<b>至多返回 100 行</b>（静默截断）；
+    /// 本迭代不分页。</para>
+    /// <para><b>非对外端点（REST + GraphQL 双通道关闭）</b>（<c>ExposeRest=false, ExposeGraphQL=false</c>）——
+    /// 任意用户授权查询为敏感读，单关 REST 不闭 GraphQL（框架默认 GraphQL 开），故<b>双关</b>，不生成任何 wire 消费面（P8/P7）。</para>
+    /// </summary>
+    [ApiExpose(ExposeRest = false, ExposeGraphQL = false)]
+    Task<IReadOnlyList<AuthGrantEntity>> GetGrantsByUserAsync(
+        string userId, string? appId = null, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -62,5 +75,13 @@ public sealed class AuthGrantQueryService : DomainServiceBase, IAuthGrantQuerySe
             ValidUntil: g.ValidUntil,
             Source: g.Source,
             Status: g.Status)).ToList());
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<AuthGrantEntity>> GetGrantsByUserAsync(
+        string userId, string? appId = null, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        return await DataService.GetGrantsAsync(userId, appId, ct);
     }
 }

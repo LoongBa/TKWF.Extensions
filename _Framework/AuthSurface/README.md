@@ -1,6 +1,6 @@
 # TKWF.Ext.AuthSurface
 
-> TKWF 扩展：**授权面**——口令兑换体系（code/redemption/grant/batch + 批次管理端 v0.3.0）+ 我的应用聚合 + 授权快照候选。
+> TKWF 扩展：**授权面**——口令兑换体系（code/redemption/grant/batch + 批次管理端 v0.3.0）+ 我的应用聚合 + 授权快照候选。**V0.4.0（2026-12-01）**：兑换历史视图投影批次列 `BatchNo`/`ValidityDays`（LEFT JOIN `TKWF_CodeBatch`）+ `GetRedemptionStatsAsync(fromUtc,toUtc,ct)` 时间窗统计（半开区间、SQL COUNT 下推）；非破坏性加性迭代，生产视图须先 re-run ViewSql 再换 DLL。
 > **数据属主** = 兑换/授权记录（非账号）——行级身份引用一律 `AuthAccount.UId`（前置裁定 P4 白名单）。
 > **✅ UserCenter 退役（2026-10-08）**：UserCenter 独立扩展已完整删除——兑换/应用查询唯一通道 = 本扩展自有门面（跨扩展 VEntity `TKWFV_UserRedemptionHistory`/`TKWFV_UserApps`）；DTO（`RedemptionRecordDto`/`UserAppDto`）归本扩展主包（`Contracts/AuthSurfaceDtos.cs`）。原"P2 FREEZE（不实现 UserCenter Source 契约）"已随 UserCenter 删除完结——无契约可 Freeze。
 > **分发形态：自包含型**（框架 A6 裁定，v4.10.122；G17A §7.8 / G17B §10.2）——零跨扩展契约消费，DTO 归主包 `Contracts/`；终端应用**单包引用**。本扩展**不存在也未创建** `*.Abstractions` 契约包（非分发缺口）；升格契约型须待真实跨扩展消费方出现后再抽契约包，禁止先建空 Abstractions。
@@ -70,7 +70,8 @@ RedemptionErrorCodes / BatchErrorCodes                # 兑换/批次业务错�
 | API | 说明 |
 |-----|------|
 | `IUserAppsQueryService.GetAppsAsync(userId)` | 我的应用——`TKWFV_UserApps` 视图（JOIN `TKWF_AuthGrant` + `TKWF_AuthAccount` + `TKWF_AuthApp` LEFT JOIN 取 AppName）；**有效过滤在 DataService**（Status=Active 且 ValidUntil 未过，且**目录未软禁用**——IsEnabled=false 排除、NULL=目录未录入视同启用，v0.2.1 兑现）——C# 侧 UtcNow 无方言风险）；返回 `UserAppDto`（`UsageSummary` 恒 null——儿童数据红线） |
-| `IRedemptionQueryService.GetRedemptionsAsync(userId, page?, pageSize?, ct)` | 兑换历史——`TKWFV_UserRedemptionHistory` 视图（JOIN `TKWF_RedemptionCode` + `TKWF_AuthAccount`）；返回 `RedemptionRecordDto`（code 已脱敏透传）；**V0.3.0（T-6）**：`page/pageSize` 可空（**null=全量**——向后兼容），分页=倒序窗口。⚠️ **`ct` 参数位次由第 2 位移至第 4 位**（具名调用兼容；位置传 `ct` 的调用需改具名） |
+| `IRedemptionQueryService.GetRedemptionsAsync(userId, page?, pageSize?, ct)` | 兑换历史——`TKWFV_UserRedemptionHistory` 视图（JOIN `TKWF_RedemptionCode` + `TKWF_AuthAccount` + **V0.4.0 LEFT JOIN `TKWF_CodeBatch`** 投影 `BatchNo`/`ValidityDays`）；返回 `RedemptionRecordDto`（code 已脱敏透传）；**V0.3.0（T-6）**：`page/pageSize` 可空（**null=全量**——向后兼容），分页=倒序窗口。⚠️ **`ct` 参数位次由第 2 位移至第 4 位**（具名调用兼容；位置传 `ct` 的调用需改具名） |
+| `IRedemptionQueryService.GetRedemptionStatsAsync(fromUtc, toUtc, ct)`（V0.4.0） | 时间窗兑换统计——半开 `[fromUtc, toUtc)` 内已兑换（Status=1）码数，`RedemptionStatsDto(RedeemedCount)`；框架 `CountAsync` 谓词 SQL COUNT 下推（零全量拉取）；非法窗口 `fromUtc>=toUtc` 抛 `ArgumentException`；非端点，经 `User.Use<IRedemptionQueryService>()` 消费 |
 | `IRedemptionQueryService.GetByCodeAsync(codeInput, ct)` | **V0.3.0（T-5）** 按明文读码（CAS 前只读预检）——内部 SHA256 哈希，返回 `CodeBatchLookupDto`（Id/TargetAppId/Status/ExpireAtUtc/BatchId/BatchTest/Channel——头行两跳取批次 test/channel）；**不存在 → null**（消费方归 `REDEMPTION_CODE_INVALID` 防枚举）；**只读预检非兑换承诺**（CAS 仍唯一裁决）；**不计兑换频控**（消费方预检拒绝自计数） |
 | `IRedemptionQueryService.GetPayloadAsync(codeId, ct)` | **V0.3.0（T-8）** 管理端 payload 解密——keyed `ISymmetricKeyProvider` 解密 `PayloadEncrypted`；**可重复只读**（每次解密返回，不消费不擦除）；无 payload/不存在 → null（消费方映射 `PAYLOAD_UNAVAILABLE`）；**明文不落日志**；鉴权归装配层（管理端二次鉴权） |
 
@@ -150,12 +151,13 @@ TKWF_AuthApp(id BIGINT PK, app_id VARCHAR(100) UNIQUE, app_name VARCHAR(100), ic
              is_enabled BOOLEAN, create_time, update_time)
 -- 视图（跨扩展——生产 DBA 手动建，依赖 AuthCenter 表）
 TKWFV_UserRedemptionHistory  = TKWF_RedemptionCode INNER JOIN TKWF_AuthAccount (RedeemedByUId = UId)
+                               LEFT JOIN TKWF_CodeBatch (BatchId = Id) → BatchNo/ValidityDays（V0.4.0；模板值非授权结果，权威到期 = AuthGrant.ValidUntil）
 TKWFV_UserApps               = TKWF_AuthGrant INNER JOIN TKWF_AuthAccount (UserId = UId) LEFT JOIN TKWF_AuthApp (AppId)
                               -- v0.2.1：SELECT 末尾投影 a."IsEnabled"（LEFT JOIN 未命中 = NULL，软禁用排除在 DataService——NULL 视同启用）
 ```
 
 - 索引：`TKWFIX_RedemptionCode_CodeHash`（唯一——一码一兑）/ `TKWFIX_RedemptionCode_BatchId`（非唯一——按批查码）/ `TKWFIX_CodeBatch_BatchNo`（唯一）/ `TKWFIX_AuthApp_AppId`（唯一）。
-- 生产建表：框架 `SyncTables` 托管本扩展表（ADR49）；**视图生产需 DBA 手动执行 ViewSql**（依赖扩展表清单见使用指南 §六）。
+- 生产建表：框架 `SyncTables` 托管本扩展表（ADR49）；**视图生产需 DBA 手动执行 ViewSql**（依赖扩展表清单见使用指南 §六）。**⚠️ V0.4.0 视图改列部署顺序**：DBA **必须先**重执行 `CREATE OR REPLACE VIEW` 加载 `BatchNo`/`ValidityDays`，**再**换装新 refs DLL——反序则旧视图 + 新实体映射导致 `SELECT` 列不存在。
 
 ## 与认证中心 / 用户中心划界
 

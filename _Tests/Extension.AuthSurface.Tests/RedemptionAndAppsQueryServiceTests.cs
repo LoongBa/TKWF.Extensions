@@ -1,4 +1,5 @@
-﻿using TKWF.Ext.Testing.Shared;
+﻿using System;
+using TKWF.Ext.Testing.Shared;
 
 namespace TKWF.Ext.AuthSurface.Tests;
 
@@ -216,5 +217,67 @@ public class RedemptionAndAppsQueryServiceTests
         var list = await user.Use<IUserAppsQueryService>().GetAppsAsync("u-1002", CancellationToken.None);
 
         Assert.Empty(list);                                      // 不泄露 u-1001 的应用授权
+    }
+
+    [Fact]
+    public async Task GetRedemptionsAsync_NonBatchCode_LeavesBatchColumnsNull()
+    {
+        using var fsql = CreateInMemoryFreeSql();
+        using var sp = CreateProvider(fsql);
+        await AuthSurfaceTestHost.SeedAccountAsync(fsql, "u-1001");
+        await RedeemCodeAsync(fsql, sp, "u-1001", "手工造码课程");
+
+        var user = BindUser(sp, "u-1001");
+        var list = await user.Use<IRedemptionQueryService>().GetRedemptionsAsync("u-1001", ct: CancellationToken.None);
+        var record = Assert.Single(list);
+        Assert.Null(record.BatchNo);
+        Assert.Null(record.ValidityDays);
+    }
+
+    [Fact]
+    public async Task GetRedemptionsAsync_BatchCode_ProjectsBatchColumns()
+    {
+        using var fsql = CreateInMemoryFreeSql();
+        using var sp = CreateProvider(fsql);
+        await AuthSurfaceTestHost.SeedAccountAsync(fsql, "u-1001");
+        var user = BindUser(sp, "u-1001");
+        var batch = await user.Use<ICodeBatchService>().CreateBatchAsync(
+            new CreateCodeBatchRequest("V0.4.0 批次", "批次课程", "edu-course", ValidityDays: 30, Quantity: 2),
+            CancellationToken.None);
+        System.Collections.Generic.List<string> plains = [];
+        await user.Use<ICodeBatchService>().GenerateBatchAsync(
+            batch.Id, (plain, _) => { plains.Add(plain); return Task.CompletedTask; }, CancellationToken.None);
+        await user.Use<IRedemptionCommandService>().RedeemAsync("u-1001", plains[0], CancellationToken.None);
+
+        var list = await user.Use<IRedemptionQueryService>().GetRedemptionsAsync("u-1001", ct: CancellationToken.None);
+        var record = Assert.Single(list);
+        Assert.Equal(batch.BatchNo, record.BatchNo);
+        Assert.Equal(30, record.ValidityDays);
+    }
+
+    [Fact]
+    public async Task GetRedemptionStatsAsync_CountsOnlyRedeemedInWindow()
+    {
+        using var fsql = CreateInMemoryFreeSql();
+        using var sp = CreateProvider(fsql);
+        await AuthSurfaceTestHost.SeedAccountAsync(fsql, "u-1001");
+        await RedeemCodeAsync(fsql, sp, "u-1001", "已兑课程");
+        var user = BindUser(sp, "u-1001");
+        await user.Use<IRedemptionCommandService>().CreateCodeAsync("未兑课程", "edu-course", null, CancellationToken.None);
+
+        var stats = await user.Use<IRedemptionQueryService>().GetRedemptionStatsAsync(
+            DateTime.UtcNow.AddYears(-1), DateTime.UtcNow.AddYears(1), CancellationToken.None);
+        Assert.Equal(1, stats.RedeemedCount);
+    }
+
+    [Fact]
+    public async Task GetRedemptionStatsAsync_InvalidWindow_Throws()
+    {
+        using var fsql = CreateInMemoryFreeSql();
+        using var sp = CreateProvider(fsql);
+        var user = BindUser(sp, "u-1001");
+        var now = DateTime.UtcNow;
+        await Assert.ThrowsAsync<ArgumentException>(() => user.Use<IRedemptionQueryService>()
+            .GetRedemptionStatsAsync(now, now, CancellationToken.None));
     }
 }

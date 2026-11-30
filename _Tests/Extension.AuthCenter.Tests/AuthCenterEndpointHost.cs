@@ -409,6 +409,11 @@ internal static class AuthCenterEndpointHost
             LastAppId = appId;
             return Task.FromResult(Result);
         }
+
+        /// <summary>V0.16.0 任意 userId 查询——非端点方法（端点语义仅 /grants），Fake 返回空集保持注册保真。</summary>
+        public Task<IReadOnlyList<AuthGrantEntity>> GetGrantsByUserAsync(
+            string userId, string? appId = null, CancellationToken ct = default)
+            => Task.FromResult<IReadOnlyList<AuthGrantEntity>>([]);
     }
 
     /// <summary>V0.8.0 写入门面 Fake——Invoked 标记（端点未暴露，注册保真供 OAuthTicketService 生产路径替换场景）。</summary>

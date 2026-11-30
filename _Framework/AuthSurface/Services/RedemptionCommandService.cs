@@ -64,6 +64,9 @@ internal sealed class RedemptionCommandService : DomainServiceBase, IRedemptionC
     private RedemptionCodeEntityDataService? _codeDataService;
     private RedemptionCodeEntityDataService CodeDataService => _codeDataService ??= User.Use<RedemptionCodeEntityDataService>();
 
+    private CodeBatchEntityDataService? _batchDataService;
+    private CodeBatchEntityDataService BatchDataService => _batchDataService ??= User.Use<CodeBatchEntityDataService>();
+
     public RedemptionCommandService(
         IDomainUser user,
         IOptions<AuthSurfaceOptions> options,
@@ -166,13 +169,23 @@ internal sealed class RedemptionCommandService : DomainServiceBase, IRedemptionC
         }
 
         // 成功——不计数（有效兑换不污染频控窗口；"成功重置"由不计数天然近似替代）
+        string? batchNo = null;
+        int? validityDays = null;
+        if (code.BatchId is { } batchId)
+        {
+            var batch = await BatchDataService.GetByIdAsync(batchId, ct);
+            batchNo = batch?.BatchNo;
+            validityDays = batch?.ValidityDays;
+        }
         return new RedemptionRecordDto(
             CodeMasked: code.CodeMasked,       // 已脱敏存储——契约透传
             ProductName: code.ProductName,
             TargetAppId: code.TargetAppId,
             RedeemedAtUtc: redeemedAt,
             Status: "redeemed",                // 授权面域字符串（本扩展透传不枚举化）
-            Payload: DecryptPayload(code));    // 核验业务信息明文取回（库中仅存密文——人工/自动核验）
+            Payload: DecryptPayload(code),     // 核验业务信息明文取回（库中仅存密文——人工/自动核验）
+            BatchNo: batchNo,
+            ValidityDays: validityDays);
     }
 
     /// <summary>

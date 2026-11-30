@@ -17,14 +17,18 @@ namespace TKWF.Ext.AuthSurface;
 [DomainGenerateCode(IsView = true,
     ViewSql = @"CREATE OR REPLACE VIEW ""TKWFV_UserRedemptionHistory"" AS
 SELECT rc.""Id"", rc.""RedeemedByUId"" AS ""UserId"", rc.""CodeMasked"", rc.""ProductName"", rc.""TargetAppId"",
-       rc.""RedeemedAtUtc"", rc.""Status"", ac.""UId""
+       rc.""RedeemedAtUtc"", rc.""Status"", ac.""UId"",
+       cb.""BatchNo"", cb.""ValidityDays""
 FROM ""TKWF_RedemptionCode"" rc
-INNER JOIN ""TKWF_AuthAccount"" ac ON rc.""RedeemedByUId"" = ac.""UId""",
+INNER JOIN ""TKWF_AuthAccount"" ac ON rc.""RedeemedByUId"" = ac.""UId""
+LEFT JOIN ""TKWF_CodeBatch"" cb ON rc.""BatchId"" = cb.""Id""",
     ViewSqlSQLite = @"CREATE VIEW IF NOT EXISTS ""TKWFV_UserRedemptionHistory"" AS
 SELECT rc.""Id"", rc.""RedeemedByUId"" AS ""UserId"", rc.""CodeMasked"", rc.""ProductName"", rc.""TargetAppId"",
-       rc.""RedeemedAtUtc"", rc.""Status"", ac.""UId""
+       rc.""RedeemedAtUtc"", rc.""Status"", ac.""UId"",
+       cb.""BatchNo"", cb.""ValidityDays""
 FROM ""TKWF_RedemptionCode"" rc
-INNER JOIN ""TKWF_AuthAccount"" ac ON rc.""RedeemedByUId"" = ac.""UId""",
+INNER JOIN ""TKWF_AuthAccount"" ac ON rc.""RedeemedByUId"" = ac.""UId""
+LEFT JOIN ""TKWF_CodeBatch"" cb ON rc.""BatchId"" = cb.""Id""",
     ExposeGraphqlQuery = false,
     DefaultPageSize = 50)]
 public partial class UserRedemptionHistoryView
@@ -57,4 +61,12 @@ public partial class UserRedemptionHistoryView
     /// <summary>身份锚（JOIN TKWF_AuthAccount——AuthAccount.UId 语义，P4 行级 FK 验证）。</summary>
     [FreeSql.DataAnnotations.Column(Position = 8)]
     public string UId { get; set; } = "";
+
+    /// <summary>批次展示号（LEFT JOIN TKWF_CodeBatch；手工造码/非批次码 → null）。</summary>
+    [FreeSql.DataAnnotations.Column(Position = 9, IsNullable = true)]
+    public string? BatchNo { get; set; }
+
+    /// <summary>批次授权时长模板（自然日，CodeBatch.ValidityDays；<b>模板值非授权结果</b>，权威到期见 AuthGrant.ValidUntil；手工造码 → null）。</summary>
+    [FreeSql.DataAnnotations.Column(Position = 10, IsNullable = true)]
+    public int? ValidityDays { get; set; }
 }

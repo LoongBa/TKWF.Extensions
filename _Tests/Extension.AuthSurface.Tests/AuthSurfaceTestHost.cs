@@ -69,9 +69,11 @@ internal static class AuthSurfaceTestHost
         fsql.Ado.ExecuteNonQuery(
             @"CREATE VIEW IF NOT EXISTS ""TKWFV_UserRedemptionHistory"" AS
 SELECT rc.""Id"", rc.""RedeemedByUId"" AS ""UserId"", rc.""CodeMasked"", rc.""ProductName"", rc.""TargetAppId"",
-       rc.""RedeemedAtUtc"", rc.""Status"", ac.""UId""
+       rc.""RedeemedAtUtc"", rc.""Status"", ac.""UId"",
+       cb.""BatchNo"", cb.""ValidityDays""
 FROM ""TKWF_RedemptionCode"" rc
-INNER JOIN ""TKWF_AuthAccount"" ac ON rc.""RedeemedByUId"" = ac.""UId""");
+INNER JOIN ""TKWF_AuthAccount"" ac ON rc.""RedeemedByUId"" = ac.""UId""
+LEFT JOIN ""TKWF_CodeBatch"" cb ON rc.""BatchId"" = cb.""Id""");
         fsql.Ado.ExecuteNonQuery(
             @"CREATE VIEW IF NOT EXISTS ""TKWFV_UserApps"" AS
 SELECT g.""Id"", g.""UserId"", g.""AppId"", a.""AppName"", g.""Scopes"", g.""ValidUntil"", g.""Source"", g.""Status"", g.""CreateTime"",

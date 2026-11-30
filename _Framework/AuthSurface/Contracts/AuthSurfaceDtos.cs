@@ -14,13 +14,20 @@ namespace TKWF.Ext.AuthSurface;
 /// <param name="RedeemedAtUtc">兑换时间（UTC）。</param>
 /// <param name="Status">状态（redeemed/expired...——授权面域，本扩展枚举化语义透传）。</param>
 /// <param name="Payload">核验业务信息明文（门面解密——人工核验展示/自动核验匹配；无则 null）。</param>
+/// <param name="BatchNo">批次展示号（v0.4.0——LEFT JOIN 批次头；手工造码/非批次码 → null）。</param>
+/// <param name="ValidityDays">批次授权时长模板（自然日，CodeBatch.ValidityDays——<b>模板值非授权结果</b>，权威到期见 <c>AuthGrant.ValidUntil</c>；手工造码 → null）。</param>
 public sealed record RedemptionRecordDto(
     string CodeMasked,
     string? ProductName,
     string? TargetAppId,
     DateTime RedeemedAtUtc,
     string Status,
-    string? Payload = null);
+    string? Payload = null,
+    string? BatchNo = null,
+    int? ValidityDays = null);
+
+/// <summary>兑换统计结果（V0.4.0 时间窗统计——<paramref name="RedeemedCount"/> = 半开区间 [from, to) 内 Status=1 的码数）。</summary>
+public sealed record RedemptionStatsDto(int RedeemedCount);
 
 /// <summary>
 /// 我的应用 DTO——授权面「我的应用」API 的返回载体（UserCenter 退役后归本扩展属主）。

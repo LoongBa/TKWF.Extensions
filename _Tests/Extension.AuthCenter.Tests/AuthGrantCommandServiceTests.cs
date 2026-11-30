@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using FreeSql;
+using TKW.Framework.CodeGeneration;
 using Xunit;
 
 namespace TKWF.Ext.AuthCenter.Tests;
@@ -215,5 +216,50 @@ var all = await ds.GetGrantsAsync("u-100", null, CancellationToken.None);
                 catch (IOException) { /* 连接未完全释放时忽略，系统临时目录回收 */ }
             }
         }
+    }
+
+    [Fact]
+    public async Task GetGrantsByUserAsync_NoAmbientBearer_QueriesExplicitUserId()
+    {
+        var fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
+        var stub = AuthenticationTestHost.CreateStub(fsql);
+        var command = new AuthGrantCommandService(stub);
+        var query = new AuthGrantQueryService(stub, new FakeTokenVerificationContext());
+
+        await command.RecordGrantAsync("u-200", "app-9", AuthGrantSources.Redeem, UtcA, CancellationToken.None);
+        var grants = await query.GetGrantsByUserAsync("u-200", null, CancellationToken.None);
+
+        var grant = Assert.Single(grants);
+        Assert.Equal("u-200", grant.UserId);
+        Assert.Equal("app-9", grant.AppId);
+    }
+
+    [Fact]
+    public async Task GetGrantsByUserAsync_AppIdFilter_ReturnsOnlyMatchingApp()
+    {
+        var (command, query, _) = CreateServices();
+        await command.RecordGrantAsync("u-300", "app-a", AuthGrantSources.Redeem, UtcA, CancellationToken.None);
+        await command.RecordGrantAsync("u-300", "app-b", AuthGrantSources.Redeem, UtcA, CancellationToken.None);
+
+        var grants = await query.GetGrantsByUserAsync("u-300", "app-b", CancellationToken.None);
+        var grant = Assert.Single(grants);
+        Assert.Equal("app-b", grant.AppId);
+    }
+
+    [Fact]
+    public async Task GetGrantsByUserAsync_EmptyUserId_Throws()
+        => await Assert.ThrowsAsync<ArgumentException>(() =>
+            new AuthGrantQueryService(AuthenticationTestHost.CreateStub(AuthenticationTestHost.CreateInMemoryFreeSql()),
+                new FakeTokenVerificationContext()).GetGrantsByUserAsync(" ", null, CancellationToken.None));
+
+    [Fact]
+    public void GetGrantsByUserAsync_HasDualChannelSuppressedExposure()
+    {
+        var method = typeof(IAuthGrantQueryService).GetMethod(nameof(IAuthGrantQueryService.GetGrantsByUserAsync));
+        Assert.NotNull(method);
+        var expose = method!.GetCustomAttributes(typeof(ApiExposeAttribute), false)
+            .Cast<ApiExposeAttribute>().Single();
+        Assert.False(expose.ExposeRest);
+        Assert.False(expose.ExposeGraphQL);
     }
 }

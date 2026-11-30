@@ -39,6 +39,13 @@ public interface IRedemptionQueryService : IDomainService
     /// 鉴权由装配层管理端二次鉴权（方法不加匿名开关）。
     /// </summary>
     Task<string?> GetPayloadAsync(long codeId, CancellationToken ct = default);
+
+    /// <summary>
+    /// 时间窗兑换统计（v0.4.0）——统计半开区间 [fromUtc, toUtc) 内已兑换（Status=1）码数量。
+    /// <para>区间半开防相邻窗口重复计数；非法窗口（fromUtc &gt;= toUtc）抛 <see cref="ArgumentException"/>。
+    /// 框架 CountAsync 谓词 SQL COUNT 下推，零全量拉取；非端点，经域门面消费。</para>
+    /// </summary>
+    Task<RedemptionStatsDto> GetRedemptionStatsAsync(DateTime fromUtc, DateTime toUtc, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -90,7 +97,9 @@ internal sealed class RedemptionQueryService : DomainServiceBase, IRedemptionQue
                 ProductName: r.ProductName,
                 TargetAppId: r.TargetAppId,
                 RedeemedAtUtc: r.RedeemedAtUtc ?? default,   // Status=1 行必有（CAS 兑换设置）；视图 JOIN 保证
-                Status: "redeemed"))
+                Status: "redeemed",
+                BatchNo: r.BatchNo,
+                ValidityDays: r.ValidityDays))
             .ToList();
     }
 
@@ -128,5 +137,15 @@ internal sealed class RedemptionQueryService : DomainServiceBase, IRedemptionQue
         var code = await CodeDataService.EntityGetAsync(e => e.Id == codeId, ct);
         if (code is null || string.IsNullOrEmpty(code.PayloadEncrypted)) return null;
         return _keys.Decrypt(code.PayloadEncrypted);          // 可重复只读——明文不落日志
+    }
+
+    /// <inheritdoc />
+    public async Task<RedemptionStatsDto> GetRedemptionStatsAsync(
+        DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
+    {
+        if (fromUtc >= toUtc)
+            throw new ArgumentException("fromUtc must be earlier than toUtc", nameof(fromUtc));
+        var count = await CodeDataService.CountRedeemedInWindowAsync(fromUtc, toUtc, ct);
+        return new RedemptionStatsDto(count);
     }
 }

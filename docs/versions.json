@@ -55,9 +55,9 @@
       "created": "2026-11-28"
     },
     "AuthCenter": {
-      "version": "0.15.0",
-      "tag": "AuthCenter/v0.15.0",
-      "created": "2026-11-23"
+      "version": "0.16.0",
+      "tag": "AuthCenter/v0.16.0",
+      "created": "2026-12-01"
     },
     "AuthCenter.Abstractions": {
       "version": "0.3.0",
@@ -70,9 +70,9 @@
       "created": "2026-10-05"
     },
     "AuthSurface": {
-      "version": "0.3.1",
-      "tag": "AuthSurface/v0.3.1",
-      "created": "2026-11-17"
+      "version": "0.4.0",
+      "tag": "AuthSurface/v0.4.0",
+      "created": "2026-12-01"
     },
     "BackgroundJobs": {
       "version": "0.4.1",

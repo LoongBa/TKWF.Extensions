@@ -11,3 +11,4 @@
 {"date":"2026-11-29 09:12","mode":"L1","scope":[],"commit":"b24babc","p0":0,"p1":0,"p2":85,"info":2,"ratchetNew":0,"ratchetResolved":23,"open":[]}
 {"date":"2026-11-29 09:12","mode":"L1","scope":[],"commit":"b24babc","p0":0,"p1":0,"p2":84,"info":2,"ratchetNew":0,"ratchetResolved":23,"open":[]}
 {"date":"2026-11-30 16:19","mode":"L1","scope":[],"commit":"4284916","p0":0,"p1":0,"p2":25,"info":3,"ratchetNew":0,"ratchetResolved":23,"open":[]}
+{"date":"2026-12-01 02:42","mode":"L1","scope":[],"commit":"7939485","p0":0,"p1":1,"p2":26,"info":3,"ratchetNew":0,"ratchetResolved":23,"open":["HK-E2:Directory.Packages.props"]}

@@ -15,7 +15,7 @@ namespace TKWF.Ext.SecurityLog.Tests;
 /// （接口守卫工厂 + 实现类 throw-factory + 域作用域外解析抛）、Options/DataService 注册、过滤器入口
 /// （FilterBuilder.AddSecurityLog 扩展方法）。
 /// <para>V4.10.53（领域自治根治）：注册形态由 TryAddScoped 改为 <c>AddConstructibleService</c>——
-/// 消费方统一经 <c>User.Use&lt;ISecurityLogStore&gt;()</c> 等解析（AOP 路径先设 CurrentAopUser 再 GetRequiredService）。</para>
+/// 消费方统一经 <c>User.Use&lt;ISecurityLogSink&gt;()</c> 等解析（AOP 路径先设 CurrentAopUser 再 GetRequiredService）。</para>
 /// </summary>
 public class SecurityLogExtensionInitializerTests
 {
@@ -31,16 +31,16 @@ public class SecurityLogExtensionInitializerTests
         Assert.Equal("SecurityLog", attr.Name);
     }
 
-    // ── ISecurityLogStore：接口守卫工厂 + 实现 throw-factory + 域外抛 ──
+    // ── ISecurityLogSink：接口守卫工厂 + 实现 throw-factory + 域外抛 ──
 
     [Fact]
-    public void ConfigureServices_Registers_ISecurityLogStore_FactoryDescriptor()
+    public void ConfigureServices_Registers_ISecurityLogSink_FactoryDescriptor()
     {
         var services = new ServiceCollection();
         new SecurityLogExtensionInitializer<TestUserInfo>().ConfigureServices(services);
 
         // AddConstructibleService——接口注册为构造工厂（非实现映射），Scoped 生命周期
-        var descriptor = services.FirstOrDefault(d => d.ServiceType == typeof(ISecurityLogStore));
+        var descriptor = services.FirstOrDefault(d => d.ServiceType == typeof(ISecurityLogSink));
 
         Assert.NotNull(descriptor);
         Assert.Null(descriptor!.ImplementationType);
@@ -49,22 +49,22 @@ public class SecurityLogExtensionInitializerTests
     }
 
     [Fact]
-    public void ConfigureServices_Registers_SecurityLogStore_ThrowFactory()
+    public void ConfigureServices_Registers_SecurityLogSink_ThrowFactory()
     {
         var services = new ServiceCollection();
         new SecurityLogExtensionInitializer<TestUserInfo>().ConfigureServices(services);
 
-        // 实现类注册为 throw-factory——禁止直接 DI 解析，必须经 User.Use<ISecurityLogStore>() 创建
-        var descriptor = services.FirstOrDefault(d => d.ServiceType == typeof(SecurityLogStore));
+        // 实现类注册为 throw-factory——禁止直接 DI 解析，必须经 User.Use<ISecurityLogSink>() 创建
+        var descriptor = services.FirstOrDefault(d => d.ServiceType == typeof(SecurityLogSink));
         Assert.NotNull(descriptor);
         Assert.NotNull(descriptor!.ImplementationFactory);
 
         var provider = services.BuildServiceProvider();
-        Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<SecurityLogStore>());
+        Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<SecurityLogSink>());
     }
 
     [Fact]
-    public void InterfaceFactory_ISecurityLogStore_OutsideUseScope_Throws()
+    public void InterfaceFactory_ISecurityLogSink_OutsideUseScope_Throws()
     {
         // 接口构造工厂的 CurrentAopUser 守卫——非 User.Use<T>() 调用链内解析即抛（DI004 运行期兜底）
         var services = new ServiceCollection();
@@ -72,9 +72,9 @@ public class SecurityLogExtensionInitializerTests
         services.AddLogging();
         var provider = services.BuildServiceProvider();
 
-        var ex = Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<ISecurityLogStore>());
+        var ex = Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<ISecurityLogSink>());
         Assert.Contains("领域架构守卫", ex.Message);
-        Assert.Contains("ISecurityLogStore", ex.Message);
+        Assert.Contains("ISecurityLogSink", ex.Message);
     }
 
     // ── ISecurityLogQueryService：接口守卫工厂 + 实现 throw-factory + 域外抛 ──

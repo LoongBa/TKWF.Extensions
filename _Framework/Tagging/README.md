@@ -2,9 +2,11 @@
 
 **状态**: 核心基础设施 (Core Infrastructure) | **版本**: V0.4.3（聚合 SQL 下推）+ **V0.4.5（领域自治根治，ADR90——V0.4.4 已为既有 tag，整改发布版升 V0.4.5）** + **V0.4.6（Development 启动崩溃修复——`InitializeAsync` 的 `BeginSystemScopeAsync(sp)` 传 root 不建子 scope → 改不传参，同 AuthCenter V0.5.4 defect 复制链）** | **框架**: .NET 10
 
-**定位**（ADR52 V0.2.0 瘦身）：标签算法已回归 `TKW.Framework.Utility.Tags`（主框架）；本扩展为**标签存储扩展**——V0.3.0 落地 `ITagRuleStore`/`ITagHitStore`/`ITagAnalysisService` 三接口持久化（SG1 实体 + FreeSql，Store 委托 DataService 红线合规）；V0.4.0 落地匹配器演进（AC 自动机 `DictMatch` 批量匹配）+ `TaggingOptions` 配置接入（`[Options("TKWF:Tagging")]`）。
+**定位**（ADR52 V0.2.0 瘦身）：标签算法已回归 `TKW.Framework.Utility.Tags`（主框架）；本扩展为**标签存储扩展**——V0.3.0 落地规则/命中持久化 + 聚合分析（SG1 实体 + FreeSql）；**V0.5.0 Store 红线清理**：领域模型映射与领域模型签名业务方法迁入 `TagRuleEntityDataService`/`TagHitRecordEntityDataService` 手写分部，删除手写规则/命中 Store（分析专用 `TagAnalysisService` 实现 `ITagAnalysisService`）；V0.4.0 落地匹配器演进（AC 自动机 `DictMatch` 批量匹配）+ `TaggingOptions` 配置接入（`[Options("TKWF:Tagging")]`）。
 
-> **V0.4.4（V4.10.53 ADR90 领域自治根治）**：三 Store 实现（`FreeSqlTagRuleStore`/`FreeSqlTagHitStore`/`FreeSqlTagAnalysisService`）继承 `DomainServiceBase`（经基类 `User` 获取用户上下文——IDomainUser 永不注册 DI）+ `[DiContractIgnore]`（运行时手写注册豁免 DI001）；Initializer 注册由 `TryAddScoped` 改 **`AddConstructibleService`**（接口可构造守卫工厂 + 实现类 throw-factory，消费方经 `User.Use<ITagRuleStore>()` 等解析）；`InitializeAsync` Store 自动加载改 System 作用域（`BeginSystemScopeAsync` + `scope.System.Use<ITagRuleStore>()`）+ `LoadRulesFromStoreAsync` 核心提取直测。
+> **V0.4.4（V4.10.53 ADR90 领域自治根治）**：三 Store 实现（规则/命中/分析）继承 `DomainServiceBase`（经基类 `User` 获取用户上下文——IDomainUser 永不注册 DI）+ `[DiContractIgnore]`（运行时手写注册豁免 DI001）；Initializer 注册由 `TryAddScoped` 改 **`AddConstructibleService`**（接口可构造守卫工厂 + 实现类 throw-factory，消费方经 `User.Use<接口>()` 解析）；`InitializeAsync` 规则自动加载改 System 作用域（`BeginSystemScopeAsync` + `scope.System.Use<接口>()`）+ `LoadRulesFromStoreAsync` 核心提取直测。
+>
+> **🔄 当前状态（V0.5.0，2026-12）**：上述三 Store 形态已被 Store 红线清理取代——规则/命中两 Store 的接口与实现**已删除**，映射与领域模型签名业务方法迁入 `TagRuleEntityDataService`/`TagHitRecordEntityDataService` 手写分部（经 `User.Use<TagRuleEntityDataService>()` 或 System 作用域直接组合）；分析服务正名 `TagAnalysisService`（`ITagAnalysisService` 契约不变）。以上 V0.4.4 描述保留为历史沿革。
 
 **核心约束**: 存储扩展数据访问走 DataService 委托（禁裸 ORM/IEntityDAC）；实体 `[DomainGenerateCode]` 不指定 UserType（ADR42 D4）；审计字段 DateTime（UTC——SQLite DateTimeOffset 不可靠实证）；AC 自动机纯算法归主框架 Utility（ADR52 收纳准则）
 
@@ -135,9 +137,9 @@ public class AnalysisService(TagService tagService)
 
 ### 1. V0.3.0 持久化（已实施，2026-09-07）
 
-- **三接口落地**：`ITagRuleStore`（规则 CRUD——幂等创建/业务键更新/按维度查询，供给 `ITagService.LoadRules`）+ `ITagHitStore`（批量单事务落库 + 分页 + 原文快照）+ `ITagAnalysisService`（频次 TopN / 趋势分桶 / 维度分布）
+- **持久化落地（V0.3.0；V0.5.0 Store 红线清理后现态）**：规则持久化经 `TagRuleEntityDataService` 领域模型签名方法（`CreateRuleAsync` 幂等/`UpdateRuleAsync` 业务键更新/`GetRulesByDimensionAsync`/`DeleteRuleAsync`，`GetEnabledRulesAsync` 供给 `ITagService.LoadRules`）+ 命中持久化经 `TagHitRecordEntityDataService` 领域模型签名方法（`RecordHitsAsync` 批量单事务落库 + `GetHitsByDimensionAsync`/`GetRecentHitsAsync`）+ `ITagAnalysisService`（频次 TopN / 趋势分桶 / 维度分布；实现 `TagAnalysisService`）——**原三 Store 已删除**，`TagHit`/`TagRule` 映射位于各 DataService 手写分部
 - **SG1 实体**：`TagRuleEntity`（表 `TKWF_TagRule`，唯一约束 `TKWFIX_TagRule_Dimension_TagName_Pattern`）+ `TagHitRecordEntity`（表 `TKWF_TagHit`，索引 `TKWFIX_TagHit_Dimension_Time`/`TKWFIX_TagHit_TagName`）；`[DomainGenerateCode]` 不指定 UserType（ADR42 D4）
-- **红线合规**：3 Store 委托 DataService 业务方法（聚合在 DataService 内内存 GroupBy——DAC 接口边界所致，WHERE 下推 + `Take(100_000)` 上限）
+- **红线合规**：3 Store 委托 DataService 业务方法（聚合在 DataService 内内存 GroupBy——DAC 接口边界所致，WHERE 下推 + `Take(100_000)` 上限）——**V0.5.0 起 Store 已删除，业务方法与映射直接驻 DataService 手写分部**
 - **关键发现**：FreeSql SQLite 对 DateTime 本地化存取（UTC 12:00 存 → 20:00 Unspecified 读）——`BucketKey` 对 Unspecified 视为已 UTC；测试时间断言用容错（对齐 Notifications `AssertRecent`）；生产 PG 存 UTC 无偏移
 - Oracle 方案 + 代码双审 PASS WITH CONDITIONS（方案 6 P1 + 4 P2 / 代码 2 CONDITION + 6 P2 全部落实）；16 测试 + 全量 577 回归
 

@@ -33,7 +33,7 @@ public partial class IdentityAuthService : DomainServiceBase
         if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(password))
             return new RegisterResult(false, "用户名或密码不能为空");
 
-        // 重名预检（CreateUserAsync 不检查重名——UserStore 静默插入）
+        // 重名预检（CreateUserAsync 不做唯一性校验，由 DB 唯一索引兜底）
         if (await User.Use<IUserManager>().FindByNameAsync(userName, ct) is not null)
             return new RegisterResult(false, "用户名已存在");
 

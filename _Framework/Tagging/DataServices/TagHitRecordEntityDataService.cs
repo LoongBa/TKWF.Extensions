@@ -4,15 +4,19 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using FreeSql;
+using Microsoft.Extensions.Logging;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
+using TKW.Framework.Utility.Tags;
 using TKWF.Ext.Tagging;
 using TKWF.Ext.Tagging.DTOs;
 
 namespace TKWF.Ext.Tagging;
 
-/// <summary>数据服务：标签命中记录实体（V0.3.0，Oracle P1-3 聚合业务方法 partial）——批量落库 + 分页 + 聚合分析，供 ITagHitStore/ITagAnalysisService 委托。</summary>
+/// <summary>数据服务：标签命中记录实体（V0.3.0）——实体级批量落库 + 分页 + 聚合分析；
+/// 并承载 <see cref="TagHit"/> ↔ <see cref="TagHitRecordEntity"/> 领域模型映射与领域模型签名业务方法
+/// （V0.5.0 Store 红线清理：原手写命中 Store 已删除，映射与查询迁入本分部）。</summary>
 // 提示：标准 CRUD 逻辑和构造函数已由 TagHitRecordEntityDataService.g.cs 承载。
 partial class TagHitRecordEntityDataService(IDomainUser user, IEntityDAC<TagHitRecordEntity> dac)
         : DomainDataServiceBase<TagHitRecordEntity, TagHitRecordEntityDto>(user, dac, hasSoftDelete:false)
@@ -97,4 +101,66 @@ partial class TagHitRecordEntityDataService(IDomainUser user, IEntityDAC<TagHitR
             .Select(p => new TagDimensionShare(p.Key, p.Value))
             .ToList();
     }
+
+    // ── 领域模型签名业务方法（V0.5.0：原手写命中 Store 迁入）──
+
+    /// <summary>批量落库命中结果（领域模型 <see cref="TagHit"/> 入参；单事务）。
+    /// <paramref name="hitTime"/> 为空时用当前 UTC（回填场景可指定）；异常静默（Warning + 不抛出）。</summary>
+    public async Task RecordHitsAsync(
+        IEnumerable<TagHit> hits, string? sourceText = null, DateTime? hitTime = null, CancellationToken ct = default)
+    {
+        var hitList = hits?.ToList() ?? [];
+        try
+        {
+            var rows = hitList.Select(h => ToEntity(h, sourceText, hitTime)).ToList();
+            if (rows.Count == 0) return;
+            await EntityCreateBatchAsync(rows, ct);
+        }
+        catch (Exception ex) { Logger?.LogWarning(ex, "标签命中批量落库失败: {Count} 条", hitList.Count); }
+    }
+
+    /// <summary>按维度分页查询命中明细（领域模型 <see cref="TagHit"/> 返回，时间范围过滤，倒序）；异常静默（返回空）。</summary>
+    public async Task<List<TagHit>> GetHitsByDimensionAsync(
+        string dimension, DateTime? from, DateTime? to, int skip, int take, CancellationToken ct = default)
+    {
+        try
+        {
+            var entities = await GetByDimensionAsync(dimension, from, to, skip, take, ct);
+            return entities.Select(ToModel).ToList();
+        }
+        catch (Exception ex) { Logger?.LogWarning(ex, "标签命中查询失败: {Dim}", dimension); return []; }
+    }
+
+    /// <summary>最近命中（领域模型 <see cref="TagHit"/> 返回，默认 50）；异常静默（返回空）。</summary>
+    public async Task<List<TagHit>> GetRecentHitsAsync(int limit, CancellationToken ct = default)
+    {
+        try
+        {
+            if (limit < 1) limit = 50;
+            var entities = await GetRecentAsync(limit, ct);
+            return entities.Select(ToModel).ToList();
+        }
+        catch (Exception ex) { Logger?.LogWarning(ex, "最近命中查询失败"); return []; }
+    }
+
+    // ── 领域模型映射（TagHit ↔ TagHitRecordEntity）──
+
+    private static TagHit ToModel(TagHitRecordEntity e) => new(
+        e.Dimension, e.TagName, e.MatchedValue, e.StartIndex, e.Length, e.Priority, e.ExclusionGroup);
+
+    private static TagHitRecordEntity ToEntity(TagHit h, string? sourceText, DateTime? hitTime) => new()
+    {
+        Dimension = h.Dimension,
+        TagName = h.TagName,
+        MatchedValue = h.MatchedValue,
+        StartIndex = h.StartIndex,
+        Length = h.Length,
+        Priority = h.Priority,
+        ExclusionGroup = h.ExclusionGroup,
+        SourceText = sourceText,
+        HitTime = hitTime ?? DateTime.UtcNow
+    };
+
+    private ILogger<TagHitRecordEntityDataService>? Logger
+        => User.GetOptionalService<ILogger<TagHitRecordEntityDataService>>();
 }

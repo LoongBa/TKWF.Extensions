@@ -21,7 +21,7 @@ namespace TKWF.Ext.Identity.Tests;
 /// 改<b>接线型</b>（skill §4.2）——ctor(IServiceProvider) + GetRequiredService 延迟解析（跨扩展契约非 IDomainService，
 /// AddConstructibleService 不可用；修复旧 ctor(IDomainUser) 普通 DI 构造失败生产故障）。测试直构：
 /// <c>new IdentityPasswordManager(sp, options)</c> / <c>new IdentityRoleProvider&lt;TestUserInfo&gt;(sp)</c>——真实解析链
-/// （sp 内注册真实 IUserManager，IUserManager 内部经基类 User.Use&lt;IUserStore&gt;() 懒加载）。</para>
+/// （sp 内注册真实 IUserManager，IUserManager 内部经基类 User.Use&lt;DataService&gt;() 懒加载——V0.6.0 起无 Store 中间层）。</para>
 /// </summary>
 public class IdentityV03Tests
 {

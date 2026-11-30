@@ -14,8 +14,8 @@ namespace TKWF.Ext.Notifications;
 /// <para>VEntity 由 xCodeGen 跳过 DataService 模板（Engine.cs L42-46），此处手写继承
 /// <see cref="DomainReadOnlyDataServiceBase{TEntity, TDto}"/>（2 参数版，与扩展现有 DataService 一致）。
 /// 注入 <see cref="IEntityReadOnlyDAC{TEntity}"/>（只读契约）——绝不用 IEntityDAC（FreeSqlEntityDAC 静态守卫）。
-/// 不标 <c>[GenerateController(FromDataService = true)]</c>：GetListAsync 是 Store 内部能力，
-/// REST 经 INotificationStore 门面 + UserNotificationViewQueryService（V0.5.0 直接暴露）消费；
+/// 不标 <c>[GenerateController(FromDataService = true)]</c>：GetListAsync 是收件箱门面内部能力，
+/// REST 经 INotificationInboxService 门面 + UserNotificationViewQueryService（V0.5.0 直接暴露）消费；
 /// GraphQL 经 ExposeGraphqlQuery 由 SG1b 自动生成 resolver。
 /// V0.5.0：public（UserNotificationViewQueryService 公开 ctor 依赖——CS0051 修复 + 消费方可直接注入只读查询面）。</para>
 /// </summary>
@@ -36,7 +36,7 @@ public partial class UserNotificationViewDataService(IDomainUser user, IEntityRe
     }
 
     /// <summary>单查询跨表：按 UserId 分页（无通知名过滤——REST 收件箱 name 可空路径，V0.5.0）。
-    /// 对齐门面 <c>NotificationStore.GetListAsync</c> 无 name 语义（查全部收件箱），同时保留
+    /// 对齐门面 <c>NotificationInboxService.GetListAsync</c> 无 name 语义（查全部收件箱），同时保留
     /// JOIN 携带列（Name/Severity/DisplayName）——REST 面 &gt; 门面面（门面无 name 路径仍映射回实体丢弃三列）。</summary>
     public async Task<List<UserNotificationView>> GetPagedAsync(
         long userId, int page, int pageSize, CancellationToken ct = default)

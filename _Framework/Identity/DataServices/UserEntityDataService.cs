@@ -13,7 +13,7 @@ namespace TKWF.Ext.Identity;
 partial class UserEntityDataService(IDomainUser user, IEntityDAC<UserEntity> dac)
     : DomainDataServiceBase<UserEntity, UserEntityDto>(user, dac, hasSoftDelete: false)
 {
-    // ── 数据访问红线整改（2026-09-07）：UserStore 委托路径的业务方法 ──
+    // ── 数据访问红线整改（2026-09-07）：UserManager 门面委托路径的业务方法 ──
 
     /// <summary>按 Id 查询用户（实体返回——基类 GetByIdAsync 返回 DTO，故改名避冲突）。</summary>
     public async Task<UserEntity?> GetEntityByIdAsync(long id, CancellationToken ct = default)

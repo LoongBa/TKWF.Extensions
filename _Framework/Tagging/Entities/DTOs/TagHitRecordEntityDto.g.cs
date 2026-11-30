@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: 586d9a0dc90af922db8934903bd8b4006207daaaa5479a74e2628bf2988f07a8]
 // 模型: TagHitRecordEntity (TKWF.Ext.Tagging.TagHitRecordEntity)
-// 生成时间: 2026-11-23 00:27:46
+// 生成时间: 2026-12-01 04:31:43
 // </auto-generated>
 #nullable enable
 using System;

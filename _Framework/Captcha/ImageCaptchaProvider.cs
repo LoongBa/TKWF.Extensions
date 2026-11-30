@@ -12,11 +12,11 @@ namespace TKWF.Ext.Captcha;
 
 /// <summary>
 /// 本地图形验证码 Provider（v1 唯一内置实现，方案 §5.2）。
-/// <para>挑战生成：随机 4-6 位字符（无歧义字母表，去 0/O/1/I/l）→ 答案 SHA256 散列存挑战态（<see cref="CaptchaChallengeStateStore"/>，
+/// <para>挑战生成：随机 4-6 位字符（无歧义字母表，去 0/O/1/I/l）→ 答案 SHA256 散列存挑战态（<see cref="CaptchaChallengeStateCache"/>，
 /// <b>答案永不进客户端载荷</b>）→ 渲染 SVG 字符串 Payload（<b>零第三方依赖</b>——System.Drawing 不可跨平台；
 /// SkiaSharp/ImageSharp 引入须另行 ADR，§11 风险 #1 已冻结本方案）。</para>
 /// <para>挑战态生命周期（TTL/尝试上限/单次消费）由本 Provider 自持：签发时写状态（Attempts = Options.AttemptsPerChallenge，
-/// ExpireAt = UtcNow + Options.ChallengeTtlSeconds），校验经 <see cref="CaptchaChallengeStateStore.ExecuteAtomicAsync"/>
+/// ExpireAt = UtcNow + Options.ChallengeTtlSeconds），校验经 <see cref="CaptchaChallengeStateCache.ExecuteAtomicAsync"/>
 /// per-challengeId 自锁串行化（in-memory CAS 非原子防护，§5.2）——成功即消费删除 / 达答错上限作废 / 过期视为不存在。</para>
 /// <para>校验失败统一 <c>Passed=false</c> 不区分判因（防枚举/防侧信道泄露挑战态存在性）。</para>
 /// <para>注册：<c>TryAddEnumerableConstructible&lt;ICaptchaProvider, ImageCaptchaProvider&gt;()</c>（ADR92 集合版守卫工厂——
@@ -27,13 +27,13 @@ internal sealed class ImageCaptchaProvider : DomainServiceBase, ICaptchaProvider
     /// <summary>无歧义字母表（去 0/O/1/I/l——目视易混字符，提升人工录入正确率）。</summary>
     private const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-    private readonly CaptchaChallengeStateStore _store;
+    private readonly CaptchaChallengeStateCache _store;
     private readonly IOptions<CaptchaOptions> _options;
     private readonly ILogger<ImageCaptchaProvider> _logger;
 
     public ImageCaptchaProvider(
         IDomainUser user,
-        CaptchaChallengeStateStore store,
+        CaptchaChallengeStateCache store,
         IOptions<CaptchaOptions> options,
         ILogger<ImageCaptchaProvider> logger)
         : base(user)

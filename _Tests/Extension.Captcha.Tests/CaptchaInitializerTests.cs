@@ -173,13 +173,13 @@ public class CaptchaInitializerTests
     }
 
     [Fact]
-    public void ConfigureServices_Registers_ChallengeStateStore_Singleton()
+    public void ConfigureServices_Registers_ChallengeStateCache_Singleton()
     {
         var services = new ServiceCollection();
         new CaptchaExtensionInitializer<TestUserInfo>().ConfigureServices(services);
 
         // 挑战态存储（internal 基础设施单例——per-challengeId 锁表跨门面/Provider 实例共享）
-        var descriptor = services.FirstOrDefault(d => d.ServiceType == typeof(CaptchaChallengeStateStore));
+        var descriptor = services.FirstOrDefault(d => d.ServiceType == typeof(CaptchaChallengeStateCache));
         Assert.NotNull(descriptor);
         Assert.Equal(ServiceLifetime.Singleton, descriptor!.Lifetime);
     }

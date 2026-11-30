@@ -18,18 +18,18 @@ namespace TKWF.Ext.SecurityLog
     /// <para>异常静默处理：落库失败时记录 Warning 日志，不抛出异常（审计不阻断认证流程）。</para>
     /// <para>V4.10.53（领域自治根治，ADR90）：继承 <see cref="DomainServiceBase"/>——经基类 <c>User</c> 获取用户上下文
     /// （IDomainUser 永不注册 DI，旧 TryAddScoped 构造注入 IDomainUser 生产必失败）；注册形态改
-    /// <c>AddConstructibleService&lt;ISecurityLogStore, SecurityLogStore&gt;</c>（接口可构造守卫工厂）。</para>
+    /// <c>AddConstructibleService&lt;ISecurityLogSink, SecurityLogSink&gt;</c>（接口可构造守卫工厂）。</para>
     /// </summary>
     [DiContractIgnore]
-    internal sealed class SecurityLogStore : DomainServiceBase, ISecurityLogStore
+    internal sealed class SecurityLogSink : DomainServiceBase, ISecurityLogSink
     {
-        private readonly ILogger<SecurityLogStore> _logger;
+        private readonly ILogger<SecurityLogSink> _logger;
         private readonly IServiceProvider? _serviceProvider;
 
         private SecurityLogEntityDataService? _dataService;
         private SecurityLogEntityDataService DataService => _dataService ??= User.Use<SecurityLogEntityDataService>();
 
-        public SecurityLogStore(IDomainUser user, ILogger<SecurityLogStore> logger, IServiceProvider? serviceProvider = null) : base(user)
+        public SecurityLogSink(IDomainUser user, ILogger<SecurityLogSink> logger, IServiceProvider? serviceProvider = null) : base(user)
         {
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _serviceProvider = serviceProvider;

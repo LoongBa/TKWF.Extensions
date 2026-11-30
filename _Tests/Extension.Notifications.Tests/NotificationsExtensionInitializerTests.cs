@@ -40,7 +40,7 @@ public class NotificationsExtensionInitializerTests
         new NotificationsExtensionInitializer<TestUserInfo>().ConfigureServices(services);
 
         // V4.10.53：AddConstructibleService——接口守卫工厂（同 Publisher）
-        var descriptor = services.First(d => d.ServiceType == typeof(INotificationStore));
+        var descriptor = services.First(d => d.ServiceType == typeof(INotificationInboxService));
 
         Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
         Assert.Null(descriptor.ImplementationType);
@@ -75,17 +75,17 @@ public class NotificationsExtensionInitializerTests
     }
 
     [Fact]
-    public void ConfigureServices_Registers_NotificationStore_ThrowFactory()
+    public void ConfigureServices_Registers_NotificationInboxService_ThrowFactory()
     {
-        // V4.10.53：实现类注册为 throw-factory——禁止直接 DI 解析，必须经 User.Use<INotificationStore>() 创建
+        // V4.10.53：实现类注册为 throw-factory——禁止直接 DI 解析，必须经 User.Use<INotificationInboxService>() 创建
         var services = new ServiceCollection();
         new NotificationsExtensionInitializer<TestUserInfo>().ConfigureServices(services);
 
-        var descriptor = services.First(d => d.ServiceType == typeof(NotificationStore));
+        var descriptor = services.First(d => d.ServiceType == typeof(NotificationInboxService));
         Assert.NotNull(descriptor.ImplementationFactory);
 
         var provider = services.BuildServiceProvider();
-        Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<NotificationStore>());
+        Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<NotificationInboxService>());
     }
 
     [Fact]

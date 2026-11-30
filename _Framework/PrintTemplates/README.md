@@ -20,10 +20,10 @@
 
 ### 1. 分层结构
 
-- **模板存储（`ITemplateStore`）**：模板/版本 CRUD + 按 `Key`/`Key@Version`/`Active` 查询。经 SG1/xCodeGen 生成的 DataService 委托持久化（遵循数据访问红线，不直接注入 IFreeSql），**异常传播不静默**——模板是审计关键资产，存储层错误必须显式暴露（C1）。
+- **模板存储（`PrintTemplateEntityDataService` + `PrintTemplateVersionEntityDataService`）**：模板/版本 CRUD + 按 `Key`/`Key@Version`/`Active` 查询。门面 `TemplateManager` 经 `User.Use<...>()` 懒加载直组两个 SG1/xCodeGen DataService（原 `ITemplateStore`/`TemplateStore` 纯透传层已在 V0.4.0 删除，遵循数据访问红线，不直接注入 IFreeSql），**异常传播不静默**——模板是审计关键资产，存储层错误必须显式暴露（C1）。
 - **沙箱渲染（`ITemplateRenderer`）**：Scriban 沙箱渲染——`MemberFilter` 公共属性白名单 + **不配置 `TemplateLoader`**（阻断 `include` 读盘）+ 数据模型递归转换（不暴露原始 .NET 对象）+ 解析缓存 + 执行限制。无状态 → Singleton 线程安全。
 - **管理门面（`ITemplateManager`）**：版本生命周期（Draft→Active→Archived）+ 发布版本自动 minor 递增 + 渲染入口（`version=null` 取最新 Active / 显式 version 精确固定，审计用）。Scoped。
-- **扩展接线（`PrintTemplatesExtensionInitializer`）**：`[TKWFExtension]` SG1 发现 + 三钩子——ConfigureServices 注册三件套（V0.3.0 领域自治根治：`ITemplateStore`/`ITemplateManager` 改 `AddConstructibleService` 接口守卫工厂 + 实现类 throw-factory；`ITemplateRenderer` 接线型 `TryAddSingleton` 保留——纯渲染基础设施无 user 依赖）+ Options 绑定；ConfigureFilters/InitializeAsync 不调用（V0.1.0 无过滤器/无种子数据）。消费方统一经 `User.Use<ITemplateStore>()` / `User.Use<ITemplateManager>()` 解析（禁构造注入，DI004 零豁免）。
+- **扩展接线（`PrintTemplatesExtensionInitializer`）**：`[TKWFExtension]` SG1 发现 + 三钩子——ConfigureServices 注册门面 + 渲染器两件套（`ITemplateManager` 走 `AddConstructibleService` 接口守卫工厂 + 实现类 throw-factory；`ITemplateRenderer` 接线型 `TryAddSingleton` 保留——纯渲染基础设施无 user 依赖）+ Options 绑定；ConfigureFilters/InitializeAsync 不调用（V0.1.0 无过滤器/无种子数据）。消费方统一经 `User.Use<ITemplateManager>()` 解析（禁构造注入，DI004 零豁免）。
 
 ### 2. 关键设计
 
@@ -37,7 +37,6 @@
 
 | **组件** | **职责** | **默认实现** |
 |----------|---------|------------|
-| **`ITemplateStore`** | 模板/版本 CRUD + 按 Key/Key@Version/Active 查询；**异常传播**（审计关键，不静默，C1） | `TemplateStore`（继承 `DomainServiceBase` + `[DiContractIgnore]`，经 SG1/xCodeGen DataService 委托；V0.3.0 `AddConstructibleService` 注册） |
 | **`ITemplateRenderer`** | Scriban 沙箱渲染（公共属性白名单 + 无 TemplateLoader + 递归转换 + 解析缓存 + 执行限制） | `ScribanTemplateRenderer`（接线型，`TryAddSingleton`——无状态 + 解析缓存线程安全） |
 | **`ITemplateManager`** | 管理门面：版本生命周期 + 发布自动 minor 递增 + 渲染入口 | `TemplateManager`（继承 `DomainServiceBase` + `[DiContractIgnore]`，V0.3.0 `AddConstructibleService` 注册） |
 | **`PrintTemplateEntity`** | 模板定义实体（Key 唯一 + Name + Description + 审计时间） | SG1 声明式实体 → `PrintTemplate` 表 |
@@ -114,7 +113,7 @@ Draft（草稿）──── Publish ────→ Active（唯一）──�
 
 ### V0.3.0（已实施，领域自治根治 ADR90——V4.10.53 正确路线）
 - 门面/Store 继承 `DomainServiceBase`（经基类 `User` 获取用户上下文——IDomainUser 永不注册 DI）+ `[DiContractIgnore]` 豁免 DI001
-- 注册形态：`ITemplateStore` / `ITemplateManager` 改 `AddConstructibleService`（接口可构造守卫工厂 + 实现类 throw-factory）；`ITemplateRenderer` 接线型 `TryAddSingleton` 保留
+- 注册形态：`ITemplateManager` 改 `AddConstructibleService`（接口可构造守卫工厂 + 实现类 throw-factory）；`ITemplateRenderer` 接线型 `TryAddSingleton` 保留；V0.4.0 删除纯透传 `ITemplateStore`/`TemplateStore`，门面直组两个 DataService
 - 测试宿主重写走生产路径（真实 DI + `DomainUser<T>.BindScope` + `User.Use<接口>()` AOP；Initializer 注册形态断言守卫工厂/throw-factory/域外抛；Renderer 单测保持现状）
 
 ### V0.4.0（候选，能力完善）

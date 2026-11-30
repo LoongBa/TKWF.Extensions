@@ -27,7 +27,7 @@ namespace TKWF.Ext.SecurityLog;
 // AdminDeleteAsync），且 DataService 不标注 [GenerateController(FromDataService=true)]：
 //   ① 无 Update/Delete 公开业务方法（.g.cs 内部转发访问器不构成业务方法，仅同程序集 Store 可用）；
 //   ② 无 [GenerateController] → 不生成任何 REST/GraphQL 管理端点。
-// 唯一写路径 = SecurityLogStore.SaveAsync → EntityCreateAsync（追加）。
+// 唯一写路径 = SecurityLogSink.SaveAsync → EntityCreateAsync（追加）。
 // 查询计数直接用基类 DomainReadOnlyDataServiceBase.CountAsync（public virtual，QueryForUser 路径）——
 // 不再手写 CountAsync（避免隐藏基类成员，且基类实现为 SQL COUNT 更高效）。
 partial class SecurityLogEntityDataService(IDomainUser user, IEntityDAC<SecurityLogEntity> dac)

@@ -13,7 +13,7 @@ namespace TKWF.Ext.Notifications;
 partial class UserNotificationEntityDataService(IDomainUser user, IEntityDAC<UserNotificationEntity> dac)
     : DomainDataServiceBase<UserNotificationEntity, UserNotificationEntityDto>(user, dac, hasSoftDelete: false)
 {
-    // ── 数据访问红线整改（2026-09-07）：NotificationStore/InboxNotifier 委托路径的业务方法 ──
+    // ── 数据访问红线整改（2026-09-07）：NotificationInboxService/InboxNotifier 委托路径的业务方法 ──
 
     /// <summary>获取用户未读通知（按创建时间倒序）。</summary>
     public async Task<List<UserNotificationEntity>> GetUnreadByUserIdAsync(long userId, CancellationToken ct = default)

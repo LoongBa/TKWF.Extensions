@@ -40,7 +40,7 @@ internal sealed class NotificationTestHost : IDisposable
     public DomainUser<TestUserInfo> User => _user;
 
     /// <summary>收件箱门面（生产 AOP 路径）。</summary>
-    public INotificationStore Store => _user.Use<INotificationStore>();
+    public INotificationInboxService Store => _user.Use<INotificationInboxService>();
 
     /// <summary>订阅管理门面（生产 AOP 路径）。</summary>
     public INotificationSubscriptionManager SubscriptionManager => _user.Use<INotificationSubscriptionManager>();

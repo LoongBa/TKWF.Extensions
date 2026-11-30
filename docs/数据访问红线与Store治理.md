@@ -20,7 +20,7 @@
 
 | # | 问 | 判定 | 处置 |
 |---|----|------|------|
-| ① | **契约锚定**？实现 `.Abstractions` 包/主框架定义的接口？ | 是 → 契约实现（A 类） | 保留；类名呼应契约（`NoOpXxx : IXxx` 惯例）；HK-A5 基接口豁免 |
+| ① | **契约锚定**？实现 `.Abstractions` 包/主框架定义的接口？ | 是 → 契约实现（A 类） | 保留；类名呼应契约（`NoOpXxx : IXxx` 惯例）；**名不诚实时正名**（见台账 #2 `SecurityLogStore`→`SecurityLogSink`）；HK-A5 基接口豁免 |
 | ② | **伪层**？方法面 1:1 镜像 DataService（或仅 `EntityXxxAsync` 透传），零映射零语义？ | 是 → 伪层（B 类） | **删除**；门面直组 `User.Use<具体 DataService>()`；映射/编排先找新家（见 §五） |
 | ③ | **名字诚实**？名字如实反映角色？ | 否 → 命名债（D 类） | 正名：无 DB 内存设施 → `Cache`/`Holder`；实现类去 ORM 前缀（`FreeSql*`）；类名与所实现接口角色一致 |
 
@@ -30,7 +30,7 @@
 
 | 类 | 定义 | 处置 | 目标命名 |
 |---|---|---|---|
-| **A 契约实现** | 实现 Abstractions/主框架契约，含真实映射/语义 | 保留 | 呼应契约（`SecurityLogStore`/`NoOpPermissionStore`） |
+| **A 契约实现** | 实现 Abstractions/主框架契约，含真实映射/语义 | 保留（名不诚实则正名） | 呼应契约（`SecurityLogSink`/`NoOpPermissionStore`） |
 | **B 伪层** | 无契约锚定 + 方法面镜像 DataService | 删除（门面直组 DataService） | — |
 | **C 领域模型适配/业务语义门面** | 签名围绕非实体领域模型（映射是真实工作）或含业务语义 | 保留；类名去 ORM 前缀谎言 | `FreeSqlTagHitStore`→`TagHitStore` |
 | **D 非持久化内存设施** | 零数据访问 | 正名 | `CaptchaChallengeStateStore`→`CaptchaChallengeStateCache` |
@@ -44,7 +44,7 @@
 | # | 类/接口 | 类 | 处置 | 目标/说明 |
 |---|---|---|---|---|
 | 1 | `CaptchaChallengeStateStore` | D | 改名 | `CaptchaChallengeStateCache`（IMemoryCache，无 DB） |
-| 2 | `SecurityLogStore` : `ISecurityLogStore` | A | 保留 | 契约实现（append-only + 映射 + 失败钩子） |
+| 2 | `SecurityLogStore` : `ISecurityLogStore` | A/正名 | **改名（第 6 项）** | `ISecurityLogSink` / `SecurityLogSink`——契约实现内容（append-only + 映射 + 失败钩子）全部保留，仅正名；终态主包不再有 `*Store` 类 |
 | 3 | `NoOpPermissionStore` : `IPermissionStore` | A | 保留 | fail-closed 空对象；`TryAddScoped` 回退依赖 |
 | 4–5 | `IUserStore` / `UserStore` | B | 删除 | `UserManager` 直组 4 个 DataService；写路径异常传播、读路径静默降级 |
 | 6–7 | `IRoleStore` / `RoleStore` | B | 删除 | 同上；`GetRoles` VEntity 编排归 `UserManager` |
@@ -57,7 +57,9 @@
 
 **同批附带清扫**（同款谎言，不在 17 内）：`FreeSqlTagAnalysisService` → `TagAnalysisService`；全仓 `rg "class FreeSql\w+|interface I\w+Store"` 兜底。
 
-**终态**：主包 `*Store` 类/接口仅保留 `NoOpPermissionStore`（契约实现）；`.Abstractions` 保留 `IPermissionStore` 等契约（目录排除）；HK-A5 finding = 0。
+**终态**：主包 `*Store` 类/接口仅保留 `NoOpPermissionStore`（契约实现，名实相符）；`SecurityLog` 契约/实现正名为 `ISecurityLogSink`/`SecurityLogSink`（第 6 项改名，非保留）；`.Abstractions` 保留 `IPermissionStore` 等契约（目录排除）；HK-A5 finding = 0。
+
+> **裁定来源**：Oracle4 终裁「删除 10 ｜ 改名 6 ｜ 保留 1 = 17」——初稿把 `SecurityLogStore` 误记为「A 保留」，与本节终态及 Oracle 计数冲突；2026-12-01 修正为 A 类正名（改名第 6 项），计数归位：删除 10 / 改名 6 / 保留 1。
 
 ---
 
@@ -97,3 +99,4 @@
 | 日期 | 变更 |
 |---|---|
 | 2026-12-01 | 初稿：Oracle 裁定落盘（判据三问 + 四类 + 17 项台账 + HK-A5 豁免 + 迁移顺序） |
+| 2026-12-01 | 修正 `SecurityLogStore` 处置：初稿记「A 保留」与本节终态（仅 `NoOpPermissionStore` 保留）及 Oracle4 计数（删 10/改 6/留 1）冲突 → 改为 A 类正名 `ISecurityLogSink`/`SecurityLogSink`（改名第 6 项），同步 §二①/§三 A 行/§四终态。 |

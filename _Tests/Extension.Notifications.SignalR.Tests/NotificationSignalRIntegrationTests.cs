@@ -39,7 +39,7 @@ public class NotificationSignalRIntegrationTests
         Assert.All(hub.Calls, c => Assert.Equal("notificationReceived", c.Method));
         Assert.Equal(new[] { "1", "2" }, hub.Calls.Select(c => c.UserIdentifier).OrderBy(x => x));
 
-        // ② Inbox 收件箱行：2 收件人写入（经 NotificationStore 查询验证）
+        // ② Inbox 收件箱行：2 收件人写入（经 NotificationInboxService 查询验证）
         var unread1 = await store.GetUnreadCountAsync(1, TestContext.Current.CancellationToken);
         var unread2 = await store.GetUnreadCountAsync(2, TestContext.Current.CancellationToken);
         Assert.True(unread1 >= 1, "收件箱应有用户 1 的未读行");

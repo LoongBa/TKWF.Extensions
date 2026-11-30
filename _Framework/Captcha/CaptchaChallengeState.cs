@@ -21,19 +21,19 @@ internal sealed record CaptchaChallengeState(string AnswerHash, int AttemptsRema
 /// <para>⚠️ <b>in-memory CAS 非原子</b>：并发 Verify 对同一挑战的读-改-写可能互相覆盖（如并发答错与并发消费）。
 /// 单实例内自加锁——按 challengeId 的 <see cref="SemaphoreSlim"/> 串行化写路径（<see cref="ExecuteAtomicAsync"/>），
 /// 并发消费/并发答错/消费与答错交错全部安全；锁表保存在内部 <see cref="ConcurrentDictionary{TKey,TValue}"/>
-/// （实例级——本 Store 为 DI 单例，跨门面/Provider 实例共享同一锁表）。</para>
+/// （实例级——本缓存设施为 DI 单例，跨门面/Provider 实例共享同一锁表）。</para>
 /// <para>局限（写入使用指南）：多实例部署各实例独立缓存 + 独立锁表——挑战只在签发实例可验（第三方无状态
 /// Provider 可水平扩展）；DB 化留 v1.1。锁条目随挑战移除释放，未再访问的过期挑战锁残留受缓存容量约束（可接受）。</para>
 /// </summary>
-internal sealed class CaptchaChallengeStateStore
+internal sealed class CaptchaChallengeStateCache
 {
     private const string KeyPrefix = "captcha:challenge:";
 
     private readonly IMemoryCache _cache;
-    private readonly ILogger<CaptchaChallengeStateStore> _logger;
+    private readonly ILogger<CaptchaChallengeStateCache> _logger;
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
 
-    public CaptchaChallengeStateStore(IMemoryCache cache, ILogger<CaptchaChallengeStateStore> logger)
+    public CaptchaChallengeStateCache(IMemoryCache cache, ILogger<CaptchaChallengeStateCache> logger)
     {
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));

@@ -27,7 +27,7 @@ namespace TKWF.Ext.PrintTemplates;
          return await DeleteAsync(id, ct);
      }
 
-     // ── 数据访问红线整改：TemplateStore 委托路径的业务方法 ──
+     // ── 数据访问红线整改：TemplateManager 门面路径的业务方法 ──
      // 异常自然向上传播（模板为审计关键资产，不静默）。
 
      /// <summary>按模板键（Key 唯一索引）查询单条模板实体。</summary>

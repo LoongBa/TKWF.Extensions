@@ -31,14 +31,14 @@ namespace TKWF.Ext.SecurityLog
         /// <summary>挑战（RequestChallengeAsync）。</summary>
         public const string Challenge = "Challenge";
 
-        /// <summary>账号冻结（V0.1.0+——AuthCenter 冻结门面直写 <c>ISecurityLogStore</c>，ADR-密码策略与口令协议 决策 3/7）。
+        /// <summary>账号冻结（V0.1.0+——AuthCenter 冻结门面直写 <c>ISecurityLogSink</c>，ADR-密码策略与口令协议 决策 3/7）。
         /// <para><c>UserName</c> 填被冻结账号（非操作者），操作者身份放 <c>Detail</c>；分类 <see cref="CategoryAuthentication"/>。</para></summary>
         public const string Freeze = "Freeze";
 
         /// <summary>账号解冻（同上——AuthCenter 解冻门面直写）。</summary>
         public const string Unfreeze = "Unfreeze";
 
-        /// <summary>认证因素绑定（V0.11.0——AuthCenter <c>AuthFactorService</c> 直写 <c>ISecurityLogStore</c>；
+        /// <summary>认证因素绑定（V0.11.0——AuthCenter <c>AuthFactorService</c> 直写 <c>ISecurityLogSink</c>；
         /// 领域事实源为 <c>AuthFactorEvent</c>，本条为安全审计副本）。</summary>
         public const string Bind = "Bind";
 

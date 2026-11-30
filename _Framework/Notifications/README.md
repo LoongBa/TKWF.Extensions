@@ -1,6 +1,6 @@
 # TKWF.Ext.Notifications 通知中心扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.6.3（历史线 V0.1.0~V0.6.2——V0.6.1 V4.10.55 多实现集合守卫工厂，ADR92/T3 闭环（InboxNotifier TryAddEnumerableConstructible + 继承 DomainServiceBase）；V0.6.2 v4.10.66 表名前缀批次 + V5 能力/依赖声明补全；V0.6.3 端点契约合规化 B0/B1-c） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.7.0（V0.6.3 及以前为历史线 V0.1.0~V0.6.2——V0.6.1 V4.10.55 多实现集合守卫工厂，ADR92/T3 闭环（InboxNotifier TryAddEnumerableConstructible + 继承 DomainServiceBase）；V0.6.2 v4.10.66 表名前缀批次 + V5 能力/依赖声明补全；V0.6.3 端点契约合规化 B0/B1-c；V0.7.0 Store 红线清理 6 项正名） | **框架**: .NET 10
 
 **核心约束**: 三层数据模型（Notification 发布态 → UserNotification 收件箱行 → NotificationSubscription 订阅）、事件驱动通知（D15 事件总线高层组合）、多通道路由（v0.2.0 已实施：定义 UseChannels 声明 + Email 通道 best-effort）、用户偏好路由 + 逐用户权限门控（v0.3.0 已实施）、SignalR 实时推送通道（v0.4.0 独立包 `TKWF.Ext.Notifications.SignalR`，服务端非 UI）、REST 直接暴露（v0.5.0 已实施：VEntity DTO 一等公民）、SG1 声明式实体、**领域自治根治（V0.6.0：门面 `AddConstructibleService` + `User.Use<接口>()`）**
 
@@ -73,7 +73,7 @@ public class OrderNotificationHandler(INotificationPublisher publisher)
 ## 三、核心组件清单 (Component List)
 
 > **V0.6.0（领域自治根治，ADR90 正确路线）注册形态四态**（消费方白名单启用后 `ConfigureServices` 自动接线）：
-> - **`AddConstructibleService` 门面**——`INotificationStore`/`INotificationSubscriptionManager`/`INotificationPreferenceManager`/`INotificationPublisher`（4 标准门面继承 `DomainServiceBase` + 接口 `: IDomainService` + `[DiContractIgnore]`）：接口注册为可构造守卫工厂（CurrentAopUser 守卫——域作用域外解析即抛）+ 实现类注册为 throw-factory；消费方统一经 `User.Use<接口>()` 解析（AOP 路径）。
+> - **`AddConstructibleService` 门面**——`INotificationInboxService`/`INotificationSubscriptionManager`/`INotificationPreferenceManager`/`INotificationPublisher`（4 标准门面继承 `DomainServiceBase` + 接口 `: IDomainService` + `[DiContractIgnore]`）：接口注册为可构造守卫工厂（CurrentAopUser 守卫——域作用域外解析即抛）+ 实现类注册为 throw-factory；消费方统一经 `User.Use<接口>()` 解析（AOP 路径）。
 > - **`TryAddSingleton` 定义管理**——`INotificationDefinitionManager`（m2：定义启动时收集后不可变）。
 > - **`TryAddScoped` 接线型 + `TryAddEnumerable` 通道**——`InboxNotifier`/`EmailNotifier`（多实例收集：InboxNotifier owns UserNotification 写入 C5；EmailNotifier 接线型 ctor(IServiceProvider,ILogger) 无 user 依赖，best-effort M1）。
 > - **反射 Provider 扫描**——`[NotificationDefinitionProvider]` 特性驱动注册（`RegisterNotificationDefinitionProviders`，M3，不动）。
@@ -83,12 +83,12 @@ public class OrderNotificationHandler(INotificationPublisher publisher)
 | **组件** | **职责** | **默认实现** |
 |----------|---------|------------|
 | **`INotificationPublisher`** | 发布通知（定义校验 + 发布方权限门控 + 收件人解析 + 事务写入） | `NotificationPublisher`（继承 `DomainServiceBase`，`AddConstructibleService` 注册——V0.6.0） |
-| **`INotificationStore`** | 收件箱查询（未读/列表/计数/已读/全部已读） | `NotificationStore`（继承 `DomainServiceBase`，`AddConstructibleService` 注册——V0.6.0；命名重组候选 `NotificationStore`→`NotificationInboxManager` 留待后续批次） |
-| **`INotificationSubscriptionManager`** | 订阅管理（定义级/实体级订阅/退订，幂等） | `NotificationSubscriptionStore`（继承 `DomainServiceBase`，`AddConstructibleService` 注册——V0.6.0；命名错位候选类名 Store/接口 Manager 留待后续批次） |
+| **`INotificationInboxService`** | 收件箱查询（未读/列表/计数/已读/全部已读） | `NotificationInboxService`（继承 `DomainServiceBase`，`AddConstructibleService` 注册——V0.6.0；命名重组候选 `NotificationInboxService`→`NotificationInboxManager` 留待后续批次） |
+| **`INotificationSubscriptionManager`** | 订阅管理（定义级/实体级订阅/退订，幂等） | `NotificationSubscriptionManager`（继承 `DomainServiceBase`，`AddConstructibleService` 注册——V0.6.0；命名错位候选类名 Store/接口 Manager 留待后续批次） |
 | **`INotificationDefinitionManager`** | 通知定义注册/校验（Singleton） | `NotificationDefinitionManager`（接线型保留——ctor 仅 `IEnumerable<INotificationDefinitionProvider>` 无 user 依赖，TryAddSingleton 普通 DI 注册不变；接口标 IDomainService 但实现无 user 依赖——记录于整改日志） |
 | **`INotificationDefinitionProvider`** | 通知定义贡献者（`[NotificationDefinitionProvider]` 扫描） | 消费方实现 |
 | **`INotificationNotifier`** | 通道抽象（多实例收集：Inbox `TryAddEnumerableConstructible` V4.10.55 ADR92 + Email 接线型普通 DI） | `InboxNotifier`（V4.10.55 已改构造守卫工厂）/ `EmailNotifier` |
-| **`INotificationPreferenceManager`** | 用户通道偏好管理（Get/Set/Clear + 批量预取，V0.3.0） | `NotificationPreferenceStore`（继承 `DomainServiceBase`，`AddConstructibleService` 注册——V0.6.0；命名错位候选同上） |
+| **`INotificationPreferenceManager`** | 用户通道偏好管理（Get/Set/Clear + 批量预取，V0.3.0） | `NotificationPreferenceManager`（继承 `DomainServiceBase`，`AddConstructibleService` 注册——V0.6.0；命名错位候选同上） |
 | **`IUserEmailProvider`** | 用户邮箱提供者（Email 通道收件地址，消费方实现） | 消费方实现（扩展不注册） |
 | **`NotificationsOptions`** | 配置（`TKWF:Notifications` 节） | 内置 |
 | **`NotificationsSignalRExtensionInitializer<T>`** | SignalR 通道初始器（V0.4.0，独立包）——注册 SignalRNotifier + Options（`TKWF:Notifications:SignalR`） | SignalR 包 |
@@ -183,7 +183,7 @@ TKWF.Ext.Notifications.SignalR（v0.4.0 独立包——按需引入，不引则�
 
 ### V0.3.0（已实施：用户偏好路由 + 逐用户权限门控）
 - **用户偏好路由**：新增 `NotificationPreference` 独立偏好表（UserId+NotificationName 唯一 `UX_NotificationPreference_User_Notification`；ChannelsJson 存通道列表 JSON）——用户通道偏好**覆盖定义级 UseChannels**（无偏好回退定义级零迁移；空列表 `[]` = 显式不接收该通知）
-- **`INotificationPreferenceManager`**（Scoped）：`GetChannelsAsync`/`SetAsync`/`ClearAsync` + **`GetChannelsBatchAsync` 批量预取**（Oracle P2-1：收件人解析后、事务前一次预取，避免事务内 N 次往返）；`NotificationPreferenceStore` 经 `NotificationPreferenceEntityDataService`（SG1 DataService）委托持久化（红线合规）
+- **`INotificationPreferenceManager`**（Scoped）：`GetChannelsAsync`/`SetAsync`/`ClearAsync` + **`GetChannelsBatchAsync` 批量预取**（Oracle P2-1：收件人解析后、事务前一次预取，避免事务内 N 次往返）；`NotificationPreferenceManager` 经 `NotificationPreferenceEntityDataService`（SG1 DataService）委托持久化（红线合规）
 - **Publisher 改造**：发布流程 收件人解析 → **逐用户权限门控（V0.3.0）** → **偏好批量预取覆盖** → 事务写入；最终通道列表 = 有偏好用偏好（空列表不投递）、无偏好回退定义级
 - **逐用户权限门控（委托 Permissions v0.9.0 `IPermissionBatchChecker`）**：定义 `RequirePermission(...)` 时仅向有权限收件人投递（Oracle P1-4 定稿——不直连 IPermissionStore、不定义角色解析器、不重实现角色回退，Admin.All/fail-closed/用户→角色回退归 Permissions `PermissionChecker` 单一真相源）；`IPermissionBatchChecker` 未注册 → LogWarning 跳过门控（降级仅发布方 C1，Oracle P2-2）；顺序 = 先权限过滤 → 再偏好覆盖（Oracle P1-3）
 - **顺序语义**：偏好 `["Email"]`（排除 Inbox）→ 订阅者不在收件箱出现（用户主动降噪，Oracle P2-2 显式化）
@@ -204,9 +204,9 @@ TKWF.Ext.Notifications.SignalR（v0.4.0 独立包——按需引入，不引则�
 ### V0.5.0（已实施：REST 直接暴露——VEntity DTO 一等公民）
 - **`UserNotificationViewQueryService`**（`[GenerateController]` + `DomainServiceBase`，消费方 SG1b 自动注册——无 TryAddScoped）：
   `GET /api/notifications/inbox` 返回**当前登录用户**收件箱分页（`UserNotificationViewDto`——含 Name/Severity/DisplayName 完整 JOIN 字段，替代"视图行映射回原实体"保守形态——旧路径丢弃三列）
-- **name 可空（语义对齐）**：null = 查全部收件箱（对齐门面 `INotificationStore.GetListAsync` 无 name 语义，REST 面 ≥ 门面面）；两路径均走 VEntity 视图（`UserNotificationViewDataService` 增 `GetPagedAsync`）——JOIN 携带列不再丢弃（REST 面 > 门面面）
+- **name 可空（语义对齐）**：null = 查全部收件箱（对齐门面 `INotificationInboxService.GetListAsync` 无 name 语义，REST 面 ≥ 门面面）；两路径均走 VEntity 视图（`UserNotificationViewDataService` 增 `GetPagedAsync`）——JOIN 携带列不再丢弃（REST 面 > 门面面）
 - **仅本人防护（防 IDOR）**：userId 从 `IDomainUser` 解析（服务端上下文），不信任客户端传参；用户上下文无效 → `UnauthorizedAccessException`；管理员全量查询另设 `[RequirePermission]` 守卫端点（留待管理需求）
-- **门面链路零改动**：`INotificationStore.GetListAsync` 仍返回 `UserNotificationEntity`；`UserNotificationViewDataService` public 化（公开 ctor 依赖 + 只读查询面可注入）
+- **门面链路零改动**：`INotificationInboxService.GetListAsync` 仍返回 `UserNotificationEntity`；`UserNotificationViewDataService` public 化（公开 ctor 依赖 + 只读查询面可注入）
 - **收件箱私密性回溯审查注记**：`ExposeGraphqlQuery` 是否收敛/加 OwnerFilter 归框架候选（F4/F11）触发时统一处理（方案 03 §九）
 - **生产部署**：`TKWFV_UserNotificationView` 视图 ViewSql 沿用 V0.2.0（生产 DBA 手动建视图）
 - **通知本地化（V0.5.0）**：`NotificationDefinition.DisplayNameKey` 可选本地化 key（约定 `Notifications/Definition_{Name}`）+ 严重级别 `GetDisplayName`——对接主框架 ADR31 i18n（v0.1.0 承诺落地），详见使用指南 §六
@@ -214,10 +214,10 @@ TKWF.Ext.Notifications.SignalR（v0.4.0 独立包——按需引入，不引则�
 ### V0.5.1（已实施：ADR88 契约补标——手写门面接口补标 `IDomainService`，DI005 归零）
 ### V0.5.2（已实施：ADR88 A 批整改——DI004 命中类构造注入改 `IDomainUser` + `User.Use` 懒加载；XML 注释 CS1570 修复）
 ### V0.6.0（已实施：领域自治根治，ADR90 正确路线——4 门面继承 DomainServiceBase + AddConstructibleService）
-- **4 标准门面整改**（`NotificationStore`/`NotificationSubscriptionStore`/`NotificationPreferenceStore`/`NotificationPublisher`）：继承 `DomainServiceBase`（经基类 `User` 获取用户上下文——IDomainUser 永不注册 DI，旧 TryAddScoped 构造注入 IDomainUser 生产解析必失败 v0.3.3 同根缺陷）+ `[DiContractIgnore]`（运行时手写注册豁免 DI001）；`_user` 字段删改基类 `User`，DataService 经 `User.Use<XxxDataService>()` NoAop 懒加载（DI004 零豁免）；注册由 `TryAddScoped` 改 **`AddConstructibleService`**（接口可构造守卫工厂——CurrentAopUser 域作用域外解析即抛 + 实现类 throw-factory），消费方统一经 `User.Use<接口>()` 解析
+- **4 标准门面整改**（`NotificationInboxService`/`NotificationSubscriptionManager`/`NotificationPreferenceManager`/`NotificationPublisher`）：继承 `DomainServiceBase`（经基类 `User` 获取用户上下文——IDomainUser 永不注册 DI，旧 TryAddScoped 构造注入 IDomainUser 生产解析必失败 v0.3.3 同根缺陷）+ `[DiContractIgnore]`（运行时手写注册豁免 DI001）；`_user` 字段删改基类 `User`，DataService 经 `User.Use<XxxDataService>()` NoAop 懒加载（DI004 零豁免）；注册由 `TryAddScoped` 改 **`AddConstructibleService`**（接口可构造守卫工厂——CurrentAopUser 域作用域外解析即抛 + 实现类 throw-factory），消费方统一经 `User.Use<接口>()` 解析
 - **测试宿主走生产路径**：真实 DI（扩展 ConfigureServices + FreeSql 基础设施 + IEntityDAC Singleton）→ `DomainUser<TestUserInfo>.BindScope` → `user.Use<接口>()` AOP 路径；Initializer 注册形态断言（守卫工厂 + throw-factory + 域外抛，新增 2 用例）；**75 → 77 用例全绿**
 - **边界保留组（本批不改，记录于整改日志）**：`InboxNotifier`/`EmailNotifier`（TryAddScoped<具体类> + TryAddEnumerable 多实现集合）——**框架缺口候选（T3 转达）**：多实现集合中 DomainServiceBase 派生实现的 user 供给依赖框架机制（普通 DI 构造 ctor(IDomainUser) 时 IDomainUser 永不注册 → 生产解析失败），对齐 MFA `IMfaMethod` 处理保留 + 记录；`NotificationDefinitionManager`（接口标 IDomainService 但实现无 user 依赖）接线型保留（TryAddSingleton 普通 DI，不继承基类——skill §4.7 心得 5）；`UserNotificationViewQueryService`/VEntity（已合规）零改动
-- **命名重组候选（本批不改）**：`NotificationStore`→`NotificationInboxManager`；`NotificationSubscriptionStore`/`NotificationPreferenceStore` 类名 Store/接口 Manager 命名错位——留待后续批次
+- **命名重组（V0.7.0 已实施）**：`NotificationInboxService`/`NotificationSubscriptionManager`/`NotificationPreferenceManager` 已正名（原「本批不改」候选已闭环，连接口 `INotificationInboxService`）；见 `docs/Store治理/Store红线清理-开发方案.md`
 
 ### V0.6.1（V4.10.55 多实现集合守卫工厂，ADR92/T3 闭环）
 - **`InboxNotifier` 改 `TryAddEnumerableConstructible`（集合版守卫工厂）+ 继承 `DomainServiceBase`**——删 `_user` 字段（经基类 `User` 取上下文）+ `[DiContractIgnore]`；注册由 `TryAddScoped<具体类>` + `TryAddEnumerable` 改 `TryAddEnumerableConstructible<INotificationNotifier, InboxNotifier>`（实现类 throw-factory + 集合元素守卫工厂）；`EmailNotifier` 保持接线型（TryAddScoped<具体类> + TryAddEnumerable 普通 DI——ctor 无 IDomainUser，可解析）

@@ -17,7 +17,7 @@ namespace TKWF.Ext.SecurityLog.Tests;
 /// 测试公共设施——V4.10.53（领域自治根治，ADR90）重写：宿主走<b>生产路径</b>。
 /// <list type="bullet">
 /// <item><strong>集成测试</strong>：真实 DI（Initializer <c>ConfigureServices</c> + FreeSql 基础设施 + <c>AddLogging</c>）
-///     → <c>DomainUser&lt;TestUserInfo&gt;.BindScope(provider)</c> → <c>User.Use&lt;ISecurityLogStore&gt;()</c> 等 AOP 路径
+///     → <c>DomainUser&lt;TestUserInfo&gt;.BindScope(provider)</c> → <c>User.Use&lt;ISecurityLogSink&gt;()</c> 等 AOP 路径
 ///     （设 CurrentAopUser → GetRequiredService → AddConstructibleService 守卫工厂 → ActivatorUtilities 直建实现）；</item>
 /// <item><strong>故障/单测</strong>：可配置 stub 用户（<c>Use&lt;T&gt;()</c> 按生产 NoAop 路径等价——
 ///     <c>ActivatorUtilities.CreateInstance</c>，IDomainUser 参数显式传 this，其余从注入的 ServiceProvider 解析）。</item>
@@ -82,9 +82,9 @@ internal static class SecurityLogTestHost
         return stub;
     }
 
-    /// <summary>直构 Store（stub + 空日志）——供过滤器端到端测试经 ctx.Store 注入管线（分层单测形态）。</summary>
-    public static SecurityLogStore CreateStore(IFreeSql fsql)
-        => new(CreateStub(fsql), Microsoft.Extensions.Logging.Abstractions.NullLogger<SecurityLogStore>.Instance);
+    /// <summary>直构 Sink（stub + 空日志）——供过滤器端到端测试经 ctx.Store 注入管线（分层单测形态）。</summary>
+    public static SecurityLogSink CreateSink(IFreeSql fsql)
+        => new(CreateStub(fsql), Microsoft.Extensions.Logging.Abstractions.NullLogger<SecurityLogSink>.Instance);
 
     /// <summary>直构 QueryService（stub + 空日志）——供过滤器端到端测试回查（分层单测形态）。</summary>
     public static SecurityLogQueryService CreateQueryService(IFreeSql fsql)

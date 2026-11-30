@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using FreeSql;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Utility.Tags;
 using TKWF.Ext.Tagging;
 
@@ -28,17 +30,16 @@ public class TaggingOptionsTests
         public TKW.Framework.Enumerations.EnumLoginFrom LoginFrom { get; set; }
     }
 
-    /// <summary>测试 Store：可控规则源（验证 AutoLoadRulesFromStore 消费）。</summary>
-    private sealed class StubTagRuleStore : ITagRuleStore
+    /// <summary>构建 SQLite 内存库 + 建表 + 规则 DataService（生产路径：领域模型签名 CRUD）。</summary>
+    private static TagRuleEntityDataService NewRuleDataService()
     {
-        public List<TagRule> Rules { get; } = [];
-
-        public Task<List<TagRule>> GetAllAsync(CancellationToken ct = default) => Task.FromResult(Rules.ToList());
-        public Task<List<TagRule>> GetEnabledAsync(CancellationToken ct = default) => Task.FromResult(Rules.Where(r => r.IsEnabled).ToList());
-        public Task<long?> CreateAsync(TagRule rule, CancellationToken ct = default) => Task.FromResult<long?>(1);
-        public Task<bool> UpdateAsync(TagRule rule, CancellationToken ct = default) => Task.FromResult(true);
-        public Task<bool> DeleteAsync(long id, CancellationToken ct = default) => Task.FromResult(true);
-        public Task<List<TagRule>> GetByDimensionAsync(string dimension, CancellationToken ct = default) => Task.FromResult(Rules.Where(r => r.Dimension == dimension).ToList());
+        var fsql = new FreeSql.FreeSqlBuilder()
+            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
+            .UseAutoSyncStructure(true)
+            .Build();
+        fsql.CodeFirst.SyncStructure<TagRuleEntity>();
+        return new TagRuleEntityDataService(new StubDomainUser(),
+            new FreeSqlEntityDAC<TagRuleEntity>(new UnitOfWorkManager(fsql)));
     }
 
     private static (TaggingExtensionInitializer<TestUserInfo> init, ServiceProvider sp) Build(
@@ -75,21 +76,17 @@ public class TaggingOptionsTests
     [Fact]
     public async Task Initialize_AutoLoadRulesFromStore_LoadsEnabledRules()
     {
-        var store = new StubTagRuleStore();
-        store.Rules.Add(new TagRule { Dimension = "category", TagName = "电子", MatchMode = TagMatchMode.DictMatch, Pattern = "手机", IsEnabled = true });
-        // 禁用规则 pattern 也出现在文本中——若误加载会 2 命中，验证 GetEnabledAsync 过滤真实性（Oracle P2-7）
-        store.Rules.Add(new TagRule { Dimension = "hidden", TagName = "禁用", MatchMode = TagMatchMode.DictMatch, Pattern = "手机", IsEnabled = false });
+        var ruleDs = NewRuleDataService();
+        await ruleDs.CreateRuleAsync(new TagRule { Dimension = "category", TagName = "电子", MatchMode = TagMatchMode.DictMatch, Pattern = "手机", IsEnabled = true });
+        // 禁用规则 pattern 也出现在文本中——若误加载会 2 命中，验证 GetEnabledRulesAsync 过滤真实性（Oracle P2-7）
+        await ruleDs.CreateRuleAsync(new TagRule { Dimension = "hidden", TagName = "禁用", MatchMode = TagMatchMode.DictMatch, Pattern = "手机", IsEnabled = false });
 
-        var (_, sp) = Build(s =>
-        {
-            s.AddSingleton<ITagRuleStore>(store);
-            s.Configure<TaggingOptions>(o => o.AutoLoadRulesFromStore = true);
-        });
+        var (_, sp) = Build();
 
-        // V4.10.53（领域自治根治）：Store 加载核心直测（InitializeAsync 的 System 作用域编排为
+        // V4.10.53（领域自治根治）：规则加载核心直测（InitializeAsync 的 System 作用域编排为
         // Authentication/Permissions 同款已证模式——不经宿主直测本方法）
         var tagService = sp.GetRequiredService<ITagService>();
-        await TaggingExtensionInitializer<TestUserInfo>.LoadRulesFromStoreAsync(tagService, store);
+        await TaggingExtensionInitializer<TestUserInfo>.LoadRulesFromStoreAsync(tagService, ruleDs);
 
         var hits = tagService.GetTags("手机");
         Assert.Single(hits);                       // 仅启用规则（禁用规则若误加载会 2 命中）
@@ -99,26 +96,18 @@ public class TaggingOptionsTests
     [Fact]
     public async Task Initialize_StoreOverridesDefaultRules()
     {
-        var store = new StubTagRuleStore();
-        store.Rules.Add(new TagRule { Dimension = "store", TagName = "Store标签", MatchMode = TagMatchMode.DictMatch, Pattern = "苹果" });
+        var ruleDs = NewRuleDataService();
+        await ruleDs.CreateRuleAsync(new TagRule { Dimension = "store", TagName = "Store标签", MatchMode = TagMatchMode.DictMatch, Pattern = "苹果" });
 
-        var (_, sp) = Build(s =>
-        {
-            s.AddSingleton<ITagRuleStore>(store);
-            s.Configure<TaggingOptions>(o =>
-            {
-                o.AutoLoadRulesFromStore = true;
-                o.DefaultRules = [new TagRule { Dimension = "cfg", TagName = "配置标签", MatchMode = TagMatchMode.DictMatch, Pattern = "苹果" }];
-            });
-        });
+        var (_, sp) = Build();
 
-        // V4.10.53：Store 加载核心直测（Store 覆盖配置——规则先配置默认后 Store 覆盖）
+        // V4.10.53：规则加载核心直测（持久化规则覆盖配置——规则先配置默认后持久化覆盖）
         var tagService = sp.GetRequiredService<ITagService>();
         tagService.LoadRules([new TagRule { Dimension = "cfg", TagName = "配置标签", MatchMode = TagMatchMode.DictMatch, Pattern = "苹果" }]);
-        await TaggingExtensionInitializer<TestUserInfo>.LoadRulesFromStoreAsync(tagService, store);
+        await TaggingExtensionInitializer<TestUserInfo>.LoadRulesFromStoreAsync(tagService, ruleDs);
 
         var hits = tagService.GetTags("苹果");
-        Assert.Single(hits);                       // Store 覆盖配置
+        Assert.Single(hits);                       // 持久化规则覆盖配置
         Assert.Equal("Store标签", hits[0].TagName);
     }
 

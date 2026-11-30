@@ -177,10 +177,11 @@ public class TemplateManagerTests
     {
         var (manager, user) = CreateManager();
 
-        var store = user.Use<ITemplateStore>();
-        await store.UpsertTemplateAsync(new PrintTemplateEntity { Key = "Invoice.Standard", Name = "标准发票", Description = "tpl desc" }, ct: TestContext.Current.CancellationToken);
-        var tpl = await store.GetByKeyAsync("Invoice.Standard", ct: TestContext.Current.CancellationToken);
-        await store.UpsertVersionAsync(new PrintTemplateVersionEntity
+        var templates = user.Use<PrintTemplateEntityDataService>();
+        var versions = user.Use<PrintTemplateVersionEntityDataService>();
+        await templates.UpsertByKeyAsync(new PrintTemplateEntity { Key = "Invoice.Standard", Name = "标准发票", Description = "tpl desc" }, ct: TestContext.Current.CancellationToken);
+        var tpl = await templates.GetByKeyAsync("Invoice.Standard", ct: TestContext.Current.CancellationToken);
+        await versions.UpsertVersionAsync(new PrintTemplateVersionEntity
         {
             TemplateId = tpl!.Id,
             Version = "1.0.0",
@@ -229,10 +230,11 @@ public class TemplateManagerTests
     {
         var (manager, user) = CreateManager();
 
-        var store = user.Use<ITemplateStore>();
-        await store.UpsertTemplateAsync(new PrintTemplateEntity { Key = "k", Name = "自定义模板名" }, ct: TestContext.Current.CancellationToken);
-        var tpl = await store.GetByKeyAsync("k", ct: TestContext.Current.CancellationToken);
-        await store.UpsertVersionAsync(new PrintTemplateVersionEntity
+        var templates = user.Use<PrintTemplateEntityDataService>();
+        var versions = user.Use<PrintTemplateVersionEntityDataService>();
+        await templates.UpsertByKeyAsync(new PrintTemplateEntity { Key = "k", Name = "自定义模板名" }, ct: TestContext.Current.CancellationToken);
+        var tpl = await templates.GetByKeyAsync("k", ct: TestContext.Current.CancellationToken);
+        await versions.UpsertVersionAsync(new PrintTemplateVersionEntity
         {
             TemplateId = tpl!.Id,
             Version = "1.0.0",

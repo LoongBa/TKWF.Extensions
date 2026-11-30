@@ -13,7 +13,7 @@ namespace TKWF.Ext.Notifications;
 /// Notifications 扩展初始化器——经 <c>[TKWFExtension]</c> 被 SG1 发现，三钩子接线：
 /// <list type="bullet">
 /// <item><see cref="ConfigureServices"/>——注册四态服务：
-///       <b>AddConstructibleService 门面</b>（<see cref="INotificationStore"/>/<see cref="INotificationSubscriptionManager"/>/
+///       <b>AddConstructibleService 门面</b>（<see cref="INotificationInboxService"/>/<see cref="INotificationSubscriptionManager"/>/
 ///       <see cref="INotificationPreferenceManager"/>/<see cref="INotificationPublisher"/>——接口可构造守卫工厂 + 实现类 throw-factory）+
 ///       <b>TryAddSingleton 定义管理</b>（<see cref="INotificationDefinitionManager"/>，Singleton）+
 ///       <b>TryAddScoped 接线型 + TryAddEnumerable 通道</b>（<see cref="InboxNotifier"/>/<see cref="EmailNotifier"/>——多实例收集）+
@@ -42,7 +42,7 @@ namespace TKWF.Ext.Notifications;
     /// 注册 Notifications 服务。
     /// <para>V4.10.53（领域自治根治，ADR90 正确路线）注册形态四态：</para>
     /// <list type="bullet">
-    /// <item><b>AddConstructibleService 门面</b>——4 标准门面（<see cref="INotificationStore"/>/<see cref="INotificationSubscriptionManager"/>/
+    /// <item><b>AddConstructibleService 门面</b>——4 标准门面（<see cref="INotificationInboxService"/>/<see cref="INotificationSubscriptionManager"/>/
     ///      <see cref="INotificationPreferenceManager"/>/<see cref="INotificationPublisher"/>）：接口可构造守卫工厂
     ///      （CurrentAopUser 守卫——域作用域外解析即抛）+ 实现类 throw-factory；消费方统一经
     ///      <c>User.Use&lt;接口&gt;()</c> 解析（AOP 路径）。旧 TryAddScoped 构造注入 <see cref="IDomainUser"/>
@@ -77,14 +77,14 @@ namespace TKWF.Ext.Notifications;
         // 不再手动 TryAddScoped（含 VEntity 只读 DataService，经 DomainReadOnlyDataServiceBase 基类判定覆盖）。
 
         // ── AddConstructibleService 门面（V4.10.53 领域自治根治）──
-        // 收件箱存储门面：接口可构造守卫工厂（CurrentAopUser 守卫）+ 实现类 throw-factory
-        services.AddConstructibleService<INotificationStore, NotificationStore>();
+        // 收件箱服务门面：接口可构造守卫工厂（CurrentAopUser 守卫）+ 实现类 throw-factory
+        services.AddConstructibleService<INotificationInboxService, NotificationInboxService>();
 
         // 订阅管理门面
-        services.AddConstructibleService<INotificationSubscriptionManager, NotificationSubscriptionStore>();
+        services.AddConstructibleService<INotificationSubscriptionManager, NotificationSubscriptionManager>();
 
         // V0.3.0：通知偏好门面——用户通道偏好覆盖定义级 UseChannels
-        services.AddConstructibleService<INotificationPreferenceManager, NotificationPreferenceStore>();
+        services.AddConstructibleService<INotificationPreferenceManager, NotificationPreferenceManager>();
 
         // ── TryAddScoped 接线型 + TryAddEnumerable 通道（v0.2.0 多实例收集：InboxNotifier owns UserNotification
         //    写入 C5；EmailNotifier 外部通道 best-effort M1，延迟解析 IEmailSender/IUserEmailProvider）──

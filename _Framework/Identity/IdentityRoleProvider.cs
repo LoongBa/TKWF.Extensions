@@ -12,8 +12,8 @@ namespace TKWF.Ext.Identity;
 /// <summary>
 /// Permissions 角色提供者——实时查库（V0.3.0）替代 <c>DefaultRoleProvider</c> 内存快照（<c>IUserInfo.Roles</c>）。
 /// <para>角色变更（<c>IUserManager.AssignRolesAsync</c>）**即时生效**（无需重新登录）——权限管理后台改角色后
-/// 下次权限检查按新角色判定。查询路径：<c>IUserManager.GetUserRolesAsync(userId)</c> → <c>UserStore.GetRolesAsync</c>
-/// → <c>UserRoleViewDataService</c>（VEntity JOIN 单查询，V0.2.0 已就绪）。</para>
+/// 下次权限检查按新角色判定。查询路径：<c>IUserManager.GetUserRolesAsync(userId)</c>
+/// → <c>UserRoleViewDataService</c>（VEntity JOIN 单查询，V0.2.0 已就绪；V0.6.0 起门面直组 DataService）。</para>
 /// <para>Scoped 缓存（Oracle P1-2）：<c>PermissionChecker.IsGrantedCoreAsync</c> 每次检查调 GetRolesAsync 两次
 /// （HasSystemPermissionAsync + 角色循环）+ 批量放大 2N——同一请求内按 userIdString 缓存，首查 DB 后命中内存。</para>
 /// <para>DI 注册：Identity 扩展用 <c>AddScoped</c>（非 TryAdd）覆盖 Permissions 默认——仅当消费方双白名单

@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: 64d355f369724d2547deb3f671320047ba399724676adfe42a9ce99836275260]
 // 模型: TagRuleEntity (TKWF.Ext.Tagging.TagRuleEntity)
-// 生成时间: 2026-11-23 00:27:46
+// 生成时间: 2026-12-01 04:31:44
 // </auto-generated>
 #nullable enable
 using System;
@@ -19,7 +19,7 @@ using TKW.Framework.Domain.xCodeGen;
 using TKWF.Ext.Tagging;
 
 namespace TKWF.Ext.Tagging.DTOs;
-/// <summary>标签规则实体（V0.3.0）——持久化标签匹配规则，供 <see cref="ITagRuleStore"/> 管理 + <c>ITagService.LoadRules</c> 供给算法。  <para>字段对齐 <c>TKW.Framework.Utility.Tags.TagRule</c>（算法输入模型）；<c>[DomainGenerateCode]</c> 不指定 UserType  （ADR42 D4——扩展不自建 UserInfo）；审计字段用 DateTime（UTC）——FreeSql SQLite 不支持 DateTimeOffset（Oracle P1-1）。</para></summary>
+/// <summary>标签规则实体（V0.3.0）——持久化标签匹配规则，供 <see cref="TagRuleEntityDataService"/> 管理 + <c>ITagService.LoadRules</c> 供给算法。  <para>字段对齐 <c>TKW.Framework.Utility.Tags.TagRule</c>（算法输入模型）；<c>[DomainGenerateCode]</c> 不指定 UserType  （ADR42 D4——扩展不自建 UserInfo）；审计字段用 DateTime（UTC）——FreeSql SQLite 不支持 DateTimeOffset（Oracle P1-1）。</para></summary>
 public partial record TagRuleEntityDto : IDomainDto<TagRuleEntity>
 {
     [System.Text.Json.Serialization.JsonIgnore]

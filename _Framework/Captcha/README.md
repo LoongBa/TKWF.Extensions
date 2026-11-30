@@ -15,7 +15,7 @@
 | SPI | `ICaptchaProvider`（Type/IssueAsync/VerifyAsync——锁形状不锁媒介，第三方 Provider 纯增量实现） |
 | 本地图形 | `ImageCaptchaProvider`（v1 唯一内置——随机 4-6 位无歧义码 → SHA256 散列落挑战态 → SVG 载荷零第三方依赖） |
 | 门面 | `ICaptchaService`（Provider 选中 + Issue IP 频控 + 全局开关 fail-closed + 委托 Provider） |
-| 挑战态 | `CaptchaChallengeStateStore`（v1 in-memory IMemoryCache——TTL 5min/答错上限 3/成功即消费/per-challengeId SemaphoreSlim 自锁） |
+| 挑战态 | `CaptchaChallengeStateCache`（v1 in-memory IMemoryCache——TTL 5min/答错上限 3/成功即消费/per-challengeId SemaphoreSlim 自锁） |
 
 ## 二、安装与接线
 
@@ -64,7 +64,7 @@ var result = await user.Use<ICaptchaService>().VerifyAsync(challenge.ChallengeId
 |----------|---------|---------|
 | `ICaptchaProvider : IDomainService`（Abstractions） | Provider SPI——`Type` / `IssueAsync` / `VerifyAsync`（失败统一 false 不区分判因） | 第三方 Provider 纯增量（TryAddEnumerableConstructible 追加） |
 | `ImageCaptchaProvider` | 本地图形 Provider（v1 唯一内置，Type="image"）——随机码/散列/挑战态/绘制 SVG | internal sealed（本扩展，继承 DomainServiceBase） |
-| `CaptchaChallengeStateStore` | 挑战态 in-memory 存储（IMemoryCache + per-challengeId SemaphoreSlim 自锁） | internal sealed 单例（本扩展） |
+| `CaptchaChallengeStateCache` | 挑战态 in-memory 存储（IMemoryCache + per-challengeId SemaphoreSlim 自锁） | internal sealed 单例（本扩展） |
 | `ICaptchaService : IDomainService`（Abstractions） | 门面——Provider 选中 + Issue IP 频控（`captcha:issue:{ip}` 10/min）+ 全局开关 fail-closed | `CaptchaService`（internal sealed，本扩展，AddConstructibleService） |
 | `CaptchaOptions [Options("TKWF:Captcha")]` | 配置（§二.3） | — |
 

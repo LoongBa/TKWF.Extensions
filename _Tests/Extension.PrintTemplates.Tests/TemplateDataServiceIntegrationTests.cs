@@ -8,31 +8,31 @@ using TKW.Framework.Domain.Interfaces;
 namespace TKWF.Ext.PrintTemplates.Tests;
 
 /// <summary>
-/// FreeSqlTemplateStore 测试（V0.3.0 领域自治根治重写——走生产路径）——
+/// PrintTemplates DataService 集成测试（WP4 Store 红线清理后——走生产路径）——
 /// 使用 SQLite 内存库验证真实 CRUD / 版本查询 / Active 查询 / 版本倒序列表。
-/// <para>生产路径：真实 DI + <c>DomainUser{TUserInfo}</c> BindScope → <c>User.Use&lt;ITemplateStore&gt;()</c>
-/// AOP 路径解析（AddConstructibleService 接口守卫工厂）；TemplateStore 经两个 DataService（SG1/xCodeGen 生成，
+/// <para>生产路径：真实 DI + <c>DomainUser{TUserInfo}</c> BindScope → <c>User.Use&lt;PrintTemplateEntityDataService&gt;() + User.Use&lt;PrintTemplateVersionEntityDataService&gt;()</c>
+/// AOP 路径解析（AddConstructibleService 接口守卫工厂）；两个 DataService（SG1/xCodeGen 生成，
 /// FreeSqlEntityDAC + UnitOfWorkManager 驱动）委托持久化——数据访问红线不直接注入 IFreeSql。</para>
 /// <para>存储层异常传播（审计关键，不静默）：唯一约束冲突（同 TemplateId+Version 并发直插）显式抛异常——"并发发布败者"语义（C1）。</para>
 /// </summary>
-public class FreeSqlTemplateStoreTests
+public class TemplateDataServiceIntegrationTests
 {
-    /// <summary>同步建宿主 + AOP 解析 Store（BindScope 必须发生在测试自身上下文，禁 async helper）。</summary>
-    private static ITemplateStore CreateStore()
+    /// <summary>同步建宿主 + AOP 解析两个 DataService（BindScope 必须发生在测试自身上下文，禁 async helper）。</summary>
+    private static (PrintTemplateEntityDataService Templates, PrintTemplateVersionEntityDataService Versions) CreateStore()
     {
         var (provider, user) = TemplateTestSupport.CreateProductionHost();
-        return user.Use<ITemplateStore>();
+        return (user.Use<PrintTemplateEntityDataService>(), user.Use<PrintTemplateVersionEntityDataService>());
     }
 
     [Fact]
     public async Task GetByKeyAsync_Exists_ReturnsTemplate()
     {
-        var store = CreateStore();
+        var (templates, versions) = CreateStore();
 
         var template = new PrintTemplateEntity { Key = "Invoice.Standard", Name = "标准发票", Description = "测试模板" };
-        await store.UpsertTemplateAsync(template, ct: TestContext.Current.CancellationToken);
+        await templates.UpsertByKeyAsync(template, ct: TestContext.Current.CancellationToken);
 
-        var result = await store.GetByKeyAsync("Invoice.Standard", ct: TestContext.Current.CancellationToken);
+        var result = await templates.GetByKeyAsync("Invoice.Standard", ct: TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal("Invoice.Standard", result!.Key);
@@ -43,9 +43,9 @@ public class FreeSqlTemplateStoreTests
     [Fact]
     public async Task GetByKeyAsync_NotExists_ReturnsNull()
     {
-        var store = CreateStore();
+        var (templates, versions) = CreateStore();
 
-        var result = await store.GetByKeyAsync("No.Such.Key", ct: TestContext.Current.CancellationToken);
+        var result = await templates.GetByKeyAsync("No.Such.Key", ct: TestContext.Current.CancellationToken);
 
         Assert.Null(result);
     }
@@ -53,22 +53,22 @@ public class FreeSqlTemplateStoreTests
     [Fact]
     public async Task UpsertTemplateAsync_InsertsNewTemplate()
     {
-        var store = CreateStore();
+        var (templates, versions) = CreateStore();
 
-        await store.UpsertTemplateAsync(new PrintTemplateEntity { Key = "k1", Name = "n1" }, ct: TestContext.Current.CancellationToken);
+        await templates.UpsertByKeyAsync(new PrintTemplateEntity { Key = "k1", Name = "n1" }, ct: TestContext.Current.CancellationToken);
 
-        var saved = await store.GetByKeyAsync("k1", CancellationToken.None);
+        var saved = await templates.GetByKeyAsync("k1", CancellationToken.None);
         Assert.NotNull(saved);
     }
 
     [Fact]
     public async Task GetVersionAsync_Exists_ReturnsVersion()
     {
-        var store = CreateStore();
+        var (templates, versions) = CreateStore();
 
         var template = new PrintTemplateEntity { Key = "k", Name = "n" };
-        await store.UpsertTemplateAsync(template, ct: TestContext.Current.CancellationToken);
-        var savedTemplate = await store.GetByKeyAsync("k", ct: TestContext.Current.CancellationToken);
+        await templates.UpsertByKeyAsync(template, ct: TestContext.Current.CancellationToken);
+        var savedTemplate = await templates.GetByKeyAsync("k", ct: TestContext.Current.CancellationToken);
 
         var version = new PrintTemplateVersionEntity
         {
@@ -77,9 +77,9 @@ public class FreeSqlTemplateStoreTests
             Content = "Hello {{ model.Name }}",
             Status = PrintTemplateVersionStatus.Active
         };
-        await store.UpsertVersionAsync(version, ct: TestContext.Current.CancellationToken);
+        await versions.UpsertVersionAsync(version, ct: TestContext.Current.CancellationToken);
 
-        var result = await store.GetVersionAsync(savedTemplate.Id, "1.0.0", ct: TestContext.Current.CancellationToken);
+        var result = await versions.GetByTemplateAndVersionAsync(savedTemplate.Id, "1.0.0", ct: TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal("1.0.0", result!.Version);
@@ -90,20 +90,20 @@ public class FreeSqlTemplateStoreTests
     [Fact]
     public async Task GetActiveVersionAsync_Exists_ReturnsActiveVersion()
     {
-        var store = CreateStore();
+        var (templates, versions) = CreateStore();
 
         var template = new PrintTemplateEntity { Key = "k", Name = "n" };
-        await store.UpsertTemplateAsync(template, ct: TestContext.Current.CancellationToken);
-        var savedTemplate = await store.GetByKeyAsync("k", ct: TestContext.Current.CancellationToken);
+        await templates.UpsertByKeyAsync(template, ct: TestContext.Current.CancellationToken);
+        var savedTemplate = await templates.GetByKeyAsync("k", ct: TestContext.Current.CancellationToken);
 
-        await store.UpsertVersionAsync(new PrintTemplateVersionEntity
+        await versions.UpsertVersionAsync(new PrintTemplateVersionEntity
         {
             TemplateId = savedTemplate!.Id,
             Version = "1.0.0",
             Content = "archived",
             Status = PrintTemplateVersionStatus.Archived
         }, ct: TestContext.Current.CancellationToken);
-        await store.UpsertVersionAsync(new PrintTemplateVersionEntity
+        await versions.UpsertVersionAsync(new PrintTemplateVersionEntity
         {
             TemplateId = savedTemplate.Id,
             Version = "1.1.0",
@@ -111,7 +111,7 @@ public class FreeSqlTemplateStoreTests
             Status = PrintTemplateVersionStatus.Active
         }, ct: TestContext.Current.CancellationToken);
 
-        var result = await store.GetActiveVersionAsync(savedTemplate.Id, ct: TestContext.Current.CancellationToken);
+        var result = await versions.GetActiveByTemplateAsync(savedTemplate.Id, ct: TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal("1.1.0", result!.Version);
@@ -122,17 +122,17 @@ public class FreeSqlTemplateStoreTests
     [Fact]
     public async Task ListVersionsAsync_ReturnsVersions()
     {
-        var store = CreateStore();
+        var (templates, versions) = CreateStore();
 
         var template = new PrintTemplateEntity { Key = "k", Name = "n" };
-        await store.UpsertTemplateAsync(template, ct: TestContext.Current.CancellationToken);
-        var savedTemplate = await store.GetByKeyAsync("k", ct: TestContext.Current.CancellationToken);
+        await templates.UpsertByKeyAsync(template, ct: TestContext.Current.CancellationToken);
+        var savedTemplate = await templates.GetByKeyAsync("k", ct: TestContext.Current.CancellationToken);
 
-        await store.UpsertVersionAsync(new PrintTemplateVersionEntity { TemplateId = savedTemplate!.Id, Version = "1.1.0", Content = "c1" }, ct: TestContext.Current.CancellationToken);
-        await store.UpsertVersionAsync(new PrintTemplateVersionEntity { TemplateId = savedTemplate.Id, Version = "1.0.0", Content = "c0" }, ct: TestContext.Current.CancellationToken);
-        await store.UpsertVersionAsync(new PrintTemplateVersionEntity { TemplateId = savedTemplate.Id, Version = "1.2.0", Content = "c2" }, ct: TestContext.Current.CancellationToken);
+        await versions.UpsertVersionAsync(new PrintTemplateVersionEntity { TemplateId = savedTemplate!.Id, Version = "1.1.0", Content = "c1" }, ct: TestContext.Current.CancellationToken);
+        await versions.UpsertVersionAsync(new PrintTemplateVersionEntity { TemplateId = savedTemplate.Id, Version = "1.0.0", Content = "c0" }, ct: TestContext.Current.CancellationToken);
+        await versions.UpsertVersionAsync(new PrintTemplateVersionEntity { TemplateId = savedTemplate.Id, Version = "1.2.0", Content = "c2" }, ct: TestContext.Current.CancellationToken);
 
-        var result = await store.ListVersionsAsync(savedTemplate.Id, ct: TestContext.Current.CancellationToken);
+        var result = await versions.ListVersionsByTemplateAsync(savedTemplate.Id, ct: TestContext.Current.CancellationToken);
 
         Assert.Equal(3, result.Count);
         // OrderByDescending(Version)：按版本号倒序
@@ -144,13 +144,13 @@ public class FreeSqlTemplateStoreTests
     [Fact]
     public async Task UpsertVersionAsync_InsertsNewVersion()
     {
-        var store = CreateStore();
+        var (templates, versions) = CreateStore();
 
         var template = new PrintTemplateEntity { Key = "k", Name = "n" };
-        await store.UpsertTemplateAsync(template, ct: TestContext.Current.CancellationToken);
-        var savedTemplate = await store.GetByKeyAsync("k", ct: TestContext.Current.CancellationToken);
+        await templates.UpsertByKeyAsync(template, ct: TestContext.Current.CancellationToken);
+        var savedTemplate = await templates.GetByKeyAsync("k", ct: TestContext.Current.CancellationToken);
 
-        await store.UpsertVersionAsync(new PrintTemplateVersionEntity
+        await versions.UpsertVersionAsync(new PrintTemplateVersionEntity
         {
             TemplateId = savedTemplate!.Id,
             Version = "1.0.0",
@@ -158,11 +158,11 @@ public class FreeSqlTemplateStoreTests
             Status = PrintTemplateVersionStatus.Draft
         }, ct: TestContext.Current.CancellationToken);
 
-        var versions = await store.ListVersionsAsync(savedTemplate.Id, CancellationToken.None);
-        Assert.Single(versions);
-        Assert.Equal(savedTemplate.Id, versions[0].TemplateId);
-        Assert.Equal("1.0.0", versions[0].Version);
-        Assert.Equal("content", versions[0].Content);
+        var versionRows = await versions.ListVersionsByTemplateAsync(savedTemplate.Id, CancellationToken.None);
+        Assert.Single(versionRows);
+        Assert.Equal(savedTemplate.Id, versionRows[0].TemplateId);
+        Assert.Equal("1.0.0", versionRows[0].Version);
+        Assert.Equal("content", versionRows[0].Content);
     }
 
     // ── 异常传播（审计关键，不静默）──
@@ -176,14 +176,15 @@ public class FreeSqlTemplateStoreTests
     public async Task UpsertVersionAsync_DuplicateTemplateVersion_ThrowsNotSwallowed()
     {
         var (provider, user) = TemplateTestSupport.CreateProductionHost();
-        var store = user.Use<ITemplateStore>();
+        var templates = user.Use<PrintTemplateEntityDataService>();
+        var versions = user.Use<PrintTemplateVersionEntityDataService>();
 
         var template = new PrintTemplateEntity { Key = "k", Name = "n" };
-        await store.UpsertTemplateAsync(template, ct: TestContext.Current.CancellationToken);
-        var savedTemplate = await store.GetByKeyAsync("k", ct: TestContext.Current.CancellationToken);
+        await templates.UpsertByKeyAsync(template, ct: TestContext.Current.CancellationToken);
+        var savedTemplate = await templates.GetByKeyAsync("k", ct: TestContext.Current.CancellationToken);
 
         // 首次创建 1.0.0
-        await store.UpsertVersionAsync(new PrintTemplateVersionEntity
+        await versions.UpsertVersionAsync(new PrintTemplateVersionEntity
         {
             TemplateId = savedTemplate!.Id,
             Version = "1.0.0",
@@ -203,8 +204,8 @@ public class FreeSqlTemplateStoreTests
 
         // 异常显式暴露（审计关键资产，存储层错误不得静默）
         Assert.NotNull(ex);
-        var versions = await store.ListVersionsAsync(savedTemplate.Id, CancellationToken.None);
-        Assert.Single(versions);
+        var versionRows = await versions.ListVersionsByTemplateAsync(savedTemplate.Id, CancellationToken.None);
+        Assert.Single(versionRows);
     }
 }
 

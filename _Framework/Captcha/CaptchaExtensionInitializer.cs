@@ -37,7 +37,7 @@ public class CaptchaExtensionInitializer<TUserInfo> : ExtensionInitializer<TUser
     ///     取题 IP 频控"始终在"（fail-closed）；消费方显式注册 DB 版频控器时静默替换（TryAdd 语义，MFA V0.2.1 先例）；</item>
     /// <item><b>缓存 fallback</b>——<c>TryAddSingleton&lt;IMemoryCache, MemoryCache&gt;()</c>（挑战态存储底座；消费方显式
     ///     注册分布式缓存替代时静默替换——多实例共享挑战态，但 in-memory 自锁仅本实例内有效，多实例局限写入使用指南）；</item>
-    /// <item><b>挑战态存储</b>——<c>TryAddSingleton&lt;CaptchaChallengeStateStore&gt;()</c>（internal 基础设施单例——
+    /// <item><b>挑战态存储</b>——<c>TryAddSingleton&lt;CaptchaChallengeStateCache&gt;()</c>（internal 基础设施单例——
     ///     per-challengeId 自锁表跨门面/Provider 实例共享，in-memory CAS 防护前提，方案 §5.2）；</item>
     /// <item><b>门面</b>——<c>AddConstructibleService&lt;ICaptchaService, CaptchaService&gt;()</c>（接口可构造守卫工厂 +
     ///     实现类 throw-factory；消费方 <c>User.Use&lt;ICaptchaService&gt;()</c> 帧内解析，匿名面游客帧）；</item>
@@ -57,7 +57,7 @@ public class CaptchaExtensionInitializer<TUserInfo> : ExtensionInitializer<TUser
         services.TryAddSingleton<IMemoryCache, MemoryCache>();
 
         // 挑战态存储（internal 基础设施单例——per-challengeId SemaphoreSlim 自锁表实例级共享）
-        services.TryAddSingleton<CaptchaChallengeStateStore>();
+        services.TryAddSingleton<CaptchaChallengeStateCache>();
 
         // 门面（ADR90 正确路线——接口可构造守卫工厂 + 实现类 throw-factory；消费方 User.Use<ICaptchaService>() 解析）
         services.AddConstructibleService<ICaptchaService, CaptchaService>();

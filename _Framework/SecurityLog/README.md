@@ -32,7 +32,7 @@
 <ProjectReference Include="..\..\_Framework\SecurityLog\TKWF.Ext.SecurityLog.csproj" />
 ```
 
-> **契约拆包（v0.3.0，ADR48 D7）**：查询/分析契约（`ISecurityLogQueryService`/`ISecurityLogAnalyticsService`/`ISecurityLogStore` + DTO/Options）现定义于 `TKWF.Ext.SecurityLog.Abstractions`（命名空间保持 `TKWF.Ext.SecurityLog`）——本体经 ProjectReference 引用 Abstractions；消费方**仅引 Abstractions 即可用查询 API**；启用扩展（初始化器/过滤器）仍需引本体。
+> **契约拆包（v0.3.0，ADR48 D7）**：查询/分析契约（`ISecurityLogQueryService`/`ISecurityLogAnalyticsService`/`ISecurityLogSink` + DTO/Options）现定义于 `TKWF.Ext.SecurityLog.Abstractions`（命名空间保持 `TKWF.Ext.SecurityLog`）——本体经 ProjectReference 引用 Abstractions；消费方**仅引 Abstractions 即可用查询 API**；启用扩展（初始化器/过滤器）仍需引本体。
 
 ```csharp
 using TKWF.Ext.SecurityLog;
@@ -41,13 +41,13 @@ using TKWF.Ext.SecurityLog;
 public class MyDomainInitializer : DomainHostInitializerBase<MyUserInfo>
 {
     // 启用后自动注册（V0.4.0 领域自治根治，ADR90）：
-    //   AddConstructibleService 三接口——ISecurityLogStore + ISecurityLogQueryService + ISecurityLogAnalyticsService
+    //   AddConstructibleService 三接口——ISecurityLogSink + ISecurityLogQueryService + ISecurityLogAnalyticsService
     //   （接口 = 可构造守卫工厂：仅 User.Use<接口>() AOP 路径可解析，域外解析抛 InvalidOperationException；
     //    实现类 = throw-factory：禁止直接 DI 解析）+ SecurityLogEntityDataService（SG ADR61 自动注册）+ Options
 }
 ```
 
-> **V0.4.0（V4.10.53 ADR90 领域自治根治）**：三领域服务（`SecurityLogStore`/`SecurityLogQueryService`/`SecurityLogAnalyticsService`）继承 `DomainServiceBase`（经基类 `User` 获取用户上下文——IDomainUser 永不注册 DI，旧 TryAddScoped 构造注入 IDomainUser 生产解析必失败）+ `[DiContractIgnore]`（运行时手写注册豁免 DI001）；Initializer 注册由 `TryAddScoped` 改 **`AddConstructibleService`**（三接口守卫工厂 + 实现类 throw-factory，消费方经 `User.Use<ISecurityLogStore>()` 等解析）；`SecurityLogFilterAttribute` 的 Store 解析改 `context.DomainUser.Use<ISecurityLogStore>()`（域过滤器经 Use\<T\> AOP 窗口解析域服务，对齐 `PermissionFilterAttribute` 先例——旧 `GetOptionalService` 在守卫工厂下静默失败）。Analytics ctor 依赖 `IOptions`——Initializer `AddOptions<SecurityLoggingOptions>()` 默认值兜底。
+> **V0.4.0（V4.10.53 ADR90 领域自治根治）**：三领域服务（`SecurityLogSink`/`SecurityLogQueryService`/`SecurityLogAnalyticsService`）继承 `DomainServiceBase`（经基类 `User` 获取用户上下文——IDomainUser 永不注册 DI，旧 TryAddScoped 构造注入 IDomainUser 生产解析必失败）+ `[DiContractIgnore]`（运行时手写注册豁免 DI001）；Initializer 注册由 `TryAddScoped` 改 **`AddConstructibleService`**（三接口守卫工厂 + 实现类 throw-factory，消费方经 `User.Use<ISecurityLogSink>()` 等解析）；`SecurityLogFilterAttribute` 的 Sink 解析改 `context.DomainUser.Use<ISecurityLogSink>()`（域过滤器经 Use\<T\> AOP 窗口解析域服务，对齐 `PermissionFilterAttribute` 先例——旧 `GetOptionalService` 在守卫工厂下静默失败）。Analytics ctor 依赖 `IOptions`——Initializer `AddOptions<SecurityLoggingOptions>()` 默认值兜底。
 ```
 
 ### 2. 启用采集过滤器（opt-in，对齐 AddAuditLog 先例）
@@ -123,7 +123,7 @@ public class SecurityAuditService : DomainServiceBase
 | Lockout | `LoginByContextAsync` 锁定分支 | **判定（C4）**：`AuthenticationException` 消息含"锁定"关键字（**异常消息文案耦合——主框架改文案需回归，无守卫测试**） |
 | Register | `RegisterSecureAsync` | 返回值 `RegisterResult.Success` |
 | Challenge | `RequestChallengeAsync` | 正常返回 = Success |
-| **Freeze / Unfreeze** | **（扩展直写——非过滤器采集）** AuthCenter 冻结/解冻门面经 `User.Use<ISecurityLogStore>()` 直写（ADR-AuthCenter-密码策略与口令协议 决策 7——`UserName` 填被冻结账号，操作者在 `Detail`） | 直写方自控 |
+| **Freeze / Unfreeze** | **（扩展直写——非过滤器采集）** AuthCenter 冻结/解冻门面经 `User.Use<ISecurityLogSink>()` 直写（ADR-AuthCenter-密码策略与口令协议 决策 7——`UserName` 填被冻结账号，操作者在 `Detail`） | 直写方自控 |
 | **Bind / Unbind** | **（扩展直写——非过滤器采集，V0.11.0）** AuthCenter `AuthFactorService` 认证因素绑定/解绑直写审计副本（领域事实源 `AuthFactorEvent`，ADR-AuthCenter-认证因素模型与冻结解绑） | 直写方自控 |
 
 **Result 判定细则**：
@@ -136,10 +136,10 @@ public class SecurityAuditService : DomainServiceBase
 ## 四、只增不改语义（Oracle C2）
 
 - `SecurityLogEntity` / `SecurityLogEntityDataService` **无 Update/Delete 业务方法**、**不标 `[GenerateController(FromDataService=true)]`**——不生成任何管理端点。
-- 写路径一（过滤器采集主路径）：`SecurityLogFilterAttribute` → `ISecurityLogStore.SaveAsync` → `SecurityLogEntityDataService.EntityCreateAsync`（追加写）。
-- 写路径二（扩展直写——V0.3.1+，ADR-AuthCenter-密码策略与口令协议 决策 6/7）：扩展可经 `User.Use<ISecurityLogStore>()` 直写安全事件（须自读 `IOptions<SecurityLoggingOptions>` 门控：`Enabled=false` 或 `EventTypes` 非空且不含目标事件类型时跳过写入——绕过过滤器内 `SecurityLogFilterAttribute` L110 门控，补齐语义对齐）。先例：AuthCenter 冻结/解冻门面直写 `Freeze`/`Unfreeze` 事件、认证因素绑定/解绑直写 `Bind`/`Unbind` 事件（V0.11.0，ADR-AuthCenter-认证因素模型与冻结解绑）。
+- 写路径一（过滤器采集主路径）：`SecurityLogFilterAttribute` → `ISecurityLogSink.SaveAsync` → `SecurityLogEntityDataService.EntityCreateAsync`（追加写）。
+- 写路径二（扩展直写——V0.3.1+，ADR-AuthCenter-密码策略与口令协议 决策 6/7）：扩展可经 `User.Use<ISecurityLogSink>()` 直写安全事件（须自读 `IOptions<SecurityLoggingOptions>` 门控：`Enabled=false` 或 `EventTypes` 非空且不含目标事件类型时跳过写入——绕过过滤器内 `SecurityLogFilterAttribute` L110 门控，补齐语义对齐）。先例：AuthCenter 冻结/解冻门面直写 `Freeze`/`Unfreeze` 事件、认证因素绑定/解绑直写 `Bind`/`Unbind` 事件（V0.11.0，ADR-AuthCenter-认证因素模型与冻结解绑）。
 - `CreateTime` 列 `[Column(CanUpdate = false)]` 列级兜底。
-- 数据访问红线合规：Store/QueryService **不注入 IFreeSql / IEntityDAC**，全走 SG1 DataService。
+- 数据访问红线合规：Sink/QueryService **不注入 IFreeSql / IEntityDAC**，全走 SG1 DataService。
 
 ## 五、实体表结构
 
@@ -148,7 +148,7 @@ public class SecurityAuditService : DomainServiceBase
 | 列名 | 类型 | 说明 |
 |------|------|------|
 | Id | BIGINT (PK, Identity) | 主键 |
-| EventType | NVARCHAR(32) | Login/Logout/PasswordChange/PasswordReset/Lockout/Register/Challenge/Freeze/Unfreeze/Bind/Unbind（后四者**扩展直写**——事件表直写语义：扩展门面经 `ISecurityLogStore` 直写审计副本、写入方自控，见 §三/§四） |
+| EventType | NVARCHAR(32) | Login/Logout/PasswordChange/PasswordReset/Lockout/Register/Challenge/Freeze/Unfreeze/Bind/Unbind（后四者**扩展直写**——事件表直写语义：扩展门面经 `ISecurityLogSink` 直写审计副本、写入方自控，见 §三/§四） |
 | EventCategory | NVARCHAR(32) | Authentication（v0.1.0 均为 Authentication） |
 | UserName | NVARCHAR(128) | 尝试用户名（登录失败 = 请求输入） |
 | UserId | BIGINT? | 认证成功后回填 |
@@ -183,7 +183,7 @@ public class SecurityAuditService : DomainServiceBase
 
 - `SecurityLogFilterAttribute<TUserInfo>` 派生 `DomainFilterAttribute<TUserInfo>` + 实现 `IExceptionAwareFilter`（异常路径触发 PostProceed）——对齐 `AuditLogFilterAttribute` 模式。
 - IP 经 `IAmbientContext["ClientIp"]`（对齐 `AuthController.GetClientIp`）；`CanWeGo` 白名单判定 `Target is IAuthController` / `Target is IPasswordResetFlow` / 方法名集合。
-- `ISecurityLogStore` / `ISecurityLogQueryService` / `SecurityLogEntry` 均为扩展侧自建接口（不修改主框架）。
+- `ISecurityLogSink` / `ISecurityLogQueryService` / `SecurityLogEntry` 均为扩展侧自建接口（不修改主框架）。
 
 ## 九、组件清单（Component List）
 
@@ -191,7 +191,7 @@ public class SecurityAuditService : DomainServiceBase
 |----------|---------|------------|
 | **`SecurityLogEntity`** | 安全日志表实体（SG1 声明式，11 列，只增不改 + CreateTime UTC） | 内置，`partial class` + `[DomainGenerateCode]` |
 | **`SecurityLogFilterAttribute<TUserInfo>`** | 安全事件采集过滤器（Domain AOP + CanWeGo 白名单 + Result/Lockout 判定） | 内置（消费方 opt-in：`builder.AddSecurityLog()`） |
-| **`ISecurityLogStore`** | 安全事件写入存储（追加写） | `SecurityLogStore`（internal sealed，委托 DataService；契约定义于 SecurityLog.Abstractions） |
+| **`ISecurityLogSink`** | 安全事件写入存储（追加写） | `SecurityLogSink`（internal sealed，委托 DataService；契约定义于 SecurityLog.Abstractions） |
 | **`ISecurityLogQueryService`** | 分页/过滤查询 + 详情 + 计数（列表 DTO 不含 Detail） | `SecurityLogQueryService`（internal sealed，委托 DataService；契约定义于 SecurityLog.Abstractions） |
 | **`ISecurityLogAnalyticsService`** | v0.2.0 异常检测聚合（失败次数 TopN by 用户名/来源 IP）+ 保留天数清理 | `SecurityLogAnalyticsService`（internal sealed，委托 DataService + IOptions + ILogger，异常静默；契约定义于 SecurityLog.Abstractions） |
 | **`SecurityLogEntityDataService`** | SG1 DataService——CRUD 转发 + v0.2.0 聚合（GetTopFailedByUserAsync/GetTopFailedByIpAsync）+ 清理（DeleteExpiredAsync） | xCodeGen 生成（.g.cs + 手写分部业务方法） |

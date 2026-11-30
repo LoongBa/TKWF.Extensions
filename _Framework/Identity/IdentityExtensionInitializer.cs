@@ -13,11 +13,13 @@ namespace TKWF.Ext.Identity
     /// <summary>
     /// 身份管理扩展初始化器——经 [TKWFExtension] 被 SG1 发现，三钩子接线：
     /// <list type="bullet">
-    /// <item><see cref="ConfigureServices"/>——注册 <see cref="IUserStore"/> + <see cref="IRoleStore"/> +
-    ///     <see cref="IUserManager"/>（AddConstructibleService）+ 接线型两契约（TryAddScoped / AddScoped）</item>
+    /// <item><see cref="ConfigureServices"/>——注册 <see cref="IUserManager"/>（AddConstructibleService，
+    ///     门面直接组合 DataService）+ 接线型两契约（TryAddScoped / AddScoped）</item>
     /// <item>ConfigureFilters——不调用（V0.1.0 无过滤器）</item>
     /// <item>InitializeAsync——System 作用域幂等创建 Admin 系统角色种子</item>
     /// </list>
+    /// <para>V0.6.0 Store 红线清理：删除 <c>IUserStore</c>/<c>UserStore</c>/<c>IRoleStore</c>/<c>RoleStore</c>
+    /// 四符号，用户/角色方法并入 <see cref="IUserManager"/> 门面。</para>
     /// </summary>
     [TKWFExtension("Identity")]
     [TKWFExtensionCapability(ServiceType = typeof(IUserManager), QuerySurface = "FullIQueryable")]
@@ -33,12 +35,12 @@ namespace TKWF.Ext.Identity
         public override string Description => "身份管理扩展——用户、角色、用户角色分配与凭据验证";
 
         /// <summary>
-        /// 注册用户/角色存储与管理服务。
+        /// 注册用户管理门面与接线型契约。
         /// <para>V4.10.53（领域自治根治，正确路线）三态注册：</para>
         /// <list type="bullet">
-        /// <item><see cref="IUserStore"/> / <see cref="IRoleStore"/> / <see cref="IUserManager"/>（接口 : IDomainService）
-        ///     用 <c>AddConstructibleService</c>——接口可构造守卫工厂（CurrentAopUser 守卫）+ 实现类 throw-factory；
-        ///     消费方经 <c>User.Use&lt;IUserStore&gt;()</c> / <c>User.Use&lt;IRoleStore&gt;()</c> / <c>User.Use&lt;IUserManager&gt;()</c> 解析。</item>
+        /// <item><see cref="IUserManager"/>（接口 : IDomainService）用 <c>AddConstructibleService</c>——
+        ///     接口可构造守卫工厂（CurrentAopUser 守卫）+ 实现类 throw-factory；消费方经
+        ///     <c>User.Use&lt;IUserManager&gt;()</c> 解析。</item>
         /// <item><see cref="IAccountPasswordManager"/>（Account.Abstractions 契约，非 IDomainService——不可修改）
         ///     保持 TryAddScoped 接线型普通 DI——Account.DefaultPasswordResetFlow 经 GetService 解析。</item>
         /// <item><see cref="IRoleProvider{TUserInfo}"/>（Permissions.Abstractions 契约，非 IDomainService——不可修改）
@@ -54,8 +56,6 @@ namespace TKWF.Ext.Identity
 
             // V4.10.53（领域自治根治）：门面注册改 AddConstructibleService——旧 TryAddScoped 构造注入
             // IDomainUser（永不注册 DI——D01）生产解析必失败（v0.3.3 同根缺陷）；消费方统一经 User.Use<T>() 解析。
-            services.AddConstructibleService<IUserStore, UserStore>();
-            services.AddConstructibleService<IRoleStore, RoleStore>();
             services.AddConstructibleService<IUserManager, UserManager>();
 
             // V0.2.0 VEntity：UserRoleViewDataService 手写——v4.10.8 (ADR61) 起经 DomainReadOnlyDataServiceBase 基类判定自动注册
@@ -72,12 +72,12 @@ namespace TKWF.Ext.Identity
 
         /// <summary>
         /// 幂等创建 Admin 系统角色种子——仅示初始化钩子用法，不创建默认用户。
-        /// <para>Admin 角色已存在则跳过（幂等）；创建失败静默（RoleStore 异常静默），不阻塞扩展启动。
+        /// <para>Admin 角色已存在则跳过（幂等）；创建失败（DB 异常）向上传播，不静默吞写错误。
         /// 真实持久化未接线（未注册 <see cref="IEntityDAC{TEntity}"/>——消费方 FreeSql 接线）时跳过种子
         /// （参照 Permissions 无 IEntityDAC 时跳过种子）。</para>
-        /// <para>V4.10.53（领域自治根治）：IRoleStore 注册形态改 AddConstructibleService——裸
-        /// <c>sp.GetService&lt;IRoleStore&gt;()</c> 触 CurrentAopUser 守卫必抛；改经 System 作用域 +
-        /// <c>sysScope.System.Use&lt;IRoleStore&gt;()</c>（方案 A'，对齐 Tagging/Permissions 同款——Use&lt;T&gt;
+        /// <para>V4.10.53（领域自治根治）：IUserManager 注册形态为 AddConstructibleService——裸
+        /// <c>sp.GetService&lt;IUserManager&gt;()</c> 触 CurrentAopUser 守卫必抛；改经 System 作用域 +
+        /// <c>sysScope.System.Use&lt;IUserManager&gt;()</c>（方案 A'，对齐 Tagging/Permissions 同款——Use&lt;T&gt;
         /// 内设 CurrentAopUser=SystemUser）。V4.10.25 (ADR78)：sp 经参数传入（替代 IServiceProviderAware setter 注入）。</para>
         /// </summary>
         public override async Task InitializeAsync(IServiceProvider sp)
@@ -87,25 +87,25 @@ namespace TKWF.Ext.Identity
             if (scope.ServiceProvider.GetService<IEntityDAC<RoleEntity>>() is null) return;
 
             // V4.10.53（领域自治根治，修复既有已知缺陷——对齐 Authentication V0.3.1 / Tagging / Permissions 方案 A'）：
-            // IRoleStore 经 AddConstructibleService 注册——经 System 作用域 + sysScope.System.Use<IRoleStore>() 解析
+            // IUserManager 经 AddConstructibleService 注册——经 System 作用域 + sysScope.System.Use<IUserManager>() 解析。
             // V0.5.1（同 AuthCenter V0.5.4 defect 复制链修复）：BeginSystemScopeAsync(sp) 传 root 不建子 scope，
             // ValidateScopes（Development）下 Scoped 解析崩——改不传参（框架内部 CreateScope）
             var host = sp.GetRequiredService<DomainHost<TUserInfo>>();
             await using var sysScope = await host.BeginSystemScopeAsync();
-            var roleStore = sysScope.System.Use<IRoleStore>();
-            await SeedAdminRoleAsync(roleStore);
+            var userManager = sysScope.System.Use<IUserManager>();
+            await SeedAdminRoleAsync(userManager);
         }
 
         /// <summary>
-        /// 种子核心（供 InitializeAsync 经 System 作用域解析 IRoleStore 后调用；测试直测本方法，免宿主）。
+        /// 种子核心（供 InitializeAsync 经 System 作用域解析 IUserManager 后调用；测试直测本方法，免宿主）。
         /// 幂等创建 Admin 系统角色——已存在则跳过，不覆盖消费方既有角色。
         /// </summary>
-        internal static async Task SeedAdminRoleAsync(IRoleStore roleStore)
+        internal static async Task SeedAdminRoleAsync(IUserManager userManager)
         {
-            var admin = await roleStore.GetByNameAsync("Admin");
+            var admin = await userManager.GetRoleByNameAsync("Admin");
             if (admin != null) return; // 已存在，幂等跳过
 
-            await roleStore.CreateAsync(new RoleEntity
+            await userManager.CreateRoleAsync(new RoleEntity
             {
                 Name = "Admin",
                 DisplayName = "管理员",

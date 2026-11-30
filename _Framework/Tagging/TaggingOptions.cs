@@ -17,8 +17,8 @@ namespace TKWF.Ext.Tagging;
 public sealed class TaggingOptions
 {
     /// <summary>
-    /// 启动时自动从 <see cref="ITagRuleStore.GetEnabledAsync"/> 加载启用规则到 <see cref="ITagService"/>
-    /// （闭环 v0.3.0 P2-3 规则陈旧性）。Store 规则覆盖配置节 <see cref="DefaultRules"/>（Store 为权威数据源）。
+    /// 启动时自动从 <see cref="TagRuleEntityDataService.GetEnabledRulesAsync"/> 加载启用规则到 <see cref="ITagService"/>
+    /// （闭环 v0.3.0 P2-3 规则陈旧性）。持久化规则覆盖配置节 <see cref="DefaultRules"/>（持久化为权威数据源）。
     /// 默认 false——消费方显式 <see cref="ITagService.LoadRules"/>。
     /// </summary>
     public bool AutoLoadRulesFromStore { get; set; }

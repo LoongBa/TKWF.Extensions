@@ -29,7 +29,7 @@
     <PackageReference Include="TKWF.Domain.FreeSql" Condition="'$(UseLocalFw)' != 'true'" />
     <Reference Include="TKWF.Domain.FreeSql" HintPath="$(_LocalFwRefsDir)TKWF.Domain.FreeSql.dll" Condition="'$(UseLocalFw)' == 'true' And Exists('$(_LocalFwRefsDir)TKWF.Domain.FreeSql.dll')" />
 
-    <!-- V0.3.0 提取（ADR48 D7 依赖倒置）：公开契约（ISecurityLogStore/ISecurityLogQueryService/ISecurityLogAnalyticsService + DTO/Options）→ Abstractions 项目 -->
+    <!-- V0.3.0 提取（ADR48 D7 依赖倒置）：公开契约（ISecurityLogSink/ISecurityLogQueryService/ISecurityLogAnalyticsService + DTO/Options）→ Abstractions 项目 -->
     <ProjectReference Include="..\SecurityLog.Abstractions\TKWF.Ext.SecurityLog.Abstractions.csproj" />
 
     <!-- V0.5.0：复用审计落库失败信号契约（IAuditFailureHook/AuditPersistFailure/AuditFacet）——契约包依赖（ADR48 D7） -->
@@ -64,7 +64,7 @@
     <_XCG_ConfigPath>$(MSBuildProjectDirectory)\..\..\.xCodeGen\extensions\securitylog.xCodeGen.json</_XCG_ConfigPath>
   </PropertyGroup>
 
-  <!-- 测试项目访问 internal（SecurityLogStore/SecurityLogQueryService/DataService） -->
+  <!-- 测试项目访问 internal（SecurityLogSink/SecurityLogQueryService/DataService） -->
   <ItemGroup>
     <InternalsVisibleTo Include="TKWF.Ext.SecurityLog.Tests" />
   </ItemGroup>

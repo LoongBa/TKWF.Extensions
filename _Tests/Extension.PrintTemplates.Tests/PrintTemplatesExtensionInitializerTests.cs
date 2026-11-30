@@ -14,20 +14,6 @@ namespace TKWF.Ext.PrintTemplates.Tests;
 public class PrintTemplatesExtensionInitializerTests
 {
     [Fact]
-    public void ConfigureServices_Registers_ITemplateStore_FactoryDescriptor()
-    {
-        var services = new ServiceCollection();
-        new PrintTemplatesExtensionInitializer<TestUserInfo>().ConfigureServices(services);
-
-        // V0.3.0：AddConstructibleService——接口注册为构造工厂（非实现映射），Scoped 生命周期
-        var descriptor = services.First(d => d.ServiceType == typeof(ITemplateStore));
-
-        Assert.Null(descriptor.ImplementationType);
-        Assert.NotNull(descriptor.ImplementationFactory);
-        Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
-    }
-
-    [Fact]
     public void ConfigureServices_Registers_ITemplateManager_FactoryDescriptor()
     {
         var services = new ServiceCollection();
@@ -38,20 +24,6 @@ public class PrintTemplatesExtensionInitializerTests
         Assert.Null(descriptor.ImplementationType);
         Assert.NotNull(descriptor.ImplementationFactory);
         Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
-    }
-
-    [Fact]
-    public void ConfigureServices_Registers_TemplateStore_ThrowFactory()
-    {
-        var services = new ServiceCollection();
-        new PrintTemplatesExtensionInitializer<TestUserInfo>().ConfigureServices(services);
-
-        // 实现类注册为 throw-factory——禁止直接 DI 解析，必须经 User.Use<ITemplateStore>() 创建
-        var descriptor = services.First(d => d.ServiceType == typeof(TemplateStore));
-        Assert.NotNull(descriptor.ImplementationFactory);
-
-        var provider = services.BuildServiceProvider();
-        Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<TemplateStore>());
     }
 
     [Fact]
@@ -75,10 +47,6 @@ public class PrintTemplatesExtensionInitializerTests
         new PrintTemplatesExtensionInitializer<TestUserInfo>().ConfigureServices(services);
         services.AddLogging();
         var provider = services.BuildServiceProvider();
-
-        var storeEx = Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<ITemplateStore>());
-        Assert.Contains("领域架构守卫", storeEx.Message);
-        Assert.Contains("ITemplateStore", storeEx.Message);
 
         var managerEx = Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<ITemplateManager>());
         Assert.Contains("领域架构守卫", managerEx.Message);

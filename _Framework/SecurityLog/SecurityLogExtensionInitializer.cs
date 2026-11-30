@@ -11,7 +11,7 @@ namespace TKWF.Ext.SecurityLog
     /// 安全日志扩展初始化器——经 <c>[TKWFExtension("SecurityLog")]</c> 被 SG1 发现，三钩子接线：
     /// <list type="bullet">
     /// <item><see cref="ConfigureServices"/>——注册 Options（<c>TKWF:SecurityLog</c>）+ SG1 DataService +
-    ///       <see cref="ISecurityLogStore"/> + <see cref="ISecurityLogQueryService"/> + <see cref="ISecurityLogAnalyticsService"/>
+    ///       <see cref="ISecurityLogSink"/> + <see cref="ISecurityLogQueryService"/> + <see cref="ISecurityLogAnalyticsService"/>
     ///       （均 <c>AddConstructibleService</c>——接口可构造守卫工厂 + 实现类 throw-factory，消费方 <c>User.Use&lt;接口&gt;()</c> 解析）</item>
     /// <item><see cref="ConfigureFilters"/>——不自动注册过滤器（消费方 opt-in：<c>ConfigureGlobalFilters</c> 中
     ///       <c>builder.AddSecurityLog()</c>，对齐 <c>FilterBuilder.AddAuditLog()</c> 先例）</item>
@@ -39,7 +39,7 @@ namespace TKWF.Ext.SecurityLog
         ///       （域作用域外解析即抛 InvalidOperationException——DI004 运行期兜底）；</item>
         /// <item>实现类 → throw-factory：禁止直接 DI 解析（运行时永不调用，仅满足 ValidateOnBuild）；</item>
         /// <item>旧形态构造注入 <see cref="IDomainUser"/> 而 IDomainUser 永不注册 DI（D01）→ 生产解析必失败
-        ///       （v0.3.3 同根缺陷）；消费方统一经 <c>User.Use&lt;ISecurityLogStore&gt;()</c> 等解析。</item>
+        ///       （v0.3.3 同根缺陷）；消费方统一经 <c>User.Use&lt;ISecurityLogSink&gt;()</c> 等解析。</item>
         /// </list>
         /// Analytics ctor 依赖 <see cref="Microsoft.Extensions.Options.IOptions{TOptions}"/>——<c>AddOptions</c>
         /// 注册默认值兜底（无 IConfiguration 的非 Web 宿主仍可解析），消费方 <c>Configure&lt;T&gt;(section)</c> 覆盖。</para>
@@ -54,7 +54,7 @@ namespace TKWF.Ext.SecurityLog
             // 2. SG1 DataService——ADR61 起自动注册（可构造工厂），不再手动 TryAddScoped
 
             // 3. 写入存储（只增不改：仅 SaveAsync）——AddConstructibleService 接口守卫工厂 + 实现 throw-factory
-            services.AddConstructibleService<ISecurityLogStore, SecurityLogStore>();
+            services.AddConstructibleService<ISecurityLogSink, SecurityLogSink>();
 
             // 4. 查询服务（分页/过滤/Count/GetDetailAsync）
             services.AddConstructibleService<ISecurityLogQueryService, SecurityLogQueryService>();

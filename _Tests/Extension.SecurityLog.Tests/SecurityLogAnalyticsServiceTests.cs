@@ -39,7 +39,7 @@ public class SecurityLogAnalyticsServiceTests
     {
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         await store.SaveAsync(Login("alice", 1, "10.0.0.1", "Failed", "密码错误"), ct: TestContext.Current.CancellationToken);   // alice: 3 Failed
         await store.SaveAsync(Login("alice", 1, "10.0.0.1", "Failed", "密码错误"), ct: TestContext.Current.CancellationToken);
         await store.SaveAsync(Login("alice", 1, "10.0.0.1", "Failed", "密码错误"), ct: TestContext.Current.CancellationToken);
@@ -99,7 +99,7 @@ public class SecurityLogAnalyticsServiceTests
     {
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         await store.SaveAsync(Login("alice", 1, "10.0.0.1", "Failed", null), ct: TestContext.Current.CancellationToken);    // alice: 2 次
         await store.SaveAsync(Login("alice", 2, "10.0.0.2", "Failed", null), ct: TestContext.Current.CancellationToken);
         await store.SaveAsync(Login("bob", 3, "10.0.0.3", "Failed", null), ct: TestContext.Current.CancellationToken);     // bob: 1 次
@@ -123,7 +123,7 @@ public class SecurityLogAnalyticsServiceTests
     {
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         await store.SaveAsync(Login("alice", 1, "10.0.0.1", "Failed", null), ct: TestContext.Current.CancellationToken);   // IP 1: 2 次
         await store.SaveAsync(Login("bob", 2, "10.0.0.1", "Failed", null), ct: TestContext.Current.CancellationToken);
         await store.SaveAsync(Login("carol", 3, "10.0.0.2", "Failed", null), ct: TestContext.Current.CancellationToken);   // IP 2: 1 次

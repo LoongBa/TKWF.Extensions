@@ -45,7 +45,7 @@ internal sealed class SignalRTestHost : IDisposable
     public INotificationPublisher Publisher => _user.Use<INotificationPublisher>();
 
     /// <summary>收件箱门面（生产 AOP 路径）。</summary>
-    public INotificationStore Store => _user.Use<INotificationStore>();
+    public INotificationInboxService Store => _user.Use<INotificationInboxService>();
 
     /// <summary>偏好管理门面（生产 AOP 路径）。</summary>
     public INotificationPreferenceManager PreferenceManager => _user.Use<INotificationPreferenceManager>();

@@ -325,7 +325,7 @@ internal sealed class AuthFactorService : DomainServiceBase, IAuthFactorService
         var operatorName = operatorNameOverride ?? CurrentOperatorName();
         try
         {
-            var store = User.Use<ISecurityLogStore>();
+            var store = User.Use<ISecurityLogSink>();
             await store.SaveAsync(new SecurityLogEntry(
                 EventType: eventType,
                 EventCategory: SecurityLogEventTypes.CategoryAuthentication,

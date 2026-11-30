@@ -5,10 +5,10 @@ using TKWF.Ext.Notifications;
 namespace TKWF.Ext.Notifications.Tests;
 
 /// <summary>
-/// <see cref="INotificationStore"/> 收件箱测试——经 DI 容器解析真实实现；
+/// <see cref="INotificationInboxService"/> 收件箱测试——经 DI 容器解析真实实现；
 /// 数据经 <see cref="INotificationPublisher"/> 真实发布产生（定义校验 + InboxNotifier 落库全链路）。
 /// </summary>
-public class NotificationStoreTests
+public class NotificationInboxServiceTests
 {
     [Fact]
     public async Task GetUnread_ReturnsOnlyUnread()

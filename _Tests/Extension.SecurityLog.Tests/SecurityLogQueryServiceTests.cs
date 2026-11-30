@@ -22,7 +22,7 @@ public class SecurityLogQueryServiceTests
     {
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         await store.SaveAsync(Login("alice", 1, "10.0.0.1", "Success", null), ct: TestContext.Current.CancellationToken);
         await store.SaveAsync(Login("bob", 2, "10.0.0.2", "Failed", "密码错误"), ct: TestContext.Current.CancellationToken);
         await store.SaveAsync(Login("carol", 3, "10.0.0.3", "Failed", "账户已锁定"), ct: TestContext.Current.CancellationToken);
@@ -40,7 +40,7 @@ public class SecurityLogQueryServiceTests
     {
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         await store.SaveAsync(Login("alice", 1, "10.0.0.1", "Success", null), ct: TestContext.Current.CancellationToken);
         await store.SaveAsync(Login("bob", 2, "10.0.0.2", "Failed", "密码错误"), ct: TestContext.Current.CancellationToken);
 
@@ -56,7 +56,7 @@ public class SecurityLogQueryServiceTests
     {
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         await store.SaveAsync(Login("alice", 1, "203.0.113.7", "Success", null), ct: TestContext.Current.CancellationToken);
         await store.SaveAsync(Login("bob", 2, "198.51.100.9", "Failed", "密码错误"), ct: TestContext.Current.CancellationToken);
 
@@ -72,7 +72,7 @@ public class SecurityLogQueryServiceTests
     {
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         await store.SaveAsync(Login("alice", 1, "10.0.0.1", "Success", null), ct: TestContext.Current.CancellationToken);
         await store.SaveAsync(Login("bob", 2, "10.0.0.2", "Failed", "密码错误"), ct: TestContext.Current.CancellationToken);
         await store.SaveAsync(new SecurityLogEntry("Logout", "Authentication", "alice", 1, null, null, "Success", null, null), ct: TestContext.Current.CancellationToken);
@@ -130,7 +130,7 @@ public class SecurityLogQueryServiceTests
     {
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         for (int i = 0; i < 5; i++)
             await store.SaveAsync(Login($"user{i}", i, $"10.0.0.{i}", "Success", null), ct: TestContext.Current.CancellationToken);
 
@@ -148,7 +148,7 @@ public class SecurityLogQueryServiceTests
     {
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         await store.SaveAsync(Login("alice", 1, "10.0.0.1", "Failed", "密码错误"), ct: TestContext.Current.CancellationToken);
 
         var query = host.User.Use<ISecurityLogQueryService>();
@@ -170,7 +170,7 @@ public class SecurityLogQueryServiceTests
     {
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         await store.SaveAsync(new SecurityLogEntry(
             "Login", "Authentication", "bob", null, "198.51.100.9", "Mozilla/5.0", "Failed",
             "账户已锁定，请联系管理员解锁", "corr-9"), ct: TestContext.Current.CancellationToken);
@@ -201,7 +201,7 @@ public class SecurityLogQueryServiceTests
     {
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         await store.SaveAsync(Login("alice", 1, "10.0.0.1", "Success", null), ct: TestContext.Current.CancellationToken);
         await store.SaveAsync(Login("bob", 2, "10.0.0.2", "Failed", "密码错误"), ct: TestContext.Current.CancellationToken);
         await store.SaveAsync(Login("bob", 3, "10.0.0.3", "Failed", "密码错误"), ct: TestContext.Current.CancellationToken);
@@ -218,7 +218,7 @@ public class SecurityLogQueryServiceTests
     {
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         for (int i = 0; i < 60; i++)
             await store.SaveAsync(Login($"user{i}", i, $"10.0.0.{i % 10}", "Success", null), ct: TestContext.Current.CancellationToken);
 

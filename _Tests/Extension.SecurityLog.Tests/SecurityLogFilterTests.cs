@@ -55,7 +55,7 @@ public class SecurityLogFilterTests
     [Fact]
     public async Task LoginByPassword_WrongPassword_RecordsFailedWithSanitizedDetail()
     {
-        var store = new SecurityLogFilterPipeline.CapturingSecurityLogStore();
+        var store = new SecurityLogFilterPipeline.CapturingSecurityLogSink();
 
         var ex = await Assert.ThrowsAsync<AuthenticationException>(() =>
             SecurityLogFilterPipeline.RunAsync(ctx =>
@@ -87,7 +87,7 @@ public class SecurityLogFilterTests
     [Fact]
     public async Task LoginByContext_LockedAccount_RecordsLockoutEvent()
     {
-        var store = new SecurityLogFilterPipeline.CapturingSecurityLogStore();
+        var store = new SecurityLogFilterPipeline.CapturingSecurityLogSink();
 
         await Assert.ThrowsAsync<AuthenticationException>(() =>
             SecurityLogFilterPipeline.RunAsync(ctx =>
@@ -131,7 +131,7 @@ public class SecurityLogFilterTests
     [Fact]
     public async Task Login_NonAuthenticationException_NotRecorded()
     {
-        var store = new SecurityLogFilterPipeline.CapturingSecurityLogStore();
+        var store = new SecurityLogFilterPipeline.CapturingSecurityLogSink();
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             SecurityLogFilterPipeline.RunAsync(ctx =>
@@ -332,7 +332,7 @@ public class SecurityLogFilterTests
     [Fact]
     public async Task Store_Throws_SilentlySwallowed_LoginNotBlocked()
     {
-        var store = new SecurityLogFilterPipeline.CapturingSecurityLogStore { ThrowOnSave = new InvalidOperationException("db down") };
+        var store = new SecurityLogFilterPipeline.CapturingSecurityLogSink { ThrowOnSave = new InvalidOperationException("db down") };
 
         // 不抛异常（SaveAsync 异常被 Store 静默，且过滤器兜底）——登录流程正常返回
         var entries = await SecurityLogFilterPipeline.RunAsync(ctx =>
@@ -351,13 +351,13 @@ public class SecurityLogFilterTests
         Assert.Empty(entries);   // 落库失败 → 无条目（异常被静默吞掉）
     }
 
-    // ── 端到端：过滤器 → 真实 SecurityLogStore → DataService → SQLite 落库 ──
+    // ── 端到端：过滤器 → 真实 SecurityLogSink → DataService → SQLite 落库 ──
 
     [Fact]
     public async Task Filter_RealStore_Sqlite_EndToEndPersists()
     {
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
-        var store = SecurityLogTestHost.CreateStore(fsql);
+        var store = SecurityLogTestHost.CreateSink(fsql);
 
         await SecurityLogFilterPipeline.RunAsync(ctx =>
         {

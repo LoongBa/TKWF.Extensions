@@ -11,30 +11,30 @@ using TKW.Framework.Domain.Interfaces;
 namespace TKWF.Ext.Notifications
 {
     /// <summary>
-    /// 收件箱存储实现——经 <see cref="UserNotificationEntityDataService"/> + <see cref="UserNotificationViewDataService"/>
+    /// 收件箱服务实现——经 <see cref="UserNotificationEntityDataService"/> + <see cref="UserNotificationViewDataService"/>
     /// （SG1 DataService + VEntity 手写只读 DataService）委托持久化，遵循数据访问红线（2026-09-07 用户裁定）：不直接注入 IFreeSql。
     /// <para>V0.2.0：按通知名过滤改用 <see cref="UserNotificationViewDataService"/>（VEntity JOIN 单查询，替代两步查询）。</para>
     /// <para>异常静默对齐既有扩展：查询失败返回空/0，写入失败记录 Warning。</para>
     /// <para>V4.10.53（领域自治根治，ADR90 正确路线）：继承 <see cref="DomainServiceBase"/>——经基类 <c>User</c>
     /// 获取用户上下文（IDomainUser 永不注册 DI——D01 领域自治，旧 TryAddScoped 构造注入 IDomainUser 生产必失败）；
-    /// DataService 经 <c>User.Use&lt;XxxDataService&gt;()</c> NoAop 懒加载（DI004 零豁免）。注册形态改
-    /// <c>AddConstructibleService&lt;INotificationStore, NotificationStore&gt;</c>（接口可构造守卫工厂 + 实现类 throw-factory）。
-    /// <b>命名重组候选（本批不改）</b>：NotificationStore 是组合门面 + 降级矩阵，命名重组
-    /// NotificationStore → NotificationInboxManager 留待后续批次。</para>
+    /// DataService 经 <c>User.Use&lt;XxxDataService&gt;()</c> NoAop 懒加载（DI004 零豁免）。注册形态用
+    /// <c>AddConstructibleService&lt;INotificationInboxService, NotificationInboxService&gt;</c>（接口可构造守卫工厂 + 实现类 throw-factory）。
+    /// <b>命名（V0.7.0 Store 红线清理）</b>：组合门面 + 降级矩阵，已正名为 <c>NotificationInboxService</c>
+    /// （接口 <c>INotificationInboxService</c>——收件箱业务语义；原 Store 命名废弃）。</para>
     /// </summary>
     [DiContractIgnore]
-    internal sealed class NotificationStore : DomainServiceBase, INotificationStore
+    internal sealed class NotificationInboxService : DomainServiceBase, INotificationInboxService
     {
         private UserNotificationEntityDataService? _userNotificationDataService;
         private UserNotificationViewDataService? _userNotificationViewDataService;
-        private readonly ILogger<NotificationStore> _logger;
+        private readonly ILogger<NotificationInboxService> _logger;
 
         private UserNotificationEntityDataService UserNotificationDataService => _userNotificationDataService ??= User.Use<UserNotificationEntityDataService>();
         private UserNotificationViewDataService UserNotificationViewDataService => _userNotificationViewDataService ??= User.Use<UserNotificationViewDataService>();
 
-        public NotificationStore(
+        public NotificationInboxService(
             IDomainUser user,
-            ILogger<NotificationStore> logger)
+            ILogger<NotificationInboxService> logger)
             : base(user)
         {
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));

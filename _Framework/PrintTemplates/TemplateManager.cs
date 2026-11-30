@@ -12,19 +12,25 @@ namespace TKWF.Ext.PrintTemplates
     /// <summary>
     /// 模板管理门面——版本生命周期 + 渲染入口 + 发布版本自动递增。
     /// <para>Scoped 生命周期（按请求）。</para>
-    /// <para>⚡ ADR88（v4.10.52）构造注入门控：域服务（Store/Renderer/ViewDataService）改 User.Use&lt;T&gt;() 懒加载。</para>
+    /// <para>⚡ ADR88（v4.10.52）构造注入门控：域服务（两 DataService/Renderer/ViewDataService）经 User.Use&lt;T&gt;() 懒加载。</para>
+    /// <para>Store 红线清理（WP4）：门面直组两个 SG1/xCodeGen 生成的 DataService——
+    /// <see cref="PrintTemplateEntityDataService"/>（按 Key 查/Upssert 模板）+
+    /// <see cref="PrintTemplateVersionEntityDataService"/>（版本查/列/Upssert）；版本生命周期逻辑留在本门面。
+    /// 原 <c>ITemplateStore</c>/<c>TemplateStore</c>（6/6 方法纯透传）已删除。</para>
     /// <para>V0.3.0（领域自治根治，ADR90）：继承 <see cref="DomainServiceBase"/>——经基类 <c>User</c> 获取用户上下文
-    /// （IDomainUser 永不注册 DI）；注册形态改 <c>AddConstructibleService&lt;ITemplateManager, TemplateManager&gt;</c>
+    /// （IDomainUser 永不注册 DI）；注册形态 <c>AddConstructibleService&lt;ITemplateManager, TemplateManager&gt;</c>
     /// （接口可构造守卫工厂 + 实现类 throw-factory，消费方经 <c>User.Use&lt;ITemplateManager&gt;()</c> 解析）。</para>
     /// </summary>
     [DiContractIgnore]
     internal sealed class TemplateManager : DomainServiceBase, ITemplateManager
     {
-        private ITemplateStore? _store;
+        private PrintTemplateEntityDataService? _templateDataService;
+        private PrintTemplateVersionEntityDataService? _versionDataService;
         private ITemplateRenderer? _renderer;
         private PrintTemplateVersionViewDataService? _viewDataService;
 
-        private ITemplateStore Store => _store ??= User.Use<ITemplateStore>();
+        private PrintTemplateEntityDataService TemplateDataService => _templateDataService ??= User.Use<PrintTemplateEntityDataService>();
+        private PrintTemplateVersionEntityDataService VersionDataService => _versionDataService ??= User.Use<PrintTemplateVersionEntityDataService>();
         private ITemplateRenderer Renderer => _renderer ??= User.Use<ITemplateRenderer>();
         private PrintTemplateVersionViewDataService ViewDataService => _viewDataService ??= User.Use<PrintTemplateVersionViewDataService>();
 
@@ -36,7 +42,7 @@ namespace TKWF.Ext.PrintTemplates
         /// <inheritdoc />
         public async Task<PrintTemplateEntity?> GetTemplateAsync(string key, CancellationToken ct = default)
         {
-            return await Store.GetByKeyAsync(key, ct);
+            return await TemplateDataService.GetByKeyAsync(key, ct);
         }
 
         /// <inheritdoc />
@@ -74,7 +80,7 @@ namespace TKWF.Ext.PrintTemplates
         public async Task<PrintTemplateVersionEntity> PublishAsync(string key, string content, string? description = null, CancellationToken ct = default)
         {
             // 1. 获取或自动创建模板（C2）
-            var template = await Store.GetByKeyAsync(key, ct);
+            var template = await TemplateDataService.GetByKeyAsync(key, ct);
             if (template == null)
             {
                 template = new PrintTemplateEntity
@@ -83,14 +89,14 @@ namespace TKWF.Ext.PrintTemplates
                     Name = key, // C2: Name=Key
                     Description = description
                 };
-                await Store.UpsertTemplateAsync(template, ct);
-                template = await Store.GetByKeyAsync(key, ct)!;
+                await TemplateDataService.UpsertByKeyAsync(template, ct);
+                template = await TemplateDataService.GetByKeyAsync(key, ct)!;
                 if (template == null)
                     throw new InvalidOperationException($"自动创建模板 '{key}' 失败");
             }
 
             // 2. 计算下一个 minor 版本号（M4：首版 1.0.0，后续 1.{maxMinor+1}.0）
-            var versions = await Store.ListVersionsAsync(template.Id, ct);
+            var versions = await VersionDataService.ListVersionsByTemplateAsync(template.Id, ct);
             var nextMinor = ComputeNextMinor(versions);
             var newVersion = $"1.{nextMinor}.0";
 
@@ -99,7 +105,7 @@ namespace TKWF.Ext.PrintTemplates
             if (currentActive != null)
             {
                 currentActive.Status = PrintTemplateVersionStatus.Archived;
-                await Store.UpsertVersionAsync(currentActive, ct);
+                await VersionDataService.UpsertVersionAsync(currentActive, ct);
             }
 
             // 4. 创建新 Active 版本
@@ -114,7 +120,7 @@ namespace TKWF.Ext.PrintTemplates
             };
 
             // 5. Upsert（TemplateId+Version 唯一约束——并发发布失败显式异常，C1）
-            await Store.UpsertVersionAsync(entity, ct);
+            await VersionDataService.UpsertVersionAsync(entity, ct);
             return entity;
         }
 
@@ -122,7 +128,7 @@ namespace TKWF.Ext.PrintTemplates
         public async Task<PrintTemplateVersionEntity> DraftAsync(string key, string content, string? description = null, CancellationToken ct = default)
         {
             // 1. 获取或自动创建模板
-            var template = await Store.GetByKeyAsync(key, ct);
+            var template = await TemplateDataService.GetByKeyAsync(key, ct);
             if (template == null)
             {
                 template = new PrintTemplateEntity
@@ -131,14 +137,14 @@ namespace TKWF.Ext.PrintTemplates
                     Name = key,
                     Description = description
                 };
-                await Store.UpsertTemplateAsync(template, ct);
-                template = await Store.GetByKeyAsync(key, ct)!;
+                await TemplateDataService.UpsertByKeyAsync(template, ct);
+                template = await TemplateDataService.GetByKeyAsync(key, ct)!;
                 if (template == null)
                     throw new InvalidOperationException($"自动创建模板 '{key}' 失败");
             }
 
             // 2. 查找已有 Draft
-            var versions = await Store.ListVersionsAsync(template.Id, ct);
+            var versions = await VersionDataService.ListVersionsByTemplateAsync(template.Id, ct);
             var existingDraft = versions.FirstOrDefault(v => v.Status == PrintTemplateVersionStatus.Draft);
 
             if (existingDraft != null)
@@ -146,7 +152,7 @@ namespace TKWF.Ext.PrintTemplates
                 // 更新已有 Draft（upsert 单 Draft）
                 existingDraft.Content = content;
                 existingDraft.Description = description;
-                await Store.UpsertVersionAsync(existingDraft, ct);
+                await VersionDataService.UpsertVersionAsync(existingDraft, ct);
                 return existingDraft;
             }
 
@@ -162,23 +168,23 @@ namespace TKWF.Ext.PrintTemplates
                 Status = PrintTemplateVersionStatus.Draft,
                 Description = description
             };
-            await Store.UpsertVersionAsync(entity, ct);
+            await VersionDataService.UpsertVersionAsync(entity, ct);
             return entity;
         }
 
         /// <inheritdoc />
         public async Task ArchiveAsync(string key, string version, CancellationToken ct = default)
         {
-            var template = await Store.GetByKeyAsync(key, ct);
+            var template = await TemplateDataService.GetByKeyAsync(key, ct);
             if (template == null)
                 throw new InvalidOperationException($"模板 '{key}' 未找到");
 
-            var ver = await Store.GetVersionAsync(template.Id, version, ct);
+            var ver = await VersionDataService.GetByTemplateAndVersionAsync(template.Id, version, ct);
             if (ver == null)
                 throw new InvalidOperationException($"模板 '{key}' 版本 '{version}' 未找到");
 
             ver.Status = PrintTemplateVersionStatus.Archived;
-            await Store.UpsertVersionAsync(ver, ct);
+            await VersionDataService.UpsertVersionAsync(ver, ct);
         }
 
         /// <summary>

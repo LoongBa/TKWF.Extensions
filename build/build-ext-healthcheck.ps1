@@ -483,8 +483,12 @@ function Invoke-HKA5 {
                 if ($ln -match '\bIEntityDAC<' -and $ln -notmatch 'GetService<|is null|is not null|typeof\(') {
                     Add-Finding 'HK-A5' 'P2' '直接使用 IEntityDAC<T>' "${rel}:$($i + 1)" $trim '红线：改用 SG1 DataService/ReadOnlyDataService' -Ratchet
                 }
-                if ($ln -match '\b(?:class|interface)\s+(I?\w+Store)\b') {
-                    Add-Finding 'HK-A5' 'P2' '手写 Store 类/接口（存量债务棘轮）' "${rel}:$($i + 1)" $trim '红线：DataService 已含 CRUD，门面直接 User.Use<DataService>()' -Ratchet
+                # 基接口豁免（治理文档 §6.2）：实现 I*Store 契约的类是契约治理实现，不是伪层；主包内新建 I*Store 仍标记（棘轮防新增）
+                if ($ln -match '\bclass\s+(I?\w+Store)\b' -and $ln -notmatch ':\s*I\w+Store\b') {
+                    Add-Finding 'HK-A5' 'P2' '手写 Store 类（存量债务棘轮）' "${rel}:$($i + 1)" $trim '红线：DataService 已含 CRUD，门面直接 User.Use<DataService>()' -Ratchet
+                }
+                if ($ln -match '\binterface\s+(I\w+Store)\b' -and $ln -notmatch ':\s*I\w+Store\b' -and $rel -notmatch '/\.Abstractions/') {
+                    Add-Finding 'HK-A5' 'P2' '手写 Store 接口（存量债务棘轮）' "${rel}:$($i + 1)" $trim '红线：DataService 已含 CRUD，门面直接 User.Use<DataService>()' -Ratchet
                 }
             }
         }

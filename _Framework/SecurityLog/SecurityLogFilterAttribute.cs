@@ -85,9 +85,9 @@ namespace TKWF.Ext.SecurityLog
 
         /// <summary>
         /// 方法执行后写安全事件。异常路径（Bag["__Exception"]）由 <see cref="IExceptionAwareFilter"/> 保证触发。
-        /// <para>零开销语义：Options.Enabled=false 时直接返回（不解析 Store/不构造事件）；Store 未注册时跳过；
+        /// <para>零开销语义：Options.Enabled=false 时直接返回（不解析 Sink/不构造事件）；Sink 未注册时跳过；
         /// 过滤器自身任何异常都不阻断业务（审计旁路）。</para>
-        /// <para>V4.10.53（领域自治根治）：Store 解析改 <c>context.DomainUser.Use&lt;ISecurityLogStore&gt;()</c>——
+        /// <para>V4.10.53（领域自治根治）：Sink 解析改 <c>context.DomainUser.Use&lt;ISecurityLogSink&gt;()</c>——
         /// 域过滤器经 <c>Use&lt;T&gt;()</c> AOP 窗口解析域服务（对齐 <c>PermissionFilterAttribute</c> 先例，skill §4.7 心得 4）；
         /// 旧 <c>GetOptionalService</c> 在 AddConstructibleService 守卫工厂下（CurrentAopUser 已恢复 null）必抛——
         /// 过滤器 catch 吞掉 → 安全事件静默丢失（TryAddScoped ctor(IDomainUser) 同根缺陷）。</para>
@@ -100,8 +100,8 @@ namespace TKWF.Ext.SecurityLog
                 var options = context.DomainUser.GetOptionalService<IOptions<SecurityLoggingOptions>>()?.Value;
                 if (options == null || !options.Enabled) return;
 
-                // ② Store 未注册（消费方未启用/自定义移除）→ 跳过（Use<T> 未注册抛异常 → 外层 catch 吞掉 = 审计旁路）
-                var store = context.DomainUser.Use<ISecurityLogStore>();
+                // ② Sink 未注册（消费方未启用/自定义移除）→ 跳过（Use<T> 未注册抛异常 → 外层 catch 吞掉 = 审计旁路）
+                var store = context.DomainUser.Use<ISecurityLogSink>();
 
                 // ③ 构造事件（Result 判定 + Lockout 判定 + 脱敏 + 尝试用户名 + IP/UA/CorrelationId）
                 var entry = BuildEntry(context);
@@ -110,7 +110,7 @@ namespace TKWF.Ext.SecurityLog
                 // ④ 事件类型开关（EventTypes 子集，空 = 全部）
                 if (options.EventTypes.Count > 0 && !options.EventTypes.Contains(entry.EventType)) return;
 
-                // ⑤ 落库（Store 内部异常静默；此处再兜底——绝不阻断认证流程）
+                // ⑤ 落库（Sink 内部异常静默；此处再兜底——绝不阻断认证流程）
                 await store.SaveAsync(entry, CancellationToken.None);
             }
             catch (Exception ex)

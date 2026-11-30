@@ -37,8 +37,8 @@ internal static class SecurityLogFilterPipeline
 
         // ── DI：Store + Options + Ambient + CorrelationId ──
         var services = new ServiceCollection();
-        var store = ctx.Store ?? new CapturingSecurityLogStore();
-        services.AddSingleton<ISecurityLogStore>(store);
+        var store = ctx.Store ?? new CapturingSecurityLogSink();
+        services.AddSingleton<ISecurityLogSink>(store);
         services.AddSingleton<ICorrelationIdProvider>(ctx.CorrelationIdProvider ?? new FakeCorrelationIdProvider());
         services.AddSingleton<IOptions<SecurityLoggingOptions>>(
             new OptionsWrapper<SecurityLoggingOptions>(ctx.Options ?? new SecurityLoggingOptions()));
@@ -68,7 +68,7 @@ internal static class SecurityLogFilterPipeline
         // ── 执行（proceed 模拟目标方法体）──
         await interceptor.InterceptAsync(invocation, () => ctx.Proceed?.Invoke(user, invocation) ?? Task.CompletedTask);
 
-        return store is CapturingSecurityLogStore cap ? cap.Entries : [];
+        return store is CapturingSecurityLogSink cap ? cap.Entries : [];
     }
 
     /// <summary>管线上下文——每个测试按需配置。</summary>
@@ -87,7 +87,7 @@ internal static class SecurityLogFilterPipeline
         public Func<DomainUser<TestUserInfo>, InvocationContext, Task>? Proceed { get; set; }
 
         /// <summary>捕获型 Store（默认自动创建）。</summary>
-        public ISecurityLogStore? Store { get; set; }
+        public ISecurityLogSink? Store { get; set; }
 
         /// <summary>Options（默认 Enabled=true + 全部事件）。</summary>
         public SecurityLoggingOptions? Options { get; set; }
@@ -103,7 +103,7 @@ internal static class SecurityLogFilterPipeline
     }
 
     /// <summary>捕获型 Store：记录所有 SaveAsync 的条目。</summary>
-    public sealed class CapturingSecurityLogStore : ISecurityLogStore
+    public sealed class CapturingSecurityLogSink : ISecurityLogSink
     {
         public List<SecurityLogEntry> Entries { get; } = [];
 

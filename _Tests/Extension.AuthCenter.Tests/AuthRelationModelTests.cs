@@ -17,17 +17,17 @@ namespace TKWF.Ext.AuthCenter.Tests;
 
 public class AuthRelationModelTests
 {
-    private static (StubDomainUser User, CapturingSecurityLogStore Store) CreateHost(
+    private static (StubDomainUser User, CapturingSecurityLogSink Store) CreateHost(
         SecurityLoggingOptions? securityLog = null, AuthCenterOptions? authOptions = null)
     {
-        var store = new CapturingSecurityLogStore();
+        var store = new CapturingSecurityLogSink();
         var securityOptions = securityLog ?? new SecurityLoggingOptions();
         var options = authOptions ?? AuthenticationTestHost.CreateOptions();
         var fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
 
         var user = AuthenticationTestHost.CreateStub(fsql, register: (services, u) =>
         {
-            services.AddSingleton<ISecurityLogStore>(store);
+            services.AddSingleton<ISecurityLogSink>(store);
             services.AddSingleton<IAuthFactorService>(
                 new AuthFactorService(u, Options.Create(securityOptions), NullLogger<AuthFactorService>.Instance));
             services.AddSingleton<IFreezeService>(
@@ -267,7 +267,7 @@ public class AuthRelationModelTests
         Assert.Contains(events, e => e.EventType == (int)AuthFactorEventTypes.Reset);
     }
 
-    private sealed class CapturingSecurityLogStore : ISecurityLogStore
+    private sealed class CapturingSecurityLogSink : ISecurityLogSink
     {
         public List<SecurityLogEntry> Entries { get; } = [];
 

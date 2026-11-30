@@ -13,7 +13,7 @@ namespace TKWF.Ext.Identity;
 partial class UserRoleEntityDataService(IDomainUser user, IEntityDAC<UserRoleEntity> dac)
     : DomainDataServiceBase<UserRoleEntity, UserRoleEntityDto>(user, dac, hasSoftDelete: false)
 {
-    // ── 数据访问红线整改（2026-09-07）：UserStore/RoleStore 委托路径的业务方法 ──
+    // ── 数据访问红线整改（2026-09-07）：UserManager 门面委托路径的业务方法 ──
     // V0.2.0：GetRoleIdsByUserIdAsync 已移除——GetRolesAsync 改用 UserRoleViewDataService（VEntity JOIN 单查询）
 
     /// <summary>检查用户-角色分配是否存在（幂等用）。</summary>

@@ -5,7 +5,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
@@ -18,11 +17,10 @@ namespace TKWF.Ext.Identity.Tests;
 
 /// <summary>
 /// IdentityExtensionInitializer 测试——[TKWFExtension] 特性声明、DI 注册形态、种子初始化。
-/// <para>V4.10.53（领域自治根治，正确路线）注册形态：</para>
+/// <para>V0.6.0 Store 红线清理后注册形态：</para>
 /// <list type="bullet">
-/// <item><see cref="IUserStore"/> / <see cref="IRoleStore"/> / <see cref="IUserManager"/>（接口 : IDomainService）→
-///     <c>AddConstructibleService</c>：接口 = 可构造守卫工厂（非实现映射）+ 实现类 = throw-factory；
-///     域作用域外（无 CurrentAopUser）直接 DI 解析接口必抛领域架构守卫；</item>
+/// <item><see cref="IUserManager"/>（接口 : IDomainService）→ <c>AddConstructibleService</c>：接口 = 可构造守卫工厂
+///     （非实现映射）+ 实现类 = throw-factory；域作用域外（无 CurrentAopUser）直接 DI 解析接口必抛领域架构守卫；</item>
 /// <item><see cref="IAccountPasswordManager"/>（Account.Abstractions 契约，非 IDomainService）→ TryAddScoped 接线型普通 DI；
 ///     <see cref="IRoleProvider{TUserInfo}"/>（Permissions.Abstractions 契约，非 IDomainService）→ AddScoped 接线型普通 DI。</item>
 /// </list>
@@ -45,35 +43,7 @@ public class IdentityExtensionInitializerTests
         Assert.Equal("Identity", attr.Name);
     }
 
-    // ── AddConstructibleService 三接口：守卫工厂形态 ──
-
-    [Fact]
-    public void ConfigureServices_Registers_IUserStore_GuardFactory()
-    {
-        var services = new ServiceCollection();
-        new IdentityExtensionInitializer<IdentityUserInfo>().ConfigureServices(services);
-
-        var descriptor = services.FirstOrDefault(d => d.ServiceType == typeof(IUserStore));
-
-        Assert.NotNull(descriptor);
-        Assert.Null(descriptor!.ImplementationType);   // AddConstructibleService——非实现映射
-        Assert.NotNull(descriptor.ImplementationFactory);
-        Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
-    }
-
-    [Fact]
-    public void ConfigureServices_Registers_IRoleStore_GuardFactory()
-    {
-        var services = new ServiceCollection();
-        new IdentityExtensionInitializer<IdentityUserInfo>().ConfigureServices(services);
-
-        var descriptor = services.FirstOrDefault(d => d.ServiceType == typeof(IRoleStore));
-
-        Assert.NotNull(descriptor);
-        Assert.Null(descriptor!.ImplementationType);
-        Assert.NotNull(descriptor.ImplementationFactory);
-        Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
-    }
+    // ── AddConstructibleService 单门面：守卫工厂形态 ──
 
     [Fact]
     public void ConfigureServices_Registers_IUserManager_GuardFactory()
@@ -84,36 +54,28 @@ public class IdentityExtensionInitializerTests
         var descriptor = services.FirstOrDefault(d => d.ServiceType == typeof(IUserManager));
 
         Assert.NotNull(descriptor);
-        Assert.Null(descriptor!.ImplementationType);
+        Assert.Null(descriptor!.ImplementationType);   // AddConstructibleService——非实现映射
         Assert.NotNull(descriptor.ImplementationFactory);
         Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
     }
 
     [Fact]
-    public void ConfigureServices_Registers_Implementations_ThrowFactory()
+    public void ConfigureServices_Registers_Implementation_ThrowFactory()
     {
-        // 实现类注册为 throw-factory——禁止直接 DI 解析，必须经 User.Use<接口>() 创建
+        // 实现类注册为 throw-factory——禁止直接 DI 解析，必须经 User.Use<IUserManager>() 创建
         var services = new ServiceCollection();
         new IdentityExtensionInitializer<IdentityUserInfo>().ConfigureServices(services);
 
-        var userStoreImpl = services.FirstOrDefault(d => d.ServiceType == typeof(UserStore));
-        var roleStoreImpl = services.FirstOrDefault(d => d.ServiceType == typeof(RoleStore));
         var userManagerImpl = services.FirstOrDefault(d => d.ServiceType == typeof(UserManager));
-        Assert.NotNull(userStoreImpl);
-        Assert.NotNull(userStoreImpl!.ImplementationFactory);
-        Assert.NotNull(roleStoreImpl);
-        Assert.NotNull(roleStoreImpl!.ImplementationFactory);
         Assert.NotNull(userManagerImpl);
         Assert.NotNull(userManagerImpl!.ImplementationFactory);
 
         var provider = services.BuildServiceProvider();
-        Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<UserStore>());
-        Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<RoleStore>());
         Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<UserManager>());
     }
 
     [Fact]
-    public void StoreInterfaceFactories_OutsideUseScope_Throw()
+    public void ManagerInterfaceFactory_OutsideUseScope_Throws()
     {
         // AddConstructibleService 的 CurrentAopUser 守卫——非 User.Use<T>() 调用链内解析即抛（DI004 运行期兜底）
         var services = new ServiceCollection();
@@ -121,17 +83,9 @@ public class IdentityExtensionInitializerTests
         services.AddLogging();
         var provider = services.BuildServiceProvider();
 
-        var ex1 = Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<IUserStore>());
-        Assert.Contains("领域架构守卫", ex1.Message);
-        Assert.Contains("IUserStore", ex1.Message);
-
-        var ex2 = Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<IRoleStore>());
-        Assert.Contains("领域架构守卫", ex2.Message);
-        Assert.Contains("IRoleStore", ex2.Message);
-
-        var ex3 = Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<IUserManager>());
-        Assert.Contains("领域架构守卫", ex3.Message);
-        Assert.Contains("IUserManager", ex3.Message);
+        var ex = Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<IUserManager>());
+        Assert.Contains("领域架构守卫", ex.Message);
+        Assert.Contains("IUserManager", ex.Message);
     }
 
     // ── 接线型两契约：普通 DI 可解析（ImplementationType 存在）──
@@ -169,14 +123,14 @@ public class IdentityExtensionInitializerTests
     {
         var fsql = CreateFreeSql();
         fsql.CodeFirst.SyncStructure<RoleEntity>();
-        var store = IdentityTestHost.CreateRoleStore(fsql);
+        var manager = IdentityTestHost.CreateUserManager(fsql);
 
-        await IdentityExtensionInitializer<IdentityUserInfo>.SeedAdminRoleAsync(store);
-        await IdentityExtensionInitializer<IdentityUserInfo>.SeedAdminRoleAsync(store); // 幂等
+        await IdentityExtensionInitializer<IdentityUserInfo>.SeedAdminRoleAsync(manager);
+        await IdentityExtensionInitializer<IdentityUserInfo>.SeedAdminRoleAsync(manager); // 幂等
 
-        var roleList = await store.GetListAsync(take: 100, ct: CancellationToken.None);
+        var roleList = await manager.GetRoleListAsync(take: 100, ct: CancellationToken.None);
         Assert.Single(roleList);
-        var admin = await store.GetByNameAsync("Admin", CancellationToken.None);
+        var admin = await manager.GetRoleByNameAsync("Admin", CancellationToken.None);
         Assert.NotNull(admin);
         Assert.True(admin!.IsSystemRole);
     }
@@ -186,13 +140,14 @@ public class IdentityExtensionInitializerTests
     {
         var fsql = CreateFreeSql();
         fsql.CodeFirst.SyncStructure<RoleEntity>();
-        var store = IdentityTestHost.CreateRoleStore(fsql);
+        var manager = IdentityTestHost.CreateUserManager(fsql);
         // 消费方已存在 Admin 角色（非系统角色）
-        await store.CreateAsync(new RoleEntity { Name = "Admin", DisplayName = "既有管理员", IsSystemRole = false }, CancellationToken.None);
+        await manager.CreateRoleAsync(
+            new RoleEntity { Name = "Admin", DisplayName = "既有管理员", IsSystemRole = false }, CancellationToken.None);
 
-        await IdentityExtensionInitializer<IdentityUserInfo>.SeedAdminRoleAsync(store);
+        await IdentityExtensionInitializer<IdentityUserInfo>.SeedAdminRoleAsync(manager);
 
-        var admin = await store.GetByNameAsync("Admin", CancellationToken.None);
+        var admin = await manager.GetRoleByNameAsync("Admin", CancellationToken.None);
         Assert.NotNull(admin);
         Assert.False(admin!.IsSystemRole);   // 未被种子覆盖为系统角色
         Assert.Equal("既有管理员", admin.DisplayName);

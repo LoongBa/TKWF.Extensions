@@ -20,7 +20,7 @@ namespace TKWF.Ext.Account.Tests;
 /// <para>宿主模式 V0.5.x（批次间交互遗留修复，生产路径重写）：真实 DI（两扩展 Initializer ConfigureServices +
 /// FreeSql SQLite 基础设施 + AddLogging）+ <c>DomainUser&lt;TestUserInfo&gt;.BindScope(provider)</c> +
 /// <c>User.Use&lt;接口&gt;()</c> AOP 路径——ILoginHistoryService 现为门面（AddConstructibleService 守卫工厂），
-/// 数据插入/读取经 <c>User.Use&lt;ISecurityLogStore&gt;()</c> / <c>User.Use&lt;ILoginHistoryService&gt;()</c>
+/// 数据插入/读取经 <c>User.Use&lt;ISecurityLogSink&gt;()</c> / <c>User.Use&lt;ILoginHistoryService&gt;()</c>
 /// （SecurityLog V0.4.0 三契约守卫工厂须 AOP 帧；IDomainUser 永不注册 DI）。</para>
 /// </summary>
 public class LoginHistoryServiceTests
@@ -70,10 +70,10 @@ public class LoginHistoryServiceTests
     private static SecurityLogEntry Login(string userName, long? userId, string ip, string result, string? ua = null)
         => new("Login", "Authentication", userName, userId, ip, ua, result, null, null);
 
-    /// <summary>经 ISecurityLogStore（SecurityLog 唯一写路径，AOP 守卫）插入安全事件。</summary>
+    /// <summary>经 ISecurityLogSink（SecurityLog 唯一写路径，AOP 守卫）插入安全事件。</summary>
     private static async Task InsertAsync(DomainUser<TestUserInfo> user, params SecurityLogEntry[] entries)
     {
-        var store = user.Use<ISecurityLogStore>();
+        var store = user.Use<ISecurityLogSink>();
         foreach (var entry in entries)
             await store.SaveAsync(entry, CancellationToken.None);
     }

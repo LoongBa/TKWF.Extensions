@@ -16,10 +16,11 @@ using TKWF.Ext.Testing.Shared;
 namespace TKWF.Ext.Identity.Tests;
 
 /// <summary>
-/// Identity 生产路径集成测试（V4.10.53 领域自治根治，正确路线）——经<b>真实 DI</b>（Initializer ConfigureServices +
-/// FreeSql SQLite 基础设施 + AddLogging）+ <c>DomainUser&lt;TestUserInfo&gt;.BindScope(provider)</c> +
-/// <c>User.Use&lt;IUserManager&gt;()</c>（AOP 路径：设 CurrentAopUser → GetRequiredService →
-/// AddConstructibleService 守卫工厂 → 经 ActivatorUtilities 直建实现）→ 断言读写落库。
+/// Identity 生产路径集成测试（V4.10.53 领域自治根治 + V0.6.0 Store 红线清理）——经<b>真实 DI</b>
+/// （Initializer ConfigureServices + FreeSql SQLite 基础设施 + AddLogging）+
+/// <c>DomainUser&lt;TestUserInfo&gt;.BindScope(provider)</c> + <c>User.Use&lt;IUserManager&gt;()</c>（AOP 路径：设
+/// CurrentAopUser → GetRequiredService → AddConstructibleService 守卫工厂 → 经 ActivatorUtilities 直建实现）→
+/// 断言读写落库。<see cref="IUserManager"/> 门面直接组合 4 个 DataService（无 Store 中间层）。
 /// <para>对齐 Settings V0.3.0 / Account V0.5.0 测试宿主范式（AccountProductionPathTests）。</para>
 /// </summary>
 public class IdentityProductionPathTests
@@ -80,7 +81,7 @@ public class IdentityProductionPathTests
         Assert.NotNull(loaded);
         Assert.Equal("ALICE", loaded!.NormalizedUserName);
 
-        // 落库断言（UserStore → DataService NoAop 直建路径——IEntityDAC 从 DI 解析）
+        // 落库断言（UserManager → DataService NoAop 直建路径——IEntityDAC 从 DI 解析）
         var fsqlCheck = sp.GetRequiredService<IFreeSql>();
         var saved = await fsqlCheck.Select<UserEntity>().Where(u => u.UserName == "alice").FirstAsync(CancellationToken.None);
         Assert.NotNull(saved);
@@ -88,16 +89,16 @@ public class IdentityProductionPathTests
     }
 
     [Fact]
-    public async Task Use_IUserStore_ThroughGuardFactory_SaveAndRead()
+    public async Task Use_IUserManager_RawUserOps_SaveAndRead()
     {
         using var fsql = CreateInMemoryFreeSql();
         using var sp = CreateProvider(fsql);
         DomainUser<TestUserInfo>.BindScope(sp);
         var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo("user-42", "测试用户") };
 
-        var store = user.Use<IUserStore>();
+        var manager = user.Use<IUserManager>();
 
-        await store.CreateAsync(new UserEntity
+        await manager.CreateAsync(new UserEntity
         {
             UserName = "bob",
             NormalizedUserName = "BOB",
@@ -105,24 +106,24 @@ public class IdentityProductionPathTests
             IsActive = true
         }, CancellationToken.None);
 
-        var loaded = await store.GetByUserNameAsync("BOB", CancellationToken.None);
+        var loaded = await manager.GetByUserNameAsync("BOB", CancellationToken.None);
         Assert.NotNull(loaded);
         Assert.Equal("bob", loaded!.UserName);
     }
 
     [Fact]
-    public async Task Use_IRoleStore_ThroughGuardFactory_SaveAndRead()
+    public async Task Use_IUserManager_RawRoleOps_SaveAndRead()
     {
         using var fsql = CreateInMemoryFreeSql();
         using var sp = CreateProvider(fsql);
         DomainUser<TestUserInfo>.BindScope(sp);
         var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo("user-42", "测试用户") };
 
-        var store = user.Use<IRoleStore>();
+        var manager = user.Use<IUserManager>();
 
-        await store.CreateAsync(new RoleEntity { Name = "Admin", DisplayName = "管理员", IsSystemRole = true }, CancellationToken.None);
+        await manager.CreateRoleAsync(new RoleEntity { Name = "Admin", DisplayName = "管理员", IsSystemRole = true }, CancellationToken.None);
 
-        var loaded = await store.GetByNameAsync("Admin", CancellationToken.None);
+        var loaded = await manager.GetRoleByNameAsync("Admin", CancellationToken.None);
         Assert.NotNull(loaded);
         Assert.True(loaded!.IsSystemRole);
     }
@@ -139,15 +140,13 @@ public class IdentityProductionPathTests
         Assert.Contains("IUserManager", ex.Message);
     }
 
-    /// <summary>实现类 throw-factory——禁止直接 DI 解析（UserStore/RoleStore/UserManager 必须经 User.Use&lt;接口&gt;()）。</summary>
+    /// <summary>实现类 throw-factory——禁止直接 DI 解析（UserManager 必须经 User.Use&lt;IUserManager&gt;()）。</summary>
     [Fact]
     public void Implementations_NotDirectlyResolvable()
     {
         using var fsql = CreateInMemoryFreeSql();
         using var sp = CreateProvider(fsql);
 
-        Assert.Throws<DomainGuardException>(() => sp.GetRequiredService<UserStore>());
-        Assert.Throws<DomainGuardException>(() => sp.GetRequiredService<RoleStore>());
         Assert.Throws<DomainGuardException>(() => sp.GetRequiredService<UserManager>());
     }
 

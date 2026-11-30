@@ -2,12 +2,16 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using FreeSql;
 using TKW.Framework.Utility.Cryptography;
 
 namespace TKWF.Ext.Identity.Tests;
 
 /// <summary>
-/// UserManager 测试——创建用户（密码散列）、凭据验证、改密、角色分配。
+/// UserManager 测试——凭据验证/改密/角色分配门面逻辑 + 迁入的 Store 方法（用户/角色实体级 CRUD、
+/// 规范化查询、用户-角色分配、写路径异常传播 / 读路径降级）。
+/// <para>V0.6.0 Store 红线清理：原用户/角色 Store 测试用例并入本类，经门面 <see cref="UserManager"/>
+/// 直接组合 4 个 DataService 验证。</para>
 /// </summary>
 public class UserManagerTests
 {
@@ -23,6 +27,21 @@ public class UserManagerTests
 
     private static UserManager CreateManager(IFreeSql fsql, IdentityOptions? options = null)
         => (UserManager)IdentityTestHost.CreateUserManager(fsql, options);
+
+    private static UserEntity NewUser(string name = "alice")
+        => new()
+        {
+            UserName = name,
+            NormalizedUserName = name.ToUpperInvariant(),
+            DisplayName = name,
+            PasswordHash = PasswordHasher.HashPassword("secret123"),
+            IsActive = true
+        };
+
+    private static RoleEntity NewRole(string name = "Admin")
+        => new() { Name = name, DisplayName = name };
+
+    // ── 门面：凭据 / 改密 / 角色分配 ──
 
     [Fact]
     public async Task CreateUserAsync_HashesPassword()
@@ -49,7 +68,7 @@ public class UserManagerTests
         var user = await manager.CreateUserAsync("alice", "123", "Alice", CancellationToken.None);
 
         Assert.Null(user);
-        var list = await IdentityTestHost.CreateUserStore(fsql).GetListAsync(take: 100, ct: CancellationToken.None);
+        var list = await manager.GetListAsync(take: 100, ct: CancellationToken.None);
         Assert.Empty(list);
     }
 
@@ -166,7 +185,7 @@ public class UserManagerTests
         Assert.Null(await manager.GetByIdAsync(user.Id, CancellationToken.None));
         Assert.Empty(await manager.GetUserRolesAsync(user.Id, CancellationToken.None));
         // 角色保留
-        var savedRole = await IdentityTestHost.CreateRoleStore(fsql).GetByIdAsync(role!.Id, CancellationToken.None);
+        var savedRole = await manager.GetRoleByIdAsync(role!.Id, CancellationToken.None);
         Assert.NotNull(savedRole);
     }
 
@@ -193,7 +212,345 @@ public class UserManagerTests
         var result = await manager.DeleteRoleAsync(role!.Id, CancellationToken.None);
 
         Assert.False(result);
-        var savedRole = await IdentityTestHost.CreateRoleStore(fsql).GetByIdAsync(role!.Id, CancellationToken.None);
+        var savedRole = await manager.GetRoleByIdAsync(role!.Id, CancellationToken.None);
         Assert.NotNull(savedRole);
+    }
+
+    // ── 迁入：用户实体级 CRUD / 规范化查询 / 用户-角色分配 ──
+
+    [Fact]
+    public async Task CreateAsync_SetsId()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var user = NewUser();
+
+        await manager.CreateAsync(user, CancellationToken.None);
+
+        Assert.True(user.Id > 0);
+        var saved = await manager.GetByIdAsync(user.Id, CancellationToken.None);
+        Assert.Equal("alice", saved!.UserName);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_ReturnsUser()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var user = NewUser();
+        await manager.CreateAsync(user, CancellationToken.None);
+
+        var result = await manager.GetByIdAsync(user.Id, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(user.Id, result!.Id);
+    }
+
+    [Fact]
+    public async Task GetByUserNameAsync_MatchesNormalized()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var user = NewUser("Alice");
+        await manager.CreateAsync(user, CancellationToken.None);
+
+        var result = await manager.GetByUserNameAsync("ALICE", CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal("Alice", result!.UserName);
+    }
+
+    [Fact]
+    public async Task GetByUserNameAsync_NotExists_ReturnsNull()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+
+        var result = await manager.GetByUserNameAsync("NOBODY", CancellationToken.None);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task GetByEmailAsync_ReturnsUser()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var user = NewUser();
+        user.Email = "alice@example.com";
+        await manager.CreateAsync(user, CancellationToken.None);
+
+        var result = await manager.GetByEmailAsync("alice@example.com", CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal("alice@example.com", result!.Email);
+    }
+
+    [Fact]
+    public async Task GetListAsync_ReturnsPaged()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        for (var i = 0; i < 3; i++)
+            await manager.CreateAsync(NewUser($"user{i}"), CancellationToken.None);
+
+        var list = await manager.GetListAsync(0, 2, CancellationToken.None);
+
+        Assert.Equal(2, list.Count);
+        var all = await manager.GetListAsync(take: 100, ct: CancellationToken.None);
+        Assert.Equal(3, all.Count);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_UpdatesUser()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var user = NewUser();
+        await manager.CreateAsync(user, CancellationToken.None);
+        user.DisplayName = "Alice Updated";
+
+        await manager.UpdateAsync(user, CancellationToken.None);
+
+        var saved = await manager.GetByIdAsync(user.Id, CancellationToken.None);
+        Assert.Equal("Alice Updated", saved!.DisplayName);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_CascadesUserRoles()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var user = NewUser();
+        await manager.CreateAsync(user, CancellationToken.None);
+        var role = new RoleEntity { Name = "Admin", DisplayName = "管理员" };
+        await manager.CreateRoleAsync(role, CancellationToken.None);
+        await manager.AssignRoleAsync(user.Id, role.Id, CancellationToken.None);
+
+        await manager.DeleteAsync(user.Id, CancellationToken.None);
+
+        Assert.Null(await manager.GetByIdAsync(user.Id, CancellationToken.None));
+        Assert.Empty(await manager.GetRolesAsync(user.Id, CancellationToken.None));
+        // 角色本身保留
+        var roleList = await manager.GetRoleListAsync(take: 100, ct: CancellationToken.None);
+        Assert.Single(roleList);
+    }
+
+    [Fact]
+    public async Task AssignRole_And_GetRoles_Work()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var user = NewUser();
+        await manager.CreateAsync(user, CancellationToken.None);
+        var role = new RoleEntity { Name = "Admin", DisplayName = "管理员" };
+        await manager.CreateRoleAsync(role, CancellationToken.None);
+
+        await manager.AssignRoleAsync(user.Id, role.Id, CancellationToken.None);
+        var roles = await manager.GetRolesAsync(user.Id, CancellationToken.None);
+
+        Assert.Single(roles);
+        Assert.Equal("Admin", roles[0].Name);
+    }
+
+    [Fact]
+    public async Task AssignRole_Duplicate_IsIdempotent()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var user = NewUser();
+        await manager.CreateAsync(user, CancellationToken.None);
+        var role = new RoleEntity { Name = "Admin", DisplayName = "管理员" };
+        await manager.CreateRoleAsync(role, CancellationToken.None);
+
+        await manager.AssignRoleAsync(user.Id, role.Id, CancellationToken.None);
+        await manager.AssignRoleAsync(user.Id, role.Id, CancellationToken.None);
+
+        var roles = await manager.GetRolesAsync(user.Id, CancellationToken.None);
+        Assert.Single(roles);
+    }
+
+    [Fact]
+    public async Task RemoveRole_Works()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var user = NewUser();
+        await manager.CreateAsync(user, CancellationToken.None);
+        var role = new RoleEntity { Name = "Admin", DisplayName = "管理员" };
+        await manager.CreateRoleAsync(role, CancellationToken.None);
+        await manager.AssignRoleAsync(user.Id, role.Id, CancellationToken.None);
+
+        await manager.RemoveRoleAsync(user.Id, role.Id, CancellationToken.None);
+
+        var roles = await manager.GetRolesAsync(user.Id, CancellationToken.None);
+        Assert.Empty(roles);
+    }
+
+    [Fact]
+    public async Task GetRoles_NoAssignment_ReturnsEmpty()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var user = NewUser();
+        await manager.CreateAsync(user, CancellationToken.None);
+
+        var roles = await manager.GetRolesAsync(user.Id, CancellationToken.None);
+
+        Assert.Empty(roles);
+    }
+
+    [Fact]
+    public async Task CreateAsync_NullEntity_Throws()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+
+        // 写路径不静默：null 实体 → ArgumentNullException
+        await Assert.ThrowsAsync<ArgumentNullException>(() => manager.CreateAsync(null!, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => manager.UpdateAsync(null!, CancellationToken.None));
+
+        var list = await manager.GetListAsync(take: 100, ct: CancellationToken.None);
+        Assert.Empty(list);
+    }
+
+    // ── 迁入：角色实体级 CRUD / 名称查询 / 删除保护 ──
+
+    [Fact]
+    public async Task CreateRoleEntity_SetsId()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var role = NewRole();
+
+        await manager.CreateRoleAsync(role, CancellationToken.None);
+
+        Assert.True(role.Id > 0);
+        var saved = await manager.GetRoleByIdAsync(role.Id, CancellationToken.None);
+        Assert.Equal("Admin", saved!.Name);
+    }
+
+    [Fact]
+    public async Task GetRoleByIdAsync_ReturnsRole()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var role = NewRole();
+        await manager.CreateRoleAsync(role, CancellationToken.None);
+
+        var result = await manager.GetRoleByIdAsync(role.Id, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(role.Id, result!.Id);
+    }
+
+    [Fact]
+    public async Task GetRoleByNameAsync_ReturnsRole()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var role = NewRole("Admin");
+        await manager.CreateRoleAsync(role, CancellationToken.None);
+
+        var result = await manager.GetRoleByNameAsync("Admin", CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal("Admin", result!.Name);
+    }
+
+    [Fact]
+    public async Task GetRoleByNameAsync_NotExists_ReturnsNull()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+
+        var result = await manager.GetRoleByNameAsync("NOBODY", CancellationToken.None);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task GetRoleListAsync_ReturnsPaged()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        for (var i = 0; i < 3; i++)
+            await manager.CreateRoleAsync(NewRole($"Role{i}"), CancellationToken.None);
+
+        var list = await manager.GetRoleListAsync(0, 2, CancellationToken.None);
+
+        Assert.Equal(2, list.Count);
+        var all = await manager.GetRoleListAsync(take: 100, ct: CancellationToken.None);
+        Assert.Equal(3, all.Count);
+    }
+
+    [Fact]
+    public async Task UpdateRoleAsync_UpdatesRole()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var role = NewRole("Admin");
+        await manager.CreateRoleAsync(role, CancellationToken.None);
+        role.DisplayName = "超级管理员";
+
+        await manager.UpdateRoleAsync(role, CancellationToken.None);
+
+        var saved = await manager.GetRoleByIdAsync(role.Id, CancellationToken.None);
+        Assert.Equal("超级管理员", saved!.DisplayName);
+    }
+
+    [Fact]
+    public async Task DeleteRoleAsync_NormalRole_ReturnsTrue()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var role = NewRole("Editor");
+        await manager.CreateRoleAsync(role, CancellationToken.None);
+
+        var result = await manager.DeleteRoleAsync(role.Id, CancellationToken.None);
+
+        Assert.True(result);
+        var list = await manager.GetRoleListAsync(take: 100, ct: CancellationToken.None);
+        Assert.Empty(list);
+    }
+
+    [Fact]
+    public async Task DeleteRoleAsync_AssignedRole_ReturnsFalse()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+        var role = NewRole("Admin");
+        await manager.CreateRoleAsync(role, CancellationToken.None);
+        var user = NewUser("bob");
+        await manager.CreateAsync(user, CancellationToken.None);
+        await manager.AssignRoleAsync(user.Id, role.Id, CancellationToken.None);
+
+        var result = await manager.DeleteRoleAsync(role.Id, CancellationToken.None);
+
+        Assert.False(result);
+        Assert.NotNull(await manager.GetRoleByIdAsync(role.Id, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task DeleteRoleAsync_NotExists_ReturnsFalse()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+
+        var result = await manager.DeleteRoleAsync(999, CancellationToken.None);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public async Task CreateRoleEntity_NullEntity_Throws()
+    {
+        var fsql = CreateFreeSql();
+        var manager = CreateManager(fsql);
+
+        await Assert.ThrowsAsync<ArgumentNullException>(
+            () => manager.CreateRoleAsync((RoleEntity)null!, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentNullException>(
+            () => manager.UpdateRoleAsync(null!, CancellationToken.None));
     }
 }

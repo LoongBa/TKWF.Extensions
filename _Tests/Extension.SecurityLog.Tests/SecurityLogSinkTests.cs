@@ -6,12 +6,12 @@ using Microsoft.Extensions.Logging;
 namespace TKWF.Ext.SecurityLog.Tests;
 
 /// <summary>
-/// SecurityLogStore 测试——V4.10.53（领域自治根治）后走<b>生产路径</b>：
+/// SecurityLogSink 测试——V4.10.53（领域自治根治）后走<b>生产路径</b>：
 /// 真实 DI（Initializer ConfigureServices + FreeSql 基础设施）+ <c>DomainUser&lt;TestUserInfo&gt;.BindScope</c> +
-/// <c>User.Use&lt;ISecurityLogStore&gt;()</c> AOP 路径（AddConstructibleService 守卫工厂）解析。
+/// <c>User.Use&lt;ISecurityLogSink&gt;()</c> AOP 路径（AddConstructibleService 守卫工厂）解析。
 /// 覆盖真实写入 + 异常静默 + 只增不改语义。
 /// </summary>
-public class SecurityLogStoreTests
+public class SecurityLogSinkTests
 {
     [Fact]
     public async Task SaveAsync_NormalInsert_PersistsAllFields()
@@ -19,7 +19,7 @@ public class SecurityLogStoreTests
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
 
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         var entry = new SecurityLogEntry(
             EventType: "Login",
             EventCategory: "Authentication",
@@ -54,7 +54,7 @@ public class SecurityLogStoreTests
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
 
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         await store.SaveAsync(new SecurityLogEntry(
             EventType: "Login",
             EventCategory: "Authentication",
@@ -79,7 +79,7 @@ public class SecurityLogStoreTests
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
 
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         await store.SaveAsync(null!, ct: TestContext.Current.CancellationToken);
 
         var dataService = host.User.Use<SecurityLogEntityDataService>();
@@ -93,8 +93,8 @@ public class SecurityLogStoreTests
         // Dispose 后写入 → 落库失败；Store 异常静默（不阻断认证流程）——直构 + FakeLogger 捕获 Warning
         var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var stub = SecurityLogTestHost.CreateStub(fsql);
-        var logger = new FakeLogger<SecurityLogStore>();
-        var store = new SecurityLogStore(stub, logger);
+        var logger = new FakeLogger<SecurityLogSink>();
+        var store = new SecurityLogSink(stub, logger);
 
         fsql.Dispose();
 
@@ -119,7 +119,7 @@ public class SecurityLogStoreTests
         using var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
         var host = SecurityLogTestHost.CreateProductionHost(fsql);
 
-        var store = host.User.Use<ISecurityLogStore>();
+        var store = host.User.Use<ISecurityLogSink>();
         for (int i = 0; i < 5; i++)
         {
             await store.SaveAsync(new SecurityLogEntry(
@@ -142,14 +142,14 @@ public class SecurityLogStoreTests
     [Fact]
     public void Constructor_NullUser_Throws()
     {
-        var logger = new FakeLogger<SecurityLogStore>();
-        Assert.Throws<ArgumentNullException>(() => new SecurityLogStore(null!, logger));
+        var logger = new FakeLogger<SecurityLogSink>();
+        Assert.Throws<ArgumentNullException>(() => new SecurityLogSink(null!, logger));
     }
 
     [Fact]
     public void Constructor_NullLogger_Throws()
     {
         Assert.Throws<ArgumentNullException>(
-            () => new SecurityLogStore(new StubDomainUser(), null!));
+            () => new SecurityLogSink(new StubDomainUser(), null!));
     }
 }

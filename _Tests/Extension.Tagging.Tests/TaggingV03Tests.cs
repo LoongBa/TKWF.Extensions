@@ -13,8 +13,8 @@ using TKWF.Ext.Testing.Shared;
 namespace TKWF.Ext.Tagging.Tests;
 
 /// <summary>
-/// Tagging V0.3.0 持久化测试——ITagRuleStore（规则 CRUD + 唯一约束幂等 + LoadRules 供给 ITagService 全链路）、
-/// ITagHitStore（批量落库 + 分页 + 时间过滤）、ITagAnalysisService（频次/趋势/维度分布聚合）。
+/// Tagging V0.3.0 持久化测试——TagRuleEntityDataService 领域模型签名 CRUD（规则幂等 + LoadRules 供给 ITagService 全链路）、
+/// TagHitRecordEntityDataService（批量落库 + 分页 + 时间过滤）、ITagAnalysisService（频次/趋势/维度分布聚合）。
 /// </summary>
 public class TaggingV03Tests
 {
@@ -38,89 +38,83 @@ public class TaggingV03Tests
     private static TagRule NewRule(string dimension, string tagName, string pattern, TagMatchMode mode = TagMatchMode.Contains)
         => new() { Dimension = dimension, TagName = tagName, Pattern = pattern, MatchMode = mode };
 
-    // ── ITagRuleStore（FreeSqlTagRuleStore）──
+    // ── TagRuleEntityDataService（领域模型签名 CRUD）──
 
     [Fact]
-    public async Task RuleStore_CreateAndGetAll_Works()
+    public async Task RuleDataService_CreateAndGetAll_Works()
     {
         var (_, ruleDs, _) = CreateHost();
-        var store = new FreeSqlTagRuleStore(new StubDomainUser().With(ruleDs), NullLogger<FreeSqlTagRuleStore>.Instance);
 
-        var id = await store.CreateAsync(NewRule("Category", "电子", "手机"), ct: TestContext.Current.CancellationToken);
+        var id = await ruleDs.CreateRuleAsync(NewRule("Category", "电子", "手机"), ct: TestContext.Current.CancellationToken);
         Assert.NotNull(id);
         Assert.True(id > 0);
 
-        var all = await store.GetAllAsync(ct: TestContext.Current.CancellationToken);
+        var all = await ruleDs.GetAllRulesAsync(ct: TestContext.Current.CancellationToken);
         Assert.Single(all);
         Assert.Equal("电子", all[0].TagName);
     }
 
     [Fact]
-    public async Task RuleStore_CreateDuplicate_ReturnsSameId_NotDuplicate()
+    public async Task RuleDataService_CreateDuplicate_ReturnsSameId_NotDuplicate()
     {
         var (_, ruleDs, _) = CreateHost();
-        var store = new FreeSqlTagRuleStore(new StubDomainUser().With(ruleDs), NullLogger<FreeSqlTagRuleStore>.Instance);
 
-        var id1 = await store.CreateAsync(NewRule("Category", "电子", "手机"), ct: TestContext.Current.CancellationToken);
-        var id2 = await store.CreateAsync(NewRule("Category", "电子", "手机"), ct: TestContext.Current.CancellationToken);   // 业务键幂等
+        var id1 = await ruleDs.CreateRuleAsync(NewRule("Category", "电子", "手机"), ct: TestContext.Current.CancellationToken);
+        var id2 = await ruleDs.CreateRuleAsync(NewRule("Category", "电子", "手机"), ct: TestContext.Current.CancellationToken);   // 业务键幂等
 
         Assert.Equal(id1, id2);   // 同 (Dimension,TagName,Pattern) → 既有 Id
-        Assert.Single(await store.GetAllAsync(ct: TestContext.Current.CancellationToken));
+        Assert.Single(await ruleDs.GetAllRulesAsync(ct: TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public async Task RuleStore_GetEnabled_FiltersDisabled()
+    public async Task RuleDataService_GetEnabled_FiltersDisabled()
     {
         var (_, ruleDs, _) = CreateHost();
-        var store = new FreeSqlTagRuleStore(new StubDomainUser().With(ruleDs), NullLogger<FreeSqlTagRuleStore>.Instance);
 
         var r1 = NewRule("Category", "电子", "手机");
         var r2 = NewRule("Category", "家电", "冰箱");
         r2.IsEnabled = false;
-        await store.CreateAsync(r1, ct: TestContext.Current.CancellationToken);
-        await store.CreateAsync(r2, ct: TestContext.Current.CancellationToken);
+        await ruleDs.CreateRuleAsync(r1, ct: TestContext.Current.CancellationToken);
+        await ruleDs.CreateRuleAsync(r2, ct: TestContext.Current.CancellationToken);
 
-        var enabled = await store.GetEnabledAsync(ct: TestContext.Current.CancellationToken);
+        var enabled = await ruleDs.GetEnabledRulesAsync(ct: TestContext.Current.CancellationToken);
         Assert.Single(enabled);
         Assert.Equal("电子", enabled[0].TagName);
     }
 
     [Fact]
-    public async Task RuleStore_Update_ModifiesRule()
+    public async Task RuleDataService_Update_ModifiesRule()
     {
         var (_, ruleDs, _) = CreateHost();
-        var store = new FreeSqlTagRuleStore(new StubDomainUser().With(ruleDs), NullLogger<FreeSqlTagRuleStore>.Instance);
 
-        await store.CreateAsync(NewRule("Category", "电子", "手机"), ct: TestContext.Current.CancellationToken);
+        await ruleDs.CreateRuleAsync(NewRule("Category", "电子", "手机"), ct: TestContext.Current.CancellationToken);
         var updated = NewRule("Category", "电子", "手机");
         updated.Priority = 99;
-        Assert.True(await store.UpdateAsync(updated, ct: TestContext.Current.CancellationToken));
+        Assert.True(await ruleDs.UpdateRuleAsync(updated, ct: TestContext.Current.CancellationToken));
 
-        var all = await store.GetAllAsync(ct: TestContext.Current.CancellationToken);
+        var all = await ruleDs.GetAllRulesAsync(ct: TestContext.Current.CancellationToken);
         Assert.Equal(99, all[0].Priority);
     }
 
     [Fact]
-    public async Task RuleStore_Delete_RemovesRule()
+    public async Task RuleDataService_Delete_RemovesRule()
     {
         var (_, ruleDs, _) = CreateHost();
-        var store = new FreeSqlTagRuleStore(new StubDomainUser().With(ruleDs), NullLogger<FreeSqlTagRuleStore>.Instance);
 
-        var id = await store.CreateAsync(NewRule("Category", "电子", "手机"), ct: TestContext.Current.CancellationToken);
-        Assert.True(await store.DeleteAsync(id!.Value, ct: TestContext.Current.CancellationToken));
-        Assert.Empty(await store.GetAllAsync(ct: TestContext.Current.CancellationToken));
+        var id = await ruleDs.CreateRuleAsync(NewRule("Category", "电子", "手机"), ct: TestContext.Current.CancellationToken);
+        Assert.True(await ruleDs.DeleteRuleAsync(id!.Value, ct: TestContext.Current.CancellationToken));
+        Assert.Empty(await ruleDs.GetAllRulesAsync(ct: TestContext.Current.CancellationToken));
     }
 
     // ── LoadRules 供给 ITagService 全链路（规则 → 命中）──
 
     [Fact]
-    public async Task RuleStore_LoadRules_FeedsTagService()
+    public async Task RuleDataService_LoadRules_FeedsTagService()
     {
         var (_, ruleDs, _) = CreateHost();
-        var store = new FreeSqlTagRuleStore(new StubDomainUser().With(ruleDs), NullLogger<FreeSqlTagRuleStore>.Instance);
 
-        await store.CreateAsync(NewRule("Category", "电子", "手机", TagMatchMode.Contains), ct: TestContext.Current.CancellationToken);
-        var rules = await store.GetAllAsync(ct: TestContext.Current.CancellationToken);
+        await ruleDs.CreateRuleAsync(NewRule("Category", "电子", "手机", TagMatchMode.Contains), ct: TestContext.Current.CancellationToken);
+        var rules = await ruleDs.GetAllRulesAsync(ct: TestContext.Current.CancellationToken);
 
         // 经 TaggingExtensionInitializer.ConfigureServices 的真实 DI 注册构建 TagService（对齐消费方路径）
         var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
@@ -135,26 +129,25 @@ public class TaggingV03Tests
         Assert.Equal("电子", hits[0].TagName);
     }
 
-    // ── ITagHitStore（FreeSqlTagHitStore）──
+    // ── TagHitRecordEntityDataService（领域模型签名落库/查询）──
 
     [Fact]
-    public async Task HitStore_RecordAndQuery_Work()
+    public async Task HitDataService_RecordAndQuery_Work()
     {
         var (_, _, hitDs) = CreateHost();
-        var store = new FreeSqlTagHitStore(new StubDomainUser().With(hitDs), NullLogger<FreeSqlTagHitStore>.Instance);
         var fixedTime = new DateTime(2026, 9, 1, 12, 0, 0, DateTimeKind.Utc);
 
-        await store.RecordHitsAsync(new[]
+        await hitDs.RecordHitsAsync(new[]
         {
             new TagHit("Category", "电子", "手机", 3, 2, 1, null),
             new TagHit("Category", "家电", "冰箱", 8, 2, 1, null),
         }, sourceText: "测试原文", hitTime: fixedTime, ct: TestContext.Current.CancellationToken);
 
-        var recent = await store.GetRecentAsync(10, ct: TestContext.Current.CancellationToken);
+        var recent = await hitDs.GetRecentHitsAsync(10, ct: TestContext.Current.CancellationToken);
         Assert.Equal(2, recent.Count);
         Assert.Contains(recent, h => h.TagName == "电子");   // MatchedValue = "手机"（TagHit 模型，SourceText 快照不映射入 TagHit）
 
-        var byDim = await store.GetByDimensionAsync("Category", null, null, 0, 10, ct: TestContext.Current.CancellationToken);
+        var byDim = await hitDs.GetHitsByDimensionAsync("Category", null, null, 0, 10, ct: TestContext.Current.CancellationToken);
         Assert.Equal(2, byDim.Count);
 
         // P2-4：SourceText 落库验证——直查实体（DTO/TagHit 映射丢弃 SourceText，实体验证快照持久化）
@@ -171,17 +164,16 @@ public class TaggingV03Tests
         });
     }
 
-    // ── ITagAnalysisService（FreeSqlTagAnalysisService）──
+    // ── ITagAnalysisService（TagAnalysisService）──
 
     [Fact]
     public async Task AnalysisService_GetFrequency_ReturnsTopN()
     {
         var (_, _, hitDs) = CreateHost();
-        var hitStore = new FreeSqlTagHitStore(new StubDomainUser().With(hitDs), NullLogger<FreeSqlTagHitStore>.Instance);
-        var analysis = new FreeSqlTagAnalysisService(new StubDomainUser().With(hitDs), NullLogger<FreeSqlTagAnalysisService>.Instance);
+        var analysis = new TagAnalysisService(new StubDomainUser().With(hitDs), NullLogger<TagAnalysisService>.Instance);
         var t = new DateTime(2026, 9, 1, 12, 0, 0, DateTimeKind.Utc);
 
-        await hitStore.RecordHitsAsync(new[]
+        await hitDs.RecordHitsAsync(new[]
         {
             new TagHit("Category", "电子", "手机", 0, 2, 1, null),
             new TagHit("Category", "电子", "手机", 5, 2, 1, null),
@@ -198,11 +190,10 @@ public class TaggingV03Tests
     public async Task AnalysisService_GetDimensionDistribution_Works()
     {
         var (_, _, hitDs) = CreateHost();
-        var hitStore = new FreeSqlTagHitStore(new StubDomainUser().With(hitDs), NullLogger<FreeSqlTagHitStore>.Instance);
-        var analysis = new FreeSqlTagAnalysisService(new StubDomainUser().With(hitDs), NullLogger<FreeSqlTagAnalysisService>.Instance);
+        var analysis = new TagAnalysisService(new StubDomainUser().With(hitDs), NullLogger<TagAnalysisService>.Instance);
         var t = new DateTime(2026, 9, 1, 12, 0, 0, DateTimeKind.Utc);
 
-        await hitStore.RecordHitsAsync(new[]
+        await hitDs.RecordHitsAsync(new[]
         {
             new TagHit("Category", "电子", "手机", 0, 2, 1, null),
             new TagHit("Brand", "苹果", "Apple", 0, 5, 1, null),
@@ -223,11 +214,10 @@ public class TaggingV03Tests
     public async Task AnalysisService_SqlAggregation_PushedDownToSql()
     {
         var (fsql, _, hitDs) = CreateHost();
-        var hitStore = new FreeSqlTagHitStore(new StubDomainUser().With(hitDs), NullLogger<FreeSqlTagHitStore>.Instance);
-        var analysis = new FreeSqlTagAnalysisService(new StubDomainUser().With(hitDs), NullLogger<FreeSqlTagAnalysisService>.Instance);
+        var analysis = new TagAnalysisService(new StubDomainUser().With(hitDs), NullLogger<TagAnalysisService>.Instance);
         var t = new DateTime(2026, 9, 1, 12, 0, 0, DateTimeKind.Utc);
 
-        await hitStore.RecordHitsAsync(new[]
+        await hitDs.RecordHitsAsync(new[]
         {
             new TagHit("Category", "电子", "手机", 0, 2, 1, null),
             new TagHit("Category", "电子", "手机", 5, 2, 1, null),
@@ -254,17 +244,16 @@ public class TaggingV03Tests
     public async Task AnalysisService_GetTrend_ReturnsBuckets()
     {
         var (_, _, hitDs) = CreateHost();
-        var hitStore = new FreeSqlTagHitStore(new StubDomainUser().With(hitDs), NullLogger<FreeSqlTagHitStore>.Instance);
-        var analysis = new FreeSqlTagAnalysisService(new StubDomainUser().With(hitDs), NullLogger<FreeSqlTagAnalysisService>.Instance);
+        var analysis = new TagAnalysisService(new StubDomainUser().With(hitDs), NullLogger<TagAnalysisService>.Instance);
         // 2026-09-01 是周二——跨 3 个自然日（同日不同时测 Hour 桶，跨日测 Day 桶）
         var t1 = new DateTime(2026, 9, 1, 10, 30, 0, DateTimeKind.Utc);
         var t2 = new DateTime(2026, 9, 1, 14, 0, 0, DateTimeKind.Utc);   // 同 Day 桶，不同 Hour 桶
         var t3 = new DateTime(2026, 9, 2, 9, 0, 0, DateTimeKind.Utc);    // 跨 Day 桶
 
         // 逐条落库精确时间（t1/t2 同标签电子，t3 家电）
-        await hitStore.RecordHitsAsync(new[] { new TagHit("Category", "电子", "手机", 0, 2, 1, null) }, hitTime: t1, ct: TestContext.Current.CancellationToken);
-        await hitStore.RecordHitsAsync(new[] { new TagHit("Category", "电子", "手机", 5, 2, 1, null) }, hitTime: t2, ct: TestContext.Current.CancellationToken);
-        await hitStore.RecordHitsAsync(new[] { new TagHit("Category", "家电", "冰箱", 9, 2, 1, null) }, hitTime: t3, ct: TestContext.Current.CancellationToken);
+        await hitDs.RecordHitsAsync(new[] { new TagHit("Category", "电子", "手机", 0, 2, 1, null) }, hitTime: t1, ct: TestContext.Current.CancellationToken);
+        await hitDs.RecordHitsAsync(new[] { new TagHit("Category", "电子", "手机", 5, 2, 1, null) }, hitTime: t2, ct: TestContext.Current.CancellationToken);
+        await hitDs.RecordHitsAsync(new[] { new TagHit("Category", "家电", "冰箱", 9, 2, 1, null) }, hitTime: t3, ct: TestContext.Current.CancellationToken);
 
         var trend = await analysis.GetTrendAsync("Category", null, t1.Date, t3.Date.AddDays(1), TagGranularity.Hour, ct: TestContext.Current.CancellationToken);
         // Hour 粒度：t1(10:30)/t2(14:00)/t3(09:00) 各占一个 Hour 桶（电子拆成 10:00 + 14:00 两点）→ 3 桶各 Count 1
@@ -306,30 +295,29 @@ public class TaggingV03Tests
     // ── Oracle P1-2：Hit 时间过滤分支测试（CONDITION 2）──
 
     [Fact]
-    public async Task HitStore_GetByDimension_TimeFiltered()
+    public async Task HitDataService_GetByDimension_TimeFiltered()
     {
         var (_, _, hitDs) = CreateHost();
-        var store = new FreeSqlTagHitStore(new StubDomainUser().With(hitDs), NullLogger<FreeSqlTagHitStore>.Instance);
         var t1 = new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc);
         var t2 = new DateTime(2026, 9, 1, 12, 0, 0, DateTimeKind.Utc);
         var t3 = new DateTime(2026, 9, 2, 8, 0, 0, DateTimeKind.Utc);
 
-        await store.RecordHitsAsync(new[] { new TagHit("Category", "电子", "手机", 0, 2, 1, null) }, hitTime: t1, ct: TestContext.Current.CancellationToken);
-        await store.RecordHitsAsync(new[] { new TagHit("Category", "家电", "冰箱", 5, 2, 1, null) }, hitTime: t2, ct: TestContext.Current.CancellationToken);
-        await store.RecordHitsAsync(new[] { new TagHit("Category", "图书", "书", 9, 2, 1, null) }, hitTime: t3, ct: TestContext.Current.CancellationToken);
+        await hitDs.RecordHitsAsync(new[] { new TagHit("Category", "电子", "手机", 0, 2, 1, null) }, hitTime: t1, ct: TestContext.Current.CancellationToken);
+        await hitDs.RecordHitsAsync(new[] { new TagHit("Category", "家电", "冰箱", 5, 2, 1, null) }, hitTime: t2, ct: TestContext.Current.CancellationToken);
+        await hitDs.RecordHitsAsync(new[] { new TagHit("Category", "图书", "书", 9, 2, 1, null) }, hitTime: t3, ct: TestContext.Current.CancellationToken);
 
         // (from, to) 分支：限定 [9/1 9:00, 9/1 13:00] → 命中 t1 + t2
-        var both = await store.GetByDimensionAsync("Category", t1.AddHours(-1), t2.AddHours(1), 0, 10, ct: TestContext.Current.CancellationToken);
+        var both = await hitDs.GetHitsByDimensionAsync("Category", t1.AddHours(-1), t2.AddHours(1), 0, 10, ct: TestContext.Current.CancellationToken);
         Assert.Equal(2, both.Count);
         Assert.Contains(both, h => h.TagName == "电子");
         Assert.Contains(both, h => h.TagName == "家电");
 
         // (from, null) 分支：>= 9/1 11:00 → 命中 t2 + t3
-        var fromOnly = await store.GetByDimensionAsync("Category", t1.AddHours(1), null, 0, 10, ct: TestContext.Current.CancellationToken);
+        var fromOnly = await hitDs.GetHitsByDimensionAsync("Category", t1.AddHours(1), null, 0, 10, ct: TestContext.Current.CancellationToken);
         Assert.Equal(2, fromOnly.Count);
 
         // (null, to) 分支：<= 9/1 11:00 → 命中 t1
-        var toOnly = await store.GetByDimensionAsync("Category", null, t2.AddHours(-1), 0, 10, ct: TestContext.Current.CancellationToken);
+        var toOnly = await hitDs.GetHitsByDimensionAsync("Category", null, t2.AddHours(-1), 0, 10, ct: TestContext.Current.CancellationToken);
         Assert.Single(toOnly);
         Assert.Equal("电子", toOnly[0].TagName);
     }

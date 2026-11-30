@@ -29,7 +29,7 @@ namespace TKWF.Ext.PrintTemplates;
          return await DeleteAsync(id, ct);
      }
 
-     // ── 数据访问红线整改：TemplateStore 委托路径的业务方法 ──
+     // ── 数据访问红线整改：TemplateManager 门面路径的业务方法 ──
      // 异常自然向上传播（模板为审计关键资产，不静默）。
 
      /// <summary>按 TemplateId + Version（唯一索引 IX_ptv_template_version）查询单条版本实体。</summary>

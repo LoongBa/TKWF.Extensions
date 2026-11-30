@@ -13,7 +13,7 @@ namespace TKWF.Ext.Identity;
 /// <para>VEntity 由 xCodeGen 跳过 DataService 模板（Engine.cs L42-46），此处手写继承
 /// <see cref="DomainReadOnlyDataServiceBase{TEntity, TDto}"/>（2 参数版，与扩展现有 DataService 一致）。
 /// 注入 <see cref="IEntityReadOnlyDAC{TEntity}"/>（只读契约）——绝不用 IEntityDAC（FreeSqlEntityDAC 静态守卫）。
-/// 不标 <c>[GenerateController(FromDataService = true)]</c>：GetRolesAsync 是 Store 内部能力，
+/// 不标 <c>[GenerateController(FromDataService = true)]</c>：GetRolesAsync 是 UserManager 门面内部能力，
 /// REST 经 IUserManager 门面 + UserRoleViewQueryService（V0.4.0 直接暴露）消费；
 /// GraphQL 经 ExposeGraphqlQuery 由 SG1b 自动生成 resolver。
 /// V0.4.0：public（UserRoleViewQueryService 公开 ctor 依赖——CS0051 修复 + 消费方可直接注入只读查询面）。</para>

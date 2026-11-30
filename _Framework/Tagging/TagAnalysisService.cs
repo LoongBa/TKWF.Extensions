@@ -10,22 +10,23 @@ using TKW.Framework.Domain.Interfaces;
 namespace TKWF.Ext.Tagging;
 
 /// <summary>
-/// FreeSql 标签分析服务（V0.3.0）——纯委托 <see cref="TagHitRecordEntityDataService"/> 聚合业务方法
-/// （Oracle P1-3：聚合在 DataService 内 GroupBy（SQL 级），Store 只调 public 方法——红线合规，不碰 internal Query）。
+/// 标签分析服务（V0.3.0）——纯委托 <see cref="TagHitRecordEntityDataService"/> 聚合业务方法
+/// （Oracle P1-3：聚合在 DataService 内 GroupBy（SQL 级），本服务只调 public 方法——红线合规，不碰 internal Query）。
 /// <para>聚合语义：频次 TopN / 趋势分桶 / 维度占比——基于落库命中数据。</para>
 /// <para>异常静默对齐既有扩展：查询失败返回空。</para>
 /// <para>V4.10.53（领域自治根治）：继承 <see cref="DomainServiceBase"/>——经基类 <c>User</c> 获取用户上下文
 /// （IDomainUser 永不注册 DI）；注册形态改 <c>AddConstructibleService</c>（接口可构造守卫工厂）。</para>
+/// <para>V0.5.0（Store 红线清理）：去 ORM 前缀（<c>FreeSql</c> → <c>TagAnalysisService</c>）。</para>
 /// </summary>
 [DiContractIgnore]
-internal sealed class FreeSqlTagAnalysisService : DomainServiceBase, ITagAnalysisService
+internal sealed class TagAnalysisService : DomainServiceBase, ITagAnalysisService
 {
     private TagHitRecordEntityDataService? _dataService;
-    private readonly ILogger<FreeSqlTagAnalysisService> _logger;
+    private readonly ILogger<TagAnalysisService> _logger;
 
     private TagHitRecordEntityDataService DataService => _dataService ??= User.Use<TagHitRecordEntityDataService>();
 
-    public FreeSqlTagAnalysisService(IDomainUser user, ILogger<FreeSqlTagAnalysisService> logger) : base(user)
+    public TagAnalysisService(IDomainUser user, ILogger<TagAnalysisService> logger) : base(user)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }

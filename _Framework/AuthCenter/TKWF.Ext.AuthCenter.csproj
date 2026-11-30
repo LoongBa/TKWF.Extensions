@@ -55,7 +55,7 @@
   </ItemGroup>
 
   <!-- V0.9.0（ADR-密码策略与口令协议 决策 6/7）：账号冻结/解冻 SecurityLog 事件直写——引 SecurityLog.Abstractions 契约包
-       （L2 门控；冻结门面经 User.Use<ISecurityLogStore>() 直写 Freeze/Unfreeze，自读 IOptions<SecurityLoggingOptions> 门控） -->
+       （L2 门控；冻结门面经 User.Use<ISecurityLogSink>() 直写 Freeze/Unfreeze，自读 IOptions<SecurityLoggingOptions> 门控） -->
   <ItemGroup>
     <ProjectReference Include="..\SecurityLog.Abstractions\TKWF.Ext.SecurityLog.Abstractions.csproj" />
   </ItemGroup>

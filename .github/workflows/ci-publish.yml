@@ -324,11 +324,34 @@ jobs:
 
           # 逐 tag 失败隔离（2026-11-01 实证）：批内某 tag 自身不可编译（如源码引用新版框架 API
           # 但 CPM 仍锁旧版）时，旧实现 `set -e` 直接中断整批，导致同批后续 tag 根本没被尝试。
-          # 现改为：单 tag 在子 shell 内 fail-fast，失败仅记录并继续；全部跑完后若有失败整体 exit 1。
+          # 单 tag 在子 shell 内 fail-fast，失败仅记录并继续；全部跑完后若有失败整体 exit 1。
+          #
+          # 版本存在性跳过（2026-11-30 用户裁定）：CPM lockstep 等"仅依赖版本变化"不改变已发布
+          # nupkg 内容，整批重发全是 no-op 且浪费 runner（59 tag × build/pack ≈72min，还会触发
+          # OIDC 临时 key 过期）。发布前先查 nuget.org flatcontainer：tag 对应版本已上架 → 跳过。
           FAILED=()
+          SKIPPED=()
           for tag in "${TAGS[@]}"; do
             tag="$(echo "$tag" | xargs)"
-            echo "=== Publishing $tag ==="
+            PREFIX="${tag%/v*}"
+            VER="${tag##*/v}"
+            echo "=== Publishing $tag (prefix=$PREFIX ver=$VER) ==="
+
+            CSPROJ=$(grep -rl "<MinVerTagPrefix>${PREFIX}/v</MinVerTagPrefix>" _Framework --include='*.csproj' | head -1 || true)
+            if [[ -z "$CSPROJ" ]]; then
+              echo "::error::No csproj with MinVerTagPrefix ${PREFIX}/v found for $tag" >&2
+              FAILED+=("$tag")
+              continue
+            fi
+            PKG=$(grep -oE '<PackageId>[^<]+' "$CSPROJ" | head -1 | sed -E 's/<PackageId>//')
+
+            IDX=$(curl -fsS "https://api.nuget.org/v3-flatcontainer/$(echo "$PKG" | tr 'A-Z' 'a-z')/index.json" 2>/dev/null || true)
+            if echo "$IDX" | grep -q "\"$VER\""; then
+              echo "=== SKIP: $tag ($PKG $VER already published) ==="
+              SKIPPED+=("$tag")
+              continue
+            fi
+
             if (
               set -euo pipefail
               git checkout -q "$tag"
@@ -348,11 +371,12 @@ jobs:
             fi
           done
 
+          echo "=== Summary: $((${#TAGS[@]} - ${#FAILED[@]} - ${#SKIPPED[@]})) published, ${#SKIPPED[@]} skipped (already published), ${#FAILED[@]} failed ==="
           if (( ${#FAILED[@]} > 0 )); then
             echo "::error::${#FAILED[@]} tag(s) failed: ${FAILED[*]}" >&2
             exit 1
           fi
-          echo "All ${#TAGS[@]} tag(s) published successfully."
+          echo "All remaining tag(s) published successfully."
 
   # 2026-10-17 Actions run 历史清理（对齐主框架 cleanup-runs + 用户裁定 OR 组合条件）：
   # 保留规则（任一命中即保留，删除需同时超出——时间窗与数量互补）：

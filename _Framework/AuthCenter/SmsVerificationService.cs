@@ -123,10 +123,15 @@ public sealed class SmsVerificationService : DomainServiceBase, ISmsVerification
             };
             await DataService.CreateAsync(record, ct);
 
-            // (e) 发送——发送器失败向上传播（调用方 503 语义）；记录不标记 verified，未消费自然过期作废
+            // (e) 发送——发送器失败向上传播（调用方 503/502 语义）；记录不标记 verified，未消费自然过期作废
             if (sender is not null)
                 await sender.SendAsync(
-                    new SmsMessage(phone, $"您的验证码是 {code}，{CodeTtlMinutes} 分钟内有效"),
+                    new SmsMessage(
+                        phone,
+                        $"您的验证码是 {code}，{CodeTtlMinutes} 分钟内有效",
+                        Code: code,
+                        Scene: scene,
+                        ExpiresInMinutes: CodeTtlMinutes),
                     ct);
         }
         catch (SmsMockForbiddenException ex)

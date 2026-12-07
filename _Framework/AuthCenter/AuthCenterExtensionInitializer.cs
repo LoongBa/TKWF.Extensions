@@ -1,4 +1,5 @@
 using System;
+using System.Net.Http;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,9 @@ using TKW.Framework.Domain;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.KeyManagement;
 using TKW.Framework.Utility.Caching;
+using TKWF.Sms;
+using TKWF.Sms.Aliyun;
+using TKWF.Sms.TencentCloud;
 
 namespace TKWF.Ext.AuthCenter;
 
@@ -55,8 +59,11 @@ namespace TKWF.Ext.AuthCenter;
     ///     ⚠️ T5（2026-10-09 三层边界）：微信双源（WeChatAuthenticationProvider/IWeChatApiClient/IWechatLoginService）已删除——
     ///     微信认证经 <see cref="IExternalIdpLoginService"/> 桥接借道 Federation（<see cref="IExternalIdpAuthenticator"/> 契约）。</item>
     /// </list>
-    /// <para><see cref="ISmsSender"/> / <see cref="IAuthorizationMapper{TUserInfo}"/> 不注册默认实现——消费方实现
-    /// （TryAdd 语义扩展默认优先，消费方覆盖——对齐 Emailing IEmailSender / Approval IApprovalAssigneeResolver 先例）。</para>
+    /// <para><see cref="IAuthorizationMapper{TUserInfo}"/> 不注册默认实现——消费方实现
+    /// （TryAdd 语义扩展默认优先，消费方覆盖——对齐 Emailing IEmailSender / Approval IApprovalAssigneeResolver 先例）。
+    /// <see cref="ISmsSender"/> 自 V0.17.0 起由本扩展按 <c>TKWF:AuthCenter:Sms:Provider</c> 装配内建提供方
+    /// （腾讯云/阿里云）；未配置 Provider 时 sender 走 null 分支（生产 503 / 开发日志 mock），消费方仍可经
+    /// <c>AddScoped</c> 后注册覆盖（TryAdd 语义）。</para>
     /// <para>零 DataService 手动注册（ADR61/D17 铁律）——9 实体 DataService 经 SG1 消费方聚合自动注册（throw-factory），
     /// 运行期 <c>User.Use&lt;具体类&gt;()</c> NoAop 直建。</para>
     /// <para>Options：AuthCenterOptions 标 [Options("TKWF:AuthCenter")]——SG1 消费方自动绑定（模式 A 双通道）；
@@ -74,6 +81,29 @@ namespace TKWF.Ext.AuthCenter;
     {
         // Options 默认值兜底（门面 ctor 依赖 IOptions<AuthCenterOptions>；SG1 [Options] 已在消费方自动绑定 TKWF:AuthCenter 节）
         services.AddOptions<AuthCenterOptions>();
+
+        // V0.17.0（T-10 项 2）：短信接入模块——Provider + 凭证/模板单源 TKWF:AuthCenter:Sms（领域安全决策，P13）。
+        // 未选 Provider → sender null 分支（生产 503 / 开发日志 mock，既有语义）；缺凭证/模板 → 发送时 503；
+        // 厂商失败/超时 → 502（UpstreamServiceException）。transport 按具体类型注册、工厂按 Provider 选择（无集合歧义）。
+        // TryAdd 保留消费方覆盖权（后注册 AddScoped<ISmsSender, 自有实现> 生效）。
+        services.AddHttpClient();
+        services.TryAddTransient(sp => new TencentCloudSmsTransport(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient("tkwf-sms-tencentcloud"),
+            sp.GetRequiredService<IOptions<AuthCenterOptions>>().Value.Sms.TencentCloud));
+        services.TryAddTransient(sp => new AliyunSmsTransport(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient("tkwf-sms-aliyun"),
+            sp.GetRequiredService<IOptions<AuthCenterOptions>>().Value.Sms.Aliyun));
+        services.TryAddScoped<ISmsSender>(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<AuthCenterOptions>>();
+            ISmsTransport? transport = options.Value.Sms.Provider switch
+            {
+                SmsProviderKind.TencentCloud => sp.GetRequiredService<TencentCloudSmsTransport>(),
+                SmsProviderKind.Aliyun => sp.GetRequiredService<AliyunSmsTransport>(),
+                _ => null
+            };
+            return new AuthCenterSmsSender(transport, options, sp.GetRequiredService<ILogger<AuthCenterSmsSender>>());
+        });
 
         // E4 密钥管理抽象（V0.7.0）：keyed ISymmetricKeyProvider（FileSymmetricKeyProvider——构造即加载密钥：
         // 生产缺密钥 fail-fast / 开发随机兜底；AddKeyedSingleton 惰性构造，首次解析门面时触发，启动语义与旧

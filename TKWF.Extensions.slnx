@@ -122,8 +122,24 @@
   <Folder Name="/_Framework/AuthCenter/">
     <Project Path="_Framework/AuthCenter/TKWF.Ext.AuthCenter.csproj" />
   </Folder>
-<Folder Name="/_Framework/AuthCenter.Abstractions/">
+  <Folder Name="/_Framework/AuthCenter.Abstractions/">
     <Project Path="_Framework/AuthCenter.Abstractions/TKWF.Ext.AuthCenter.Abstractions.csproj" />
+  </Folder>
+  <!-- v0.1.0（2026-12-07 T-10 项 2）：短信接入模块——契约包 + 腾讯云/阿里云纯协议库（平台库，非扩展；零 SDK） -->
+  <Folder Name="/_Framework/Sms.Abstractions/">
+    <Project Path="_Framework/Sms.Abstractions/TKWF.Sms.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/_Framework/Sms.TencentCloud/">
+    <Project Path="_Framework/Sms.TencentCloud/TKWF.Sms.TencentCloud.csproj" />
+  </Folder>
+  <Folder Name="/_Framework/Sms.Aliyun/">
+    <Project Path="_Framework/Sms.Aliyun/TKWF.Sms.Aliyun.csproj" />
+  </Folder>
+  <Folder Name="/_Tests/Extension.Sms.TencentCloud.Tests/">
+    <Project Path="_Tests/Extension.Sms.TencentCloud.Tests/TKWF.Sms.TencentCloud.Tests.csproj" />
+  </Folder>
+  <Folder Name="/_Tests/Extension.Sms.Aliyun.Tests/">
+    <Project Path="_Tests/Extension.Sms.Aliyun.Tests/TKWF.Sms.Aliyun.Tests.csproj" />
   </Folder>
   <!-- v0.1.0（2026-11-15 SmsCode + Captcha 立项——M0 方案评审 PASS 闭环）：SmsCode 主包（短信验证码引擎——M1 骨架实施中） -->
   <Folder Name="/_Framework/SmsCode/">

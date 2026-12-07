@@ -231,7 +231,7 @@ $script:FrameworkTypes = [System.Collections.Generic.HashSet[string]]::new([Syst
 $refsDir = if ($env:TKWFDeployPath) { Join-Path $env:TKWFDeployPath 'build\refs' } else { Join-Path $Repo 'build\refs' }
 if (Test-Path -LiteralPath $refsDir) {
     foreach ($x in (Get-ChildItem -LiteralPath $refsDir -Filter 'TKWF.*.xml' -File -ErrorAction SilentlyContinue)) {
-        if ($x.Name -like 'TKWF.Ext.*.xml' -or $x.Name -like 'TKWF.Federation.*.xml') { continue }
+        if ($x.Name -like 'TKWF.Ext.*.xml' -or $x.Name -like 'TKWF.Federation.*.xml' -or $x.Name -like 'TKWF.Sms.*.xml') { continue }
         foreach ($m in [regex]::Matches((Read-Text $x.FullName), 'name="T:[\w\.]+\.([A-Za-z_]\w*)"')) {
             [void]$script:FrameworkTypes.Add($m.Groups[1].Value)
         }
@@ -251,10 +251,10 @@ function Invoke-HKA1 {
         if (-not $isTemplate -and -not $slnSet.Contains($rel)) {
             Add-Finding 'HK-A1' 'P0' '项目未注册到 slnx' $rel "slnx 缺少该项目（构建/CI 不会覆盖）" '加入 TKWF.Extensions.slnx 对应 Folder'
         }
-        # 命名（Federation.* 平台库用 TKWF.Federation.{X}；Federation 主包用 TKWF.Ext.Federation；“Federation.Template” 为占位脚手架不校验）
+        # 命名（平台库：Federation.* → TKWF.Federation.{X}、Sms.* → TKWF.Sms.{X}；Federation 主包用 TKWF.Ext.Federation；“Federation.Template” 为占位脚手架不校验）
         if (-not $isTemplate) {
             $expect = if ($p.Dir -eq 'Federation') { 'TKWF.Ext.Federation' }
-            elseif ($p.Dir -match '^Federation\.') { "TKWF.$($p.Dir)" }
+            elseif ($p.Dir -match '^(Federation|Sms)\.') { "TKWF.$($p.Dir)" }
             else { "TKWF.Ext.$($p.Dir)" }
             if ($p.Name -ne $expect) {
                 Add-Finding 'HK-A1' 'P1' 'csproj 文件名不符合约定' (Get-RelPath $p.Csproj.FullName) "期望 $expect.csproj，实际 $($p.Name).csproj" '对齐 目录结构与版本管理规则 §二'
@@ -544,17 +544,19 @@ function Invoke-HKB1 {
             if ($target -eq $p.Dir) { continue }
             $sameFamily = ($target -split '\.')[0] -eq ($p.Dir -split '\.')[0]
             $isContract = $target -match '\.Abstractions$'
-            if (-not ($isContract -or $sameFamily)) {
+            # 平台库（Sms.*——零 DI/零配置/零持久化纯协议库）允许被任意扩展引用（ADR-Sms 平台库判据）
+            $isPlatformLib = $target -match '^Sms\.'
+            if (-not ($isContract -or $sameFamily -or $isPlatformLib)) {
                 $sev = if ($p.Dir -match '\.Abstractions$') { 'P0' } else { 'P1' }
                 Add-Finding 'HK-B1' $sev '跨扩展引用实现包（应走 Abstractions/同族）' (Get-RelPath $p.Csproj.FullName) "→ $target" 'L2 门控 TKWF0022；同族（Federation.*/Notifications.*）复用除外'
             }
         }
-        foreach ($m in [regex]::Matches($p.Text, '<PackageReference\s+Include="(TKWF\.(?:Ext|Federation)\.[^"]+)"')) {
+        foreach ($m in [regex]::Matches($p.Text, '<PackageReference\s+Include="(TKWF\.(?:Ext|Federation|Sms)\.[^"]+)"')) {
             $pkg = $m.Groups[1].Value
             if ($pkg -eq $p.Name) { continue }
-            $short = $pkg -replace '^TKWF\.(Ext|Federation)\.', ''
+            $short = $pkg -replace '^TKWF\.(Ext|Federation|Sms)\.', ''
             $sameFamily = ($short -split '\.')[0] -eq ($p.Dir -split '\.')[0]
-            if ($short -match '\.Abstractions$' -or $sameFamily) { continue }
+            if ($short -match '\.Abstractions$' -or $sameFamily -or $pkg -like 'TKWF.Sms.*') { continue }
             $sev = if ($p.Dir -match '\.Abstractions$') { 'P0' } else { 'P1' }
             Add-Finding 'HK-B1' $sev '跨扩展以 NuGet 包引用实现包' (Get-RelPath $p.Csproj.FullName) "→ $pkg" '改引 *-Abstractions 契约包'
         }
@@ -990,7 +992,7 @@ function Invoke-HKE2 {
         'TKWF.Domain.FreeSql', 'TKWF.Domain.Web', 'TKWF.Domain.Testing.xUnit')
     # Oracle R3：lockstep 组从 CPM 派生（新增框架包自动纳入），仅排除 Analyzer 双包与扩展包
     $derived = @($versions.Keys | Where-Object {
-            $_ -like 'TKWF.*' -and $_ -notlike 'TKWF.CodeGeneration*' -and $_ -notlike 'TKWF.Ext.*' -and $_ -notlike 'TKWF.Federation.*'
+            $_ -like 'TKWF.*' -and $_ -notlike 'TKWF.CodeGeneration*' -and $_ -notlike 'TKWF.Ext.*' -and $_ -notlike 'TKWF.Federation.*' -and $_ -notlike 'TKWF.Sms.*'
         })
     if ($derived.Count -gt $main.Count) { $main = $derived }
     $mainVers = @($main | ForEach-Object { $versions[$_] } | Where-Object { $_ } | Select-Object -Unique)
@@ -1043,7 +1045,8 @@ function Invoke-HKE3 {
     foreach ($n in $testProjectNames) { [void]$legal.Add($n) }
 
     $dlls = @(Get-ChildItem -LiteralPath $refs -Filter 'TKWF.Ext.*.dll' -File -ErrorAction SilentlyContinue) +
-    @(Get-ChildItem -LiteralPath $refs -Filter 'TKWF.Federation.*.dll' -File -ErrorAction SilentlyContinue)
+    @(Get-ChildItem -LiteralPath $refs -Filter 'TKWF.Federation.*.dll' -File -ErrorAction SilentlyContinue) +
+    @(Get-ChildItem -LiteralPath $refs -Filter 'TKWF.Sms.*.dll' -File -ErrorAction SilentlyContinue)
     foreach ($d in $dlls) {
         if (-not $legal.Contains($d.BaseName)) {
             Add-Finding 'HK-E3' 'P1' '部署 refs 孤儿 DLL（无对应项目）' (Get-RelPath $d.FullName) '' '运行 build\build-ext-deployment.ps1 -Cleanup'

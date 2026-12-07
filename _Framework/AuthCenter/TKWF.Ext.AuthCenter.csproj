@@ -60,6 +60,14 @@
     <ProjectReference Include="..\SecurityLog.Abstractions\TKWF.Ext.SecurityLog.Abstractions.csproj" />
   </ItemGroup>
 
+  <!-- V0.17.0（T-10 项 2）：短信接入模块——两个纯协议提供方（平台库，非扩展；零 DI/零配置/零持久化），
+       由本扩展组合根按 TKWF:AuthCenter:Sms:Provider 选择装配（凭证/模板单源领域节，P13） -->
+  <ItemGroup>
+    <ProjectReference Include="..\Sms.Abstractions\TKWF.Sms.Abstractions.csproj" />
+    <ProjectReference Include="..\Sms.TencentCloud\TKWF.Sms.TencentCloud.csproj" />
+    <ProjectReference Include="..\Sms.Aliyun\TKWF.Sms.Aliyun.csproj" />
+  </ItemGroup>
+
   <!-- 实体使用 FreeSql [Column] 特性（FreeSql.DataAnnotations）+ TokenService 黑名单 IMemoryCache 缓存（Oracle C3） -->
   <ItemGroup>
     <PackageReference Include="FreeSql" />

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>TKWF.Sms.TencentCloud</RootNamespace>
+    <AssemblyName>TKWF.Sms.TencentCloud</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <MinVerTagPrefix>Sms.TencentCloud/v</MinVerTagPrefix>
+    <PackageId>TKWF.Sms.TencentCloud</PackageId>
+    <Description>TKWF 腾讯云短信提供方：TC3-HMAC-SHA256 请求签名 + SendSms(2021-01-11) + 模板/参数映射——零第三方 SDK（纯 HttpClient），实现 TKWF.Sms.Abstractions.ISmsTransport</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Sms.Abstractions\TKWF.Sms.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TKWF.Sms.TencentCloud.Tests" />
+  </ItemGroup>
+
+</Project>

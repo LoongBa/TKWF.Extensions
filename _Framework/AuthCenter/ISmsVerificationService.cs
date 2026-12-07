@@ -6,10 +6,18 @@ using TKW.Framework.Domain.Interception.Filters;
 
 namespace TKWF.Ext.AuthCenter;
 
-/// <summary>短信消息（方案 §5.5——对齐 Emailing IEmailSender 模式，装配层实现渠道）。</summary>
+/// <summary>短信消息（方案 §5.5——对齐 Emailing IEmailSender 模式，由扩展内建提供方或装配层实现渠道）。</summary>
 /// <param name="Phone">目标手机号。</param>
-/// <param name="Content">短信内容（验证码文本由装配层/服务商模板组装）。</param>
-public sealed record SmsMessage(string Phone, string Content);
+/// <param name="Content">短信内容（开发日志 mock/诊断用；国内短信实际正文由服务商审核模板组装）。</param>
+/// <param name="Code">验证码（V0.17.0 加性——内建提供方据此填充模板变量 <c>code</c>；旧两参构造仍可用）。</param>
+/// <param name="Scene">场景键（V0.17.0 加性——即 <c>TemplateKey</c>，如 login/reset/bind；null 视为 login）。</param>
+/// <param name="ExpiresInMinutes">有效期分钟（V0.17.0 加性——供模板变量 <c>minutes</c>）。</param>
+public sealed record SmsMessage(
+    string Phone,
+    string Content,
+    string? Code = null,
+    string? Scene = null,
+    int? ExpiresInMinutes = null);
 
 /// <summary>
 /// 短信发送器契约——装配层实现（腾讯云/阿里云等渠道）。

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>TKWF.Sms</RootNamespace>
+    <AssemblyName>TKWF.Sms.Abstractions</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <MinVerTagPrefix>Sms.Abstractions/v</MinVerTagPrefix>
+    <PackageId>TKWF.Sms.Abstractions</PackageId>
+    <Description>TKWF 短信投递契约抽象：ISmsTransport / SmsDispatchRequest / 回执 / 类型化异常 / 手机号 E.164 归一化——零框架引用（纯 BCL），供 TKWF.Sms.* 提供方库与扩展消费</Description>
+  </PropertyGroup>
+
+</Project>

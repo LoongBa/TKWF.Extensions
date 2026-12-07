@@ -46,6 +46,7 @@
   <ItemGroup>
     <!-- 本仓库扩展（Authentication）+ 主框架（TKWFSourceRoot 定义于 ../Directory.Build.props） -->
     <ProjectReference Include="..\..\_Framework\AuthCenter\TKWF.Ext.AuthCenter.csproj" />
+    <ProjectReference Include="..\..\_Framework\Sms.Aliyun\TKWF.Sms.Aliyun.csproj" />
     <!-- V0.6.0（SSO 立项，ADR-SSO）：SSO 消费面契约包——测试断言 ISsoAccountQueryService/ISsoChannelMapService 返回 DTO 类型 -->
     <ProjectReference Include="..\..\_Framework\AuthCenter.Abstractions\TKWF.Ext.AuthCenter.Abstractions.csproj" />
     <!-- C 基座（2026-10-04）：共享测试设施——TestUserInfo/TestMetaContext/TestUserHelper 去重复样板 -->

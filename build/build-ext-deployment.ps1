@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   对偶主框架 _TKWF\build\build-deployment.ps1（框架侧负责提取框架 DLL + xCodeGen + AE-Kit，
-  本脚本只负责扩展侧产物：TKWF.Ext.* 与 TKWF.Federation.* 前缀 DLL——与框架 DLL 混驻同一
+  本脚本只负责扩展侧产物：TKWF.Ext.* / TKWF.Federation.* / TKWF.Sms.* 前缀 DLL——与框架 DLL 混驻同一
   %TKWFDeployPath%\build\refs\，消费方 DLL 模式经 $(TKWFDeployPath)build\refs\ 统一引用）。
 
   扩展 DLL 日常由各项目 _PushToRefs（Directory.Build.props）构建后自动推送，无需脚本介入。
@@ -13,7 +13,7 @@
     2. 一致性：多次零散构建后 refs 混入不同批次（时间戳聚类报告，供人眼判断）
     3. 首装/初始化：refs 为空时（新机器/新部署包）需要一次性初始化
 
-  幂等：不破坏框架 DLL（TKWF.* 非 Ext/Federation 前缀一概不碰）。
+  幂等：不破坏框架 DLL（TKWF.* 非 Ext/Federation/Sms 前缀一概不碰）。
   默认不自动构建（-Cleanup 触发构建时自动带出）。
 
 .PARAMETER Cleanup
@@ -128,7 +128,8 @@ function Get-OrphanDlls {
   # ⚠️ 变量命名纪律：函数内 foreach 循环变量不得与全局作用域变量重名
   #    （PowerShell 函数不隔离变量——$d 曾与全局 $d 冲突致孤儿误报空条目，已修 2026-10-26）
   $refExt = @(Get-ChildItem $RefsDir -Filter "TKWF.Ext.*.dll" -ErrorAction SilentlyContinue) +
-            @(Get-ChildItem $RefsDir -Filter "TKWF.Federation.*.dll" -ErrorAction SilentlyContinue)
+            @(Get-ChildItem $RefsDir -Filter "TKWF.Federation.*.dll" -ErrorAction SilentlyContinue) +
+            @(Get-ChildItem $RefsDir -Filter "TKWF.Sms.*.dll" -ErrorAction SilentlyContinue)
   $orphans = @()
   foreach ($refDll in $refExt) {
     if (-not $legal.ContainsKey($refDll.BaseName)) { $orphans += $refDll.FullName }
@@ -141,8 +142,10 @@ if ($Cleanup) {
   Write-Host "[pre] 清空 refs 扩展 DLL（保留框架 DLL）..." -ForegroundColor Yellow
   $toRemove = @(Get-ChildItem $RefsDir -Filter "TKWF.Ext.*.dll" -ErrorAction SilentlyContinue) +
               @(Get-ChildItem $RefsDir -Filter "TKWF.Federation.*.dll" -ErrorAction SilentlyContinue) +
+              @(Get-ChildItem $RefsDir -Filter "TKWF.Sms.*.dll" -ErrorAction SilentlyContinue) +
               @(Get-ChildItem $RefsDir -Filter "TKWF.Ext.*.xml" -ErrorAction SilentlyContinue) +
-              @(Get-ChildItem $RefsDir -Filter "TKWF.Federation.*.xml" -ErrorAction SilentlyContinue)
+              @(Get-ChildItem $RefsDir -Filter "TKWF.Federation.*.xml" -ErrorAction SilentlyContinue) +
+              @(Get-ChildItem $RefsDir -Filter "TKWF.Sms.*.xml" -ErrorAction SilentlyContinue)
   if ($toRemove.Count -gt 0) {
     Remove-FilesWithRetry ($toRemove | ForEach-Object FullName) "refs 扩展 DLL（-Cleanup）"
     Write-Host "      → 已清空 $($toRemove.Count) 个文件" -ForegroundColor Green
@@ -157,7 +160,7 @@ if (-not $SkipBuild) {
     # 单扩展模式：构建指定扩展项目（ProjectReference 依赖链自动带上；测试项目不构建）
     foreach ($name in ($Ext -split ',') | ForEach-Object { $_.Trim() }) {
       $proj = Get-ChildItem (Join-Path $ExtRepoRoot "_Framework") -Filter "*.csproj" -Recurse -Depth 1 |
-        Where-Object { $_.BaseName -eq $name -or $_.BaseName -eq "TKWF.Ext.$name" -or $_.BaseName -eq "TKWF.Federation.$name" } |
+        Where-Object { $_.BaseName -eq $name -or $_.BaseName -eq "TKWF.Ext.$name" -or $_.BaseName -eq "TKWF.Federation.$name" -or $_.BaseName -eq "TKWF.Sms.$name" } |
         Select-Object -First 1
       if (-not $proj) {
         Write-Host "[ERR] 未找到扩展项目：$name（_Framework 下无匹配 csproj）" -ForegroundColor Red
@@ -182,7 +185,8 @@ if (-not $SkipBuild) {
   # 构建后验证：refs 扩展 DLL 非空（单扩展模式可能只推 1 个，仅全量/清理模式做空校验）
   if (-not $Ext) {
     $refExtCount = @(Get-ChildItem $RefsDir -Filter "TKWF.Ext.*.dll" -ErrorAction SilentlyContinue).Count +
-                   @(Get-ChildItem $RefsDir -Filter "TKWF.Federation.*.dll" -ErrorAction SilentlyContinue).Count
+                   @(Get-ChildItem $RefsDir -Filter "TKWF.Federation.*.dll" -ErrorAction SilentlyContinue).Count +
+                   @(Get-ChildItem $RefsDir -Filter "TKWF.Sms.*.dll" -ErrorAction SilentlyContinue).Count
     if ($refExtCount -eq 0) {
       Write-Host "[ERR] 构建完成但 refs 无扩展 DLL——_PushToRefs 未触发或推送目标异常" -ForegroundColor Red
       exit 1
@@ -194,10 +198,12 @@ if (-not $SkipBuild) {
 # ── 首装兜底：refs 扩展 DLL 为空 → 从本仓库源码树 refs 初始化 ──
 # （对齐框架脚本兜底语义：部署包 refs 为空时一次性初始化，后续由 _PushToRefs 推送维护）
 $refExtCount0 = @(Get-ChildItem $RefsDir -Filter "TKWF.Ext.*.dll" -ErrorAction SilentlyContinue).Count +
-                @(Get-ChildItem $RefsDir -Filter "TKWF.Federation.*.dll" -ErrorAction SilentlyContinue).Count
+                @(Get-ChildItem $RefsDir -Filter "TKWF.Federation.*.dll" -ErrorAction SilentlyContinue).Count +
+                @(Get-ChildItem $RefsDir -Filter "TKWF.Sms.*.dll" -ErrorAction SilentlyContinue).Count
 if ($refExtCount0 -eq 0 -and (Test-Path $RepoRefsDir)) {
   $srcExt = @(Get-ChildItem $RepoRefsDir -Filter "TKWF.Ext.*.dll" -ErrorAction SilentlyContinue) +
-            @(Get-ChildItem $RepoRefsDir -Filter "TKWF.Federation.*.dll" -ErrorAction SilentlyContinue)
+            @(Get-ChildItem $RepoRefsDir -Filter "TKWF.Federation.*.dll" -ErrorAction SilentlyContinue) +
+            @(Get-ChildItem $RepoRefsDir -Filter "TKWF.Sms.*.dll" -ErrorAction SilentlyContinue)
   if ($srcExt.Count -gt 0) {
     Write-Host "[INFO] refs 扩展 DLL 为空——从本仓库源码树 refs 初始化复制（$($srcExt.Count) 个）..." -ForegroundColor Yellow
     Copy-Item $srcExt.FullName $RefsDir -Force
@@ -227,7 +233,8 @@ if (-not $Ext) {
 
 # ── 一致性报告（时间戳批次聚类，供人眼判断混合批次）──────────
 $allExt = @(Get-ChildItem $RefsDir -Filter "TKWF.Ext.*.dll" -ErrorAction SilentlyContinue) +
-          @(Get-ChildItem $RefsDir -Filter "TKWF.Federation.*.dll" -ErrorAction SilentlyContinue)
+          @(Get-ChildItem $RefsDir -Filter "TKWF.Federation.*.dll" -ErrorAction SilentlyContinue) +
+          @(Get-ChildItem $RefsDir -Filter "TKWF.Sms.*.dll" -ErrorAction SilentlyContinue)
 Write-Host "=== refs 扩展 DLL 批次报告（$($allExt.Count) 个）===" -ForegroundColor Cyan
 $allExt | Group-Object { $_.LastWriteTime.ToString("yyyy-MM-dd HH:mm") } |
   Sort-Object Name |

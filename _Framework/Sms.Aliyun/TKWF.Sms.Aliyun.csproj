@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>TKWF.Sms.Aliyun</RootNamespace>
+    <AssemblyName>TKWF.Sms.Aliyun</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <MinVerTagPrefix>Sms.Aliyun/v</MinVerTagPrefix>
+    <PackageId>TKWF.Sms.Aliyun</PackageId>
+    <Description>TKWF 阿里云短信提供方：ACS3-HMAC-SHA256（V3）请求签名 + SendSms(2017-05-25) + 模板/参数映射——零第三方 SDK（纯 HttpClient），实现 TKWF.Sms.Abstractions.ISmsTransport</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Sms.Abstractions\TKWF.Sms.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TKWF.Sms.Aliyun.Tests" />
+  </ItemGroup>
+
+</Project>

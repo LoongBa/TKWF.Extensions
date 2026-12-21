@@ -202,10 +202,27 @@ public sealed class TokenService : DomainServiceBase, ITokenService
             throw new AuthenticationException("TOKEN_REVOKED");
         }
 
-        var authType = root.TryGetProperty("authType", out var atEl) ? (atEl.GetString() ?? AuthTypes.Sms) : AuthTypes.Sms;
-        var authLevel = root.TryGetProperty("auth_level", out var alEl) && alEl.TryGetInt32(out var alVal) ? alVal : (int)AuthLevel.Phone;
-        // T5（2026-10-09 三层边界）：回读 channel_type claim（外部 IdP 登录 token 非空）
-        var channelType = root.TryGetProperty("channel_type", out var ctEl) ? ctEl.GetString() : null;
+        // v0.18.0 Phase 1（v4.10.176 回执 §四.3）：规范 claim 缺键/形态非法 fail-closed——不再静默默认 Sms/Phone。
+        if (!root.TryGetProperty(AuthCenterTokenClaimKeys.AuthType, out var atEl)
+            || atEl.ValueKind != JsonValueKind.String
+            || string.IsNullOrWhiteSpace(atEl.GetString()))
+            throw new AuthenticationException(AuthCenterTokenClaimKeys.InvalidClaimsCode);
+        var authType = atEl.GetString()!;
+
+        if (!root.TryGetProperty(AuthCenterTokenClaimKeys.AuthLevel, out var alEl)
+            || alEl.ValueKind != JsonValueKind.Number
+            || !alEl.TryGetInt32(out var authLevel))
+            throw new AuthenticationException(AuthCenterTokenClaimKeys.InvalidClaimsCode);
+
+        // T5（2026-10-09 三层边界）：回读 channel_type claim（外部 IdP 登录 token 非空；可缺省，存在时须为字符串）
+        string? channelType = null;
+        if (root.TryGetProperty(AuthCenterTokenClaimKeys.ChannelType, out var ctEl))
+        {
+            if (ctEl.ValueKind != JsonValueKind.String)
+                throw new AuthenticationException(AuthCenterTokenClaimKeys.InvalidClaimsCode);
+            var rawChannelType = ctEl.GetString();
+            channelType = string.IsNullOrEmpty(rawChannelType) ? null : rawChannelType;
+        }
 
         var claims = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var prop in root.EnumerateObject())
@@ -219,6 +236,16 @@ public sealed class TokenService : DomainServiceBase, ITokenService
             else if (prop.Value.ValueKind == JsonValueKind.False)
                 claims[prop.Name] = "false";
         }
+        // 顶层字段与 Claims 规范键按同规则构建（verifier/restorer/ambient 三处共用 AuthCenterTokenClaimKeys 单源）。
+        claims[AuthCenterTokenClaimKeys.UserId] = userId;
+        claims[AuthCenterTokenClaimKeys.Jti] = jti;
+        claims[AuthCenterTokenClaimKeys.Exp] = exp.ToString(CultureInfo.InvariantCulture);
+        claims[AuthCenterTokenClaimKeys.AuthType] = authType;
+        claims[AuthCenterTokenClaimKeys.AuthLevel] = authLevel.ToString(CultureInfo.InvariantCulture);
+        if (channelType is not null)
+            claims[AuthCenterTokenClaimKeys.ChannelType] = channelType;
+        else
+            claims.Remove(AuthCenterTokenClaimKeys.ChannelType);
 
         return new TokenValidationResult(
             userId, authType, authLevel, jti,
@@ -314,11 +341,21 @@ public sealed class TokenService : DomainServiceBase, ITokenService
         if (ambient is null)
             throw new AuthenticationException("AUTH_REQUIRED");
 
+        // v0.18.0 Phase 1：ambient 迁至 Claims 规范键读取并缺键 fail-closed（禁静默默认 Sms/Phone）。
+        var authType = ambient.GetClaim(AuthCenterTokenClaimKeys.AuthType);
+        var authLevelText = ambient.GetClaim(AuthCenterTokenClaimKeys.AuthLevel);
+        if (string.IsNullOrWhiteSpace(authType)
+            || string.IsNullOrWhiteSpace(authLevelText)
+            || !int.TryParse(authLevelText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var authLevel)
+            || string.IsNullOrWhiteSpace(ambient.UserId)
+            || string.IsNullOrWhiteSpace(ambient.Jti))
+            throw new AuthenticationException(AuthCenterTokenClaimKeys.InvalidClaimsCode);
+
         return Task.FromResult(new VerifyResponse(
             Valid: true,
             UserId: ambient.UserId,
-            AuthType: ambient.AuthType,
-            AuthLevel: ambient.AuthLevel,
+            AuthType: authType,
+            AuthLevel: authLevel,
             Exp: ambient.ExpiresAtUtc.ToUnixTimeSeconds(),
             Jti: ambient.Jti));
     }

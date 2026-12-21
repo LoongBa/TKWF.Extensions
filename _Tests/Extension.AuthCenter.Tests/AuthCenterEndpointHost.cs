@@ -13,6 +13,7 @@ using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Hosting;
 using TKW.Framework.Domain.Interfaces;
+using TKW.Framework.Domain.Web.Authentication;
 using TKW.Framework.Domain.Web.Extensions;
 using TKW.Framework.Domain.Web.Hosting;
 using TKWF.Ext.Federation;
@@ -67,6 +68,8 @@ internal static class AuthCenterEndpointHost
         .RegisterServices((svc, _) =>
         {
             svc.Replace(ServiceDescriptor.Scoped<ITokenVerifier>(_ => new FakeTokenVerifier()));
+            // v0.18.0 Phase 1：框架 Bearer 管线端口实现（生产由 Domain 钩子 TryAddScoped 注册；冒烟宿主 Fake 门面路径显式补挂）
+            svc.AddScoped<IBearerTokenVerifier, AuthCenterBearerTokenVerifier>();
             svc.Replace(ServiceDescriptor.Scoped<ISmsLoginService>(_ => SmsLogin));
             svc.Replace(ServiceDescriptor.Scoped<IExternalIdpLoginService>(_ => ExternalLogin));   // T5（2026-10-09）替代 IWechatLoginService
             svc.Replace(ServiceDescriptor.Scoped<ITokenService>(_ => Token));
@@ -111,9 +114,14 @@ internal static class AuthCenterEndpointHost
         return app.GetTestServer();
     }
 
-    /// <summary>恢复委托——构建"已验签恢复"的 DomainUser（UserInfo.UserIdString 带独特标识供哨兵区分游客）。</summary>
+    /// <summary>恢复委托——构建"已验签恢复"的已认证 DomainUser（UserInfo.UserIdString 带独特标识供哨兵区分游客；
+    /// v4.10.176 框架 Bearer 中间件要求 restorer 返回已认证 DomainUser——测试经反射置位）。</summary>
     private static Task<DomainUser<TestUserInfo>> RestoreUser(HttpContext ctx, TokenValidationResult token)
-        => Task.FromResult(new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo(RestoredUserId, "JwtTester") });
+    {
+        var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo(RestoredUserId, "JwtTester") };
+        AuthenticationTestHost.MarkAuthenticated(user);
+        return Task.FromResult(user);
+    }
 
     // ─── 测试哨兵 Web 扩展（JwtAuth 顺序断言） ───
 

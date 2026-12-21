@@ -6,6 +6,7 @@ using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.AuthController;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
@@ -166,6 +167,20 @@ internal static class AuthenticationTestHost
         user.ServiceProvider = services.BuildServiceProvider();
         return user;
     }
+
+    /// <summary>
+    /// 测试辅助：将 <see cref="DomainUser{TUserInfo}"/> 标记为已认证（<c>IsAuthenticated</c> 为 framework internal setter，
+    /// 经反射置位——v4.10.176 框架 Bearer 中间件要求 restorer 返回已认证 DomainUser；生产消费方应经框架公开登录/工厂路径）。
+    /// </summary>
+    public static void MarkAuthenticated<TUser>(DomainUser<TUser> user)
+        where TUser : class, IUserInfo, new()
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        typeof(DomainUser<TUser>)
+            .GetProperty(nameof(DomainUser<TUser>.IsAuthenticated))!
+            .GetSetMethod(nonPublic: true)!
+            .Invoke(user, [true]);
+    }
 }
 
 /// <summary>
@@ -220,7 +235,7 @@ internal sealed class AuthenticatedStubUser(string userId) : StubDomainUser(user
 
 /// <summary>
 /// B3b（Oracle5 ambient 方案 A）：Fake <see cref="ITokenVerificationContext"/>——模拟当前请求 Bearer 验签产物
-/// （/verify /grants /logout 生成端点的 ambient 数据源；跨扩展等价——JwtAuthenticationMiddleware 写入）。
+/// （/verify /grants /logout 生成端点的 ambient 数据源；v4.10.176 起由框架通用 Bearer 中间件写入）。
 /// 门面 ctor 注入读取（AuthGrantQueryService 等）；null 产物 = 未 Bearer 认证（抛 AUTH_REQUIRED）。
 /// </summary>
 internal sealed class FakeTokenVerificationContext : ITokenVerificationContext
@@ -230,8 +245,21 @@ internal sealed class FakeTokenVerificationContext : ITokenVerificationContext
     public FakeTokenVerificationContext(string? userId = null)
     {
         if (userId is not null)
-            Current = new TokenVerificationArtifact("jti-test", userId, AuthTypes.Sms, (int)AuthLevel.Phone,
-                DateTimeOffset.UtcNow.AddHours(2), null);
+        {
+            var expiresAtUtc = DateTimeOffset.UtcNow.AddHours(2);
+            Current = TokenVerificationArtifact.From(new BearerTokenVerificationResult(
+                userId,
+                "jti-test",
+                expiresAtUtc,
+                new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    [AuthCenterTokenClaimKeys.UserId] = userId,
+                    [AuthCenterTokenClaimKeys.Jti] = "jti-test",
+                    [AuthCenterTokenClaimKeys.Exp] = expiresAtUtc.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    [AuthCenterTokenClaimKeys.AuthType] = AuthTypes.Sms,
+                    [AuthCenterTokenClaimKeys.AuthLevel] = ((int)AuthLevel.Phone).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                }));
+        }
     }
 }
 

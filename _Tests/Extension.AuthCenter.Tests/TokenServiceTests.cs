@@ -1,15 +1,19 @@
 using System;
+using System.Collections.Generic;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using FreeSql;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.FreeSql;
+using TKW.Framework.Domain.Web.Authentication;
 using TKW.Framework.Utility.Caching;
 
 namespace TKWF.Ext.AuthCenter.Tests;
@@ -141,6 +145,78 @@ public class TokenServiceTests
         Assert.Equal((int)AuthLevel.Phone, validation.AuthLevel);
         // V0.9.0（A.4）：teacher_verified 属性移除——令牌不再携带业务声明
         Assert.True(validation.Claims.ContainsKey("iss"));
+    }
+
+    [Fact]
+    public async Task ValidateToken_ValidToken_CanonicalClaimKeysMatchTopLevel()
+    {
+        var (service, stub) = CreateService(AuthenticationTestHost.CreateOptions());
+        var account = CreateAccount();
+        await stub.Use<AuthAccountEntityDataService>().CreateAsync(account, ct: TestContext.Current.CancellationToken);
+
+        var result = await service.IssueTokenAsync(new TokenIssueRequest(account.UId, AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken);
+        var validation = await service.ValidateTokenAsync(result.AccessToken, ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal(validation.UserId, validation.Claims[AuthCenterTokenClaimKeys.UserId]);
+        Assert.Equal(validation.Jti, validation.Claims[AuthCenterTokenClaimKeys.Jti]);
+        Assert.Equal(validation.AuthType, validation.Claims[AuthCenterTokenClaimKeys.AuthType]);
+        Assert.Equal(validation.AuthLevel.ToString(), validation.Claims[AuthCenterTokenClaimKeys.AuthLevel]);
+        Assert.Equal(new DateTimeOffset(DateTime.SpecifyKind(validation.ExpiresAtUtc, DateTimeKind.Utc)).ToUnixTimeSeconds().ToString(),
+            validation.Claims[AuthCenterTokenClaimKeys.Exp]);
+    }
+
+    [Theory]
+    [InlineData(false, true)]   // 缺 authType
+    [InlineData(true, false)]   // 缺 auth_level
+    public async Task ValidateToken_MissingCanonicalClaims_FailsClosed(bool includeAuthType, bool includeAuthLevel)
+    {
+        // v0.18.0 Phase 1（v4.10.176 回执 §四.3）：缺规范键 fail-closed TOKEN_CLAIMS_INVALID（禁静默默认 Sms/Phone）
+        var options = AuthenticationTestHost.CreateOptions();
+        var (service, _) = CreateService(options);
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var payload = new Dictionary<string, object?>
+        {
+            ["iss"] = options.Issuer,
+            ["sub"] = "user:u-missing",
+            ["userId"] = "u-missing",
+            ["jti"] = "jti-missing",
+            ["iat"] = now,
+            ["exp"] = now + 3600,
+        };
+        if (includeAuthType) payload["authType"] = AuthTypes.Sms;
+        if (includeAuthLevel) payload["auth_level"] = (int)AuthLevel.Phone;
+        var token = SignWithServiceKeys(service, JsonSerializer.Serialize(payload));
+
+        var ex = await Assert.ThrowsAsync<AuthenticationException>(
+            () => service.ValidateTokenAsync(token, ct: TestContext.Current.CancellationToken));
+        Assert.Equal(AuthCenterTokenClaimKeys.InvalidClaimsCode, ex.Message);
+    }
+
+    [Fact]
+    public async Task GetCurrentTokenInfo_ReadsCanonicalClaimsFromAmbient()
+    {
+        var (service, _) = CreateServiceWithAmbient(new FakeTokenVerificationContext("u-500"));
+
+        var info = await service.GetCurrentTokenInfoAsync(ct: TestContext.Current.CancellationToken);
+
+        Assert.True(info.Valid);
+        Assert.Equal("u-500", info.UserId);
+        Assert.Equal(AuthTypes.Sms, info.AuthType);
+        Assert.Equal((int)AuthLevel.Phone, info.AuthLevel);
+        Assert.Equal("jti-test", info.Jti);
+    }
+
+    [Fact]
+    public async Task GetCurrentTokenInfo_MissingCanonicalClaims_FailsClosed()
+    {
+        var expiresAtUtc = DateTimeOffset.UtcNow.AddHours(2);
+        var artifact = TokenVerificationArtifact.From(new BearerTokenVerificationResult(
+            "u-500", "jti-test", expiresAtUtc, new Dictionary<string, string>()));
+        var (service, _) = CreateServiceWithAmbient(new FixedTokenVerificationContext(artifact));
+
+        var ex = await Assert.ThrowsAsync<AuthenticationException>(
+            () => service.GetCurrentTokenInfoAsync(ct: TestContext.Current.CancellationToken));
+        Assert.Equal(AuthCenterTokenClaimKeys.InvalidClaimsCode, ex.Message);
     }
 
     [Fact]
@@ -435,6 +511,40 @@ public class TokenServiceTests
     }
 
     // ── helpers ───────────────────────────────────────────────────────
+
+    private static (TokenService Service, StubDomainUser Stub) CreateServiceWithAmbient(ITokenVerificationContext context)
+    {
+        var options = AuthenticationTestHost.CreateOptions();
+        var fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
+        var stub = AuthenticationTestHost.CreateStub(fsql, register: (services, user) =>
+        {
+            AuthenticationTestHost.AddAuthRelationSupport(services, user);
+            services.AddSingleton(context);
+        });
+        var service = new TokenService(
+            stub, new DevKeyCache<TokenService.RsaKeySet>(), Options.Create(options),
+            new MemoryCache(new MemoryCacheOptions()), NullLogger<TokenService>.Instance);
+        return (service, stub);
+    }
+
+    /// <summary>用 service 当前签名密钥重签自定义 payload（测试缺规范键等边界——经 IVT 反射读取私有 _keys 懒加载集）。</summary>
+    private static string SignWithServiceKeys(TokenService service, string payloadJson)
+    {
+        var lazyField = typeof(TokenService).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var keys = ((Lazy<TokenService.RsaKeySet>)lazyField.GetValue(service)!).Value;
+        var header = TokenService.Base64UrlEncode(Encoding.UTF8.GetBytes(
+            $"{{\"alg\":\"RS256\",\"typ\":\"JWT\",\"kid\":\"{keys.CurrentKid}\"}}"));
+        var payload = TokenService.Base64UrlEncode(Encoding.UTF8.GetBytes(payloadJson));
+        var signingInput = header + "." + payload;
+        var signature = keys.SigningKey.SignData(
+            Encoding.UTF8.GetBytes(signingInput), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        return signingInput + "." + TokenService.Base64UrlEncode(signature);
+    }
+
+    private sealed class FixedTokenVerificationContext(TokenVerificationArtifact artifact) : ITokenVerificationContext
+    {
+        public TokenVerificationArtifact? Current { get; } = artifact;
+    }
 
     private static string Decode(string base64Url)
     {

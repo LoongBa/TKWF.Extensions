@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
+using TKW.Framework.Domain.Web.Authentication;
 using TKWF.Ext.Testing.Shared;
 
 namespace TKWF.Ext.AuthCenter.Tests;
@@ -214,6 +215,23 @@ public class AuthCenterInitializerTests
         var provider = services.BuildServiceProvider();
         Assert.NotNull(provider.GetRequiredService<IOptions<AuthCenterOptions>>());   // AddOptions 默认值兜底
         Assert.NotNull(provider.GetRequiredService<IMemoryCache>());                  // TryAddSingleton<IMemoryCache, MemoryCache>
+    }
+
+    /// <summary>v0.18.0 Phase 1（v4.10.176 / Oracle P0-1）：框架 Bearer 管线端口实现注册归 **Domain 钩子**（TryAddScoped）；
+    /// Web 钩子仅 Options（禁注册扩展普通类型——否则 TKWF_SG1b_WEBEXT_001 Error）。</summary>
+    [Fact]
+    public void ConfigureServices_RegistersBearerTokenVerifier_InDomainHookOnly()
+    {
+        var domainServices = new ServiceCollection();
+        new AuthCenterExtensionInitializer<TestUserInfo>().ConfigureServices(domainServices);
+
+        var descriptor = Assert.Single(domainServices, d => d.ServiceType == typeof(IBearerTokenVerifier));
+        Assert.Equal(typeof(AuthCenterBearerTokenVerifier), descriptor.ImplementationType);
+        Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
+
+        var webServices = new ServiceCollection();
+        new AuthCenterWebExtension<TestUserInfo>().ConfigureServices(webServices);
+        Assert.DoesNotContain(webServices, d => d.ServiceType == typeof(IBearerTokenVerifier));
     }
 
     private sealed class ConsumerTokenService : ITokenService

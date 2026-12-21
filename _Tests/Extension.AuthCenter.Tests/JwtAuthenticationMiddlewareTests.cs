@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Authentication;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -17,26 +19,29 @@ using TKWF.Ext.Testing.Shared;
 namespace TKWF.Ext.AuthCenter.Tests;
 
 /// <summary>
-/// D9b：JwtAuthenticationMiddleware——Bearer JWT 请求 → HttpContext.Items[DomainUserKey] 恢复已认证 DomainUser。
-/// <para>管线：JwtAuthenticationMiddleware → 断言中间件（读 Items["DomainUser"] 写响应头）→ 终点。
-/// 「后续 HttpAuthenticationMiddleware 标记通过」归消费方接线（主框架 TKWF.Domain.Web 中间件——测试不引用，语义见使用指南 §二 第 3 步）。</para>
+/// v0.18.0 Phase 1（v4.10.176 边界收敛）：<see cref="AuthCenterWebExtension{TUserInfo}"/> 经框架通用 Bearer 管线
+/// （<see cref="BearerTokenAuthenticationMiddleware{TUserInfo}"/>）驱动——验证 AuthCenter verifier（Domain 钩子注册）
+/// + restorer 映射端到端：有效恢复三件套/ambient 清理、401+WWW-Authenticate、RejectInvalidToken=false 验签透传、
+/// restorer 恒 401（含 RejectInvalidToken=false）、OPTIONS 预检绕行、规范键映射、启动期缺 verifier fail-fast。
 /// </summary>
 public class JwtAuthenticationMiddlewareTests
 {
     private const string DomainUserKey = "DomainUser"; // 对齐主框架 ContextExtractionMiddleware.DomainUserKey 常量值
 
-    private static async Task<TestServer> CreateServer(Func<HttpContext, TokenValidationResult, Task<DomainUser<TestUserInfo>>>? restoreUser = null, bool invalidToken = false)
+    private static async Task<TestServer> CreateServer(
+        Func<HttpContext, TokenValidationResult, Task<DomainUser<TestUserInfo>>>? restoreUser = null,
+        bool invalidToken = false,
+        bool rejectInvalidToken = true,
+        TokenValidationResult? validation = null)
     {
         var helper = new TestAuthUserHelper();
-        // v4.10.45 收敛迁移：静态方法 AddJwtAuthentication/UseTkfwJwtAuthentication 已删除——
-        // Web 装配收敛为 JwtAuthenticationWebExtension（消费方 UseWebExtensions 一次声明），
-        // 测试按 WebExtension 实例化驱动（ConfigureServices + ConfigureMiddleware 手动调用）。
         var extension = new AuthCenterWebExtension<TestUserInfo>
         {
             RestoreUser = (ctx, token) =>
                 restoreUser != null
                     ? restoreUser(ctx, token)
-                    : Task.FromResult(helper.CreateUserInstanceForTest())
+                    : Task.FromResult(helper.CreateAuthenticatedUserForTest()),
+            ConfigureMiddlewareOptions = rejectInvalidToken ? null : o => o.RejectInvalidToken = false,
         };
 
         var host = await new HostBuilder()
@@ -46,26 +51,30 @@ public class JwtAuthenticationMiddlewareTests
                 webBuilder.ConfigureServices(services =>
                 {
                     extension.ConfigureServices(services);
-                    // ambient 设施（Oracle5 方案 A——Web 宿主 WebAppBuilder 自动注册；此处测试宿主显式注册
-                    // 验证与中间件 TokenVerificationContextWriter 写入协同）
+                    // ambient 设施（v4.10.176 框架 Bearer 中间件写入——生产由 WebAppBuilder 自动注册）
                     services.AddTokenVerificationContext();
-                    // 替换验证器：中间件行为测试用假验证器（真实验签 TokenServiceTests 已覆盖）
+                    // 生产注册归 Domain 钩子（AuthCenterExtensionInitializer.TryAddScoped）；隔离宿主显式补挂（fail-fast 可解析）
+                    services.AddScoped<IBearerTokenVerifier, AuthCenterBearerTokenVerifier>();
                     if (invalidToken)
                         services.Replace(ServiceDescriptor.Scoped<ITokenVerifier>(_ => new ThrowingTokenVerifier()));
+                    else if (validation is not null)
+                        services.Replace(ServiceDescriptor.Scoped<ITokenVerifier>(_ => new StaticTokenVerifier(validation)));
                     else
                         services.Replace(ServiceDescriptor.Scoped<ITokenVerifier>(_ => new FakeTokenVerifier()));
                 });
                 webBuilder.Configure(app =>
                 {
-                    // JwtAuthenticationMiddleware（Bearer JWT → 恢复委托 → Items[DomainUserKey]）——BeforeAuthentication 锚点语义
+                    // BeforeAuthentication 锚点语义：框架 Bearer 中间件（验签 → restorer → 三件套/ambient）
                     extension.ConfigureMiddleware(app, new TKW.Framework.Domain.Hosting.DomainWebOptions());
-                    // 断言中间件：读 Items[DomainUserKey] → 响应头（验证恢复接线；UserInfo 填充经 LoginAsUserAsync 归消费方 Host 全链路）；
-                    // 同时读 ambient（ITokenVerificationContext）→ 响应头（Oracle5 往返断言——中间件写、管线内读）
                     app.Use((ctx, next) =>
                     {
                         var user = ctx.Items[DomainUserKey] as DomainUser<TestUserInfo>;
                         if (user != null)
                             ctx.Response.Headers["X-Auth-User"] = "restored";
+                        if (user?.IsAuthenticated == true)
+                            ctx.Response.Headers["X-Is-Authenticated"] = "true";
+                        if (ctx.User.Identity?.IsAuthenticated == true)
+                            ctx.Response.Headers["X-Principal"] = "true";
                         var ambient = ctx.RequestServices.GetService<ITokenVerificationContext>()?.Current;
                         if (ambient != null)
                             ctx.Response.Headers["X-Ambient-Jti"] = ambient.Jti;
@@ -79,7 +88,7 @@ public class JwtAuthenticationMiddlewareTests
     }
 
     [Fact]
-    public async Task BearerRequest_RestoresDomainUser_IntoItems()
+    public async Task BearerRequest_RestoresAuthenticatedDomainUser_WithAmbient()
     {
         using var server = await CreateServer();
         var client = server.CreateClient();
@@ -89,6 +98,9 @@ public class JwtAuthenticationMiddlewareTests
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         Assert.Equal("restored", resp.Headers.GetValues("X-Auth-User").FirstOrDefault());
+        Assert.Equal("true", resp.Headers.GetValues("X-Is-Authenticated").FirstOrDefault());
+        Assert.Equal("true", resp.Headers.GetValues("X-Principal").FirstOrDefault());
+        Assert.Equal("jti-test", resp.Headers.GetValues("X-Ambient-Jti").FirstOrDefault());
     }
 
     [Fact]
@@ -101,10 +113,11 @@ public class JwtAuthenticationMiddlewareTests
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         Assert.False(resp.Headers.Contains("X-Auth-User"));
+        Assert.False(resp.Headers.Contains("X-Ambient-Jti"));
     }
 
     [Fact]
-    public async Task InvalidBearer_Rejected_401()
+    public async Task InvalidBearer_Rejected_401_WithWwwAuthenticate()
     {
         using var server = await CreateServer(invalidToken: true);
         var client = server.CreateClient();
@@ -113,28 +126,98 @@ public class JwtAuthenticationMiddlewareTests
         var resp = await client.GetAsync("/api/test", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
+        var wwwAuth = resp.Headers.WwwAuthenticate.ToString();
+        Assert.Contains("Bearer", wwwAuth);
+        Assert.Contains("invalid_token", wwwAuth);
+        Assert.False(resp.Headers.Contains("X-Auth-User"));
     }
 
     [Fact]
-    public async Task RestoreUser_ReturnsNull_NoDomainUserInItems()
+    public async Task InvalidBearer_RejectInvalidTokenFalse_PassesThroughAnonymous()
     {
-        // 恢复委托返回 null（消费方判定不恢复）→ 中间件不写 Items（尊重委托结果）
-        using var server = await CreateServer((ctx, token) => Task.FromResult<DomainUser<TestUserInfo>>(null!));
+        using var server = await CreateServer(invalidToken: true, rejectInvalidToken: false);
         var client = server.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "valid-token");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "forged-token");
 
         var resp = await client.GetAsync("/api/test", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         Assert.False(resp.Headers.Contains("X-Auth-User"));
         Assert.False(resp.Headers.Contains("X-Ambient-Jti"));
+        Assert.False(resp.Headers.WwwAuthenticate.Any());
+    }
+
+    [Fact]
+    public async Task RestoreUser_ReturnsNull_Rejected_401()
+    {
+        // v4.10.176 差异 D1/D2：restorer 返回 null/未认证 → 恒 401（不再写空帧后放行）
+        using var server = await CreateServer((ctx, token) => Task.FromResult<DomainUser<TestUserInfo>>(null!));
+        var client = server.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "valid-token");
+
+        var resp = await client.GetAsync("/api/test", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
+        Assert.Contains("invalid_token", resp.Headers.WwwAuthenticate.ToString());
+        Assert.False(resp.Headers.Contains("X-Auth-User"));
+        Assert.False(resp.Headers.Contains("X-Ambient-Jti"));
+    }
+
+    [Fact]
+    public async Task RestoreUser_Throws_Rejected_401_EvenWhenRejectInvalidTokenFalse()
+    {
+        // v4.10.176：restorer 阶段任何异常（含 AuthenticationException）恒 401，无视 RejectInvalidToken=false
+        using var server = await CreateServer(
+            (ctx, token) => throw new AuthenticationException("ACCOUNT_NOT_FOUND"),
+            rejectInvalidToken: false);
+        var client = server.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "valid-token");
+
+        var resp = await client.GetAsync("/api/test", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
+        Assert.Contains("invalid_token", resp.Headers.WwwAuthenticate.ToString());
+    }
+
+    [Fact]
+    public async Task Restorer_MissingCanonicalClaims_Rejected_401()
+    {
+        // 规范键缺失/非法 → restorer 映射 fail-closed TOKEN_CLAIMS_INVALID → 框架恒 401（不调消费方 RestoreUser）
+        var bad = new TokenValidationResult(
+            "u-100", "", (int)AuthLevel.Phone, "jti-test", DateTime.UtcNow.AddHours(2),
+            new Dictionary<string, string> { ["iss"] = "auth-test" });
+        var restoreCalled = false;
+        using var server = await CreateServer(
+            (ctx, token) => { restoreCalled = true; return Task.FromResult<DomainUser<TestUserInfo>>(null!); },
+            validation: bad);
+        var client = server.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "valid-token");
+
+        var resp = await client.GetAsync("/api/test", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
+        Assert.False(restoreCalled);
+    }
+
+    [Fact]
+    public async Task Options_Request_BypassesBearerVerification()
+    {
+        // v4.10.176：OPTIONS 预检透传（不解析 verifier/restorer）——即使带无效 Bearer 也 200
+        using var server = await CreateServer(invalidToken: true);
+        var client = server.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Options, "/api/test");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "forged-token");
+
+        var resp = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.False(resp.Headers.Contains("X-Auth-User"));
+        Assert.False(resp.Headers.WwwAuthenticate.Any());
     }
 
     [Fact]
     public async Task BearerRequest_WritesAmbient_ReadableInPipeline()
     {
-        // Oracle5（方案 A）集成往返：JwtAuthenticationMiddleware 验签成功后写 ambient →
-        // 断言中间件读 ITokenVerificationContext.Current 得 jti（管线内可读 = 门面 GetCurrentTokenInfoAsync 数据源就绪）
         using var server = await CreateServer();
         var client = server.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "valid-token");
@@ -142,8 +225,7 @@ public class JwtAuthenticationMiddlewareTests
         var resp = await client.GetAsync("/api/test", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
-        var jti = resp.Headers.GetValues("X-Ambient-Jti").FirstOrDefault();
-        Assert.Equal("jti-test", jti);   // FakeTokenVerifier 固定 jti
+        Assert.Equal("jti-test", resp.Headers.GetValues("X-Ambient-Jti").FirstOrDefault());
     }
 
     [Fact]
@@ -153,45 +235,95 @@ public class JwtAuthenticationMiddlewareTests
         using var server = await CreateServer();
         var client = server.CreateClient();
 
-        // 请求 1：Bearer → 写 ambient（确认已写入）
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "valid-token");
         var resp1 = await client.GetAsync("/api/test", TestContext.Current.CancellationToken);
         Assert.Equal("jti-test", resp1.Headers.GetValues("X-Ambient-Jti").FirstOrDefault());
 
-        // 请求 2：无 Bearer → ambient 不得泄漏（X-Ambient-Jti 头缺）
         client.DefaultRequestHeaders.Remove("Authorization");
         var resp2 = await client.GetAsync("/api/test", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, resp2.StatusCode);
         Assert.False(resp2.Headers.Contains("X-Ambient-Jti"));
     }
 
+    [Fact]
+    public async Task Verifier_MapsTokenValidationResult_ToCanonicalClaims()
+    {
+        var expires = new DateTime(2030, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        var validation = new TokenValidationResult(
+            "u-200", AuthTypes.Password, (int)AuthLevel.Federated, "jti-200", expires,
+            new Dictionary<string, string> { ["iss"] = "auth-test" }, "wechat_oauth");
+        using var services = new ServiceCollection()
+            .AddScoped<ITokenVerifier>(_ => new StaticTokenVerifier(validation))
+            .BuildServiceProvider();
+        var verifier = new AuthCenterBearerTokenVerifier();
+
+        var result = await verifier.VerifyAsync(null, services, "tok", TestContext.Current.CancellationToken);
+
+        Assert.Equal("u-200", result.UserId);
+        Assert.Equal("jti-200", result.Jti);
+        Assert.Equal(new DateTimeOffset(expires), result.ExpiresAtUtc);
+        Assert.Equal("u-200", result.Claims[AuthCenterTokenClaimKeys.UserId]);
+        Assert.Equal("jti-200", result.Claims[AuthCenterTokenClaimKeys.Jti]);
+        var expectedExp = new DateTimeOffset(expires).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(expectedExp, result.Claims[AuthCenterTokenClaimKeys.Exp]);
+        Assert.Equal(AuthTypes.Password, result.Claims[AuthCenterTokenClaimKeys.AuthType]);
+        Assert.Equal(((int)AuthLevel.Federated).ToString(), result.Claims[AuthCenterTokenClaimKeys.AuthLevel]);
+        Assert.Equal("wechat_oauth", result.Claims[AuthCenterTokenClaimKeys.ChannelType]);
+    }
+
+    [Fact]
+    public void ConfigureMiddleware_MissingVerifier_StartupFailFast()
+    {
+        var extension = new AuthCenterWebExtension<TestUserInfo>
+        {
+            RestoreUser = (_, _) => Task.FromResult(new DomainUser<TestUserInfo>()),
+        };
+        using var provider = new ServiceCollection().AddOptions().BuildServiceProvider();
+        var app = new ApplicationBuilder(provider);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            extension.ConfigureMiddleware(app, new TKW.Framework.Domain.Hosting.DomainWebOptions()));
+        Assert.Contains("IBearerTokenVerifier", ex.Message);
+    }
+
     // ── 测试桩 ───────────────────────────────────────────────────────
+
+    private sealed class StaticTokenVerifier(TokenValidationResult validation) : ITokenVerifier
+    {
+        public Task<TokenValidationResult> VerifyAsync(string token, CancellationToken ct = default)
+            => Task.FromResult(validation);
+    }
 
     private sealed class FakeTokenVerifier : ITokenVerifier
     {
-        public Task<TokenValidationResult> VerifyAsync(string token, System.Threading.CancellationToken ct = default)
+        public Task<TokenValidationResult> VerifyAsync(string token, CancellationToken ct = default)
             => Task.FromResult(new TokenValidationResult(
                 "u-100", AuthTypes.Sms, (int)AuthLevel.Phone,
                 "jti-test", DateTime.UtcNow.AddHours(2),
-                new System.Collections.Generic.Dictionary<string, string> { ["iss"] = "auth-test" }));
+                new Dictionary<string, string> { ["iss"] = "auth-test" }));
     }
 
     private sealed class ThrowingTokenVerifier : ITokenVerifier
     {
-        public Task<TokenValidationResult> VerifyAsync(string token, System.Threading.CancellationToken ct = default)
+        public Task<TokenValidationResult> VerifyAsync(string token, CancellationToken ct = default)
             => throw new AuthenticationException("TOKEN_MALFORMED");
     }
 
     private sealed class TestAuthUserHelper : AuthenticationUserHelperBase<TestUserInfo>
     {
-        protected override TestUserInfo CreateUserInfoFromAccount(AuthAccountEntity account, System.Collections.Generic.IReadOnlyList<string> roles)
+        protected override TestUserInfo CreateUserInfoFromAccount(AuthAccountEntity account, IReadOnlyList<string> roles)
             => new(account.UId, account.UId) { Roles = roles.ToList() };
 
-        protected override TestUserInfo CreateUserInfoFromToken(TokenValidationResult token, System.Collections.Generic.IReadOnlyList<string> roles)
+        protected override TestUserInfo CreateUserInfoFromToken(TokenValidationResult token, IReadOnlyList<string> roles)
             => new(token.UserId, token.UserId) { Roles = roles.ToList() };
 
-        /// <summary>CreateUserInstance 经 UserHelper 子类可调（protected internal——AttachHost/LoginAsUserAsync 已认证链路归消费方 Host 全链路）。</summary>
-        public DomainUser<TestUserInfo> CreateUserInstanceForTest()
-            => CreateUserInstance();
+        /// <summary>CreateUserInstance 经 UserHelper 子类可调（protected internal）——测试补 UserInfo + 标记已认证（v4.10.176 契约）。</summary>
+        public DomainUser<TestUserInfo> CreateAuthenticatedUserForTest()
+        {
+            var user = CreateUserInstance();
+            user.UserInfo = new TestUserInfo("u-100", "u-100");
+            AuthenticationTestHost.MarkAuthenticated(user);
+            return user;
+        }
     }
 }

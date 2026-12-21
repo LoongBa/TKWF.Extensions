@@ -1,4 +1,7 @@
 using System;
+using System.Globalization;
+using System.Security.Authentication;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -8,6 +11,7 @@ using Microsoft.Extensions.Options;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Hosting;
 using TKW.Framework.Domain.Interfaces;
+using TKW.Framework.Domain.Web.Authentication;
 using TKW.Framework.Domain.Web.Extensions;
 
 namespace TKWF.Ext.AuthCenter;
@@ -22,10 +26,12 @@ namespace TKWF.Ext.AuthCenter;
 /// <see cref="AuthCenterExtensionInitializer{TUserInfo}"/> 注册——本 Web 钩子仅宿主注册（中间件 + 端点映射）。</para>
 /// <para>配置分层（AGENTS §8）：领域决策在 <see cref="AuthCenterOptions"/>（TKWF:AuthCenter）；
 /// 暴露面（端点开关）在 <see cref="AuthCenterEndpointOptions"/>（TKWF:AuthCenter:Web——
-/// 不镜像领域配置，领域安全行为 Web 层不可关闭）；中间件行为（RejectInvalidToken）在
-/// <see cref="AuthCenterMiddlewareOptions"/>（独立 POCO）。</para>
-/// <para>委托直传（G18 §3，Oracle P0-2）：<see cref="RestoreUser"/> 实例属性 → <see cref="ConfigureMiddleware"/>
-/// 内 <c>UseMiddleware&lt;JwtAuthenticationMiddleware{TUserInfo}&gt;(RestoreUser)</c>（不经 Options——Options 是 POCO）。</para>
+/// 不镜像领域配置，领域安全行为 Web 层不可关闭）；中间件行为（RejectInvalidToken）在框架通用
+/// <see cref="BearerTokenAuthenticationOptions"/>（管线行为 POCO）。</para>
+/// <para>v4.10.176（边界收敛 Phase 1）：HTTP Bearer 管线由框架 <see cref="BearerTokenAuthenticationMiddleware{TUserInfo}"/>
+/// 承载（验签/短路/401/Option/三件套/认证标记/ambient 产物）；本扩展仅提供 <see cref="IBearerTokenVerifier"/>
+/// 实现（Domain 钩子注册）与 <see cref="RestoreUser"/> 恢复委托（typed 验签结果 → <see cref="TokenValidationResult"/>）。
+/// 委托直传（G18 §3）：restorer 经 <c>UseMiddleware</c> 实参直传，不经 Options；<see cref="RestoreUser"/> 消费方签名不变。</para>
 /// <para>B3a/B3b（MapGenerated 生成化，Oracle1 2026-10-24 裁定）：11 个手写 minimal API handler
 /// （<c>DeclareProtocolEndpoints</c>）删除——协议端点在 <see cref="DeclareEndpoints"/> 经
 /// <see cref="IExtensionEndpointRegistry.MapGenerated{TFacade}"/> 挂载门面全部 [ApiExpose] 端点（组路径 =
@@ -48,14 +54,15 @@ public sealed class AuthCenterWebExtension<TUserInfo> : IWebExtension
     /// <summary>端点 Options 编程式配置（可选）——后于配置节 <c>TKWF:AuthCenter:Web</c> 应用。</summary>
     public Action<AuthCenterEndpointOptions>? ConfigureOptions { get; set; }
 
-    /// <summary>中间件行为 Options 编程式配置（可选）——<see cref="AuthCenterMiddlewareOptions.RejectInvalidToken"/>（归层更名自 JwtAuthenticationOptions）。</summary>
-    public Action<AuthCenterMiddlewareOptions>? ConfigureMiddlewareOptions { get; set; }
+    /// <summary>中间件行为 Options 编程式配置（可选）——框架通用 <see cref="BearerTokenAuthenticationOptions.RejectInvalidToken"/>。</summary>
+    public Action<BearerTokenAuthenticationOptions>? ConfigureMiddlewareOptions { get; set; }
 
     /// <summary>宿主注册（Build 前立即执行；configure 委托先于本方法——实例属性已就绪，零延迟闭包）。</summary>
     public void ConfigureServices(IServiceCollection services)
     {
-        // 仅宿主注册：中间件行为 Options + 端点 Options（JwtAuthenticationMiddleware 经 IOptions 解析 RejectInvalidToken）
-        services.AddOptions<AuthCenterMiddlewareOptions>();
+        // Web 钩子仅宿主注册 Options（中间件行为/端点 Options）——IBearerTokenVerifier 实现由 Domain 钩子
+        // TryAddScoped 注册（WEBEXT_001：Web 钩子禁注册扩展程序集普通类型；不得用 .Web 命名空间绕门）。
+        services.AddOptions<BearerTokenAuthenticationOptions>();
         if (ConfigureMiddlewareOptions is not null)
             services.Configure(ConfigureMiddlewareOptions);
         services.AddOptions<AuthCenterEndpointOptions>();
@@ -63,13 +70,50 @@ public sealed class AuthCenterWebExtension<TUserInfo> : IWebExtension
             services.Configure(ConfigureOptions);
     }
 
-    /// <summary>中间件挂载（BeforeAuthentication 锚点桶排空时执行）——RestoreUser 直传中间件构造参数，不经 Options。</summary>
+    /// <summary>中间件挂载（BeforeAuthentication 锚点桶排空时执行）——restorer 委托直传框架 Bearer 中间件构造参数，不经 Options。</summary>
     public void ConfigureMiddleware(IApplicationBuilder app, DomainWebOptions options)
     {
         if (RestoreUser is null)
             throw new InvalidOperationException(
                 "AuthCenterWebExtension.RestoreUser 未设置——消费方须在 UseWebExtensions 的 Add 委托内赋值（如 x.RestoreUser = ...）。");
-        app.UseMiddleware<JwtAuthenticationMiddleware<TUserInfo>>(RestoreUser);
+
+        // 启动期 fail-fast（P7）：verifier 必须已由 Domain 钩子注册——建子 scope 解析（避免 ValidateScopes/根容器陷阱）；
+        // 缺失 = 接线错误（Domain 钩子未随扩展启用执行），启动期暴露而非拖到首请求 503。
+        using (var scope = app.ApplicationServices.GetRequiredService<IServiceScopeFactory>().CreateScope())
+        {
+            if (scope.ServiceProvider.GetService<IBearerTokenVerifier>() is null)
+                throw new InvalidOperationException(
+                    "IBearerTokenVerifier 未注册——请确认 AuthCenter 扩展已启用（Domain 钩子 AuthCenterExtensionInitializer.ConfigureServices 注册 AuthCenterBearerTokenVerifier）。");
+        }
+
+        var restoreUser = RestoreUser;
+        Func<HttpContext, BearerTokenVerificationResult, CancellationToken, Task<DomainUser<TUserInfo>>> restorer =
+            (ctx, verification, _) => restoreUser(ctx, ToTokenValidationResult(verification));
+        app.UseMiddleware<BearerTokenAuthenticationMiddleware<TUserInfo>>(restorer);
+    }
+
+    /// <summary>typed 验签结果 → 消费方 <see cref="TokenValidationResult"/>（规范键经 <see cref="AuthCenterTokenClaimKeys"/> 单源读取；
+    /// 缺键/形态非法 fail-closed <c>TOKEN_CLAIMS_INVALID</c> → 框架中间件 restorer 域恒 401）。</summary>
+    private static TokenValidationResult ToTokenValidationResult(BearerTokenVerificationResult verification)
+    {
+        var claims = verification.Claims;
+        if (!claims.TryGetValue(AuthCenterTokenClaimKeys.AuthType, out var authType) || string.IsNullOrWhiteSpace(authType))
+            throw new AuthenticationException(AuthCenterTokenClaimKeys.InvalidClaimsCode);
+        if (!claims.TryGetValue(AuthCenterTokenClaimKeys.AuthLevel, out var authLevelText)
+            || string.IsNullOrWhiteSpace(authLevelText)
+            || !int.TryParse(authLevelText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var authLevel))
+            throw new AuthenticationException(AuthCenterTokenClaimKeys.InvalidClaimsCode);
+        var channelType = claims.TryGetValue(AuthCenterTokenClaimKeys.ChannelType, out var rawChannelType)
+            ? rawChannelType
+            : null;
+        return new TokenValidationResult(
+            verification.UserId,
+            authType,
+            authLevel,
+            verification.Jti,
+            verification.ExpiresAtUtc.UtcDateTime,
+            claims,
+            channelType);
     }
 
     /// <summary>

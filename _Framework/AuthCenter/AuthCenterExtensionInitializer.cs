@@ -10,6 +10,7 @@ using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.KeyManagement;
+using TKW.Framework.Domain.Web.Authentication;
 using TKW.Framework.Utility.Caching;
 using TKWF.Sms;
 using TKWF.Sms.Aliyun;
@@ -134,6 +135,12 @@ namespace TKWF.Ext.AuthCenter;
         services.AddConstructibleService<IPlatformCredentialService, PlatformCredentialService>();
         services.AddConstructibleService<IPlatformAccountMapService, PlatformAccountMapService>();
         services.AddConstructibleService<ITokenVerifier, LocalJwtTokenVerifier>();
+
+        // V0.18.0（v4.10.176 AuthCenter 边界收敛 Phase 1 / Oracle P0-1）：框架通用 Bearer 管线端口实现——
+        // 接线型适配器注册归 **Domain 钩子**（TryAddScoped）；Web 钩子注册扩展程序集普通类型会撞
+        // TKWF_SG1b_WEBEXT_001 Error（禁止，且不得以 .Web 命名空间绕门）。与 ITokenVerifier 同属域启用语义：
+        // 扩展未 Enable → verifier 必缺 → Web 接线启动期 fail-fast / 运行期 503 fail-closed。
+        services.TryAddScoped<IBearerTokenVerifier, AuthCenterBearerTokenVerifier>();
 
         // V0.2.0：账号查询契约（对外只读查询——装配实例 / 内部复用；委托 DataService 红线合规）
         services.AddConstructibleService<IAuthAccountQueryService, AuthAccountQueryService>();

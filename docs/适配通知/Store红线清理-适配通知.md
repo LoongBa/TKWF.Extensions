@@ -1,3 +1,11 @@
+---
+framework: false
+extensions: []
+axes: [contract, wiring]
+breaking: true
+status: required
+---
+
 # Store 红线清理 — 适配通知
 
 > 内部测试期破坏性清理（删除 10 / 改名 6 / 保留 1 = 17），按 `docs/数据访问红线与Store治理.md` 执行；本通知是**唯一**面向消费方的适配文档。

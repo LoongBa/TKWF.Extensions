@@ -47,9 +47,9 @@
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.2.1-preview.8",
-    "aheadOfLatestTag": 8,
-    "date": "2026-11-23"
+    "version": "0.2.1-preview.9",
+    "aheadOfLatestTag": 9,
+    "date": "2026-12-23"
   },
   "releases": [
     {

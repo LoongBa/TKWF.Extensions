@@ -66,8 +66,8 @@
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.20.0-preview.1",
-    "aheadOfLatestTag": 1,
+    "version": "0.20.0-preview.2",
+    "aheadOfLatestTag": 2,
     "date": "2026-12-23"
   },
   "releases": [
@@ -76,11 +76,16 @@
       "tag": "AuthCenter/v0.20.0",
       "date": "2026-12-22",
       "frameworkBaseline": "4.10.178",
-      "breaking": false,
+      "breaking": true,
       "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
+        "required": true,
+        "axes": [
+          "contract",
+          "endpoint",
+          "sg",
+          "config"
+        ],
+        "doc": "docs/适配通知/v0.20.0-AuthCenter-Phase3装配契约收敛与部署形态-适配通知.md",
         "summary": null
       }
     },
@@ -138,9 +143,14 @@
     }
   ],
   "latestAdaptation": {
-    "required": "unknown",
-    "breaking": false,
-    "axes": []
+    "required": true,
+    "breaking": true,
+    "axes": [
+      "contract",
+      "endpoint",
+      "sg",
+      "config"
+    ]
   },
   "notes": [],
   "assemblyRole": "core",

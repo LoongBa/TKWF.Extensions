@@ -1,5 +1,7 @@
 # 转达-WeChatOperations设计缺口裁定与开发任务书
 
+> **状态**：✅ 已闭环（2026-12-22 复核：文内「已实施（代码 + 测试 + 文档全闭环）」；后续版本已发布至 V0.11.0）
+
 > **来源**: TKWF 扩展组（响应 DMP-Lite 消费方反馈）
 > **日期**: 2026-10-18
 > **关联**: `TKWF.Ext.WeChatOperations` V0.3.1 / `TKWF.Federation.WeChat` V0.4.2 / `TKWF.Ext.Federation`

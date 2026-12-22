@@ -1,5 +1,7 @@
 # 转达：微信事件回复 Handler 排他单模型 — 消费方适配通知
 
+> **状态**：✅ 已发布并消费方已适配（2026-12-22 复核：DMP-Lite v0.9.20 已实证适配）
+
 > **发布**：2026-10-25（Federation v0.12.0 前置 / Federation.WeChat v0.7.0 前置 / WeChatOperations v0.6.0 前置）
 > **版本性质**：**加性为主，一处行为语义变化**（运营 handler 未覆盖分支），无接口签名破坏（`IEventReplyHandler` 契约零改动）
 > **关联**：使用指南 `docs/Federation/联邦互联-使用指南.md` §5.1（已同步更新）；DMP-Lite ADR04

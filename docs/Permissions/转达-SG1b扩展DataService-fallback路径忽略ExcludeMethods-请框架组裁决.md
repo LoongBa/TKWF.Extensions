@@ -1,5 +1,7 @@
 # 转达：SG1b 扩展 DataService「TUser 推断失败 fallback 路径」忽略 ExcludeMethods/IncludeMethods（请框架组裁决）
 
+> **状态**：✅ 已闭环（框架 ADR129 / v4.10.113 修复 fallback 路径忽略 `ExcludeMethods`/`IncludeMethods`；本仓 Permissions 已回退纯 `ExcludeMethods`——2026-12-22 复核）
+
 > **日期**：2026-11-06
 > **提交方**：TKWF.Extensions（扩展组）
 > **性质**：框架缺陷转达（SG1b `ControllerGenerator` 生成器判据缺口）

@@ -1,0 +1,54 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Federation.WeChat.MessageGateway",
+  "kind": "platform",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "微信消息网关核心运行库"
+  },
+  "summary": "微信消息网关核心判定（路由规则/幂等键/转发决策降级链/熔断），纯逻辑零持久化零 DI。",
+  "categories": [
+    "wechat",
+    "integration"
+  ],
+  "keywords": [
+    "微信",
+    "网关",
+    "路由",
+    "幂等",
+    "熔断"
+  ],
+  "chooseWhen": [
+    "需要公众号消息路由/转发/熔断判定"
+  ],
+  "notFor": [
+    "需要运营实体 → WeChatOperations"
+  ],
+  "capabilities": [
+    {
+      "id": "decide",
+      "title": "消息判定",
+      "summary": "路由/幂等/转发/熔断判定。",
+      "surface": [
+        "library"
+      ],
+      "entryPoints": [
+        "WeChatMessageRouteRuleMatcher"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "platform",
+    "packages": [
+      "TKWF.Federation.WeChat.MessageGateway"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "notes": []
+}

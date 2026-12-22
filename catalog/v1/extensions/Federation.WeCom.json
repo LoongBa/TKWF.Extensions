@@ -4,13 +4,25 @@
   "packageId": "TKWF.Federation.WeCom",
   "kind": "platform",
   "status": "active",
-  "title": "Federation.WeCom",
-  "summary": null,
+  "title": {
+    "zh": "企业微信平台网关库"
+  },
+  "summary": "企业微信网关库：双授权流 + 通讯录回调三道闸门（ReceiveId 校验 + echostr）+ external_uid 双策略。",
   "integration": {
-    "form": "meta",
+    "form": "platform",
     "packages": [
       "TKWF.Federation.WeCom"
-    ]
+    ],
+    "initializer": null,
+    "registryName": null,
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Federation:WeCom"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
   },
   "dependencies": {
     "framework": {
@@ -25,10 +37,126 @@
       "Microsoft.Extensions.Http"
     ]
   },
+  "docs": {
+    "readme": "_Framework/Federation.WeCom/README.md",
+    "guide": null,
+    "adr": []
+  },
   "released": {
     "version": "0.4.2",
     "tag": "Federation.WeCom/v0.4.2",
     "date": "2026-11-09",
     "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.4.2",
+    "aheadOfLatestTag": 0,
+    "date": "2026-11-09"
+  },
+  "releases": [
+    {
+      "version": "0.4.2",
+      "tag": "Federation.WeCom/v0.4.2",
+      "date": "2026-11-09",
+      "frameworkBaseline": "4.10.116",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.4.1",
+      "tag": "Federation.WeCom/v0.4.1",
+      "date": "2026-10-21",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.4.0",
+      "tag": "Federation.WeCom/v0.4.0",
+      "date": "2026-10-18",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.0",
+      "tag": "Federation.WeCom/v0.3.0",
+      "date": "2026-10-11",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.2",
+      "tag": "Federation.WeCom/v0.2.2",
+      "date": "2026-10-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "maturity": "beta",
+  "categories": [
+    "wechat",
+    "integration"
+  ],
+  "keywords": [
+    "企业微信",
+    "WeCom",
+    "通讯录",
+    "回调"
+  ],
+  "chooseWhen": [
+    "需要企业微信登录与通讯录回调"
+  ],
+  "notFor": [
+    "需要公众号 → Federation.WeChat"
+  ],
+  "capabilities": [
+    {
+      "id": "channel",
+      "title": "企业微信",
+      "summary": "wecom 授权与回调。",
+      "surface": [
+        "platform"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
   }
 }

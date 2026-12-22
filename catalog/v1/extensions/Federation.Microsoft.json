@@ -4,13 +4,23 @@
   "packageId": "TKWF.Federation.Microsoft",
   "kind": "platform",
   "status": "active",
-  "title": "Federation.Microsoft",
-  "summary": null,
+  "title": {
+    "zh": "Microsoft OIDC 通道"
+  },
+  "summary": "Microsoft 平台 OIDC 通道（pairwise 复合编码 + tenant 端点模板 + iss 正则白名单）。",
   "integration": {
-    "form": "meta",
+    "form": "platform",
     "packages": [
       "TKWF.Federation.Microsoft"
-    ]
+    ],
+    "initializer": null,
+    "registryName": null,
+    "webExtension": null,
+    "configSections": [],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
   },
   "dependencies": {
     "framework": {
@@ -23,10 +33,126 @@
     "extensions": [],
     "thirdParty": []
   },
+  "docs": {
+    "readme": "_Framework/Federation.Microsoft/README.md",
+    "guide": null,
+    "adr": []
+  },
   "released": {
     "version": "0.3.1",
     "tag": "Federation.Microsoft/v0.3.1",
     "date": "2026-10-21",
     "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.3.1-preview.3",
+    "aheadOfLatestTag": 3,
+    "date": "2026-11-09"
+  },
+  "releases": [
+    {
+      "version": "0.3.1",
+      "tag": "Federation.Microsoft/v0.3.1",
+      "date": "2026-10-21",
+      "frameworkBaseline": "4.10.80",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.0",
+      "tag": "Federation.Microsoft/v0.3.0",
+      "date": "2026-10-18",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.2",
+      "tag": "Federation.Microsoft/v0.2.2",
+      "date": "2026-10-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.1",
+      "tag": "Federation.Microsoft/v0.2.1",
+      "date": "2026-10-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.0",
+      "tag": "Federation.Microsoft/v0.2.0",
+      "date": "2026-10-08",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "maturity": "beta",
+  "categories": [
+    "integration",
+    "authentication"
+  ],
+  "keywords": [
+    "Microsoft",
+    "OIDC",
+    "Azure AD",
+    "登录"
+  ],
+  "chooseWhen": [
+    "需要 Microsoft/Entra 账号登录"
+  ],
+  "notFor": [
+    "需要通用 OIDC → Federation.Oidc"
+  ],
+  "capabilities": [
+    {
+      "id": "channel",
+      "title": "Microsoft OIDC",
+      "summary": "microsoft_oidc:{client_id} 通道。",
+      "surface": [
+        "platform"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
   }
 }

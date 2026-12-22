@@ -1,0 +1,53 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Federation.Oidc",
+  "kind": "platform",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "通用 OIDC 通道基座"
+  },
+  "summary": "通用 OIDC 通道基座：OidcChannelBase + 薄委托 Utility.OAuthClient + 自托管 IdP 直配。",
+  "categories": [
+    "integration",
+    "authentication"
+  ],
+  "keywords": [
+    "OIDC",
+    "SSO",
+    "自托管 IdP"
+  ],
+  "chooseWhen": [
+    "需要对接通用 OIDC IdP"
+  ],
+  "notFor": [
+    "特定平台 → 平台派生库"
+  ],
+  "capabilities": [
+    {
+      "id": "base",
+      "title": "OIDC 基座",
+      "summary": "通道基类与配置化通道。",
+      "surface": [
+        "platform"
+      ],
+      "entryPoints": [
+        "OidcChannelBase",
+        "OidcConfiguredChannel"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "platform",
+    "packages": [
+      "TKWF.Federation.Oidc"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "notes": []
+}

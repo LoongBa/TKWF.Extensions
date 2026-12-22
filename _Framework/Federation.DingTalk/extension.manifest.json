@@ -1,0 +1,54 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Federation.DingTalk",
+  "kind": "platform",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "钉钉开放平台连接器"
+  },
+  "summary": "钉钉开放平台连接器：扫码/跳转登录 + 事件回调三道闸门（验签/解密/receiveid）+ 加密 JSON 应答。",
+  "categories": [
+    "integration",
+    "authentication"
+  ],
+  "keywords": [
+    "钉钉",
+    "DingTalk",
+    "事件回调",
+    "扫码"
+  ],
+  "chooseWhen": [
+    "需要接入钉钉登录与事件接收"
+  ],
+  "notFor": [
+    "需要微信 → Federation.WeChat"
+  ],
+  "capabilities": [
+    {
+      "id": "channel",
+      "title": "授权与事件",
+      "summary": "dingtalk_oauth 登录 + 事件回调。",
+      "surface": [
+        "platform"
+      ],
+      "entryPoints": [
+        "DingTalkOauthChannel",
+        "DingTalkEventChannel"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "platform",
+    "packages": [
+      "TKWF.Federation.DingTalk"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "notes": []
+}

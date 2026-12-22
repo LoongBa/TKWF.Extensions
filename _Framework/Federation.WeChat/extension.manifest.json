@@ -1,0 +1,55 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Federation.WeChat",
+  "kind": "platform",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "微信公众平台连接器"
+  },
+  "summary": "微信公众号连接器：oauth/event 双通道 + 事件回复 handler 三件套 + 菜单出站 API + 凭证解析可插拔。",
+  "categories": [
+    "wechat",
+    "integration"
+  ],
+  "keywords": [
+    "微信",
+    "公众号",
+    "oauth",
+    "事件",
+    "菜单"
+  ],
+  "chooseWhen": [
+    "需要公众号 OAuth 登录与事件接收"
+  ],
+  "notFor": [
+    "需要企业微信 → Federation.WeCom"
+  ],
+  "capabilities": [
+    {
+      "id": "channel",
+      "title": "双通道",
+      "summary": "wechat_oauth/wechat_event 通道与事件回复。",
+      "surface": [
+        "platform"
+      ],
+      "entryPoints": [
+        "WeChatOauthChannel",
+        "WeChatEventChannel"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "platform",
+    "packages": [
+      "TKWF.Federation.WeChat"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "notes": []
+}

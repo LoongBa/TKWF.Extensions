@@ -1,0 +1,53 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Federation.QQ",
+  "kind": "platform",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "QQ 互联连接器"
+  },
+  "summary": "QQ 互联连接器（出站-only 精简形态）：code→access_token→/me→openid 一次性链，用户级 token 不缓存。",
+  "categories": [
+    "integration",
+    "authentication"
+  ],
+  "keywords": [
+    "QQ",
+    "互联",
+    "OAuth",
+    "openid"
+  ],
+  "chooseWhen": [
+    "需要 QQ 登录"
+  ],
+  "notFor": [
+    "需要微信 → Federation.WeChat"
+  ],
+  "capabilities": [
+    {
+      "id": "channel",
+      "title": "QQ 授权",
+      "summary": "qq_oauth 授权换取。",
+      "surface": [
+        "platform"
+      ],
+      "entryPoints": [
+        "QqOauthChannel"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "platform",
+    "packages": [
+      "TKWF.Federation.QQ"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "notes": []
+}

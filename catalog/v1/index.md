@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `71af4e2` · framework `4.10.182`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `1aa2af7` · framework `4.10.182`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -29,15 +29,15 @@
 | FeatureManagement | main | active | 0.4.6 | 特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API。 |
 | Federation | main | active | 0.19.0 | 认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。 |
 | Federation.Abstractions | abstractions | active | 0.7.0 |  |
-| Federation.Alipay | platform | active | 0.3.1 |  |
-| Federation.DingTalk | platform | active | 0.4.2 |  |
-| Federation.Google | platform | active | 0.3.1 |  |
-| Federation.Microsoft | platform | active | 0.3.1 |  |
-| Federation.Oidc | platform | active | 0.3.1 |  |
-| Federation.QQ | platform | active | 0.4.1 |  |
-| Federation.WeChat | platform | active | 0.18.0 |  |
-| Federation.WeChat.MessageGateway | platform | active | 0.1.1 |  |
-| Federation.WeCom | platform | active | 0.4.2 |  |
+| Federation.Alipay | platform | active | 0.3.1 | 支付宝开放平台连接器：RSA2 双向签名 + oauth token/user info + 通知验签（出站换取链）。 |
+| Federation.DingTalk | platform | active | 0.4.2 | 钉钉开放平台连接器：扫码/跳转登录 + 事件回调三道闸门（验签/解密/receiveid）+ 加密 JSON 应答。 |
+| Federation.Google | platform | active | 0.3.1 | Google 平台 OIDC 通道（OidcChannelBase 派生：public sub 通配 + 端点默认 + 凭证合并）。 |
+| Federation.Microsoft | platform | active | 0.3.1 | Microsoft 平台 OIDC 通道（pairwise 复合编码 + tenant 端点模板 + iss 正则白名单）。 |
+| Federation.Oidc | platform | active | 0.3.1 | 通用 OIDC 通道基座：OidcChannelBase + 薄委托 Utility.OAuthClient + 自托管 IdP 直配。 |
+| Federation.QQ | platform | active | 0.4.1 | QQ 互联连接器（出站-only 精简形态）：code→access_token→/me→openid 一次性链，用户级 token 不缓存。 |
+| Federation.WeChat | platform | active | 0.18.0 | 微信公众号连接器：oauth/event 双通道 + 事件回复 handler 三件套 + 菜单出站 API + 凭证解析可插拔。 |
+| Federation.WeChat.MessageGateway | platform | active | 0.1.1 | 微信消息网关核心判定（路由规则/幂等键/转发决策降级链/熔断），纯逻辑零持久化零 DI。 |
+| Federation.WeCom | platform | active | 0.4.2 | 企业微信网关库：双授权流 + 通讯录回调三道闸门（ReceiveId 校验 + echostr）+ external_uid 双策略。 |
 | FileManagement | main | active | 0.4.1 | 目录树 + 文件元数据 SHA256/去重 + 版本化 + 配额（用户级）+ 上传 10 步安全链。 |
 | HealthCheck | main | active | 0.3.0 | net10 内置 HealthChecks + /health 端点 + 内置 DB 探针；Web 装配钩子。 |
 | Identity | main | active | 0.5.3 | 用户/角色/用户角色分配 + PasswordHasher 凭据验证 + VEntity 用户角色视图。 |
@@ -57,8 +57,8 @@
 | SecurityLog.Abstractions | abstractions | active | 0.1.1 |  |
 | Settings | main | active | 0.3.1 | 全局/用户级配置持久化 + 分层读取。 |
 | Sms.Abstractions | abstractions | preview | — |  |
-| Sms.Aliyun | platform | preview | — |  |
-| Sms.TencentCloud | platform | preview | — |  |
+| Sms.Aliyun | platform | preview | — | 阿里云短信提供方：ACS3-HMAC-SHA256 V3 签名 + SendSms，纯 HttpClient 零第三方 SDK。 |
+| Sms.TencentCloud | platform | preview | — | 腾讯云短信提供方：TC3-HMAC-SHA256 + SendSms 2021-01-11 + 模板/参数映射，纯 HttpClient。 |
 | SmsCode | main | active | 0.1.0 | 短信验证码引擎：SHA256 存储 + 单次消费 CAS + 重发作废旧码 + 频控独立桶 + CAPTCHA 门禁。 |
 | SmsCode.Abstractions | abstractions | preview | — |  |
 | Tagging | main | active | 0.4.6 | 标签存储扩展：批量匹配（AC 自动机 DictMatch）+ Options 配置 + 聚合 SQL 下推。 |

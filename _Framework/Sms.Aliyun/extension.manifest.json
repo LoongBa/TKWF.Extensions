@@ -1,0 +1,53 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Sms.Aliyun",
+  "kind": "platform",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "阿里云短信提供方"
+  },
+  "summary": "阿里云短信提供方：ACS3-HMAC-SHA256 V3 签名 + SendSms，纯 HttpClient 零第三方 SDK。",
+  "categories": [
+    "messaging",
+    "integration"
+  ],
+  "keywords": [
+    "短信",
+    "阿里云",
+    "Sms",
+    "ACS3"
+  ],
+  "chooseWhen": [
+    "需要阿里云短信投递"
+  ],
+  "notFor": [
+    "需要腾讯云 → Sms.TencentCloud"
+  ],
+  "capabilities": [
+    {
+      "id": "transport",
+      "title": "短信传输",
+      "summary": "实现 ISmsTransport 投递。",
+      "surface": [
+        "platform"
+      ],
+      "entryPoints": [
+        "ISmsTransport"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "platform",
+    "packages": [
+      "TKWF.Sms.Aliyun"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "notes": []
+}

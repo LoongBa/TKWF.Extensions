@@ -1,0 +1,49 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Federation.Google",
+  "kind": "platform",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "Google OIDC 通道"
+  },
+  "summary": "Google 平台 OIDC 通道（OidcChannelBase 派生：public sub 通配 + 端点默认 + 凭证合并）。",
+  "categories": [
+    "integration",
+    "authentication"
+  ],
+  "keywords": [
+    "Google",
+    "OIDC",
+    "登录"
+  ],
+  "chooseWhen": [
+    "需要 Google 账号登录"
+  ],
+  "notFor": [
+    "需要通用 OIDC → Federation.Oidc"
+  ],
+  "capabilities": [
+    {
+      "id": "channel",
+      "title": "Google OIDC",
+      "summary": "google_oidc:* 通道。",
+      "surface": [
+        "platform"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "platform",
+    "packages": [
+      "TKWF.Federation.Google"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "notes": []
+}

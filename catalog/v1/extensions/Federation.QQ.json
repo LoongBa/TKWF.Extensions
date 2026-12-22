@@ -4,13 +4,25 @@
   "packageId": "TKWF.Federation.QQ",
   "kind": "platform",
   "status": "active",
-  "title": "Federation.QQ",
-  "summary": null,
+  "title": {
+    "zh": "QQ 互联连接器"
+  },
+  "summary": "QQ 互联连接器（出站-only 精简形态）：code→access_token→/me→openid 一次性链，用户级 token 不缓存。",
   "integration": {
-    "form": "meta",
+    "form": "platform",
     "packages": [
       "TKWF.Federation.QQ"
-    ]
+    ],
+    "initializer": null,
+    "registryName": null,
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Federation:QQ"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
   },
   "dependencies": {
     "framework": {
@@ -25,10 +37,129 @@
       "Microsoft.Extensions.Http"
     ]
   },
+  "docs": {
+    "readme": "_Framework/Federation.QQ/README.md",
+    "guide": null,
+    "adr": []
+  },
   "released": {
     "version": "0.4.1",
     "tag": "Federation.QQ/v0.4.1",
     "date": "2026-10-21",
     "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.4.1-preview.4",
+    "aheadOfLatestTag": 4,
+    "date": "2026-11-28"
+  },
+  "releases": [
+    {
+      "version": "0.4.1",
+      "tag": "Federation.QQ/v0.4.1",
+      "date": "2026-10-21",
+      "frameworkBaseline": "4.10.80",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.4.0",
+      "tag": "Federation.QQ/v0.4.0",
+      "date": "2026-10-18",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.0",
+      "tag": "Federation.QQ/v0.3.0",
+      "date": "2026-10-11",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.2",
+      "tag": "Federation.QQ/v0.2.2",
+      "date": "2026-10-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.1",
+      "tag": "Federation.QQ/v0.2.1",
+      "date": "2026-10-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "maturity": "beta",
+  "categories": [
+    "integration",
+    "authentication"
+  ],
+  "keywords": [
+    "QQ",
+    "互联",
+    "OAuth",
+    "openid"
+  ],
+  "chooseWhen": [
+    "需要 QQ 登录"
+  ],
+  "notFor": [
+    "需要微信 → Federation.WeChat"
+  ],
+  "capabilities": [
+    {
+      "id": "channel",
+      "title": "QQ 授权",
+      "summary": "qq_oauth 授权换取。",
+      "surface": [
+        "platform"
+      ],
+      "entryPoints": [
+        "QqOauthChannel"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
   }
 }

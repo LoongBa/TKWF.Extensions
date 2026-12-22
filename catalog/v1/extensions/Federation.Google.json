@@ -4,13 +4,25 @@
   "packageId": "TKWF.Federation.Google",
   "kind": "platform",
   "status": "active",
-  "title": "Federation.Google",
-  "summary": null,
+  "title": {
+    "zh": "Google OIDC 通道"
+  },
+  "summary": "Google 平台 OIDC 通道（OidcChannelBase 派生：public sub 通配 + 端点默认 + 凭证合并）。",
   "integration": {
-    "form": "meta",
+    "form": "platform",
     "packages": [
       "TKWF.Federation.Google"
-    ]
+    ],
+    "initializer": null,
+    "registryName": null,
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Federation:Google"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
   },
   "dependencies": {
     "framework": {
@@ -23,10 +35,125 @@
     "extensions": [],
     "thirdParty": []
   },
+  "docs": {
+    "readme": "_Framework/Federation.Google/README.md",
+    "guide": null,
+    "adr": []
+  },
   "released": {
     "version": "0.3.1",
     "tag": "Federation.Google/v0.3.1",
     "date": "2026-10-21",
     "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.3.1-preview.3",
+    "aheadOfLatestTag": 3,
+    "date": "2026-11-09"
+  },
+  "releases": [
+    {
+      "version": "0.3.1",
+      "tag": "Federation.Google/v0.3.1",
+      "date": "2026-10-21",
+      "frameworkBaseline": "4.10.80",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.0",
+      "tag": "Federation.Google/v0.3.0",
+      "date": "2026-10-18",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.2",
+      "tag": "Federation.Google/v0.2.2",
+      "date": "2026-10-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.1",
+      "tag": "Federation.Google/v0.2.1",
+      "date": "2026-10-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.0",
+      "tag": "Federation.Google/v0.2.0",
+      "date": "2026-10-08",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "maturity": "beta",
+  "categories": [
+    "integration",
+    "authentication"
+  ],
+  "keywords": [
+    "Google",
+    "OIDC",
+    "登录"
+  ],
+  "chooseWhen": [
+    "需要 Google 账号登录"
+  ],
+  "notFor": [
+    "需要通用 OIDC → Federation.Oidc"
+  ],
+  "capabilities": [
+    {
+      "id": "channel",
+      "title": "Google OIDC",
+      "summary": "google_oidc:* 通道。",
+      "surface": [
+        "platform"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
   }
 }

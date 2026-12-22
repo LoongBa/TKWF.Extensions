@@ -4,13 +4,26 @@
   "packageId": "TKWF.Federation.WeChat",
   "kind": "platform",
   "status": "active",
-  "title": "Federation.WeChat",
-  "summary": null,
+  "title": {
+    "zh": "微信公众平台连接器"
+  },
+  "summary": "微信公众号连接器：oauth/event 双通道 + 事件回复 handler 三件套 + 菜单出站 API + 凭证解析可插拔。",
   "integration": {
-    "form": "meta",
+    "form": "platform",
     "packages": [
       "TKWF.Federation.WeChat"
-    ]
+    ],
+    "initializer": null,
+    "registryName": null,
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Federation:WeChat",
+      "TKWF:Federation:WeChat:EventReply"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
   },
   "dependencies": {
     "framework": {
@@ -25,10 +38,131 @@
       "Microsoft.Extensions.Http"
     ]
   },
+  "docs": {
+    "readme": "_Framework/Federation.WeChat/README.md",
+    "guide": null,
+    "adr": []
+  },
   "released": {
     "version": "0.18.0",
     "tag": "Federation.WeChat/v0.18.0",
     "date": "2026-11-05",
     "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.18.0-preview.7",
+    "aheadOfLatestTag": 7,
+    "date": "2026-11-23"
+  },
+  "releases": [
+    {
+      "version": "0.18.0",
+      "tag": "Federation.WeChat/v0.18.0",
+      "date": "2026-11-05",
+      "frameworkBaseline": "4.10.105",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.17.1",
+      "tag": "Federation.WeChat/v0.17.1",
+      "date": "2026-11-05",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.17.0",
+      "tag": "Federation.WeChat/v0.17.0",
+      "date": "2026-10-30",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.16.1",
+      "tag": "Federation.WeChat/v0.16.1",
+      "date": "2026-10-27",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.9.0",
+      "tag": "Federation.WeChat/v0.9.0",
+      "date": "2026-10-26",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "maturity": "beta",
+  "categories": [
+    "wechat",
+    "integration"
+  ],
+  "keywords": [
+    "微信",
+    "公众号",
+    "oauth",
+    "事件",
+    "菜单"
+  ],
+  "chooseWhen": [
+    "需要公众号 OAuth 登录与事件接收"
+  ],
+  "notFor": [
+    "需要企业微信 → Federation.WeCom"
+  ],
+  "capabilities": [
+    {
+      "id": "channel",
+      "title": "双通道",
+      "summary": "wechat_oauth/wechat_event 通道与事件回复。",
+      "surface": [
+        "platform"
+      ],
+      "entryPoints": [
+        "WeChatOauthChannel",
+        "WeChatEventChannel"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
   }
 }

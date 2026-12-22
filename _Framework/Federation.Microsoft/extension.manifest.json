@@ -1,0 +1,50 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Federation.Microsoft",
+  "kind": "platform",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "Microsoft OIDC 通道"
+  },
+  "summary": "Microsoft 平台 OIDC 通道（pairwise 复合编码 + tenant 端点模板 + iss 正则白名单）。",
+  "categories": [
+    "integration",
+    "authentication"
+  ],
+  "keywords": [
+    "Microsoft",
+    "OIDC",
+    "Azure AD",
+    "登录"
+  ],
+  "chooseWhen": [
+    "需要 Microsoft/Entra 账号登录"
+  ],
+  "notFor": [
+    "需要通用 OIDC → Federation.Oidc"
+  ],
+  "capabilities": [
+    {
+      "id": "channel",
+      "title": "Microsoft OIDC",
+      "summary": "microsoft_oidc:{client_id} 通道。",
+      "surface": [
+        "platform"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "platform",
+    "packages": [
+      "TKWF.Federation.Microsoft"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "notes": []
+}

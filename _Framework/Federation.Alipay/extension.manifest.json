@@ -1,0 +1,54 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Federation.Alipay",
+  "kind": "platform",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "支付宝开放平台连接器"
+  },
+  "summary": "支付宝开放平台连接器：RSA2 双向签名 + oauth token/user info + 通知验签（出站换取链）。",
+  "categories": [
+    "integration",
+    "authentication"
+  ],
+  "keywords": [
+    "支付宝",
+    "Alipay",
+    "OAuth",
+    "RSA2",
+    "验签"
+  ],
+  "chooseWhen": [
+    "需要接入支付宝登录/授权"
+  ],
+  "notFor": [
+    "需要微信/钉钉 → 对应连接器"
+  ],
+  "capabilities": [
+    {
+      "id": "channel",
+      "title": "授权通道",
+      "summary": "alipay_oauth 授权与用户信息换取。",
+      "surface": [
+        "platform"
+      ],
+      "entryPoints": [
+        "AlipayOauthChannel"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "platform",
+    "packages": [
+      "TKWF.Federation.Alipay"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "notes": []
+}

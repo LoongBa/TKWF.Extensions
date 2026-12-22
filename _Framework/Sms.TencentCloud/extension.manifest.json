@@ -1,0 +1,53 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Sms.TencentCloud",
+  "kind": "platform",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "腾讯云短信提供方"
+  },
+  "summary": "腾讯云短信提供方：TC3-HMAC-SHA256 + SendSms 2021-01-11 + 模板/参数映射，纯 HttpClient。",
+  "categories": [
+    "messaging",
+    "integration"
+  ],
+  "keywords": [
+    "短信",
+    "腾讯云",
+    "Sms",
+    "TC3"
+  ],
+  "chooseWhen": [
+    "需要腾讯云短信投递"
+  ],
+  "notFor": [
+    "需要阿里云 → Sms.Aliyun"
+  ],
+  "capabilities": [
+    {
+      "id": "transport",
+      "title": "短信传输",
+      "summary": "实现 ISmsTransport 投递。",
+      "surface": [
+        "platform"
+      ],
+      "entryPoints": [
+        "ISmsTransport"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "platform",
+    "packages": [
+      "TKWF.Sms.TencentCloud"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "notes": []
+}

@@ -3,14 +3,24 @@
   "id": "Sms.TencentCloud",
   "packageId": "TKWF.Sms.TencentCloud",
   "kind": "platform",
-  "status": "preview",
-  "title": "Sms.TencentCloud",
-  "summary": null,
+  "status": "active",
+  "title": {
+    "zh": "腾讯云短信提供方"
+  },
+  "summary": "腾讯云短信提供方：TC3-HMAC-SHA256 + SendSms 2021-01-11 + 模板/参数映射，纯 HttpClient。",
   "integration": {
-    "form": "meta",
+    "form": "platform",
     "packages": [
       "TKWF.Sms.TencentCloud"
-    ]
+    ],
+    "initializer": null,
+    "registryName": null,
+    "webExtension": null,
+    "configSections": [],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
   },
   "dependencies": {
     "framework": {
@@ -20,5 +30,50 @@
     "extensions": [],
     "thirdParty": []
   },
-  "released": null
+  "docs": {
+    "readme": "_Framework/Sms.TencentCloud/README.md",
+    "guide": null,
+    "adr": []
+  },
+  "released": null,
+  "head": null,
+  "releases": [],
+  "latestAdaptation": null,
+  "notes": [],
+  "maturity": "beta",
+  "categories": [
+    "messaging",
+    "integration"
+  ],
+  "keywords": [
+    "短信",
+    "腾讯云",
+    "Sms",
+    "TC3"
+  ],
+  "chooseWhen": [
+    "需要腾讯云短信投递"
+  ],
+  "notFor": [
+    "需要阿里云 → Sms.Aliyun"
+  ],
+  "capabilities": [
+    {
+      "id": "transport",
+      "title": "短信传输",
+      "summary": "实现 ISmsTransport 投递。",
+      "surface": [
+        "platform"
+      ],
+      "entryPoints": [
+        "ISmsTransport"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  }
 }

@@ -4,13 +4,25 @@
   "packageId": "TKWF.Federation.Oidc",
   "kind": "platform",
   "status": "active",
-  "title": "Federation.Oidc",
-  "summary": null,
+  "title": {
+    "zh": "通用 OIDC 通道基座"
+  },
+  "summary": "通用 OIDC 通道基座：OidcChannelBase + 薄委托 Utility.OAuthClient + 自托管 IdP 直配。",
   "integration": {
-    "form": "meta",
+    "form": "platform",
     "packages": [
       "TKWF.Federation.Oidc"
-    ]
+    ],
+    "initializer": null,
+    "registryName": null,
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Federation:Oidc"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
   },
   "dependencies": {
     "framework": {
@@ -26,10 +38,129 @@
       "Microsoft.Extensions.Http"
     ]
   },
+  "docs": {
+    "readme": "_Framework/Federation.Oidc/README.md",
+    "guide": null,
+    "adr": []
+  },
   "released": {
     "version": "0.3.1",
     "tag": "Federation.Oidc/v0.3.1",
     "date": "2026-10-21",
     "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.3.1-preview.5",
+    "aheadOfLatestTag": 5,
+    "date": "2026-11-28"
+  },
+  "releases": [
+    {
+      "version": "0.3.1",
+      "tag": "Federation.Oidc/v0.3.1",
+      "date": "2026-10-21",
+      "frameworkBaseline": "4.10.80",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.0",
+      "tag": "Federation.Oidc/v0.3.0",
+      "date": "2026-10-18",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.2",
+      "tag": "Federation.Oidc/v0.2.2",
+      "date": "2026-10-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.1",
+      "tag": "Federation.Oidc/v0.2.1",
+      "date": "2026-10-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.0",
+      "tag": "Federation.Oidc/v0.2.0",
+      "date": "2026-10-08",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "maturity": "beta",
+  "categories": [
+    "integration",
+    "authentication"
+  ],
+  "keywords": [
+    "OIDC",
+    "SSO",
+    "自托管 IdP"
+  ],
+  "chooseWhen": [
+    "需要对接通用 OIDC IdP"
+  ],
+  "notFor": [
+    "特定平台 → 平台派生库"
+  ],
+  "capabilities": [
+    {
+      "id": "base",
+      "title": "OIDC 基座",
+      "summary": "通道基类与配置化通道。",
+      "surface": [
+        "platform"
+      ],
+      "entryPoints": [
+        "OidcChannelBase",
+        "OidcConfiguredChannel"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
   }
 }

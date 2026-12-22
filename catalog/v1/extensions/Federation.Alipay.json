@@ -4,13 +4,25 @@
   "packageId": "TKWF.Federation.Alipay",
   "kind": "platform",
   "status": "active",
-  "title": "Federation.Alipay",
-  "summary": null,
+  "title": {
+    "zh": "支付宝开放平台连接器"
+  },
+  "summary": "支付宝开放平台连接器：RSA2 双向签名 + oauth token/user info + 通知验签（出站换取链）。",
   "integration": {
-    "form": "meta",
+    "form": "platform",
     "packages": [
       "TKWF.Federation.Alipay"
-    ]
+    ],
+    "initializer": null,
+    "registryName": null,
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Federation:Alipay"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
   },
   "dependencies": {
     "framework": {
@@ -26,10 +38,130 @@
       "Microsoft.Extensions.Http"
     ]
   },
+  "docs": {
+    "readme": "_Framework/Federation.Alipay/README.md",
+    "guide": null,
+    "adr": []
+  },
   "released": {
     "version": "0.3.1",
     "tag": "Federation.Alipay/v0.3.1",
     "date": "2026-10-21",
     "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.3.1-preview.4",
+    "aheadOfLatestTag": 4,
+    "date": "2026-11-09"
+  },
+  "releases": [
+    {
+      "version": "0.3.1",
+      "tag": "Federation.Alipay/v0.3.1",
+      "date": "2026-10-21",
+      "frameworkBaseline": "4.10.80",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.0",
+      "tag": "Federation.Alipay/v0.3.0",
+      "date": "2026-10-18",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.0",
+      "tag": "Federation.Alipay/v0.2.0",
+      "date": "2026-10-11",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.1",
+      "tag": "Federation.Alipay/v0.1.1",
+      "date": "2026-10-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.0",
+      "tag": "Federation.Alipay/v0.1.0",
+      "date": "2026-10-08",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "maturity": "beta",
+  "categories": [
+    "integration",
+    "authentication"
+  ],
+  "keywords": [
+    "支付宝",
+    "Alipay",
+    "OAuth",
+    "RSA2",
+    "验签"
+  ],
+  "chooseWhen": [
+    "需要接入支付宝登录/授权"
+  ],
+  "notFor": [
+    "需要微信/钉钉 → 对应连接器"
+  ],
+  "capabilities": [
+    {
+      "id": "channel",
+      "title": "授权通道",
+      "summary": "alipay_oauth 授权与用户信息换取。",
+      "surface": [
+        "platform"
+      ],
+      "entryPoints": [
+        "AlipayOauthChannel"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
   }
 }

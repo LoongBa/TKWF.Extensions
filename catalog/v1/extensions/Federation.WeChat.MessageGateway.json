@@ -4,13 +4,23 @@
   "packageId": "TKWF.Federation.WeChat.MessageGateway",
   "kind": "platform",
   "status": "active",
-  "title": "Federation.WeChat.MessageGateway",
-  "summary": null,
+  "title": {
+    "zh": "微信消息网关核心运行库"
+  },
+  "summary": "微信消息网关核心判定（路由规则/幂等键/转发决策降级链/熔断），纯逻辑零持久化零 DI。",
   "integration": {
-    "form": "meta",
+    "form": "platform",
     "packages": [
       "TKWF.Federation.WeChat.MessageGateway"
-    ]
+    ],
+    "initializer": null,
+    "registryName": null,
+    "webExtension": null,
+    "configSections": [],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
   },
   "dependencies": {
     "framework": {
@@ -20,10 +30,78 @@
     "extensions": [],
     "thirdParty": []
   },
+  "docs": {
+    "readme": "_Framework/Federation.WeChat.MessageGateway/README.md",
+    "guide": null,
+    "adr": []
+  },
   "released": {
     "version": "0.1.1",
     "tag": "Federation.WeChat.MessageGateway/v0.1.1",
     "date": "2026-10-18",
     "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.1.1-preview.2",
+    "aheadOfLatestTag": 2,
+    "date": "2026-11-09"
+  },
+  "releases": [
+    {
+      "version": "0.1.1",
+      "tag": "Federation.WeChat.MessageGateway/v0.1.1",
+      "date": "2026-10-18",
+      "frameworkBaseline": "4.10.80",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "maturity": "beta",
+  "categories": [
+    "wechat",
+    "integration"
+  ],
+  "keywords": [
+    "微信",
+    "网关",
+    "路由",
+    "幂等",
+    "熔断"
+  ],
+  "chooseWhen": [
+    "需要公众号消息路由/转发/熔断判定"
+  ],
+  "notFor": [
+    "需要运营实体 → WeChatOperations"
+  ],
+  "capabilities": [
+    {
+      "id": "decide",
+      "title": "消息判定",
+      "summary": "路由/幂等/转发/熔断判定。",
+      "surface": [
+        "library"
+      ],
+      "entryPoints": [
+        "WeChatMessageRouteRuleMatcher"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
   }
 }

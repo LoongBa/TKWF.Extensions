@@ -10,7 +10,7 @@ namespace TKWF.Ext.AuthCenter;
 /// <summary>业务兑票端点适配器。</summary>
 [DiContractIgnore]
 [GenerateController]
-internal sealed class ExternalTicketRedeemEndpointAdapter : DomainServiceBase, IExternalTicketRedeemEndpoint
+public sealed class ExternalTicketRedeemEndpointAdapter : DomainServiceBase, IExternalTicketRedeemEndpoint
 {
     private IExternalTicketRedeemService? _service;
     private IExternalTicketRedeemService Service => _service ??= User.Use<IExternalTicketRedeemService>();
@@ -24,7 +24,7 @@ internal sealed class ExternalTicketRedeemEndpointAdapter : DomainServiceBase, I
 /// <summary>票据换取令牌端点适配器。</summary>
 [DiContractIgnore]
 [GenerateController]
-internal sealed class OAuthTicketExchangeEndpointAdapter : DomainServiceBase, IOAuthTicketExchangeEndpoint
+public sealed class OAuthTicketExchangeEndpointAdapter : DomainServiceBase, IOAuthTicketExchangeEndpoint
 {
     private IOAuthTicketService? _service;
     private IOAuthTicketService Service => _service ??= User.Use<IOAuthTicketService>();

@@ -9,7 +9,7 @@ namespace TKWF.Ext.AuthCenter;
 /// <summary>v0.20.0 Phase 3：端点切片适配器——每切片一个 [GenerateController] 类（B4 首接口唯一），经 User.Use 转发领域门面。</summary>
 [DiContractIgnore]
 [GenerateController]
-internal sealed class SmsSendCodeEndpointAdapter : DomainServiceBase, ISmsSendCodeEndpoint
+public sealed class SmsSendCodeEndpointAdapter : DomainServiceBase, ISmsSendCodeEndpoint
 {
     private ISmsVerificationService? _service;
     private ISmsVerificationService Service => _service ??= User.Use<ISmsVerificationService>();
@@ -23,7 +23,7 @@ internal sealed class SmsSendCodeEndpointAdapter : DomainServiceBase, ISmsSendCo
 /// <summary>短信独立校验端点适配器。</summary>
 [DiContractIgnore]
 [GenerateController]
-internal sealed class SmsVerifyCodeEndpointAdapter : DomainServiceBase, ISmsVerifyCodeEndpoint
+public sealed class SmsVerifyCodeEndpointAdapter : DomainServiceBase, ISmsVerifyCodeEndpoint
 {
     private ISmsVerificationService? _service;
     private ISmsVerificationService Service => _service ??= User.Use<ISmsVerificationService>();

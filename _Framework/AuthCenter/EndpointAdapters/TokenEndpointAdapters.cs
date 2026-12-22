@@ -9,7 +9,7 @@ namespace TKWF.Ext.AuthCenter;
 /// <summary>刷新令牌端点适配器。</summary>
 [DiContractIgnore]
 [GenerateController]
-internal sealed class TokenRefreshEndpointAdapter : DomainServiceBase, ITokenRefreshEndpoint
+public sealed class TokenRefreshEndpointAdapter : DomainServiceBase, ITokenRefreshEndpoint
 {
     private ITokenService? _service;
     private ITokenService Service => _service ??= User.Use<ITokenService>();
@@ -23,7 +23,7 @@ internal sealed class TokenRefreshEndpointAdapter : DomainServiceBase, ITokenRef
 /// <summary>登出当前会话端点适配器。</summary>
 [DiContractIgnore]
 [GenerateController]
-internal sealed class TokenLogoutEndpointAdapter : DomainServiceBase, ITokenLogoutEndpoint
+public sealed class TokenLogoutEndpointAdapter : DomainServiceBase, ITokenLogoutEndpoint
 {
     private ITokenService? _service;
     private ITokenService Service => _service ??= User.Use<ITokenService>();
@@ -37,7 +37,7 @@ internal sealed class TokenLogoutEndpointAdapter : DomainServiceBase, ITokenLogo
 /// <summary>令牌验签快照端点适配器。</summary>
 [DiContractIgnore]
 [GenerateController]
-internal sealed class TokenVerifyEndpointAdapter : DomainServiceBase, ITokenVerifyEndpoint
+public sealed class TokenVerifyEndpointAdapter : DomainServiceBase, ITokenVerifyEndpoint
 {
     private ITokenService? _service;
     private ITokenService Service => _service ??= User.Use<ITokenService>();

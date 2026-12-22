@@ -10,7 +10,7 @@ namespace TKWF.Ext.AuthCenter;
 /// <summary>短信登录端点适配器。</summary>
 [DiContractIgnore]
 [GenerateController]
-internal sealed class SmsLoginEndpointAdapter : DomainServiceBase, ISmsLoginEndpoint
+public sealed class SmsLoginEndpointAdapter : DomainServiceBase, ISmsLoginEndpoint
 {
     private ISmsLoginService? _service;
     private ISmsLoginService Service => _service ??= User.Use<ISmsLoginService>();
@@ -24,7 +24,7 @@ internal sealed class SmsLoginEndpointAdapter : DomainServiceBase, ISmsLoginEndp
 /// <summary>密码登录端点适配器。</summary>
 [DiContractIgnore]
 [GenerateController]
-internal sealed class PasswordLoginEndpointAdapter : DomainServiceBase, IPasswordLoginEndpoint
+public sealed class PasswordLoginEndpointAdapter : DomainServiceBase, IPasswordLoginEndpoint
 {
     private IPasswordLoginService? _service;
     private IPasswordLoginService Service => _service ??= User.Use<IPasswordLoginService>();
@@ -38,7 +38,7 @@ internal sealed class PasswordLoginEndpointAdapter : DomainServiceBase, IPasswor
 /// <summary>外部 IdP 登录端点适配器。</summary>
 [DiContractIgnore]
 [GenerateController]
-internal sealed class ExternalIdpLoginEndpointAdapter : DomainServiceBase, IExternalIdpLoginEndpoint
+public sealed class ExternalIdpLoginEndpointAdapter : DomainServiceBase, IExternalIdpLoginEndpoint
 {
     private IExternalIdpLoginService? _service;
     private IExternalIdpLoginService Service => _service ??= User.Use<IExternalIdpLoginService>();
@@ -52,7 +52,7 @@ internal sealed class ExternalIdpLoginEndpointAdapter : DomainServiceBase, IExte
 /// <summary>外部 IdP 票据 SPA 兑现端点适配器。</summary>
 [DiContractIgnore]
 [GenerateController]
-internal sealed class ExternalTicketLoginEndpointAdapter : DomainServiceBase, IExternalTicketLoginEndpoint
+public sealed class ExternalTicketLoginEndpointAdapter : DomainServiceBase, IExternalTicketLoginEndpoint
 {
     private IExternalTicketLoginService? _service;
     private IExternalTicketLoginService Service => _service ??= User.Use<IExternalTicketLoginService>();

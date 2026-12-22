@@ -878,6 +878,29 @@ public sealed class AuthCenterWebExtensionTests
             .Select(n => n.Replace("global::", string.Empty, StringComparison.Ordinal))
             .OrderBy(n => n, StringComparer.Ordinal).ToArray();
         Assert.Equal(expectedFullNames, rest);
+
+        // ADR121 (v4.10.97): ImplementationTypes 须可被消费方 SG1b 解析——接口在 Abstractions、实现在主包的
+        // 跨程序集形态同样命中 IsValidExtensionImplementation（public、非抽象、继承 DomainServiceBase）：
+        // v0.20.0 12 个适配器曾为 internal → 消费方（DMP-Lite Platform.Domain/Merchant.Domain）各报 12 条
+        // TKWF_SG1b_EXTIMPL001（控制器/装饰器/DI 注册不生成）。此断言锁死可见性回归。
+        var implNames = ((string?)catalog.GetField("ImplementationTypes")?.GetRawConstantValue() ?? string.Empty)
+            .Split('|', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(12, implNames.Length);
+        var ifaceByFullName = gqlExpected.Keys.ToDictionary(t => t.FullName!, StringComparer.Ordinal);
+        var implIfaces = new List<string>();
+        foreach (var implName in implNames)
+        {
+            var implType = typeof(AuthCenterWebExtension<>).Assembly.GetType(implName, throwOnError: false);
+            Assert.NotNull(implType);
+            Assert.True(implType!.IsPublic, $"{implName} 必须 public（消费方 SG1b IsValidExtensionImplementation 硬要求）");
+            Assert.True(implType.IsSealed && !implType.IsAbstract, $"{implName} 应为非抽象具体类");
+            Assert.True(typeof(TKW.Framework.Domain.DomainServiceBase).IsAssignableFrom(implType),
+                $"{implName} 必须继承 DomainServiceBase");
+            var matched = gqlExpected.Keys.Where(iface => iface.IsAssignableFrom(implType)).ToArray();
+            Assert.Single(matched);
+            implIfaces.Add(matched[0].FullName!);
+        }
+        Assert.Equal(expectedFullNames, implIfaces.OrderBy(n => n, StringComparer.Ordinal).ToArray());
     }
 
     [Fact]

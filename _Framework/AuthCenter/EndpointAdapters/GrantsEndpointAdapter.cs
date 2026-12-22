@@ -9,7 +9,7 @@ namespace TKWF.Ext.AuthCenter;
 /// <summary>应用授权查询端点适配器。</summary>
 [DiContractIgnore]
 [GenerateController]
-internal sealed class GrantsEndpointAdapter : DomainServiceBase, IGrantsEndpoint
+public sealed class GrantsEndpointAdapter : DomainServiceBase, IGrantsEndpoint
 {
     private IAuthGrantQueryService? _service;
     private IAuthGrantQueryService Service => _service ??= User.Use<IAuthGrantQueryService>();

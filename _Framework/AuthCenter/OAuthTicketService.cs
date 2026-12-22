@@ -27,7 +27,6 @@ namespace TKWF.Ext.AuthCenter;
 /// <c>[DiContractIgnore]</c>：运行时手写注册，豁免 SG1a DI001 误报。</para>
 /// </summary>
 [DiContractIgnore]
-[GenerateController]
 public sealed class OAuthTicketService : DomainServiceBase, IOAuthTicketService
 {
     private readonly AuthCenterOptions _options;

@@ -23,6 +23,5 @@ public interface IPasswordLoginService : IPasswordLoginServiceContract
     /// 前置频控命中抛 <see cref="TKW.Framework.Domain.Exceptions.RateLimitedException"/>（PASSWORD_RATE_LIMITED）。
     /// <paramref name="request"/>：<c>{identifier, clientHash, salt}</c>（body 绑定——SecurePassword 协议）。</summary>
     [AllowAnonymousFlag]
-    [ApiExpose(RestRoute = "/login/password", RestMethod = "POST", AllowAnonymous = true)]
     new Task<TokenResponse> LoginAsync(PasswordLoginRequest request, CancellationToken ct = default);
 }

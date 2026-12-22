@@ -35,8 +35,7 @@ namespace TKWF.Ext.AuthCenter;
 /// <c>[DiContractIgnore]</c>：运行时手写注册，豁免 SG1a DI001 误报。</para>
 /// </summary>
 [DiContractIgnore]
-[GenerateController]
-public sealed class TokenService : DomainServiceBase, ITokenService
+public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetadataService
 {
     private const string AlgHeader = "RS256";
     private const int RsaMinKeyBits = 2048;
@@ -373,6 +372,27 @@ public sealed class TokenService : DomainServiceBase, ITokenService
 
     /// <summary>启动预检（Initializer.InitializeAsync 经系统作用域解析实例后调用）——触发密钥懒加载，生产 fail-fast（缺 Issuer/密钥 → InvalidOperationException）。</summary>
     internal void EnsureKeysLoaded() => _ = _keys.Value;
+
+    /// <inheritdoc />
+    public TokenMetadataSnapshot GetMetadata()
+    {
+        var keys = _keys.Value;
+        var items = new List<TokenSigningKeyMetadata>(keys.VerifyKeys.Count);
+        foreach (var pair in keys.VerifyKeys.OrderBy(p => p.Key, StringComparer.Ordinal))
+        {
+            var parameters = pair.Value.ExportParameters(false);
+            if (parameters.Modulus is null || parameters.Exponent is null)
+                throw new InvalidOperationException($"RSA 验证密钥缺公钥参数：kid={pair.Key}");
+            items.Add(new TokenSigningKeyMetadata(
+                "RSA",
+                "sig",
+                "RS256",
+                pair.Key,
+                Base64UrlEncode(parameters.Modulus),
+                Base64UrlEncode(parameters.Exponent)));
+        }
+        return new TokenMetadataSnapshot(_options.Value.Issuer, items);
+    }
 
     // ── 私有实现 ──────────────────────────────────────────────────────────
 

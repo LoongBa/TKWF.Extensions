@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TKW.Framework.Domain.Exceptions;
@@ -631,7 +632,9 @@ public sealed class AuthCenterWebExtensionTests
             ["TKWF:AuthCenter:Web:GrantsEndpointEnabled"] = "false",         // V0.8.0 新开关
             ["TKWF:AuthCenter:Web:SmsVerifyEndpointEnabled"] = "false",       // V0.8.0 新开关
             ["TKWF:AuthCenter:Web:TicketLoginEndpointEnabled"] = "false",      // V0.10.0 新开关（票据 SPA 兑现）
-            ["TKWF:AuthCenter:Web:TicketRedeemEndpointEnabled"] = "false"      // V0.14.0 新开关（业务兑票）
+            ["TKWF:AuthCenter:Web:TicketRedeemEndpointEnabled"] = "false",     // V0.14.0 新开关（业务兑票）
+            ["TKWF:AuthCenter:Web:DiscoveryEndpointEnabled"] = "false",        // v0.20.0 P3-4
+            ["TKWF:AuthCenter:Web:JwksEndpointEnabled"] = "false"              // v0.20.0 P3-4
         }).Build();
         var options = new AuthCenterEndpointOptions();
         config.GetSection("TKWF:AuthCenter:Web").Bind(options);
@@ -643,6 +646,8 @@ public sealed class AuthCenterWebExtensionTests
         Assert.False(options.SmsVerifyEndpointEnabled);
         Assert.False(options.TicketLoginEndpointEnabled);   // V0.10.0 新开关配置覆盖
         Assert.False(options.TicketRedeemEndpointEnabled);  // V0.14.0 新开关配置覆盖
+        Assert.False(options.DiscoveryEndpointEnabled);     // v0.20.0 P3-4 配置覆盖
+        Assert.False(options.JwksEndpointEnabled);          // v0.20.0 P3-4 配置覆盖
         Assert.True(options.SmsSendCodeEndpointEnabled);    // 未配置保持默认
         Assert.True(options.TicketExchangeEndpointEnabled); // 未配置保持默认
     }
@@ -658,6 +663,8 @@ public sealed class AuthCenterWebExtensionTests
         Assert.True(options.ExternalLoginEndpointEnabled);   // T5 外部 IdP 登录端点默认开放
         Assert.True(options.TicketLoginEndpointEnabled);     // V0.10.0 票据兑现端点默认开放（暴露面，安全由领域频控承载）
         Assert.True(options.TicketRedeemEndpointEnabled);    // V0.14.0 业务兑票端点默认开放（暴露面，安全由领域频控承载）
+        Assert.True(options.DiscoveryEndpointEnabled);       // v0.20.0 P3-4 元数据端点默认开放
+        Assert.True(options.JwksEndpointEnabled);            // v0.20.0 P3-4 公钥端点默认开放
     }
 
     [Fact]
@@ -702,84 +709,314 @@ public sealed class AuthCenterWebExtensionTests
         }
     }
 
-    // ═══════════════════ B3b 新增：DeclareEndpoints 门面级门控（AND→OR 修复回归锁定，2026-10-25） ═══════════════════
+    // ═══════════════════ v0.20.0 Phase 3 P3-2：逐端点切片门控（12 切片） ═══════════════════
 
-    /// <summary>记录 MapGenerated&lt;TFacade&gt; 调用（泛型类型列表）的 Fake registry——DeclareEndpoints 门控行为单测。</summary>
+    /// <summary>记录 MapGenerated&lt;TFacade&gt; 调用（泛型类型列表 + 注册程序集）的 Fake registry——DeclareEndpoints 门控行为单测。</summary>
     private sealed class FakeEndpointRegistry : IExtensionEndpointRegistry
     {
         public FakeEndpointRegistry(IServiceProvider services) => ServiceProvider = services;
 
         public IServiceProvider ServiceProvider { get; }
         public List<Type> MappedFacades { get; } = new();
+        public List<Assembly> MappedRegistrationAssemblies { get; } = new();
 
         public void MapGenerated<TFacade>() where TFacade : class
-            => MappedFacades.Add(typeof(TFacade));
+        {
+            MappedFacades.Add(typeof(TFacade));
+            MappedRegistrationAssemblies.Add(typeof(TFacade).Assembly);
+        }
 
-        // v4.10.178 F3-1（ADR161）：IExtensionEndpointRegistry 新增显式注册程序集重载——测试桩同步成员
+        // v4.10.178 F3-1（ADR161）：显式注册程序集重载（Phase 3 全部切片经此重载——主包注册表）
         public void MapGenerated<TFacade>(Assembly registrationAssembly) where TFacade : class
-            => MappedFacades.Add(typeof(TFacade));
+        {
+            MappedFacades.Add(typeof(TFacade));
+            MappedRegistrationAssemblies.Add(registrationAssembly);
+        }
 
         public void MapInfrastructure(EndpointKind kind) { }
 
         public void MapHub<THub>(string path, bool requireAuthorization = true) where THub : class { }
     }
 
-    [Fact]
-    public void DeclareEndpoints_SmsSendCodeOnVerifyOff_SmsVerificationServiceStillMapped()
+    private static FakeEndpointRegistry MapEndpoints(Dictionary<string, string?>? values = null)
     {
-        // AND→OR 修复回归锁定（2026-10-25 复查发现）：ISmsVerificationService 双开关原用 &&——
-        // "SmsSendCode=true + SmsVerify=false" 会错误禁用 send-code（开关语义违背）。
-        // 修复为 ||（任一开即挂载，对齐 ITokenService 三开关保守语义）——本测试锁定。
-        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["TKWF:AuthCenter:Web:SmsVerifyEndpointEnabled"] = "false",   // 仅关 verify，send-code 保持默认开
-        }).Build();
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(values ?? new Dictionary<string, string?>())
+            .Build();
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(config);
         var registry = new FakeEndpointRegistry(services.BuildServiceProvider());
+        new AuthCenterWebExtension<TestUserInfo>().DeclareEndpoints(registry);
+        return registry;
+    }
 
-        var ext = new AuthCenterWebExtension<TestUserInfo>();
-        ext.DeclareEndpoints(registry);
-
-        Assert.Contains(typeof(ISmsVerificationService), registry.MappedFacades);   // send-code 端点仍挂载（OR 语义）
+    public static IEnumerable<object[]> EndpointSliceFlags()
+    {
+        yield return ["SmsSendCodeEndpointEnabled", typeof(ISmsSendCodeEndpoint)];
+        yield return ["SmsVerifyEndpointEnabled", typeof(ISmsVerifyCodeEndpoint)];
+        yield return ["SmsLoginEndpointEnabled", typeof(ISmsLoginEndpoint)];
+        yield return ["PasswordLoginEndpointEnabled", typeof(IPasswordLoginEndpoint)];
+        yield return ["ExternalLoginEndpointEnabled", typeof(IExternalIdpLoginEndpoint)];
+        yield return ["TicketLoginEndpointEnabled", typeof(IExternalTicketLoginEndpoint)];
+        yield return ["TicketRedeemEndpointEnabled", typeof(IExternalTicketRedeemEndpoint)];
+        yield return ["RefreshEndpointEnabled", typeof(ITokenRefreshEndpoint)];
+        yield return ["LogoutEndpointEnabled", typeof(ITokenLogoutEndpoint)];
+        yield return ["TokenVerifyEndpointEnabled", typeof(ITokenVerifyEndpoint)];
+        yield return ["GrantsEndpointEnabled", typeof(IGrantsEndpoint)];
+        yield return ["TicketExchangeEndpointEnabled", typeof(IOAuthTicketExchangeEndpoint)];
     }
 
     [Fact]
-    public void DeclareEndpoints_AllSmsOff_SmsVerificationServiceNotMapped()
+    public void DeclareEndpoints_AllEnabled_Maps12Slices_WithMainRegistrationAssembly()
     {
-        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["TKWF:AuthCenter:Web:SmsSendCodeEndpointEnabled"] = "false",
-            ["TKWF:AuthCenter:Web:SmsVerifyEndpointEnabled"] = "false",
-        }).Build();
-        var services = new ServiceCollection();
-        services.AddSingleton<IConfiguration>(config);
-        var registry = new FakeEndpointRegistry(services.BuildServiceProvider());
+        var registry = MapEndpoints();
 
-        var ext = new AuthCenterWebExtension<TestUserInfo>();
-        ext.DeclareEndpoints(registry);
-
-        Assert.DoesNotContain(typeof(ISmsVerificationService), registry.MappedFacades);   // 全关 → 不挂载
+        Assert.Equal(12, registry.MappedFacades.Count);
+        Assert.Equal(12, registry.MappedFacades.Distinct().Count());
+        var main = typeof(AuthCenterWebExtension<>).Assembly;
+        Assert.All(registry.MappedRegistrationAssemblies, a => Assert.Same(main, a));
+        Assert.Contains(typeof(ISmsSendCodeEndpoint), registry.MappedFacades);
+        Assert.Contains(typeof(ISmsVerifyCodeEndpoint), registry.MappedFacades);
+        Assert.Contains(typeof(ITokenRefreshEndpoint), registry.MappedFacades);
+        Assert.Contains(typeof(ITokenLogoutEndpoint), registry.MappedFacades);
+        Assert.Contains(typeof(ITokenVerifyEndpoint), registry.MappedFacades);
+        Assert.Contains(typeof(IGrantsEndpoint), registry.MappedFacades);
     }
 
     [Fact]
-    public void DeclareEndpoints_TicketRedeemOff_NotMapped_LoginStillMapped()
+    public void DeclareEndpoints_AllDisabled_MapsNothing()
     {
-        // V0.14.0 门控独立（P1 结构裁决：MapGenerated 门面级门控——兑票开关独立于登录开关）：
-        // 兑票关 → IExternalTicketRedeemService 不挂载，登录 IExternalTicketLoginService 不受影响
-        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        var values = EndpointSliceFlags().ToDictionary(r => $"TKWF:AuthCenter:Web:{r[0]}", r => (string?)"false");
+        var registry = MapEndpoints(values);
+        Assert.Empty(registry.MappedFacades);
+    }
+
+    [Theory]
+    [MemberData(nameof(EndpointSliceFlags))]
+    public void DeclareEndpoints_EachFlagGatesExactlyItsOwnSlice(string flag, Type sliceType)
+    {
+        var values = EndpointSliceFlags().ToDictionary(r => $"TKWF:AuthCenter:Web:{r[0]}", r => (string?)"true");
+        values[$"TKWF:AuthCenter:Web:{flag}"] = "false";
+
+        var registry = MapEndpoints(values);
+
+        Assert.DoesNotContain(sliceType, registry.MappedFacades);
+        Assert.Equal(11, registry.MappedFacades.Count); // 其余 11 切片全部映射（无 OR 合并牵连）
+    }
+
+    [Fact]
+    public void DeclareEndpoints_SmsSendCodeOnVerifyOff_MapsOnlySendEndpoint()
+    {
+        var registry = MapEndpoints(new() { ["TKWF:AuthCenter:Web:SmsVerifyEndpointEnabled"] = "false" });
+
+        Assert.Contains(typeof(ISmsSendCodeEndpoint), registry.MappedFacades);
+        Assert.DoesNotContain(typeof(ISmsVerifyCodeEndpoint), registry.MappedFacades);
+    }
+
+    [Fact]
+    public void DeclareEndpoints_TokenRefreshOnLogoutVerifyOff_MapsOnlyRefreshEndpoint()
+    {
+        var registry = MapEndpoints(new()
         {
-            ["TKWF:AuthCenter:Web:TicketRedeemEndpointEnabled"] = "false",
-        }).Build();
+            ["TKWF:AuthCenter:Web:LogoutEndpointEnabled"] = "false",
+            ["TKWF:AuthCenter:Web:TokenVerifyEndpointEnabled"] = "false"
+        });
+
+        Assert.Contains(typeof(ITokenRefreshEndpoint), registry.MappedFacades);
+        Assert.DoesNotContain(typeof(ITokenLogoutEndpoint), registry.MappedFacades);
+        Assert.DoesNotContain(typeof(ITokenVerifyEndpoint), registry.MappedFacades);
+    }
+
+    [Fact]
+    public void DeclareEndpoints_TicketRedeemOff_OnlyRedeemNotMapped_LoginStillMapped()
+    {
+        var registry = MapEndpoints(new() { ["TKWF:AuthCenter:Web:TicketRedeemEndpointEnabled"] = "false" });
+
+        Assert.DoesNotContain(typeof(IExternalTicketRedeemEndpoint), registry.MappedFacades);
+        Assert.Contains(typeof(IExternalTicketLoginEndpoint), registry.MappedFacades);
+        Assert.Contains(typeof(IOAuthTicketExchangeEndpoint), registry.MappedFacades);
+    }
+
+    [Fact]
+    public void EndpointSlices_GqlMetadataPreserved_AndGeneratedCatalogCoversAll12()
+    {
+        // C2：GraphQL 元数据随切片保留——9 默认 true + 3 显式 false（源码核实 ISmsLogin 亦 false）
+        var gqlExpected = new Dictionary<Type, bool>
+        {
+            [typeof(ISmsSendCodeEndpoint)] = true,
+            [typeof(ISmsVerifyCodeEndpoint)] = true,
+            [typeof(ISmsLoginEndpoint)] = false,
+            [typeof(IPasswordLoginEndpoint)] = true,
+            [typeof(IExternalIdpLoginEndpoint)] = false,
+            [typeof(IExternalTicketLoginEndpoint)] = false,
+            [typeof(IExternalTicketRedeemEndpoint)] = true,
+            [typeof(ITokenRefreshEndpoint)] = true,
+            [typeof(ITokenLogoutEndpoint)] = true,
+            [typeof(ITokenVerifyEndpoint)] = true,
+            [typeof(IGrantsEndpoint)] = true,
+            [typeof(IOAuthTicketExchangeEndpoint)] = true
+        };
+        Assert.Equal(9, gqlExpected.Values.Count(v => v));
+        Assert.Equal(3, gqlExpected.Values.Count(v => !v));
+        foreach (var (slice, expected) in gqlExpected)
+        {
+            var method = slice.GetMethods().Single(m => m.DeclaringType == slice);
+            Assert.Equal(expected, method.GetCustomAttribute<TKW.Framework.CodeGeneration.ApiExposeAttribute>()!.ExposeGraphQL);
+        }
+
+        // SG1b B4 自注册目录精确 12 切片（含 InterfaceNames/RestRegisteredFacades 精确集合，无遗留第 13 门面）
+        var catalog = typeof(AuthCenterWebExtension<>).Assembly.GetType("TKW.Framework.SourceGen.GeneratedControllerCatalog");
+        Assert.NotNull(catalog);
+        var expectedFullNames = gqlExpected.Keys.Select(t => t.FullName!).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+
+        var interfaceNames = ((string?)catalog!.GetField("InterfaceNames")?.GetRawConstantValue() ?? string.Empty)
+            .Split('|', StringSplitOptions.RemoveEmptyEntries).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        Assert.Equal(expectedFullNames, interfaceNames);
+
+        var rest = ((string?)catalog.GetField("RestRegisteredFacades")?.GetRawConstantValue() ?? string.Empty)
+            .Split('|', StringSplitOptions.RemoveEmptyEntries)
+            .Select(n => n.Replace("global::", string.Empty, StringComparison.Ordinal))
+            .OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        Assert.Equal(expectedFullNames, rest);
+    }
+
+    [Fact]
+    public void DiscoveryJwksUri_CustomPrefixPathBase_TrailingSlash_ComputedCorrectly()
+    {
+        HttpContext Ctx(string path, string? pathBase = null)
+        {
+            var ctx = new DefaultHttpContext();
+            ctx.Request.Scheme = "https";
+            ctx.Request.Host = new HostString("auth.example.test");
+            ctx.Request.PathBase = pathBase ?? string.Empty;
+            ctx.Request.Path = path;
+            return ctx;
+        }
+
+        Assert.Equal("https://auth.example.test/api/auth/jwks",
+            AuthCenterWebExtension<TestUserInfo>.BuildDiscoveryJwksUri(Ctx("/api/auth/.well-known/openid-configuration")));
+        Assert.Equal("https://auth.example.test/gw/custom/auth/jwks",
+            AuthCenterWebExtension<TestUserInfo>.BuildDiscoveryJwksUri(Ctx("/custom/auth/.well-known/openid-configuration/", "/gw")));
+        Assert.Equal("https://auth.example.test/v2/auth/jwks",
+            AuthCenterWebExtension<TestUserInfo>.BuildDiscoveryJwksUri(Ctx("/v2/auth/.well-known/openid-configuration")));
+    }
+
+    private static TKW.Framework.CodeGeneration.ApiExposeAttribute ApiExposeOf<TInterface>(string methodName)
+    {
+        var method = typeof(TInterface).GetMethod(methodName)!;
+        return method.GetCustomAttribute<TKW.Framework.CodeGeneration.ApiExposeAttribute>()!;
+    }
+
+    private sealed class FakeProtocolEndpointBuilder : IProtocolEndpointBuilder
+    {
+        public FakeProtocolEndpointBuilder(IServiceProvider services) => ServiceProvider = services;
+        public IServiceProvider ServiceProvider { get; }
+        public List<(string Template, string Method, bool AllowAnonymous, bool RequireAuthorization, Delegate? Handler)> Routes { get; } = new();
+
+        public IProtocolRoute Map(string template, string method, bool allowAnonymous = true)
+            => new FakeProtocolRoute(this, template, method, allowAnonymous);
+
+        public IProtocolRoute Map(string template, params string[] methods)
+            => new FakeProtocolRoute(this, template, methods[0], true);
+
+        internal void Record(FakeProtocolRoute route)
+            => Routes.Add((route.Template, route.Method, route.AllowAnonymous, route.RequireAuth, route.Handler));
+    }
+
+    private sealed class FakeProtocolRoute : IProtocolRoute
+    {
+        private readonly FakeProtocolEndpointBuilder _builder;
+        public FakeProtocolRoute(FakeProtocolEndpointBuilder builder, string template, string method, bool allowAnonymous)
+        {
+            _builder = builder;
+            Template = template;
+            Method = method;
+            AllowAnonymous = allowAnonymous;
+        }
+        public string Template { get; }
+        public string Method { get; }
+        public bool AllowAnonymous { get; }
+        public bool RequireAuth { get; private set; }
+        public Delegate? Handler { get; private set; }
+
+        public IProtocolRoute RequireAuthorization() { RequireAuth = true; return this; }
+        public IProtocolRoute WithHandler(Delegate handler) { Handler = handler; _builder.Record(this); return this; }
+    }
+
+    private static FakeProtocolEndpointBuilder MapProtocolEndpoints(Dictionary<string, string?>? values = null)
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(values ?? new Dictionary<string, string?>())
+            .Build();
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(config);
-        var registry = new FakeEndpointRegistry(services.BuildServiceProvider());
+        var builder = new FakeProtocolEndpointBuilder(services.BuildServiceProvider());
+        new AuthCenterWebExtension<TestUserInfo>().DeclareProtocolEndpoints(builder);
+        return builder;
+    }
 
-        var ext = new AuthCenterWebExtension<TestUserInfo>();
-        ext.DeclareEndpoints(registry);
+    [Fact]
+    public void DeclareProtocolEndpoints_Defaults_MapsDiscoveryAndJwks()
+    {
+        var builder = MapProtocolEndpoints();
+        Assert.Equal(2, builder.Routes.Count);
+        Assert.Contains(builder.Routes, r => r.Template == "/.well-known/openid-configuration" && r.Method == "GET" && r.AllowAnonymous && r.Handler is not null);
+        Assert.Contains(builder.Routes, r => r.Template == "/jwks" && r.Method == "GET" && r.AllowAnonymous && r.Handler is not null);
+    }
 
-        Assert.DoesNotContain(typeof(IExternalTicketRedeemService), registry.MappedFacades);  // 兑票关 → 不挂载
-        Assert.Contains(typeof(IExternalTicketLoginService), registry.MappedFacades);          // 登录门面独立不受影响
+    [Fact]
+    public void DeclareProtocolEndpoints_DisabledFlags_MapNothing()
+    {
+        var builder = MapProtocolEndpoints(new()
+        {
+            ["TKWF:AuthCenter:Web:DiscoveryEndpointEnabled"] = "false",
+            ["TKWF:AuthCenter:Web:JwksEndpointEnabled"] = "false"
+        });
+        Assert.Empty(builder.Routes);
+
+        var onlyJwks = MapProtocolEndpoints(new() { ["TKWF:AuthCenter:Web:DiscoveryEndpointEnabled"] = "false" });
+        Assert.Single(onlyJwks.Routes);
+        Assert.Equal("/jwks", onlyJwks.Routes[0].Template);
+    }
+
+    [Fact]
+    public async Task DiscoveryEndpoint_ReturnsIssuerAndJwksUri()
+    {
+        var client = AuthCenterEndpointHost.Server.CreateClient();
+        var resp = await client.GetAsync($"{DefaultPrefix}/.well-known/openid-configuration", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.Equal("application/json", resp.Content.Headers.ContentType?.MediaType);
+        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("auth-test", doc.RootElement.GetProperty("issuer").GetString());
+        var jwksUri = doc.RootElement.GetProperty("jwks_uri").GetString();
+        Assert.NotNull(jwksUri);
+        Assert.EndsWith($"{DefaultPrefix}/jwks", jwksUri);
+        Assert.StartsWith("http://", jwksUri);
+    }
+
+    [Fact]
+    public async Task JwksEndpoint_ReturnsPublicKeyMetadata_NoPrivateMaterial()
+    {
+        var client = AuthCenterEndpointHost.Server.CreateClient();
+        var resp = await client.GetAsync($"{DefaultPrefix}/jwks", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var keys = doc.RootElement.GetProperty("keys");
+        Assert.Equal(JsonValueKind.Array, keys.ValueKind);
+        Assert.Equal(1, keys.GetArrayLength());
+        var key = keys[0];
+        Assert.Equal("RSA", key.GetProperty("kty").GetString());
+        Assert.Equal("sig", key.GetProperty("use").GetString());
+        Assert.Equal("RS256", key.GetProperty("alg").GetString());
+        Assert.Equal("test-key-1", key.GetProperty("kid").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(key.GetProperty("n").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(key.GetProperty("e").GetString()));
+        // 绝不导出私有参数
+        Assert.False(key.TryGetProperty("d", out _));
+        Assert.False(key.TryGetProperty("p", out _));
+        Assert.False(key.TryGetProperty("q", out _));
     }
     // ═══════════════════ V0.3.0 契约包门面提取：POST /login/password 端点冒烟（门面留主包） ═══════════════════
 

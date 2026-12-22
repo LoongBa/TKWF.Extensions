@@ -216,6 +216,80 @@ public class AuthCenterInitializerTests
         Assert.NotNull(provider.GetRequiredService<IMemoryCache>());                  // TryAddSingleton<IMemoryCache, MemoryCache>
     }
 
+    /// <summary>v0.20.0 Phase 3 P3-3：能力组清单单源——每组接口实现注册唯一归属；全部条目在 ConfigureServices 可解析；
+    /// 12 端点切片适配器归组；ITokenMetadataService 归 Token 组；无运行时整组禁用（静态拆组 + 端点可选）。</summary>
+    [Fact]
+    public void Phase3_CapabilityGroups_InventoryCoversAllRegistrations_Uniquely()
+    {
+        Assert.Equal(5, AuthCenterCapabilityGroups.Groups.Count);
+        Assert.NotEmpty(AuthCenterCapabilityGroups.Registrations);
+        Assert.Equal(42, AuthCenterCapabilityGroups.Registrations.Count); // 29 原有 + 12 端点适配器 + 1 TokenMetadataService
+        var keys = AuthCenterCapabilityGroups.Registrations.Select(r => (r.Group, r.ServiceType, r.ImplementationType)).ToList();
+        Assert.Equal(keys.Count, keys.Distinct().Count());
+        Assert.All(AuthCenterCapabilityGroups.Registrations, r => Assert.Contains(r.Group, AuthCenterCapabilityGroups.Groups));
+        Assert.Equal(12, AuthCenterCapabilityGroups.Registrations.Count(r => r.ServiceType.Namespace == typeof(ITokenService).Namespace
+            && r.ServiceType.Name.EndsWith("Endpoint", StringComparison.Ordinal)));
+        foreach (var pair in AuthCenterCapabilityGroups.Dependencies)
+        {
+            Assert.Contains(pair.Key, AuthCenterCapabilityGroups.Groups);
+            Assert.All(pair.Value, dep => Assert.Contains(dep, AuthCenterCapabilityGroups.Groups));
+        }
+
+        var services = new ServiceCollection();
+        new AuthCenterExtensionInitializer<TestUserInfo>().ConfigureServices(services);
+
+        // 双向精确比对：实际接口注册（排除基础设施 IMemoryCache/IRateLimitCheck/Options）⇔ 单源清单
+        var actual = services
+            .Where(d => d.ServiceType.IsInterface
+                && (d.ServiceType.Namespace == typeof(ITokenService).Namespace || d.ServiceType == typeof(IBearerTokenVerifier)))
+            .Select(d => d.ServiceType)
+            .OrderBy(t => t.FullName, StringComparer.Ordinal)
+            .ToList();
+        var expected = AuthCenterCapabilityGroups.Registrations
+            .Select(r => r.ServiceType)
+            .OrderBy(t => t.FullName, StringComparer.Ordinal)
+            .ToList();
+        Assert.Equal(expected, actual);
+        Assert.Contains(services, d => d.ServiceType == typeof(ITokenMetadataService));
+        // 每项实现类均实际注册（组归属/实现映射由单源 action 保证；AddConstructible throw-factory 由既有测试锁定；
+        // IBearerTokenVerifier 为接线型 TryAddScoped 适配器——仅接口描述符 ImplementationType 指向实现，无独立 throw-factory 描述符）
+        foreach (var reg in AuthCenterCapabilityGroups.Registrations)
+        {
+            if (reg.ServiceType == typeof(IBearerTokenVerifier))
+            {
+                Assert.Contains(services, d => d.ServiceType == reg.ServiceType && d.ImplementationType == reg.ImplementationType);
+                continue;
+            }
+            Assert.Contains(services, d => d.ServiceType == reg.ImplementationType);
+        }
+    }
+
+    /// <summary>MAJOR 2：主包领域门面零 [ApiExpose] 元数据（端点元数据唯一在 Abstractions 切片）。</summary>
+    [Fact]
+    public void Phase3_MainPackageInterfaces_HaveNoApiExposeMetadata()
+    {
+        var offenders = new List<string>();
+        foreach (var type in typeof(ITokenService).Assembly.GetTypes().Where(t => t.IsInterface))
+        {
+            if (type.GetCustomAttribute<TKW.Framework.CodeGeneration.ApiExposeAttribute>() is not null)
+                offenders.Add(type.FullName!);
+            foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            {
+                if (method.GetCustomAttribute<TKW.Framework.CodeGeneration.ApiExposeAttribute>() is not null)
+                    offenders.Add($"{type.FullName}.{method.Name}");
+            }
+        }
+        Assert.Empty(offenders);
+    }
+
+    /// <summary>v0.20.0 Phase 3 P3-4：VerifyMode 死枚举/属性断代删除（P11）。</summary>
+    [Fact]
+    public void Phase3P4_VerifyMode_Removed()
+    {
+        Assert.Null(typeof(AuthCenterOptions).GetProperty("VerifyMode"));
+        Assert.Null(typeof(AuthCenterOptions).Assembly.GetType("TKWF.Ext.AuthCenter.VerifyMode"));
+    }
+
     /// <summary>v0.19.0 Phase 2c（Oracle 方向 A）：短信引擎唯一归 SmsCode——AuthCenter 删自有 Sms 配置/ISmsSender，
     /// 保留 ISmsVerificationService 委托门面；声明 SmsCode 依赖（不强制消费方 Enable，运行期缺引擎 503）。</summary>
     [Fact]

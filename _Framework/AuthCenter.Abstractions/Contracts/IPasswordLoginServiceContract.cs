@@ -6,9 +6,9 @@ using TKW.Framework.Domain.Interception.Filters;
 namespace TKWF.Ext.AuthCenter;
 
 /// <summary>
-/// 密码登录契约基接口（V0.3.0 契约包提取——业务签名进契约包，端点面留主包门面）。
+/// 密码登录契约基接口（V0.3.0 契约包提取；v0.20.0 Phase 3：REST 端点切片为 <c>IPasswordLoginEndpoint</c>，位于本契约包）。
 /// <para>鉴权语义：先认证后断言；本契约不提供裸凭据校验原语（B2 安全约定）。</para>
-/// <remarks>⚠️ 纯契约包无 <c>[ExtensionEndpointRegistrations]</c> 程序集特性——禁止对本接口调用 WebExtension <c>MapGenerated&lt;T&gt;()</c>（启动 fail-closed）；端点映射仅在主包 <c>IPasswordLoginService</c>。</remarks>
+/// <remarks>v0.20.0 Phase 3：REST 端点契约切片为 <c>IPasswordLoginEndpoint</c>；跨程序集门面契约须经 WebExtension <c>MapGenerated&lt;T&gt;(registrationAssembly)</c> 显式传入主包程序集（F3-1/ADR161）。</remarks>
 /// </summary>
 public interface IPasswordLoginServiceContract : IDomainService
 {

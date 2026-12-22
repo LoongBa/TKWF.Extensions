@@ -253,13 +253,18 @@ var all = await ds.GetGrantsAsync("u-100", null, CancellationToken.None);
                 new FakeTokenVerificationContext()).GetGrantsByUserAsync(" ", null, CancellationToken.None));
 
     [Fact]
-    public void GetGrantsByUserAsync_HasDualChannelSuppressedExposure()
+    public void GetGrantsByUserAsync_HasNoApiExposeMetadata_EndpointMetadataMovedToGrantsEndpoint()
     {
+        // v0.20.0 Phase 3：主包领域门面零 [ApiExpose]；REST 端点元数据唯一在 IGrantsEndpoint 切片
         var method = typeof(IAuthGrantQueryService).GetMethod(nameof(IAuthGrantQueryService.GetGrantsByUserAsync));
         Assert.NotNull(method);
-        var expose = method!.GetCustomAttributes(typeof(ApiExposeAttribute), false)
+        Assert.Empty(method!.GetCustomAttributes(typeof(ApiExposeAttribute), false));
+
+        var endpointMethod = typeof(IGrantsEndpoint).GetMethod(nameof(IGrantsEndpoint.GetGrantsAsync));
+        Assert.NotNull(endpointMethod);
+        var expose = endpointMethod!.GetCustomAttributes(typeof(ApiExposeAttribute), false)
             .Cast<ApiExposeAttribute>().Single();
-        Assert.False(expose.ExposeRest);
-        Assert.False(expose.ExposeGraphQL);
+        Assert.Equal("/grants", expose.RestRoute);
+        Assert.Equal("GET", expose.RestMethod);
     }
 }

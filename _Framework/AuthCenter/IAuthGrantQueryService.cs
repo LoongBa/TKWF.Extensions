@@ -22,7 +22,6 @@ public interface IAuthGrantQueryService : IDomainService
     /// <summary>查询当前请求 Bearer 用户对指定应用（或全部）的有效授权记录（Status=Active，按 CreateTime 倒序）——
     /// 返回 <see cref="GrantsResponse"/>。⚠️ 查询键微差：生成端点查询参数为 <c>appId</c>（camelCase——
     /// 生成器不透传 [FromQuery]，文档化微差）。</summary>
-    [ApiExpose(RestRoute = "/grants", RestMethod = "GET")]   // AllowAnonymous=false（默认省略）——已认证端点，Bearer 必需（RequireAuthorization）
     Task<GrantsResponse> GetGrantsAsync(string? appId = null, CancellationToken ct = default);
 
     /// <summary>
@@ -34,7 +33,6 @@ public interface IAuthGrantQueryService : IDomainService
     /// <para><b>非对外端点（REST + GraphQL 双通道关闭）</b>（<c>ExposeRest=false, ExposeGraphQL=false</c>）——
     /// 任意用户授权查询为敏感读，单关 REST 不闭 GraphQL（框架默认 GraphQL 开），故<b>双关</b>，不生成任何 wire 消费面（P8/P7）。</para>
     /// </summary>
-    [ApiExpose(ExposeRest = false, ExposeGraphQL = false)]
     Task<IReadOnlyList<AuthGrantEntity>> GetGrantsByUserAsync(
         string userId, string? appId = null, CancellationToken ct = default);
 }
@@ -49,7 +47,6 @@ public interface IAuthGrantQueryService : IDomainService
 /// Scope 逗号拆分 + GrantView 映射下沉门面（原 Web 层逻辑）。</para>
 /// </summary>
 [DiContractIgnore]
-[GenerateController]
 public sealed class AuthGrantQueryService : DomainServiceBase, IAuthGrantQueryService
 {
     private AuthGrantEntityDataService? _dataService;

@@ -80,6 +80,90 @@ public class TokenServiceTests
         Assert.Equal(0, row.TokenVersion);
     }
 
+    // ── v0.20.0 Phase 3 P3-4：ITokenMetadataService/JWKS 公钥导出（signed token 可经导出参数验签） ──
+
+    [Fact]
+    public async Task GetMetadata_ExportsPublicJwk_ThatVerifiesIssuedToken_AndOmitsPrivateMaterial()
+    {
+        var options = AuthenticationTestHost.CreateOptions("https://auth.example.test/api/auth");
+        var (service, stub) = CreateService(options);
+        var account = CreateAccount();
+        await stub.Use<AuthAccountEntityDataService>().CreateAsync(account, ct: TestContext.Current.CancellationToken);
+        var issued = await service.IssueTokenAsync(new TokenIssueRequest(account.UId, AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken);
+
+        var metadata = service.GetMetadata();
+
+        Assert.Equal("https://auth.example.test/api/auth", metadata.Issuer);
+        var jwk = Assert.Single(metadata.Keys, k => k.Kid == options.CurrentKid);
+        Assert.Equal("RSA", jwk.Kty);
+        Assert.Equal("sig", jwk.Use);
+        Assert.Equal("RS256", jwk.Alg);
+        var json = JsonSerializer.Serialize(jwk);
+        Assert.DoesNotContain("\"d\"", json);
+        Assert.DoesNotContain("\"p\"", json);
+        Assert.DoesNotContain("\"q\"", json);
+
+        var rsa = RSA.Create();
+        try
+        {
+            rsa.ImportParameters(new RSAParameters
+            {
+                Modulus = TokenService.Base64UrlDecode(jwk.N),
+                Exponent = TokenService.Base64UrlDecode(jwk.E)
+            });
+            var parts = issued.AccessToken.Split('.');
+            Assert.Equal(3, parts.Length);
+            var signed = Encoding.UTF8.GetBytes(parts[0] + "." + parts[1]);
+            Assert.True(rsa.VerifyData(signed, TokenService.Base64UrlDecode(parts[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+        }
+        finally
+        {
+            rsa.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task GetMetadata_MultipleSigningKeys_IncludesAllInOrdinalKidOrder_CurrentKidSupplemented()
+    {
+        var options = AuthenticationTestHost.CreateOptions("https://auth.example.test/api/auth");
+        var current = AuthenticationTestHost.CreateRsaKeyFiles("rsa-key-1");
+        var k2 = AuthenticationTestHost.CreateRsaKeyFiles("rsa-key-2");
+        var k10 = AuthenticationTestHost.CreateRsaKeyFiles("rsa-key-10");
+        options.SigningKeyPath = current.PrivateKeyPath;
+        options.CurrentKid = "rsa-key-1";
+        options.SigningKeys =
+        [
+            new SigningKeyConfig { Kid = "rsa-key-2", PrivateKeyPath = k2.PrivateKeyPath, PublicKeyPath = k2.PublicKeyPath },
+            new SigningKeyConfig { Kid = "rsa-key-10", PrivateKeyPath = k10.PrivateKeyPath, PublicKeyPath = k10.PublicKeyPath }
+            // 故意不列 CurrentKid rsa-key-1：LoadKeysCore 须自动补入 VerifyKeys
+        ];
+        var (service, stub) = CreateService(options);
+        var account = CreateAccount();
+        await stub.Use<AuthAccountEntityDataService>().CreateAsync(account, ct: TestContext.Current.CancellationToken);
+        var issued = await service.IssueTokenAsync(new TokenIssueRequest(account.UId, AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken);
+
+        var metadata = service.GetMetadata();
+
+        Assert.Equal(["rsa-key-1", "rsa-key-10", "rsa-key-2"], metadata.Keys.Select(k => k.Kid).ToArray());
+        Assert.All(metadata.Keys, k =>
+        {
+            Assert.Equal("RSA", k.Kty);
+            Assert.Equal("sig", k.Use);
+            Assert.Equal("RS256", k.Alg);
+            Assert.False(string.IsNullOrWhiteSpace(k.N));
+            Assert.False(string.IsNullOrWhiteSpace(k.E));
+        });
+        var currentJwk = metadata.Keys.Single(k => k.Kid == "rsa-key-1");
+        using var rsa = RSA.Create();
+        rsa.ImportParameters(new RSAParameters
+        {
+            Modulus = TokenService.Base64UrlDecode(currentJwk.N),
+            Exponent = TokenService.Base64UrlDecode(currentJwk.E)
+        });
+        var parts = issued.AccessToken.Split('.');
+        Assert.True(rsa.VerifyData(Encoding.UTF8.GetBytes(parts[0] + "." + parts[1]), TokenService.Base64UrlDecode(parts[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+    }
+
     // ── Iter-6（2026-10-11 v4.10.71 OAuth 资源服务器中间件配套，A1）：aud claim ──────────────────────────
 
     [Fact]

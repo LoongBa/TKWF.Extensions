@@ -33,6 +33,5 @@ public interface IExternalTicketLoginService : IExternalTicketLoginServiceContra
     /// <c>RemoteIpAddress</c>（不为客户端可伪造输入——B3b 生成端点无法注入 Web 层参数，IP 取读下沉门面）。</summary>
     [AllowAnonymousFlag]
     // GraphQL 字段与 IExternalIdpLoginService.Login 同名（WARN004）；票据登录是 REST-first，关闭 GraphQL 保留端点
-    [ApiExpose(RestRoute = "/login/ticket", RestMethod = "POST", AllowAnonymous = true, ExposeGraphQL = false)]
     new Task<TokenResponse> LoginAsync(ExternalTicketLoginRequest request, CancellationToken ct = default);
 }

@@ -23,7 +23,6 @@ namespace TKWF.Ext.AuthCenter;
 /// 实现类 throw-factory）。<c>[DiContractIgnore]</c>：运行时手写注册，豁免 SG1a DI001 误报。</para>
 /// </summary>
 [DiContractIgnore]
-[GenerateController]
 public sealed class SmsLoginService : DomainServiceBase, ISmsLoginService
 {
     private readonly IReadOnlyList<IAuthenticationProvider> _providers;

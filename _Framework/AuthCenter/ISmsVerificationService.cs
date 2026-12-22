@@ -21,12 +21,10 @@ public interface ISmsVerificationService : IDomainService
     /// <summary>发送验证码（委托 SmsCode；频控命中抛 RateLimitedException；缺引擎/发送器抛 ServiceNotConfiguredException）。
     /// <paramref name="request"/>：<c>{phone, scene, captchaToken?}</c>（body 绑定；login 场景按 SmsCode 场景策略可能需要 captchaToken）。</summary>
     [AllowAnonymousFlag]
-    [ApiExpose(RestRoute = "/sms/send-code", RestMethod = "POST", AllowAnonymous = true)]
     Task SendCodeAsync(SendSmsCodeRequest request, CancellationToken ct = default);
 
     /// <summary>校验验证码（委托 SmsCode；成功单次消费；失败抛类型化异常）。
     /// <paramref name="request"/>：<c>{phone, code, scene}</c>（body 绑定）。</summary>
     [AllowAnonymousFlag]
-    [ApiExpose(RestRoute = "/sms/verify", RestMethod = "POST", AllowAnonymous = true)]
     Task<SmsVerifyResponse> VerifyCodeAsync(SmsVerifyRequest request, CancellationToken ct = default);
 }

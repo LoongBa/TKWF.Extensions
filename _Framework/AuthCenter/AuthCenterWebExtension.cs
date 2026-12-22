@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Security.Authentication;
 using System.Threading;
@@ -32,9 +33,9 @@ namespace TKWF.Ext.AuthCenter;
 /// 承载（验签/短路/401/Option/三件套/认证标记/ambient 产物）；本扩展仅提供 <see cref="IBearerTokenVerifier"/>
 /// 实现（Domain 钩子注册）与 <see cref="RestoreUser"/> 恢复委托（typed 验签结果 → <see cref="TokenValidationResult"/>）。
 /// 委托直传（G18 §3）：restorer 经 <c>UseMiddleware</c> 实参直传，不经 Options；<see cref="RestoreUser"/> 消费方签名不变。</para>
-/// <para>B3a/B3b（MapGenerated 生成化，Oracle1 2026-10-24 裁定）：11 个手写 minimal API handler
-/// （<c>DeclareProtocolEndpoints</c>）删除——协议端点在 <see cref="DeclareEndpoints"/> 经
-/// <see cref="IExtensionEndpointRegistry.MapGenerated{TFacade}"/> 挂载门面全部 [ApiExpose] 端点（组路径 =
+/// <para>B3a/B3b（MapGenerated 生成化，Oracle1 2026-10-24 裁定）+ v0.20.0 Phase 3（12 端点契约切片/F3-1）：
+/// REST 端点在 <see cref="DeclareEndpoints"/> 经
+/// <see cref="IExtensionEndpointRegistry"/> 挂载门面全部 [ApiExpose] 端点（组路径 =
 /// <c>TKWF:Api:RestBasePath</c>（缺省 /api）+ 程序集 [assembly: ExtensionModule("AuthCenter","auth")] 前缀 = /api/auth——
 /// <see cref="AuthCenterEndpointOptions.RoutePrefix"/> 不再生效，已标 [Obsolete]）。
 /// 业务失败由门面抛类型化异常（DomainException 400 / RateLimitedException 429 / ServiceNotConfiguredException 503），
@@ -117,37 +118,87 @@ public sealed class AuthCenterWebExtension<TUserInfo> : IWebExtension
     }
 
     /// <summary>
-    /// 协议端点声明（B3a/B3b Oracle1 2026-10-24——<c>DeclareProtocolEndpoints</c> 手写 11 handler 删除，F13 生成化）——
-    /// 经窄接口 <see cref="IExtensionEndpointRegistry"/> 按门面挂载 [ApiExpose] 生成端点（每程序集一个组 = /api/auth，
-    /// R2-3 无 builder 门禁保持）。**每端点开关塌缩为每门面门控**（Oracle 裁定：MapGenerated 暴露映射门面全部
-    /// [ApiExpose] 方法——编译期属性无法运行时条件化）：如 <see cref="AuthCenterEndpointOptions.RefreshEndpointEnabled"/> ||
-    /// Logout || TokenVerify 三开关任一开 → 挂 <see cref="ITokenService"/>（其暴露 refresh+logout+verify 全部
-    /// [ApiExpose] 方法）；需要更细禁用的消费方在网关层处理。
+    /// v0.20.0 Phase 3 P3-1/P3-2：经窄接口 <see cref="IExtensionEndpointRegistry"/> 按 12 个端点契约切片
+    /// （Abstractions，F3-1 显式传主包注册程序集）逐端点挂载 [ApiExpose] 生成端点；每开关一一对应一个切片（无 OR 合并）。
     /// <para>⚠️ 路由前缀：组路径 = <c>TKWF:Api:RestBasePath</c>（缺省 /api）+ <c>TKWF:Api:Modules:AuthCenter:Prefix</c>
     /// （缺省回退程序集 [assembly: ExtensionModule("AuthCenter","auth")] 默认前缀 auth）——<see cref="AuthCenterEndpointOptions.RoutePrefix"/>
     /// 不再生效（[Obsolete]，配置绑定保留避免断裂）。</para></summary>
     public void DeclareEndpoints(IExtensionEndpointRegistry registry)
     {
         var endpointOptions = ResolveOptions(registry.ServiceProvider);
+        // v0.20.0 Phase 3 P3-1/P3-2（F3-1/ADR161）：12 个端点契约切片在 Abstractions（跨程序集）——
+        // 显式传主包注册程序集（组/前缀/catalog 按 registrationAssembly 定位）；逐端点一一门控，无 OR 合并。
+        var registrationAssembly = typeof(AuthCenterWebExtension<>).Assembly;
 
-        if (endpointOptions.SmsSendCodeEndpointEnabled || endpointOptions.SmsVerifyEndpointEnabled)
-            registry.MapGenerated<ISmsVerificationService>();   // 两开关合并——同门面（send-code + verify 双端点；任一开即挂载，对齐 ITokenService 三开关 OR 保守语义）
+        if (endpointOptions.SmsSendCodeEndpointEnabled)
+            registry.MapGenerated<ISmsSendCodeEndpoint>(registrationAssembly);
+        if (endpointOptions.SmsVerifyEndpointEnabled)
+            registry.MapGenerated<ISmsVerifyCodeEndpoint>(registrationAssembly);
         if (endpointOptions.SmsLoginEndpointEnabled)
-            registry.MapGenerated<ISmsLoginService>();
+            registry.MapGenerated<ISmsLoginEndpoint>(registrationAssembly);
         if (endpointOptions.PasswordLoginEndpointEnabled)
-            registry.MapGenerated<IPasswordLoginService>();
+            registry.MapGenerated<IPasswordLoginEndpoint>(registrationAssembly);
         if (endpointOptions.ExternalLoginEndpointEnabled)
-            registry.MapGenerated<IExternalIdpLoginService>();   // POST /login/external/{channelType}
+            registry.MapGenerated<IExternalIdpLoginEndpoint>(registrationAssembly);
         if (endpointOptions.TicketLoginEndpointEnabled)
-            registry.MapGenerated<IExternalTicketLoginService>();   // POST /login/ticket（V0.10.0 独立路由）
+            registry.MapGenerated<IExternalTicketLoginEndpoint>(registrationAssembly);
         if (endpointOptions.TicketRedeemEndpointEnabled)
-            registry.MapGenerated<IExternalTicketRedeemService>();   // POST /login/ticket/redeem（V0.14.0 业务兑票——纯兑票返回 payload，不建会话不发 token）
-        if (endpointOptions.RefreshEndpointEnabled || endpointOptions.LogoutEndpointEnabled || endpointOptions.TokenVerifyEndpointEnabled)
-            registry.MapGenerated<ITokenService>();   // 三开关合并——ITokenService 暴露 refresh+logout+verify 全部 [ApiExpose] 方法
+            registry.MapGenerated<IExternalTicketRedeemEndpoint>(registrationAssembly);
+        if (endpointOptions.RefreshEndpointEnabled)
+            registry.MapGenerated<ITokenRefreshEndpoint>(registrationAssembly);
+        if (endpointOptions.LogoutEndpointEnabled)
+            registry.MapGenerated<ITokenLogoutEndpoint>(registrationAssembly);
+        if (endpointOptions.TokenVerifyEndpointEnabled)
+            registry.MapGenerated<ITokenVerifyEndpoint>(registrationAssembly);
         if (endpointOptions.GrantsEndpointEnabled)
-            registry.MapGenerated<IAuthGrantQueryService>();
+            registry.MapGenerated<IGrantsEndpoint>(registrationAssembly);
         if (endpointOptions.TicketExchangeEndpointEnabled)
-            registry.MapGenerated<IOAuthTicketService>();
+            registry.MapGenerated<IOAuthTicketExchangeEndpoint>(registrationAssembly);
+    }
+
+    /// <summary>
+    /// v0.20.0 Phase 3 P3-4：协议端点（OIDC Discovery 最小元数据 + JWKS 公钥）——原生协议适配，非门面 REST；
+    /// 匿名只读，经游客帧 <c>guest.Use&lt;ITokenMetadataService&gt;()</c> 读取当前签名验证公钥（只导出<strong>公钥</strong>参数）。
+    /// </summary>
+    public void DeclareProtocolEndpoints(IProtocolEndpointBuilder builder)
+    {
+        var endpointOptions = ResolveOptions(builder.ServiceProvider);
+        if (endpointOptions.DiscoveryEndpointEnabled)
+            builder.Map("/.well-known/openid-configuration", "GET").WithHandler(HandleDiscoveryDocument);
+        if (endpointOptions.JwksEndpointEnabled)
+            builder.Map("/jwks", "GET").WithHandler(HandleJwks);
+    }
+
+    internal static string BuildDiscoveryJwksUri(HttpContext ctx)
+    {
+        const string discoverySuffix = "/.well-known/openid-configuration";
+        var requestPath = (ctx.Request.Path.Value ?? string.Empty).TrimEnd('/');
+        if (!requestPath.EndsWith(discoverySuffix, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"Discovery 端点请求路径异常：{ctx.Request.Path}");
+        var basePath = requestPath[..^discoverySuffix.Length];
+        return $"{ctx.Request.Scheme}://{ctx.Request.Host}{ctx.Request.PathBase}{basePath}/jwks";
+    }
+
+    private static IResult HandleDiscoveryDocument(HttpContext ctx)
+    {
+        var metadata = GetGuest(ctx).Use<ITokenMetadataService>().GetMetadata();
+        var document = new AuthCenterDiscoveryDocument(metadata.Issuer, BuildDiscoveryJwksUri(ctx));
+        return Results.Text(System.Text.Json.JsonSerializer.Serialize(document), "application/json");
+    }
+
+    private static IResult HandleJwks(HttpContext ctx)
+    {
+        var metadata = GetGuest(ctx).Use<ITokenMetadataService>().GetMetadata();
+        var payload = new Dictionary<string, object?> { ["keys"] = metadata.Keys };
+        return Results.Text(System.Text.Json.JsonSerializer.Serialize(payload), "application/json");
+    }
+
+    private static DomainUser<TUserInfo> GetGuest(HttpContext ctx)
+    {
+        if (ctx.Items["DomainUser"] is not DomainUser<TUserInfo> guest)
+            throw new InvalidOperationException(
+                "游客帧缺失——AuthCenterWebExtension 协议端点须与 UseWebSession 同装配（ContextExtraction 写游客 DomainUser）。");
+        return guest;
     }
 
     /// <summary>端点 Options 解析（HealthCheck 先例——IOptions → IConfiguration 直读 → 默认值 三段兜底）。</summary>

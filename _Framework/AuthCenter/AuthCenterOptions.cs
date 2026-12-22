@@ -4,16 +4,6 @@ using TKW.Framework.Domain;
 
 namespace TKWF.Ext.AuthCenter;
 
-/// <summary>验签模式（方案 §5.8/§5.11——VerifyMode）。</summary>
-public enum VerifyMode
-{
-    /// <summary>本地公钥验签（默认——共享公钥本地验签，零网络依赖）。</summary>
-    LocalPublicKey = 0,
-
-    /// <summary>远程 introspection（装配层替换 ITokenVerifier 实现）。</summary>
-    RemoteIntrospection = 1
-}
-
 /// <summary>签名密钥配置（方案 §5.4——kid 轮换：JWK RFC 7517 语义，旧密钥签名可验证直到过期）。</summary>
 public class SigningKeyConfig
 {
@@ -117,9 +107,6 @@ public class AuthCenterOptions
 
     /// <summary>票据换取 redirect_uri 白名单（app_id 校验 + 白名单——防跨应用抢先消费）。</summary>
     public string[] RedirectUriWhitelist { get; set; } = [];
-
-    /// <summary>验签模式（默认本地公钥）。</summary>
-    public VerifyMode VerifyMode { get; set; } = VerifyMode.LocalPublicKey;
 
     /// <summary>登录保护策略（各认证方式窗口/阈值）。</summary>
     public LoginProtectionOptions LoginProtection { get; set; } = new();

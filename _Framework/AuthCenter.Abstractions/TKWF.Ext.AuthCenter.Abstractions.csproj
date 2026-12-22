@@ -17,7 +17,7 @@
     <MinVerTagPrefix>AuthCenter.Abstractions/v</MinVerTagPrefix>
     <MinVerMinimumMajorMinor>0.2</MinVerMinimumMajorMinor>
     <PackageId>TKWF.Ext.AuthCenter.Abstractions</PackageId>
-    <Description>TKWF 认证中心契约抽象（V0.3.0：IPasswordLoginServiceContract / IExternalTicketLoginServiceContract 契约基接口 + wire DTO；既有 ISsoAccountQueryService 等联邦消费契约）——依赖倒置（ADR48 D7 / ADR-SSO）：主包实现契约、消费方经 User.Use&lt;I*Contract&gt;()，零实体零 SG1 不引主包</Description>
+    <Description>TKWF 认证中心契约抽象（V0.4.0 Phase 3：wire DTO + 12 个 [ApiExpose] 端点契约切片 ISmsSendCodeEndpoint/ISmsVerifyCodeEndpoint/ISmsLoginEndpoint/IPasswordLoginEndpoint/IExternalIdpLoginEndpoint/IExternalTicketLoginEndpoint/IExternalTicketRedeemEndpoint/ITokenRefreshEndpoint/ITokenLogoutEndpoint/ITokenVerifyEndpoint/IGrantsEndpoint/IOAuthTicketExchangeEndpoint；+ V0.3.0 契约基接口 + 既有 SSO/外部身份契约）——依赖倒置（ADR48 D7）：主包实现、WebExtension 经 MapGenerated&lt;TSlice&gt;(主包程序集) 映射；零实体零 SG1 分析器（仅属性契约引用）</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -25,6 +25,9 @@
          零实体、零 SG1 分析器（对齐 UserCenter.Abstractions 形态）；但接口继承 IDomainService（User.Use 帧内解析准入）
          需要 TKWF.Domain——非零框架引用（对齐 Permissions.Abstractions 先例，双模式条件化） -->
     <PackageReference Include="TKWF.Domain" Condition="'$(UseLocalFw)' != 'true'" />
+    <!-- v0.20.0 Phase 3 P3-1：端点契约切片 [ApiExpose] 属性契约（TKWF.CodeGeneration.Abstractions 仅属性契约包，非 SG1 分析器；双模式条件化） -->
+    <PackageReference Include="TKWF.CodeGeneration.Abstractions" Condition="'$(UseLocalFw)' != 'true'" />
+    <Reference Include="TKWF.CodeGeneration.Abstractions" HintPath="$(_LocalFwRefsDir)TKWF.CodeGeneration.Abstractions.dll" Condition="'$(UseLocalFw)' == 'true' And Exists('$(_LocalFwRefsDir)TKWF.CodeGeneration.Abstractions.dll')" />
     <!-- 2026-10-30（D03 1.4）：IExternalIdentityProvisioningService.ProvisionAsync 入参为 FA 契约
          FederatedTicketPayload（事件路径 L2 预置吃免登票据载荷）——契约包引契约包（对齐 Navigation.Abstractions →
          Permissions.Abstractions 先例；FA 不反向引用，无循环） -->

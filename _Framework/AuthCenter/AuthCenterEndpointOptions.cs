@@ -17,7 +17,7 @@ namespace TKWF.Ext.AuthCenter;
 [Options("TKWF:AuthCenter:Web")]
 public class AuthCenterEndpointOptions
 {
-    /// <summary>对内端点路由前缀（默认 <c>/api/auth</c>——7 端点：sms/send-code · login/sms · login/external/{channelType} · login/password · refresh · logout · ticket/exchange · sms/verify · verify · grants 挂此前缀下）。
+    /// <summary>对内端点路由前缀（v0.20.0 Phase 3：12 个认证 REST 端点 + 2 个元数据协议端点（Discovery/JWKS）挂此前缀下）。
     /// ⚠️ B3a/B3b（MapGenerated 生成化）起<b>不再生效</b>——组路径 = <c>TKWF:Api:RestBasePath</c>（缺省 /api）+ <c>TKWF:Api:Modules:AuthCenter:Prefix</c>
     /// （缺省回退程序集 [assembly: ExtensionModule("AuthCenter","auth")] 默认前缀）。属性保留避免配置绑定断裂（文档化）。</summary>
     [Obsolete("MapGenerated 下由 TKWF:Api:Modules:AuthCenter:Prefix 控制，本属性不再生效")]
@@ -57,6 +57,12 @@ public class AuthCenterEndpointOptions
     /// <summary>外部 IdP 票据 SPA 兑现端点开关（POST {prefix}/login/ticket——V0.10.0 独立路由，不挂 external 前缀；
     /// 事件取 OpenId 链路"票 → token1"匿名兑换面；验票失败 → 400 TICKET_INVALID / 频控 → 429 TICKET_RATE_LIMITED）。</summary>
     public bool TicketLoginEndpointEnabled { get; set; } = true;
+
+    /// <summary>OIDC Discovery 最小元数据端点开关（GET {prefix}/.well-known/openid-configuration——v0.20.0 P3-4；默认 true）。</summary>
+    public bool DiscoveryEndpointEnabled { get; set; } = true;
+
+    /// <summary>JWKS 公钥元数据端点开关（GET {prefix}/jwks——v0.20.0 P3-4；仅导出验证公钥，默认 true）。</summary>
+    public bool JwksEndpointEnabled { get; set; } = true;
 
     /// <summary>业务兑票端点开关（POST {prefix}/login/ticket/redeem——V0.14.0；纯兑票返回 FederatedTicketPayload
     /// 明文 11 字段 + extensions，不建会话不发 token；消费方为 DMP Merchant 后端服务间调用；

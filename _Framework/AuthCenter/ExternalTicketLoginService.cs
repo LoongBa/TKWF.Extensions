@@ -29,7 +29,6 @@ namespace TKWF.Ext.AuthCenter;
 /// 补偿信息（ChannelId/ExternalUserId/票前 8 位 hash），异常向表现层传播（见使用指南 §边缘）。</para>
 /// </summary>
 [DiContractIgnore]
-[GenerateController]
 public sealed class ExternalTicketLoginService : DomainServiceBase, IExternalTicketLoginService
 {
     private const string TicketInvalid = "TICKET_INVALID";

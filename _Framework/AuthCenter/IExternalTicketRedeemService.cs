@@ -34,6 +34,5 @@ public interface IExternalTicketRedeemService : IDomainService
     /// <see cref="Microsoft.AspNetCore.Http.IHttpContextAccessor"/> 取服务端 <c>RemoteIpAddress</c>
     /// （不为客户端可伪造输入——B3b 生成端点无法注入 Web 层参数，IP 取读下沉门面）。</summary>
     [AllowAnonymousFlag]
-    [ApiExpose(RestRoute = "/login/ticket/redeem", RestMethod = "POST", AllowAnonymous = true)]
     Task<FederatedTicketPayload> RedeemAsync(ExternalTicketRedeemRequest request, CancellationToken ct = default);
 }

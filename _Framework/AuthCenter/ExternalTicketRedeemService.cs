@@ -35,7 +35,6 @@ namespace TKWF.Ext.AuthCenter;
 /// （业务预期拒绝，非异常补偿）。</para>
 /// </summary>
 [DiContractIgnore]
-[GenerateController]
 public sealed class ExternalTicketRedeemService : DomainServiceBase, IExternalTicketRedeemService
 {
     private const string TicketInvalid = "TICKET_INVALID";

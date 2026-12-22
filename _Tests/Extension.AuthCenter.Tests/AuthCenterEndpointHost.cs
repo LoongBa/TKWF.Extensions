@@ -50,6 +50,7 @@ internal static class AuthCenterEndpointHost
     public static FakeExternalTicketLoginService TicketLogin { get; } = new();  // V0.10.0 /login/ticket 票据 SPA 兑现门面
     public static FakeExternalTicketRedeemService TicketRedeem { get; } = new();  // V0.14.0 /login/ticket/redeem 业务兑票门面
     public static FakePasswordLoginService PasswordLogin { get; } = new();  // V0.3.0 契约包提取 /login/password 端点冒烟
+    public static FakeTokenMetadataService Metadata { get; } = new();      // v0.20.0 P3-4 Discovery/JWKS 元数据冒烟
 
     private static TestServer CreateServer()
     {
@@ -81,6 +82,21 @@ internal static class AuthCenterEndpointHost
             svc.Replace(ServiceDescriptor.Scoped<IExternalTicketLoginService>(_ => TicketLogin)); // V0.10.0 /login/ticket 票据兑现
             svc.Replace(ServiceDescriptor.Scoped<IExternalTicketRedeemService>(_ => TicketRedeem)); // V0.14.0 /login/ticket/redeem 业务兑票
             svc.Replace(ServiceDescriptor.Scoped<IPasswordLoginService>(_ => PasswordLogin)); // V0.3.0 /login/password 端点冒烟
+            svc.Replace(ServiceDescriptor.Scoped<ITokenMetadataService>(_ => Metadata));      // v0.20.0 P3-4
+
+            // v0.20.0 Phase 3 P3-1/P3-2：端点切片适配器（生产由 Domain 钩子注册；冒烟宿主不启用扩展钩子，显式挂载转发链）
+            svc.AddConstructibleService<ISmsSendCodeEndpoint, SmsSendCodeEndpointAdapter>();
+            svc.AddConstructibleService<ISmsVerifyCodeEndpoint, SmsVerifyCodeEndpointAdapter>();
+            svc.AddConstructibleService<ISmsLoginEndpoint, SmsLoginEndpointAdapter>();
+            svc.AddConstructibleService<IPasswordLoginEndpoint, PasswordLoginEndpointAdapter>();
+            svc.AddConstructibleService<IExternalIdpLoginEndpoint, ExternalIdpLoginEndpointAdapter>();
+            svc.AddConstructibleService<IExternalTicketLoginEndpoint, ExternalTicketLoginEndpointAdapter>();
+            svc.AddConstructibleService<IExternalTicketRedeemEndpoint, ExternalTicketRedeemEndpointAdapter>();
+            svc.AddConstructibleService<ITokenRefreshEndpoint, TokenRefreshEndpointAdapter>();
+            svc.AddConstructibleService<ITokenLogoutEndpoint, TokenLogoutEndpointAdapter>();
+            svc.AddConstructibleService<ITokenVerifyEndpoint, TokenVerifyEndpointAdapter>();
+            svc.AddConstructibleService<IGrantsEndpoint, GrantsEndpointAdapter>();
+            svc.AddConstructibleService<IOAuthTicketExchangeEndpoint, OAuthTicketExchangeEndpointAdapter>();
         })
         .UseWebSession()
         .UseWebExtensions<TestUserInfo>(e =>
@@ -371,6 +387,18 @@ internal static class AuthCenterEndpointHost
 
         private static bool IsAllowedScene(string scene)
             => scene == SmsScenes.Login || scene == SmsScenes.Register || scene == SmsScenes.Bind || scene == SmsScenes.Reset;
+    }
+
+    /// <summary>v0.20.0 P3-4：Discovery/JWKS 元数据 Fake（实名签发验证走 TokenServiceTests.GetMetadata）。</summary>
+    internal sealed class FakeTokenMetadataService : ITokenMetadataService
+    {
+        public TokenMetadataSnapshot Metadata { get; set; } = new(
+            "auth-test",
+            [
+                new TokenSigningKeyMetadata("RSA", "sig", "RS256", "test-key-1", "AQAB", "AQAB")
+            ]);
+
+        public TokenMetadataSnapshot GetMetadata() => Metadata;
     }
 
     internal sealed class FakeTicketService : IOAuthTicketService

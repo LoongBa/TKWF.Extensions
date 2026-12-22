@@ -1,6 +1,6 @@
 # TKWF.Ext.AuthCenter.Abstractions 认证中心契约抽象
 
-**状态**: 契约抽象（ADR48 L2 依赖倒置 / ADR-AuthCenter-归层与命名） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（`IDomainService`——`User.Use<T>()` 帧内解析准入）+ `TKWF.Federation.Abstractions`（`FederatedTicketPayload`——D03 1.4 供给层契约）
+**状态**: 契约抽象（ADR48 L2 依赖倒置 / ADR-AuthCenter-归层与命名） | **版本**: V0.4.0（功能线 2026-12-22 Phase 3：wire DTO + 12 端点契约切片迁入） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（`IDomainService`——`User.Use<T>()` 帧内解析准入）+ `TKWF.CodeGeneration.Abstractions`（仅 `[ApiExpose]` 属性契约，非 SG1 分析器）+ `TKWF.Federation.Abstractions`（`FederatedTicketPayload`——D03 1.4 供给层契约）
 
 ## 定位
 
@@ -17,11 +17,13 @@
 | `IExternalIdpAuthenticator : IDomainService` | 外部 IdP 认证桥接——`AuthenticateAsync(channelType, parameters)` → `ExternalIdpAuthResult(Success, ExternalUserId, FailReason, AuthLevel)`（借道 Federation 平台网关库单源实现） |
 | `IExternalIdentityProvisioningService : IDomainService` | 身份供给（D03 1.4）——`ProvisionAsync(FederatedTicketPayload)` → `ProvisionedIdentity(PlatformUid, IsNew)` + `MergeProfileAsync`（事件路径 L2 预置吃免登票据载荷） |
 | `IWeakIdentityCleanupService : IDomainService` | 弱身份清理——`QueryWeakIdentitiesAsync` / `PurgeAsync`（SoftDelete/PhysicalDelete）/ `GetWeakStatsAsync`（弱身份治理面，D03 1.4） |
-| DTO / record | `ExternalIdentityDto` / `ExternalProfile` / `SsoAccountDto`（不可变 DTO，wire 契约）+ 各门面方法 record 结果 |
+| DTO / record | `ExternalIdentityDto` / `ExternalProfile` / `SsoAccountDto` + wire DTO（`SendSmsCodeRequest`/`SmsLoginRequest`/`SmsVerifyRequest`/`SmsVerifyResponse`/`RefreshRequest`/`VerifyResponse`/`GrantView`/`GrantsResponse`/`ExternalTicketRedeemRequest`/`TicketExchangeRequest`/`TokenIssueRequest`/`TokenValidationResult`/`OAuthTicketIssueRequest` 等） |
+| **端点契约切片（v0.20.0 Phase 3）** | 12 个 `[ApiExpose]` REST 切片：`ISmsSendCodeEndpoint`/`ISmsVerifyCodeEndpoint`/`ISmsLoginEndpoint`/`IPasswordLoginEndpoint`/`IExternalIdpLoginEndpoint`/`IExternalTicketLoginEndpoint`/`IExternalTicketRedeemEndpoint`/`ITokenRefreshEndpoint`/`ITokenLogoutEndpoint`/`ITokenVerifyEndpoint`/`IGrantsEndpoint`/`IOAuthTicketExchangeEndpoint`——主包 WebExtension 经 `MapGenerated<TSlice>(主包程序集)` 逐端点映射；主包领域门面保留领域签名 |
 
 ## 版本与发布
 
 - MinVerTagPrefix：`AuthCenter.Abstractions/v`（独立 tag 独立演进）
+- **V0.4.0（功能线 2026-12-22，Phase 3 P3-1）**：wire DTO（`EndpointContracts.cs`/`TokenContracts.cs`/`OAuthTicketContracts.cs`）与 12 端点契约切片迁入；新增 `TKWF.CodeGeneration.Abstractions` 属性契约引用（非 SG1 分析器）；与主包 v0.20.0 同提交合并 tag
 - **V0.2.0（2026-10-30，D03 阶段 3/4 发布链路）**：新增 `IExternalIdentityProvisioningService`/`IWeakIdentityCleanupService` 双契约 + 新增 `→ Federation.Abstractions` 引用（`ProvisionAsync` 入参 `FederatedTicketPayload`）；依赖图单向（FA 不反向引用，无循环）——minor bump；发布顺序 `Federation.Abstractions/v0.6.0` → `AuthCenter.Abstractions/v0.2.0` → `Federation.WeChat/v0.17.0` → `Federation/v0.17.0` → `AuthCenter/v0.13.0` → `WeChatOperations/v0.7.0`（已执行，CI 6/6 全绿）
 - 历史：SSO 立项期（2026-10-05）以 `Authentication.Abstractions` 名拆包（契约 `ISsoAccountQueryService`/`ISsoChannelMapService` + DTO），归层后随 `AuthCenter` 改名；V0.1.x 为 preview 线
 

@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using TKW.Framework.Domain;
+using TKW.Framework.Domain.Web.Authentication;
+using TKW.Framework.Utility.Caching;
+
+namespace TKWF.Ext.AuthCenter;
+
+/// <summary>
+/// v0.20.0 Phase 3 P3-3：AuthCenter 能力组注册清单单一事实源（结构化表驱动实际 DI 注册，消除手写双源）。
+/// <para>组：Token / Account / Login / Authorization / Ticket；每组由 Token/Account/Login/Authorization/Ticket partial 调用
+/// <see cref="RegisterGroup"/> 执行；每项含 Group/ServiceType/ImplementationType/Register 动作（编译期泛型，无反射）。</para>
+/// <para>运行时整组禁用不做（静态拆组 + 端点外部可选；见 v0.20.0 Phase 3 方案 §4.2）；<see cref="Dependencies"/> 仅元数据/测试期断言。</para>
+/// </summary>
+internal static class AuthCenterCapabilityGroups
+{
+    public const string Token = "Token";
+    public const string Account = "Account";
+    public const string Login = "Login";
+    public const string Authorization = "Authorization";
+    public const string Ticket = "Ticket";
+
+    public sealed record Registration(string Group, Type ServiceType, Type ImplementationType, Action<IServiceCollection> Register);
+
+    public static readonly IReadOnlyList<string> Groups = [Token, Account, Login, Authorization, Ticket];
+
+    public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> Dependencies =
+        new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+        {
+            [Token] = [],
+            [Account] = [],
+            [Login] = [Token, Account],
+            [Authorization] = [Token, Account],
+            [Ticket] = [Token, Account, Login]
+        };
+
+    public static readonly IReadOnlyList<Registration> Registrations =
+    [
+        // ── Token（8：含 ITokenMetadataService P3-4 与 3 个端点适配器） ──
+        new(Token, typeof(ITokenService), typeof(TokenService), s => s.AddConstructibleService<ITokenService, TokenService>()),
+        new(Token, typeof(ITokenMetadataService), typeof(TokenService), s => s.AddConstructibleService<ITokenMetadataService, TokenService>()),
+        new(Token, typeof(IAuthLoginAttemptService), typeof(AuthLoginAttemptService), s => s.AddConstructibleService<IAuthLoginAttemptService, AuthLoginAttemptService>()),
+        new(Token, typeof(ITokenVerifier), typeof(LocalJwtTokenVerifier), s => s.AddConstructibleService<ITokenVerifier, LocalJwtTokenVerifier>()),
+        new(Token, typeof(IBearerTokenVerifier), typeof(AuthCenterBearerTokenVerifier), s => s.TryAddScoped<IBearerTokenVerifier, AuthCenterBearerTokenVerifier>()),
+        new(Token, typeof(ITokenRefreshEndpoint), typeof(TokenRefreshEndpointAdapter), s => s.AddConstructibleService<ITokenRefreshEndpoint, TokenRefreshEndpointAdapter>()),
+        new(Token, typeof(ITokenLogoutEndpoint), typeof(TokenLogoutEndpointAdapter), s => s.AddConstructibleService<ITokenLogoutEndpoint, TokenLogoutEndpointAdapter>()),
+        new(Token, typeof(ITokenVerifyEndpoint), typeof(TokenVerifyEndpointAdapter), s => s.AddConstructibleService<ITokenVerifyEndpoint, TokenVerifyEndpointAdapter>()),
+
+        // ── Account（10） ──
+        new(Account, typeof(IAuthAccountQueryService), typeof(AuthAccountQueryService), s => s.AddConstructibleService<IAuthAccountQueryService, AuthAccountQueryService>()),
+        new(Account, typeof(ISsoAccountQueryService), typeof(AuthAccountQueryService), s => s.AddConstructibleService<ISsoAccountQueryService, AuthAccountQueryService>()),
+        new(Account, typeof(IAuthAccountService), typeof(AuthAccountService), s => s.AddConstructibleService<IAuthAccountService, AuthAccountService>()),
+        new(Account, typeof(IPlatformAccountMapService), typeof(PlatformAccountMapService), s => s.AddConstructibleService<IPlatformAccountMapService, PlatformAccountMapService>()),
+        new(Account, typeof(IAuthFactorService), typeof(AuthFactorService), s => s.AddConstructibleService<IAuthFactorService, AuthFactorService>()),
+        new(Account, typeof(IFreezeService), typeof(FreezeService), s => s.AddConstructibleService<IFreezeService, FreezeService>()),
+        new(Account, typeof(IFreezeStateProvider), typeof(FreezeStateProvider), s => s.AddConstructibleService<IFreezeStateProvider, FreezeStateProvider>()),
+        new(Account, typeof(IExternalIdentityService), typeof(PlatformAccountMapService), s => s.AddConstructibleService<IExternalIdentityService, PlatformAccountMapService>()),
+        new(Account, typeof(IExternalIdentityProvisioningService), typeof(ExternalIdentityProvisioningService), s => s.AddConstructibleService<IExternalIdentityProvisioningService, ExternalIdentityProvisioningService>()),
+        new(Account, typeof(IWeakIdentityCleanupService), typeof(WeakIdentityCleanupService), s => s.AddConstructibleService<IWeakIdentityCleanupService, WeakIdentityCleanupService>()),
+
+        // ── Login（14：2 Provider + 7 门面 + 5 端点适配器） ──
+        new(Login, typeof(IAuthenticationProvider), typeof(SmsAuthenticationProvider), s => s.TryAddEnumerableConstructible<IAuthenticationProvider, SmsAuthenticationProvider>()),
+        new(Login, typeof(IAuthenticationProvider), typeof(PasswordAuthenticationProvider), s => s.TryAddEnumerableConstructible<IAuthenticationProvider, PasswordAuthenticationProvider>()),
+        new(Login, typeof(ISmsVerificationService), typeof(SmsVerificationService), s => s.AddConstructibleService<ISmsVerificationService, SmsVerificationService>()),
+        new(Login, typeof(ISmsLoginService), typeof(SmsLoginService), s => s.AddConstructibleService<ISmsLoginService, SmsLoginService>()),
+        new(Login, typeof(IPasswordLoginService), typeof(PasswordLoginService), s => s.AddConstructibleService<IPasswordLoginService, PasswordLoginService>()),
+        new(Login, typeof(IPasswordLoginServiceContract), typeof(PasswordLoginService), s => s.AddConstructibleService<IPasswordLoginServiceContract, PasswordLoginService>()),
+        new(Login, typeof(IExternalIdpLoginService), typeof(ExternalIdpLoginService), s => s.AddConstructibleService<IExternalIdpLoginService, ExternalIdpLoginService>()),
+        new(Login, typeof(IPasswordResetService), typeof(PasswordResetService), s => s.AddConstructibleService<IPasswordResetService, PasswordResetService>()),
+        new(Login, typeof(IFederatedLoginOrchestrator), typeof(FederatedLoginOrchestrator), s => s.AddConstructibleService<IFederatedLoginOrchestrator, FederatedLoginOrchestrator>()),
+        new(Login, typeof(ISmsSendCodeEndpoint), typeof(SmsSendCodeEndpointAdapter), s => s.AddConstructibleService<ISmsSendCodeEndpoint, SmsSendCodeEndpointAdapter>()),
+        new(Login, typeof(ISmsVerifyCodeEndpoint), typeof(SmsVerifyCodeEndpointAdapter), s => s.AddConstructibleService<ISmsVerifyCodeEndpoint, SmsVerifyCodeEndpointAdapter>()),
+        new(Login, typeof(ISmsLoginEndpoint), typeof(SmsLoginEndpointAdapter), s => s.AddConstructibleService<ISmsLoginEndpoint, SmsLoginEndpointAdapter>()),
+        new(Login, typeof(IPasswordLoginEndpoint), typeof(PasswordLoginEndpointAdapter), s => s.AddConstructibleService<IPasswordLoginEndpoint, PasswordLoginEndpointAdapter>()),
+        new(Login, typeof(IExternalIdpLoginEndpoint), typeof(ExternalIdpLoginEndpointAdapter), s => s.AddConstructibleService<IExternalIdpLoginEndpoint, ExternalIdpLoginEndpointAdapter>()),
+
+        // ── Authorization（3） ──
+        new(Authorization, typeof(IAuthGrantQueryService), typeof(AuthGrantQueryService), s => s.AddConstructibleService<IAuthGrantQueryService, AuthGrantQueryService>()),
+        new(Authorization, typeof(IAuthGrantCommandService), typeof(AuthGrantCommandService), s => s.AddConstructibleService<IAuthGrantCommandService, AuthGrantCommandService>()),
+        new(Authorization, typeof(IGrantsEndpoint), typeof(GrantsEndpointAdapter), s => s.AddConstructibleService<IGrantsEndpoint, GrantsEndpointAdapter>()),
+
+        // ── Ticket（7：IExternalTicketLoginService 唯一 Ticket 组） ──
+        new(Ticket, typeof(IOAuthTicketService), typeof(OAuthTicketService), s => s.AddConstructibleService<IOAuthTicketService, OAuthTicketService>()),
+        new(Ticket, typeof(IExternalTicketLoginService), typeof(ExternalTicketLoginService), s => s.AddConstructibleService<IExternalTicketLoginService, ExternalTicketLoginService>()),
+        new(Ticket, typeof(IExternalTicketLoginServiceContract), typeof(ExternalTicketLoginService), s => s.AddConstructibleService<IExternalTicketLoginServiceContract, ExternalTicketLoginService>()),
+        new(Ticket, typeof(IExternalTicketRedeemService), typeof(ExternalTicketRedeemService), s => s.AddConstructibleService<IExternalTicketRedeemService, ExternalTicketRedeemService>()),
+        new(Ticket, typeof(IExternalTicketLoginEndpoint), typeof(ExternalTicketLoginEndpointAdapter), s => s.AddConstructibleService<IExternalTicketLoginEndpoint, ExternalTicketLoginEndpointAdapter>()),
+        new(Ticket, typeof(IExternalTicketRedeemEndpoint), typeof(ExternalTicketRedeemEndpointAdapter), s => s.AddConstructibleService<IExternalTicketRedeemEndpoint, ExternalTicketRedeemEndpointAdapter>()),
+        new(Ticket, typeof(IOAuthTicketExchangeEndpoint), typeof(OAuthTicketExchangeEndpointAdapter), s => s.AddConstructibleService<IOAuthTicketExchangeEndpoint, OAuthTicketExchangeEndpointAdapter>())
+    ];
+
+    /// <summary>Token 组基础设施注册（DevKeyCache 单例 + IMemoryCache fallback；非领域接口清单）。</summary>
+    private static readonly Action<IServiceCollection>[] TokenInfrastructure =
+    [
+        s => s.AddSingleton(new DevKeyCache<TokenService.RsaKeySet>()),
+        s => s.TryAddSingleton<IMemoryCache, MemoryCache>()
+    ];
+
+    /// <summary>执行指定能力组的全部注册（唯一注册入口；partial 组方法仅调用本方法）。</summary>
+    public static void RegisterGroup(IServiceCollection services, string group)
+    {
+        foreach (var registration in Registrations)
+        {
+            if (registration.Group == group)
+                registration.Register(services);
+        }
+
+        if (group == Token)
+        {
+            foreach (var infrastructure in TokenInfrastructure)
+                infrastructure(services);
+        }
+    }
+}

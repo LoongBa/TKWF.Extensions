@@ -29,7 +29,6 @@ namespace TKWF.Ext.AuthCenter;
 /// <c>RecordAttemptAsync</c> 审计保留（与锁定解耦——审计表 COUNT 双目的）。</para>
 /// </summary>
 [DiContractIgnore]
-[GenerateController]
 public sealed class PasswordLoginService : DomainServiceBase, IPasswordLoginService
 {
     private readonly IReadOnlyList<IAuthenticationProvider> _providers;

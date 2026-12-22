@@ -22,7 +22,6 @@ namespace TKWF.Ext.AuthCenter;
 /// <para>V4.10.53（领域自治，ADR90）：继承 <see cref="DomainServiceBase"/>；<c>[DiContractIgnore]</c> 豁免 SG1a DI001。</para>
 /// </summary>
 [DiContractIgnore]
-[GenerateController]
 public sealed class SmsVerificationService : DomainServiceBase, ISmsVerificationService
 {
     private ISmsCodeService? _smsCode;

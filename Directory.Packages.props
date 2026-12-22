@@ -13,7 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- 测试 -->
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit.v3" Version="3.2.2" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageVersion Include="xunit.v3.extensibility.core" Version="3.2.2" />
@@ -23,34 +23,34 @@
     <!-- 构建工具 -->
     <PackageVersion Include="MinVer" Version="8.0.0" />
     <!-- Microsoft Extensions（扩展常需 Options/DI/Caching） -->
-    <!-- Quartz 4.7.3 传递依赖 Microsoft.Extensions 10.0.15，CPM 对齐提升 -->
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
+    <!-- 2026-12-22 第三方依赖升级对齐框架：Quartz 4.10.0 / Microsoft.Extensions 10.0.16 / FreeSql 3.5.312 / MiniExcel 2.0.1 / Test.Sdk 18.13.0 -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <!-- DLL 模式（UseLocalFw=true）Reference 不传递 NuGet 依赖——主框架 Domain 的运行时传递依赖需显式声明
          （System.Threading.RateLimiting，V4.9.26 官方类型，对齐主框架 TKWF.Domain.targets 做法） -->
-    <PackageVersion Include="System.Threading.RateLimiting" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="10.0.15" />
+    <PackageVersion Include="System.Threading.RateLimiting" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
     <!-- TKWF.Federation.WeChat 平台网关库（纯库——出站 API 客户端 HttpClient 注入 IHttpClientFactory，Oracle 评审点 5 不引 AspNetCore） -->
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
     <!-- UseWebSession（Web 扩展冒烟测试全链宿主）运行时依赖——TKWF.Domain.Web 内 AddHybridCache 调用；
          DLL 模式 Reference 不传递 NuGet 依赖，测试项目须显式包（对齐部署包 CPM 版本 10.11.1） -->
     <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="10.11.1" />
-    <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="10.0.16" />
     <PackageVersion Include="System.ComponentModel.Annotations" Version="5.0.0" />
     <!-- 实体声明式（FreeSql [Column] 特性），对齐主框架 _TKWF CPM 版本 -->
-    <PackageVersion Include="FreeSql" Version="3.5.311" />
-    <PackageVersion Include="FreeSql.DbContext" Version="3.5.311" />
-    <PackageVersion Include="FreeSql.Extensions.Linq" Version="3.5.311" />
-    <PackageVersion Include="FreeSql.Provider.Sqlite" Version="3.5.311" />
-    <PackageVersion Include="FreeSql.Provider.PostgreSQL" Version="3.5.311" />
+    <PackageVersion Include="FreeSql" Version="3.5.312" />
+    <PackageVersion Include="FreeSql.DbContext" Version="3.5.312" />
+    <PackageVersion Include="FreeSql.Extensions.Linq" Version="3.5.312" />
+    <PackageVersion Include="FreeSql.Provider.Sqlite" Version="3.5.312" />
+    <PackageVersion Include="FreeSql.Provider.PostgreSQL" Version="3.5.312" />
     <!-- 邮件发送（MailKit SMTP 实现库） -->
     <PackageVersion Include="MailKit" Version="4.18.2" />
     <!-- Scriban（打印模板引擎——PrintTemplates 扩展首个非存储类第三方运行时依赖，ADR 已裁定选型） -->
@@ -59,14 +59,14 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.6.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="5.6.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.6.0" />
-    <!-- Quartz — 后台作业调度器（BackgroundJobs 扩展 Part C，对齐部署包 CPM 版本 4.7.3） -->
-    <PackageVersion Include="Quartz" Version="4.7.3" />
+    <!-- Quartz — 后台作业调度器（BackgroundJobs 扩展 Part C，对齐部署包 CPM 版本 4.10.0） -->
+    <PackageVersion Include="Quartz" Version="4.10.0" />
     <!-- Microsoft.Data.Sqlite — Quartz 4.0 UseSqlite 内部需要的 SQLite 驱动元数据 -->
-    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
 <!-- MiniExcel — DataPort MiniExcel Provider 的第三方读写引擎（DLL 模式 Reference 不传递 NuGet 依赖，测试项目须显式包） -->
-<PackageVersion Include="MiniExcel" Version="1.47.1" />
-    <!-- Microsoft.AspNetCore.TestHost — ASP.NET Core 测试宿主（RateLimiting 测试 HTTP 级验证，对齐 Microsoft.Extensions 10.0.15） -->
-    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.15" />
+<PackageVersion Include="MiniExcel" Version="2.0.1" />
+    <!-- Microsoft.AspNetCore.TestHost — ASP.NET Core 测试宿主（RateLimiting 测试 HTTP 级验证，对齐 Microsoft.Extensions 10.0.16） -->
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
     <!-- ════════════════════════════════════════════════════════
          主框架 TKWF.* 包（2026-09-15 迁移：ProjectReference → PackageReference）
          ✅ 当前 lockstep（11 个正式号）= **4.10.178**（2026-12-22 框架 v4.10.178 AuthCenter 边界收敛 Phase 3 框架侧 F3-1/F3-2：跨程序集门面自注册显式 MapGenerated<TFacade>(registrationAssembly) + SG2 catalog/CTRL009 调用点语义 + BearerHttpPrimitives/OAuth 失败语义；扩展侧已适配 FakeEndpointRegistry 新成员 + CTRL009 自查；Analyzer 双锁随 local-feed 切 4.10.178-local）；前批 **4.10.177**（删除 SymmetricKeyProviderKeys.AuthCenter）；前批 **4.10.176**（AuthCenter 边界收敛 Phase 1：通用 Bearer 认证管线 IBearerTokenVerifier/BearerTokenAuthenticationMiddleware + TokenVerificationArtifact 通用化；AuthCenter v0.18.0 适配）；前批 **4.10.174**（REST IR 权威消费（TS runtime + 三端元数据）+ v4.10.173 统一 CallOptions（TS/Dart/ArkTS）+ v4.10.172 多端一致性套件 v2 与开放错误码统一 + v4.10.171 跨语言 Mock 契约对齐（_Domain.Testing.Mock，仅测试包）；框架二进制/服务端零变更；Analyzer 本地锁 4.10.174-local 随 2026-12-22 local-feed 双包刷新；**当前实值：11 个正式号=4.10.174，Analyzer=4.10.174-local**；扩展侧适配 = **CPM lockstep 即完成（零代码——v4.10.170~174 无扩展公开 API/诊断码/服务端契约变更）**；前次：v4.10.169 多端客户端契约对齐与 Dart/Flutter SDK 最小切片；v4.10.156 复核整改批次 ADR143 Inbox 失败可观测 / ADR144 租户写守卫单一入口 / R3 单一事实源 / R4 工具健壮性 / D1 框架表 Id 自增；下一段 4.10.153 = ATTR001 诊断；以下 4.10.122 段落为历史批次注记——**v4.10.122 = GroupByAsync 整键排序复合键 NRE 修复**：框架响应本仓 AuthSurface v0.3.1 转告——`GroupByAsync` 复合键 `orderBy: g => g.Key`（匿名整键）排序抛 NRE，v4.10.122 自动展开匿名复合键逐成员 ORDER BY（命名类型/ValueTuple 键 → 可操作 `InvalidOperationException`，其余形态零行为变化）；框架组回执「已发布上线」（CI run 43944666958 32 包推送全绿——publish job success 即上架，flatcontainer 索引传播延迟属 nuget.org 侧特性）；扩展侧适配 = **CPM lockstep 即完成（零代码——v4.10.122 零破坏零必改）**——11 正式号 4.10.118 -> 4.10.122 + CodeGeneration 双锁 **`4.10.122-local`**（AGENTS §6 本地机制——local-feed 双包已刷新，在线正式号发布后仍保持本地引用直至显式切号）；受影响面定向验证全绿（AuthSurface 51 + AuthCenter 279 + Tagging 39 + AuditLogging 96 + SecurityLog 61 + WeChatOperations 208）；前批 **v4.10.118**（2026-11-11——F1 类型化守卫异常基类 `DomainGuardException : InvalidOperationException`：本仓 2026-11-08 转达 F1 闭环，AuthCenter V0.14.0 业务兑票端点双门面 catch 改类型判定依赖，经 4.10.122 攒批随在线发布））（2026-11-09——框架 v4.10.116 已在线发布（nuget.org tkwf.domain/codegeneration 均含 4.10.116），CPM lockstep 4.10.113 → 4.10.116 + CodeGeneration 双锁切在线正式号（-local 退出，AGENTS §6 规则）；中间 4.10.106~4.10.115 在线不存在（框架攒批经 4.10.116 发布）——NuGet 模式 restore 须 4.10.116）（2026-11-06——框架 v4.10.111/v4.10.112/v4.10.113 三版合并批次已本地部署并打 tag；local-feed 产出 `4.10.116` 双包（0:22 刷新）；⚠️ nuget.org 在线最新仍为 4.10.105——4.10.106+ 未在线发布（非对外期攒批），NuGet 模式/CI restore 待框架在线发布后验证，本地 DLL 模式零 restore 不受影响）：扩展侧适配 = **CPM lockstep 即完成（零代码）**——11 正式号 4.10.112 -> 4.10.113 + **CodeGeneration/CodeGeneration.Abstractions 双锁 `4.10.116`**（AGENTS §6 本地 feed 机制）。**v4.10.111 = CTRB001/PAGE001 判据修正退役**（消费方必误报修复——本仓 WeChatOperations CTRB001 NoWarn 已随 4.10.112 lockstep 移除，零告警实证）；**v4.10.112 = ADR128 VEntity 字段消歧三码**（WARN012/013/ERR005——本仓 8 VEntity 零冲突，VEntity 字段名永不变勿 NoWarn 压制）；**v4.10.113 = ADR129 SG1b fallback 过滤链单源修复**（ExcludeMethods/IncludeMethods/[GenerateControllerMethod] 在非泛型扩展 DataService 上生效——本仓 2026-11-06 转达的 fallback 缺陷（只认 [GenerateIgnore]）已根治；Permissions `GetGrantedNamesByProviderKeyAsync` 已回退为**纯 ExcludeMethods**（移除 [GenerateIgnore] 双保险），ExtI 6 方法/控制器 0 命中实证；⚠️ 重建后查 TKWCTRL007（剥 Async 后同名方法）与 Service 目标 [GenerateIgnore] 误标；已知边界：fallback 不补基类 CRUD、Service 目标 ExcludeMethods 仍 no-op）；P3 客户端注解级告警属预期（框架侧可空性注解细化，客户端生成代码注解级告警不阻塞）。

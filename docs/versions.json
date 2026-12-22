@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01",
+  "generatedAt": "2026-12-22",
   "repo": "TKWF.Extensions",
   "note": "发布事实源 = git tag（{Package}/vX.Y.Z）；README 版本一览表为展示层，打 tag 后须同步。生成：build/gen-versions.ps1",
   "commonTags": [
@@ -55,14 +55,14 @@
       "created": "2026-11-28"
     },
     "AuthCenter": {
-      "version": "0.16.0",
-      "tag": "AuthCenter/v0.16.0",
-      "created": "2026-12-01"
+      "version": "0.20.0",
+      "tag": "AuthCenter/v0.20.0",
+      "created": "2026-12-22"
     },
     "AuthCenter.Abstractions": {
-      "version": "0.3.0",
-      "tag": "AuthCenter.Abstractions/v0.3.0",
-      "created": "2026-11-23"
+      "version": "0.4.0",
+      "tag": "AuthCenter.Abstractions/v0.4.0",
+      "created": "2026-12-22"
     },
     "Authentication": {
       "version": "0.5.4",

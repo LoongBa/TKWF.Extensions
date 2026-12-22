@@ -869,8 +869,9 @@ public sealed class AuthCenterWebExtensionTests
         Assert.NotNull(catalog);
         var expectedFullNames = gqlExpected.Keys.Select(t => t.FullName!).OrderBy(n => n, StringComparer.Ordinal).ToArray();
 
-        var interfaceNames = ((string?)catalog!.GetField("InterfaceNames")?.GetRawConstantValue() ?? string.Empty)
-            .Split('|', StringSplitOptions.RemoveEmptyEntries).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        var rawInterfaceNames = ((string?)catalog!.GetField("InterfaceNames")?.GetRawConstantValue() ?? string.Empty)
+            .Split('|', StringSplitOptions.RemoveEmptyEntries);
+        var interfaceNames = rawInterfaceNames.OrderBy(n => n, StringComparer.Ordinal).ToArray();
         Assert.Equal(expectedFullNames, interfaceNames);
 
         var rest = ((string?)catalog.GetField("RestRegisteredFacades")?.GetRawConstantValue() ?? string.Empty)
@@ -886,21 +887,22 @@ public sealed class AuthCenterWebExtensionTests
         var implNames = ((string?)catalog.GetField("ImplementationTypes")?.GetRawConstantValue() ?? string.Empty)
             .Split('|', StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(12, implNames.Length);
-        var ifaceByFullName = gqlExpected.Keys.ToDictionary(t => t.FullName!, StringComparer.Ordinal);
-        var implIfaces = new List<string>();
-        foreach (var implName in implNames)
+        Assert.Equal(rawInterfaceNames.Length, implNames.Length);
+        for (var i = 0; i < implNames.Length; i++)
         {
+            var implName = implNames[i];
             var implType = typeof(AuthCenterWebExtension<>).Assembly.GetType(implName, throwOnError: false);
             Assert.NotNull(implType);
             Assert.True(implType!.IsPublic, $"{implName} 必须 public（消费方 SG1b IsValidExtensionImplementation 硬要求）");
-            Assert.True(implType.IsSealed && !implType.IsAbstract, $"{implName} 应为非抽象具体类");
+            Assert.True(implType.IsSealed && !implType.IsAbstract && !implType.IsGenericType,
+                $"{implName} 应为非抽象非泛型具体类");
             Assert.True(typeof(TKW.Framework.Domain.DomainServiceBase).IsAssignableFrom(implType),
                 $"{implName} 必须继承 DomainServiceBase");
             var matched = gqlExpected.Keys.Where(iface => iface.IsAssignableFrom(implType)).ToArray();
             Assert.Single(matched);
-            implIfaces.Add(matched[0].FullName!);
+            // 消费方 SG1b 按同一索引把 InterfaceNames[i] 与 ImplementationTypes[i] 配对（ADR121 D1 索引对齐）
+            Assert.Equal(rawInterfaceNames[i], matched[0].FullName);
         }
-        Assert.Equal(expectedFullNames, implIfaces.OrderBy(n => n, StringComparer.Ordinal).ToArray());
     }
 
     [Fact]

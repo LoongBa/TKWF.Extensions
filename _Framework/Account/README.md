@@ -6,6 +6,14 @@
 
 ---
 
+## 锁定/重置归属边界（v0.19.0 Phase 2b 冻结）
+
+- 本扩展 `AccountLockoutEntity`（`TKWF_AccountLockout`）/ `PasswordResetCodeEntity`（`TKWF_Acct_PasswordResetCode`）只服务 **userName-keyed 框架账户**（框架 `IAccountLockoutPolicy` / `IPasswordResetFlow`，由 `AuthController`/`LoginPipeline` 消费）；不读写 AuthCenter 的 `AuthAccount`/`AuthLoginAttempt`/`AuthAccountFreeze`/`PasswordResetCode(TKWF_PasswordResetCode)` 表。
+- AuthCenter（UId-keyed `AuthAccount`）自有登录尝试/冻结/找回边界；消费方业务自有锁表（如 DMP Merchant `AdminLoginLockoutEntity`）不并入两者。
+- 权威裁定：`docs/AuthCenter/ADR/ADR-AuthCenter-锁定重置登录尝试归属冻结.md`（与 AuthCenter README/指南互链）。
+
+---
+
 ## 一、需求分析 (Demand Analysis)
 
 主框架已有完整认证 API（`AuthController<TUserInfo>`：登录/登出/注册/改密），但账户安全扩展点仍停留于接口层——**业务项目需各自实现**：

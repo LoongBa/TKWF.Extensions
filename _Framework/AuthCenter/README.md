@@ -24,6 +24,13 @@
 
 **用户中心（档案面）退役（2026-10-08）**——`TKWF.Ext.UserCenter` 基础功能已并入本扩展（`UserProfile` 1:1 档案表 + `IAuthAccountQueryService.GetProfileByUIdAsync` 档案查询门面——原 `AuthAccountUserProfileSource` 实现 `IUserProfileSource` 承接已**删除**，本扩展**不再引用** `UserCenter.Abstractions`；消费方档案读直接经 `IAuthAccountQueryService` 或业务扩展 VEntity）。
 
+## 锁定/重置/登录尝试归属冻结（v0.19.0 Phase 2b）
+
+- 认证中心（UId-keyed `AuthAccount`）自有：`AuthLoginAttemptEntity`（`TKWF_AuthLoginAttempt`，登录尝试/频控窗口）、`AuthAccountFreezeEntity`（`TKWF_AuthAccountFreeze`，多原因冻结）、`PasswordResetCodeEntity`（`TKWF_PasswordResetCode`，多通道找回）及门面 `IAuthLoginAttemptService`/`IFreezeService`/`IFreezeStateProvider`/`IPasswordResetService`。
+- 框架 `Account` 扩展（userName-keyed 框架账户/会话）自有：`AccountLockoutEntity`（`TKWF_AccountLockout`）、`PasswordResetCodeEntity`（`TKWF_Acct_PasswordResetCode`），实现框架 `IAccountLockoutPolicy`/`IPasswordResetFlow`。**两域互不读写对方表、不实现对方契约、不合并/不迁移/不双写**；AuthCenter 不实现 `IAccountLockoutPolicy`/`IAccountPasswordManager` 第二实现。
+- 消费方业务自有锁表（如 DMP Merchant `AdminLoginLockoutEntity`）不并入。
+- 权威裁定：`docs/AuthCenter/ADR/ADR-AuthCenter-锁定重置登录尝试归属冻结.md`（Phase 2b 方案 `docs/AuthCenter/v0.19.0-Phase2b-锁定重置登录尝试归属-裁定方案.md`）。
+
 ## 二、令牌契约（冻结）
 
 ```json

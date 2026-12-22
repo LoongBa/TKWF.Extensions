@@ -5,7 +5,7 @@ namespace TKWF.Ext.AuditLogging.Web.Tests;
 
 /// <summary>
 /// AuditLogging.Web 契约测试（HK-A7 补缺）——验证本程序集的 REST 契约形状与 Web 装配面：
-/// 3 个 [ApiExpose] 路由/动词锁定 + 实现与契约同程序集（CTRL009）+ 扩展实现 IWebExtension。
+/// 3 个 [ApiExpose] 路由/动词锁定 + 实现与契约同程序集（v4.10.178 CTRL009 调用点语义下零参 MapGenerated 同程序集成立）+ 扩展实现 IWebExtension。
 /// 不启真实 HTTP 宿主（装配面由主框架 Web 测试域覆盖，本测试聚焦契约存在性）。
 /// </summary>
 public class AuditLoggingWebContractTests
@@ -28,7 +28,7 @@ public class AuditLoggingWebContractTests
     [Fact]
     public void Contract_Implementation_InSameAssembly_AsWebExtension()
     {
-        // CTRL009：门面契约与其 [GenerateController] 实现必须同程序集（避免生成控制器装配面错位）
+        // 门面契约与其实现同程序集（v4.10.178 F3-1 起跨程序集门面需显式 MapGenerated<TFacade>(registrationAssembly)；本扩展走零参同程序集形态）
         var contractAssembly = typeof(IBusinessAuditWebApiService).Assembly;
         Assert.Contains(contractAssembly.GetTypes(),
             t => t.Name == "BusinessAuditWebApiService" && typeof(IBusinessAuditWebApiService).IsAssignableFrom(t));

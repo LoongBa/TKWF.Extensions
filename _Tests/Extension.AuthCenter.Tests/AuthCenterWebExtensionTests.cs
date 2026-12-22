@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Reflection;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -712,6 +713,10 @@ public sealed class AuthCenterWebExtensionTests
         public List<Type> MappedFacades { get; } = new();
 
         public void MapGenerated<TFacade>() where TFacade : class
+            => MappedFacades.Add(typeof(TFacade));
+
+        // v4.10.178 F3-1（ADR161）：IExtensionEndpointRegistry 新增显式注册程序集重载——测试桩同步成员
+        public void MapGenerated<TFacade>(Assembly registrationAssembly) where TFacade : class
             => MappedFacades.Add(typeof(TFacade));
 
         public void MapInfrastructure(EndpointKind kind) { }

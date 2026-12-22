@@ -1,0 +1,55 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Settings",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "设置管理"
+  },
+  "summary": "全局/用户级配置持久化 + 分层读取。",
+  "categories": [
+    "infrastructure",
+    "data"
+  ],
+  "keywords": [
+    "设置",
+    "配置",
+    "分层读取"
+  ],
+  "chooseWhen": [
+    "需要持久化全局/用户级设置"
+  ],
+  "notFor": [
+    "需要特性开关 → FeatureManagement"
+  ],
+  "capabilities": [
+    {
+      "id": "get",
+      "title": "分层读取",
+      "summary": "全局/用户级分层读取。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "ISettingManager"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Settings"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/Settings/设置管理扩展-使用指南.md"
+  },
+  "notes": []
+}

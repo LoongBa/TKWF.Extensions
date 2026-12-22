@@ -1,0 +1,45 @@
+name: catalog-check
+
+# 目录漂移门（扩展目录方案 §6.4）：改动 _Framework / docs/适配通知 / catalog / 生成器时校验生成物与源码一致。
+on:
+  push:
+    paths:
+      - '_Framework/**'
+      - 'docs/适配通知/**'
+      - 'catalog/**'
+      - 'build/gen-catalog.ps1'
+      - 'build/tkwf-ext.ps1'
+      - 'Directory.Packages.props'
+  pull_request:
+    paths:
+      - '_Framework/**'
+      - 'docs/适配通知/**'
+      - 'catalog/**'
+      - 'build/gen-catalog.ps1'
+      - 'build/tkwf-ext.ps1'
+      - 'Directory.Packages.props'
+
+jobs:
+  catalog-check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 需要完整 tag 历史
+      - name: Generate and verify catalog drift
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File build/gen-catalog.ps1 -Check
+      - name: Validate schema (index/detail/manifest)
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File build/check-catalog.ps1
+      - name: Validate index shape
+        shell: pwsh
+        run: |
+          $idx = Get-Content -Raw catalog/v1/index.json | ConvertFrom-Json
+          if (-not $idx.schemaVersion) { throw 'index.json 缺 schemaVersion' }
+          if ($idx.counts.total -ne @($idx.extensions).Count) { throw 'counts.total 与条目数不一致' }
+          $idxBytes = (Get-Item catalog/v1/index.json).Length
+          if ($idxBytes -gt 65536) { throw "index.json 超硬上限: $idxBytes" }
+          Write-Host "OK catalog $($idx.catalogVersion) entries=$($idx.counts.total) bytes=$idxBytes"

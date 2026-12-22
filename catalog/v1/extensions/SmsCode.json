@@ -1,0 +1,131 @@
+{
+  "schemaVersion": "1.0",
+  "id": "SmsCode",
+  "packageId": "TKWF.Ext.SmsCode",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "短信验证码"
+  },
+  "summary": "短信验证码引擎：SHA256 存储 + 单次消费 CAS + 重发作废旧码 + 频控独立桶 + CAPTCHA 门禁。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.SmsCode"
+    ],
+    "initializer": "SmsCodeExtensionInitializer",
+    "registryName": "SmsCode",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:SmsCode"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "Captcha.Abstractions"
+      },
+      {
+        "id": "SmsCode.Abstractions"
+      }
+    ],
+    "thirdParty": [
+      "FreeSql",
+      "Microsoft.Extensions.Caching.Memory"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/SmsCode/README.md",
+    "guide": "docs/SmsCode/SMS验证码扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.1.0",
+    "tag": "SmsCode/v0.1.0",
+    "date": "2026-11-16",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.1.0-preview.3",
+    "aheadOfLatestTag": 3,
+    "date": "2026-12-22"
+  },
+  "releases": [
+    {
+      "version": "0.1.0",
+      "tag": "SmsCode/v0.1.0",
+      "date": "2026-11-16",
+      "frameworkBaseline": "4.10.118",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "authentication",
+    "security"
+  ],
+  "keywords": [
+    "短信",
+    "验证码",
+    "sms",
+    "CAS",
+    "频控"
+  ],
+  "chooseWhen": [
+    "需要短信验证码下发与校验"
+  ],
+  "notFor": [
+    "需要邮件 → Emailing"
+  ],
+  "capabilities": [
+    {
+      "id": "send",
+      "title": "发送",
+      "summary": "下发验证码（频控/CAPTCHA 门禁）。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "校验",
+      "summary": "单次消费 CAS 校验。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "medium",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": [
+      "Captcha"
+    ]
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Account",
+  "packageId": "TKWF.Ext.Account",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "账户锁定与密码重置"
+  },
+  "summary": "账户锁定/解锁、密码重置流程、登录历史与异常检测（消费 SecurityLog 查询）。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Account"
+    ],
+    "initializer": "AccountExtensionInitializer",
+    "registryName": "Account",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Account"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Core",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "Account.Abstractions"
+      },
+      {
+        "id": "SecurityLog.Abstractions"
+      }
+    ],
+    "thirdParty": [
+      "FreeSql"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/Account/README.md",
+    "guide": "docs/Account/账户管理扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.6.0",
+    "tag": "Account/v0.6.0",
+    "date": "2026-11-29",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.6.0-preview.2",
+    "aheadOfLatestTag": 2,
+    "date": "2026-12-22"
+  },
+  "releases": [
+    {
+      "version": "0.6.0",
+      "tag": "Account/v0.6.0",
+      "date": "2026-11-29",
+      "frameworkBaseline": "4.10.152",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.5.0",
+      "tag": "Account/v0.5.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.4.2",
+      "tag": "Account/v0.4.2",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.4.1",
+      "tag": "Account/v0.4.1",
+      "date": "2026-10-02",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.4.0",
+      "tag": "Account/v0.4.0",
+      "date": "2026-09-30",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "identity",
+    "security"
+  ],
+  "keywords": [
+    "账户",
+    "锁定",
+    "密码重置",
+    "登录历史"
+  ],
+  "chooseWhen": [
+    "需要账户锁定/解锁或密码重置流程",
+    "需要登录历史与异常检测"
+  ],
+  "notFor": [
+    "只需要用户/角色管理 → Identity"
+  ],
+  "capabilities": [
+    {
+      "id": "lock",
+      "title": "账户锁定",
+      "summary": "锁定/解锁与自动解锁。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IAccountLockoutService"
+      ]
+    },
+    {
+      "id": "reset",
+      "title": "密码重置",
+      "summary": "重置令牌与流程。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 2,
+    "migrations": false,
+    "externalServices": []
+  }
+}

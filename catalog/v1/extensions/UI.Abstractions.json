@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "id": "UI.Abstractions",
+  "packageId": "TKWF.Ext.UI.Abstractions",
+  "kind": "abstractions",
+  "status": "active",
+  "title": "UI.Abstractions",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Ext.UI.Abstractions"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration.Abstractions"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "released": {
+    "version": "0.1.1",
+    "tag": "UI.Abstractions/v0.1.1",
+    "date": "2026-11-28",
+    "nuget": "unknown"
+  }
+}

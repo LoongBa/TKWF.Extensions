@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "id": "SmsCode.Abstractions",
+  "packageId": "TKWF.Ext.SmsCode.Abstractions",
+  "kind": "abstractions",
+  "status": "preview",
+  "title": "SmsCode.Abstractions",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Ext.SmsCode.Abstractions"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "released": null
+}

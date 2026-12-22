@@ -1,0 +1,65 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Account",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "账户锁定与密码重置"
+  },
+  "summary": "账户锁定/解锁、密码重置流程、登录历史与异常检测（消费 SecurityLog 查询）。",
+  "categories": [
+    "identity",
+    "security"
+  ],
+  "keywords": [
+    "账户",
+    "锁定",
+    "密码重置",
+    "登录历史"
+  ],
+  "chooseWhen": [
+    "需要账户锁定/解锁或密码重置流程",
+    "需要登录历史与异常检测"
+  ],
+  "notFor": [
+    "只需要用户/角色管理 → Identity"
+  ],
+  "capabilities": [
+    {
+      "id": "lock",
+      "title": "账户锁定",
+      "summary": "锁定/解锁与自动解锁。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IAccountLockoutService"
+      ]
+    },
+    {
+      "id": "reset",
+      "title": "密码重置",
+      "summary": "重置令牌与流程。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Account"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 2,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/Account/账户管理扩展-使用指南.md"
+  },
+  "notes": []
+}

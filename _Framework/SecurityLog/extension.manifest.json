@@ -1,0 +1,67 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "SecurityLog",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "安全日志"
+  },
+  "summary": "登录/登出/改密/重置/锁定/注册/挑战事件记录 + IP/UA/结果 + 异常检测聚合 + 保留清理。",
+  "categories": [
+    "security",
+    "audit"
+  ],
+  "keywords": [
+    "安全日志",
+    "security",
+    "异常检测",
+    "清理"
+  ],
+  "chooseWhen": [
+    "需要记录安全事件与异常检测"
+  ],
+  "notFor": [
+    "需要通用审计 → AuditLogging"
+  ],
+  "capabilities": [
+    {
+      "id": "sink",
+      "title": "事件写入",
+      "summary": "安全事件 sink。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "ISecurityLogSink"
+      ]
+    },
+    {
+      "id": "analytics",
+      "title": "异常检测",
+      "summary": "聚合与 TopN。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "ISecurityLogAnalyticsService"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.SecurityLog"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/SecurityLog/安全日志扩展-使用指南.md"
+  },
+  "notes": []
+}

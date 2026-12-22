@@ -1,0 +1,56 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "WeChatChannels",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "微信通道底座"
+  },
+  "summary": "公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生。",
+  "categories": [
+    "wechat",
+    "integration"
+  ],
+  "keywords": [
+    "微信",
+    "通道",
+    "凭证",
+    "公众号"
+  ],
+  "chooseWhen": [
+    "需要集中维护公众号通道配置与凭证"
+  ],
+  "notFor": [
+    "需要运营功能 → WeChatOperations"
+  ],
+  "capabilities": [
+    {
+      "id": "config",
+      "title": "通道配置",
+      "summary": "通道增删改查与凭证解析。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IChannelConfigService"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.WeChatChannels"
+    ]
+  },
+  "cost": {
+    "setup": "medium",
+    "tables": 1,
+    "migrations": true,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/WeChatChannels/微信通道底座-使用指南.md"
+  },
+  "notes": []
+}

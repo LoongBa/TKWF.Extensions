@@ -31,6 +31,7 @@
 | 扩展通用接入/启用/接线（消费方视角、公共内容单一事实源）？ | `docs/扩展模块通用指南.md` |
 | 某个扩展怎么用？ | `_Framework/{扩展名}/README.md`（技术规范）；`docs/{扩展名}/`（使用指南） |
 | 消费方接入认证方式（选型/密码/短信/外部 IdP/MFA 组合）？ | `docs/AuthCenter/消费方认证方式接入-使用指南.md`（决策总纲）——细分再指向 `认证中心-使用指南.md`（平台能力）/ `H5应用登录对接-使用指南.md`（四通道+IdentitySession）/ `docs/MFA/`（第二因素）/ `docs/SmsCode/`（短信+CAPTCHA） |
+| 有哪些扩展/选哪个扩展/检查新版本/升级适配？ | **机器可读目录 `catalog/v1/`**（`index.json`/`extensions/{id}.json`/`llms.txt`，由 `build/gen-catalog.ps1` 生成）+ 一行命令 `build/tkwf-ext.ps1 list\|search\|show\|check\|plan` + skill `tkwf-extensions-catalog`；设计见 `docs/扩展目录与适配清单-开发方案.md` |
 | 架构决策记录（为什么选 X 不选 Y）？ | `docs/{扩展名}/ADR/`（新，公开）；主框架私有 `../_TKWF/docs/03_扩展模块/{扩展名}/ADR/`（历史） |
 | 文档模板？ | `docs/模板/` |
 | 讨论中未定稿？ | `docs/草稿/` |
@@ -51,4 +52,5 @@
 - **扩展 ADR 命名**：`ADR-{扩展名称}-{title}.md`（不走主框架 ADR01-39 序号），三问必填
 - **Commit 纪律**：避免频繁，积累后统一提交（一次迭代 1-4 个）
 - **Tag 纪律**：必须有开发方案 + 审核报告且征得同意，才能打 tag
+- **扩展清单更新（2026-12-23 裁定）**：发布新扩展或更新扩展后必须更新扩展清单——改 `_Framework/{Ext}/extension.manifest.json` → `pwsh build/gen-versions.ps1` + `pwsh build/gen-catalog.ps1` → 提交 `catalog/v1/`（git-tracked，`-Check` 零漂移）；只改 README/版本表不更新清单 = 发布未收尾；CI `catalog-check` + HK-D4 兜底
 - **扩展初始化器**：继承 `ExtensionInitializer<TUserInfo>` + `[TKWFExtension]` 特性 → SG1 编译期发现（生成能力清单）；**启用须消费方两处声明**：① 领域初始化器上 `[TKWFEnabledExtension(typeof(XxxExtensionInitializer<>))]` 编译期白名单；② `ConfigureExtensions` 内 `registry.Enable("Name")` 运行期启用（`IsEnabled` 默认 false，仅 Enable 后三钩子执行；2026-11-28 机制复核修正）；Web 类扩展另需 `UseWebExtensions(e => e.Add<XxxWebExtension>(...))` 装配（v4.10.45 正交，机制公共内容见 `docs/扩展模块通用指南.md`）

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Federation.Abstractions",
+  "packageId": "TKWF.Federation.Abstractions",
+  "kind": "abstractions",
+  "status": "active",
+  "title": "Federation.Abstractions",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Federation.Abstractions"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "released": {
+    "version": "0.7.0",
+    "tag": "Federation.Abstractions/v0.7.0",
+    "date": "2026-11-05",
+    "nuget": "unknown"
+  }
+}

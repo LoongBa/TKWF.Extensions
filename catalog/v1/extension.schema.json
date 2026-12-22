@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/LoongBa/TKWF.Extensions/main/catalog/v1/extension.schema.json",
+  "title": "TKWF.Ext catalog extensions/{id}.json (detail)",
+  "type": "object",
+  "required": ["schemaVersion", "id", "kind", "status", "title", "summary", "integration"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "string" },
+    "id": { "type": "string" },
+    "packageId": { "type": "string" },
+    "kind": { "enum": ["main", "abstractions", "platform", "tool"] },
+    "assemblyRole": { "enum": ["core", "web", "integration"] },
+    "status": { "enum": ["active", "preview", "deprecated", "retired"] },
+    "maturity": { "enum": ["experimental", "beta", "stable"] },
+    "title": { "type": ["string", "object"] },
+    "summary": { "type": ["string", "null"] },
+    "summaryEn": { "type": "string" },
+    "categories": { "type": "array", "items": { "type": "string" } },
+    "keywords": { "type": "array", "items": { "type": "string" } },
+    "chooseWhen": { "type": "array", "items": { "type": "string" } },
+    "notFor": { "type": "array", "items": { "type": "string" } },
+    "alternatives": { "type": "array", "items": { "type": "object" } },
+    "capabilities": { "type": "array", "items": { "type": "object" } },
+    "integration": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "form": { "enum": ["contract", "self-contained", "platform", "meta"] },
+        "packages": { "type": "array", "items": { "type": "string" } },
+        "initializer": { "type": ["string", "null"] },
+        "registryName": { "type": ["string", "null"] },
+        "webExtension": { "type": ["string", "null"] },
+        "configSections": { "type": "array", "items": { "type": "string" } },
+        "permissionKeys": { "type": "array", "items": { "type": "string" } },
+        "entities": { "type": "array", "items": { "type": "string" } },
+        "endpoints": { "type": "array", "items": { "type": "string" } },
+        "ui": { "type": ["string", "null"] }
+      }
+    },
+    "dependencies": { "type": "object" },
+    "cost": { "type": "object" },
+    "docs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "readme": { "type": ["string", "null"] },
+        "guide": { "type": ["string", "null"] },
+        "adr": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "released": { "type": ["object", "null"] },
+    "head": { "type": ["object", "null"] },
+    "releases": { "type": "array", "items": { "type": "object" } },
+    "latestAdaptation": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "required": { "type": ["boolean", "string"] },
+        "breaking": { "type": "boolean" },
+        "axes": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  }
+}

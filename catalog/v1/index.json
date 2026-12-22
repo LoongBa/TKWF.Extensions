@@ -1,0 +1,978 @@
+{
+  "schemaVersion": "1.0",
+  "catalogVersion": "2026-12-23.1",
+  "generatedAt": "2026-12-22T21:58:26Z",
+  "source": {
+    "repo": "LoongBa/TKWF.Extensions",
+    "ref": "main",
+    "commit": "19ff6fbac6f334eb16b2324e4f57dca0598257d3"
+  },
+  "framework": {
+    "baseline": "4.10.182",
+    "cpmRaw": "4.10.182",
+    "tag": null,
+    "tagNote": "本仓不含框架源码/框架 tag；框架 tag 由 framework 仓权威，本仓只记 CPM 基线"
+  },
+  "counts": {
+    "total": 67,
+    "csproj": 64,
+    "main": 37,
+    "abstractions": 15,
+    "platform": 11,
+    "tool": 1,
+    "retired": 3,
+    "untagged": 4
+  },
+  "extensions": [
+    {
+      "id": "Account",
+      "packageId": "TKWF.Ext.Account",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "账户锁定与密码重置",
+      "summary": "账户锁定/解锁、密码重置流程、登录历史与异常检测（消费 SecurityLog 查询）。",
+      "categories": [
+        "identity",
+        "security"
+      ],
+      "released": {
+        "version": "0.6.0"
+      },
+      "detail": "extensions/Account.json"
+    },
+    {
+      "id": "Account.Abstractions",
+      "packageId": "TKWF.Ext.Account.Abstractions",
+      "kind": "abstractions",
+      "status": "active",
+      "released": {
+        "version": "0.1.2"
+      },
+      "detail": "extensions/Account.Abstractions.json"
+    },
+    {
+      "id": "Analytics",
+      "packageId": "TKWF.Ext.Analytics",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "业务分析服务",
+      "summary": "spec 文件驱动分析查询，flint JsonDocument 单一真相透传。",
+      "categories": [
+        "analytics",
+        "data"
+      ],
+      "released": {
+        "version": "0.1.1"
+      },
+      "detail": "extensions/Analytics.json"
+    },
+    {
+      "id": "Approval",
+      "packageId": "TKWF.Ext.Approval",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "轻量审批引擎",
+      "summary": "流程定义/审批实例/审批任务 + 状态机 + 或签/会签 + 委派/加签/抄送/超时，不依赖外部工作流引擎。",
+      "categories": [
+        "workflow"
+      ],
+      "released": {
+        "version": "0.4.0"
+      },
+      "detail": "extensions/Approval.json"
+    },
+    {
+      "id": "AuditLogging",
+      "packageId": "TKWF.Ext.AuditLogging",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "审计日志",
+      "summary": "审计日志持久化（FreeSql）+ SG1 实体 + 查询 API + 统计聚合与清理。",
+      "categories": [
+        "audit",
+        "security"
+      ],
+      "released": {
+        "version": "0.9.1"
+      },
+      "detail": "extensions/AuditLogging.json"
+    },
+    {
+      "id": "AuditLogging.Abstractions",
+      "packageId": "TKWF.Ext.AuditLogging.Abstractions",
+      "kind": "abstractions",
+      "status": "active",
+      "released": {
+        "version": "0.2.2"
+      },
+      "detail": "extensions/AuditLogging.Abstractions.json"
+    },
+    {
+      "id": "AuditLogging.Web",
+      "packageId": "TKWF.Ext.AuditLogging.Web",
+      "kind": "main",
+      "assemblyRole": "web",
+      "status": "active",
+      "maturity": "beta",
+      "title": "审计业务读面 Web 端点",
+      "summary": "业务审计受控 REST 读面（列表安全 DTO + 受控详情），opt-in。",
+      "categories": [
+        "audit",
+        "ui"
+      ],
+      "released": {
+        "version": "0.1.0"
+      },
+      "detail": "extensions/AuditLogging.Web.json"
+    },
+    {
+      "id": "AuthCenter",
+      "packageId": "TKWF.Ext.AuthCenter",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "认证中心",
+      "summary": "认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 Id",
+      "categories": [
+        "authentication",
+        "identity",
+        "security"
+      ],
+      "released": {
+        "version": "0.20.0"
+      },
+      "detail": "extensions/AuthCenter.json"
+    },
+    {
+      "id": "AuthCenter.Abstractions",
+      "packageId": "TKWF.Ext.AuthCenter.Abstractions",
+      "kind": "abstractions",
+      "status": "active",
+      "released": {
+        "version": "0.4.0"
+      },
+      "detail": "extensions/AuthCenter.Abstractions.json"
+    },
+    {
+      "id": "Authentication",
+      "packageId": "TKWF.Ext.Authentication",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "retired",
+      "title": "Authentication",
+      "released": {
+        "version": "0.5.4"
+      },
+      "detail": "extensions/Authentication.json"
+    },
+    {
+      "id": "AuthSurface",
+      "packageId": "TKWF.Ext.AuthSurface",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "授权面",
+      "summary": "口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端。",
+      "categories": [
+        "authorization",
+        "identity"
+      ],
+      "released": {
+        "version": "0.4.0"
+      },
+      "detail": "extensions/AuthSurface.json"
+    },
+    {
+      "id": "BackgroundJobs",
+      "packageId": "TKWF.Ext.BackgroundJobs",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "后台任务持久化增强",
+      "summary": "执行历史与业务结果追踪 + 历史清理任务。",
+      "categories": [
+        "infrastructure",
+        "scheduling"
+      ],
+      "released": {
+        "version": "0.4.1"
+      },
+      "detail": "extensions/BackgroundJobs.json"
+    },
+    {
+      "id": "BackgroundJobs.Quartz",
+      "packageId": "TKWF.Ext.BackgroundJobs.Quartz",
+      "kind": "main",
+      "assemblyRole": "integration",
+      "status": "active",
+      "maturity": "beta",
+      "title": "Quartz AdoJobStore 封装",
+      "summary": "Quartz AdoJobStore 一键封装（12 表自动建表/集群配置）。",
+      "categories": [
+        "scheduling",
+        "infrastructure"
+      ],
+      "released": {
+        "version": "0.1.1"
+      },
+      "detail": "extensions/BackgroundJobs.Quartz.json"
+    },
+    {
+      "id": "BlobStoring",
+      "packageId": "TKWF.Ext.BlobStoring",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "二进制存储",
+      "summary": "二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。",
+      "categories": [
+        "storage",
+        "file"
+      ],
+      "released": {
+        "version": "0.3.1"
+      },
+      "detail": "extensions/BlobStoring.json"
+    },
+    {
+      "id": "BlobStoring.Abstractions",
+      "packageId": "TKWF.Ext.BlobStoring.Abstractions",
+      "kind": "abstractions",
+      "status": "active",
+      "released": {
+        "version": "0.1.1"
+      },
+      "detail": "extensions/BlobStoring.Abstractions.json"
+    },
+    {
+      "id": "Calendar",
+      "packageId": "TKWF.Ext.Calendar",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "日历排程",
+      "summary": "日历+事件 CRUD + 重复规则子集（日/周/月/年 + 月末钳制）+ occurrence 查询/合并 + UTC ",
+      "categories": [
+        "scheduling"
+      ],
+      "released": {
+        "version": "0.4.0"
+      },
+      "detail": "extensions/Calendar.json"
+    },
+    {
+      "id": "Captcha",
+      "packageId": "TKWF.Ext.Captcha",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "人机验证",
+      "summary": "SVG 人机验证（零第三方依赖）+ 答案 SHA256 + per-challenge 自锁 + 恒 fail-clos",
+      "categories": [
+        "security"
+      ],
+      "released": {
+        "version": "0.1.0"
+      },
+      "detail": "extensions/Captcha.json"
+    },
+    {
+      "id": "Captcha.Abstractions",
+      "packageId": "TKWF.Ext.Captcha.Abstractions",
+      "kind": "abstractions",
+      "status": "active",
+      "released": {
+        "version": "0.1.0"
+      },
+      "detail": "extensions/Captcha.Abstractions.json"
+    },
+    {
+      "id": "Dashboard",
+      "packageId": "TKWF.Ext.Dashboard",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "仪表盘数据服务",
+      "summary": "Metrics 展示层：JSON 描述符 + Widget 数据查询，不引入图表库。",
+      "categories": [
+        "analytics",
+        "ui"
+      ],
+      "released": {
+        "version": "0.1.2"
+      },
+      "detail": "extensions/Dashboard.json"
+    },
+    {
+      "id": "DataDictionary",
+      "packageId": "TKWF.Ext.DataDictionary",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "数据字典",
+      "summary": "数据字典集中管理（定义 + 项 + 按编码查询），VEntity 读模型联邦。",
+      "categories": [
+        "data"
+      ],
+      "released": {
+        "version": "0.3.0"
+      },
+      "detail": "extensions/DataDictionary.json"
+    },
+    {
+      "id": "DataPort",
+      "packageId": "TKWF.Ext.DataPort",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "数据导入导出",
+      "summary": "数据导入导出三层架构（核心运行库 + MiniExcel Provider + SG1 持久化），FileHash 幂等",
+      "categories": [
+        "data",
+        "integration"
+      ],
+      "released": {
+        "version": "0.1.5"
+      },
+      "detail": "extensions/DataPort.json"
+    },
+    {
+      "id": "Emailing",
+      "packageId": "TKWF.Ext.Emailing",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "邮件发送",
+      "summary": "SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstr",
+      "categories": [
+        "messaging",
+        "notification",
+        "integration"
+      ],
+      "released": {
+        "version": "0.3.0"
+      },
+      "detail": "extensions/Emailing.json"
+    },
+    {
+      "id": "Emailing.Abstractions",
+      "packageId": "TKWF.Ext.Emailing.Abstractions",
+      "kind": "abstractions",
+      "status": "active",
+      "released": {
+        "version": "0.1.1"
+      },
+      "detail": "extensions/Emailing.Abstractions.json"
+    },
+    {
+      "id": "FeatureManagement",
+      "packageId": "TKWF.Ext.FeatureManagement",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "功能开关",
+      "summary": "特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API。",
+      "categories": [
+        "infrastructure"
+      ],
+      "released": {
+        "version": "0.4.6"
+      },
+      "detail": "extensions/FeatureManagement.json"
+    },
+    {
+      "id": "Federation",
+      "packageId": "TKWF.Ext.Federation",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "联邦互联连接层",
+      "summary": "认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。",
+      "categories": [
+        "integration",
+        "authentication"
+      ],
+      "released": {
+        "version": "0.19.0"
+      },
+      "detail": "extensions/Federation.json"
+    },
+    {
+      "id": "Federation.Abstractions",
+      "packageId": "TKWF.Federation.Abstractions",
+      "kind": "abstractions",
+      "status": "active",
+      "released": {
+        "version": "0.7.0"
+      },
+      "detail": "extensions/Federation.Abstractions.json"
+    },
+    {
+      "id": "Federation.Alipay",
+      "packageId": "TKWF.Federation.Alipay",
+      "kind": "platform",
+      "status": "active",
+      "released": {
+        "version": "0.3.1"
+      },
+      "detail": "extensions/Federation.Alipay.json"
+    },
+    {
+      "id": "Federation.DingTalk",
+      "packageId": "TKWF.Federation.DingTalk",
+      "kind": "platform",
+      "status": "active",
+      "released": {
+        "version": "0.4.2"
+      },
+      "detail": "extensions/Federation.DingTalk.json"
+    },
+    {
+      "id": "Federation.Google",
+      "packageId": "TKWF.Federation.Google",
+      "kind": "platform",
+      "status": "active",
+      "released": {
+        "version": "0.3.1"
+      },
+      "detail": "extensions/Federation.Google.json"
+    },
+    {
+      "id": "Federation.Microsoft",
+      "packageId": "TKWF.Federation.Microsoft",
+      "kind": "platform",
+      "status": "active",
+      "released": {
+        "version": "0.3.1"
+      },
+      "detail": "extensions/Federation.Microsoft.json"
+    },
+    {
+      "id": "Federation.Oidc",
+      "packageId": "TKWF.Federation.Oidc",
+      "kind": "platform",
+      "status": "active",
+      "released": {
+        "version": "0.3.1"
+      },
+      "detail": "extensions/Federation.Oidc.json"
+    },
+    {
+      "id": "Federation.QQ",
+      "packageId": "TKWF.Federation.QQ",
+      "kind": "platform",
+      "status": "active",
+      "released": {
+        "version": "0.4.1"
+      },
+      "detail": "extensions/Federation.QQ.json"
+    },
+    {
+      "id": "Federation.WeChat",
+      "packageId": "TKWF.Federation.WeChat",
+      "kind": "platform",
+      "status": "active",
+      "released": {
+        "version": "0.18.0"
+      },
+      "detail": "extensions/Federation.WeChat.json"
+    },
+    {
+      "id": "Federation.WeChat.MessageGateway",
+      "packageId": "TKWF.Federation.WeChat.MessageGateway",
+      "kind": "platform",
+      "status": "active",
+      "released": {
+        "version": "0.1.1"
+      },
+      "detail": "extensions/Federation.WeChat.MessageGateway.json"
+    },
+    {
+      "id": "Federation.WeCom",
+      "packageId": "TKWF.Federation.WeCom",
+      "kind": "platform",
+      "status": "active",
+      "released": {
+        "version": "0.4.2"
+      },
+      "detail": "extensions/Federation.WeCom.json"
+    },
+    {
+      "id": "FileManagement",
+      "packageId": "TKWF.Ext.FileManagement",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "文件管理",
+      "summary": "目录树 + 文件元数据 SHA256/去重 + 版本化 + 配额（用户级）+ 上传 10 步安全链。",
+      "categories": [
+        "file",
+        "storage"
+      ],
+      "released": {
+        "version": "0.4.1"
+      },
+      "detail": "extensions/FileManagement.json"
+    },
+    {
+      "id": "HealthCheck",
+      "packageId": "TKWF.Ext.HealthCheck",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "健康检查",
+      "summary": "net10 内置 HealthChecks + /health 端点 + 内置 DB 探针；Web 装配钩子。",
+      "categories": [
+        "infrastructure"
+      ],
+      "released": {
+        "version": "0.3.0"
+      },
+      "detail": "extensions/HealthCheck.json"
+    },
+    {
+      "id": "Identity",
+      "packageId": "TKWF.Ext.Identity",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "身份管理",
+      "summary": "用户/角色/用户角色分配 + PasswordHasher 凭据验证 + VEntity 用户角色视图。",
+      "categories": [
+        "identity"
+      ],
+      "released": {
+        "version": "0.5.3"
+      },
+      "detail": "extensions/Identity.json"
+    },
+    {
+      "id": "Metrics",
+      "packageId": "TKWF.Ext.Metrics",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "指标计算引擎",
+      "summary": "规格文档驱动复合指标计算（复购率/留存/同期群/漏斗/时段桶/比率）+ 指标结果持久化契约。",
+      "categories": [
+        "analytics"
+      ],
+      "released": {
+        "version": "0.2.1"
+      },
+      "detail": "extensions/Metrics.json"
+    },
+    {
+      "id": "MFA",
+      "packageId": "TKWF.Ext.MFA",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "多因素认证",
+      "summary": "TOTP（RFC6238 自研）与短信验证码双方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GC",
+      "categories": [
+        "authentication",
+        "security"
+      ],
+      "released": {
+        "version": "0.3.0"
+      },
+      "detail": "extensions/MFA.json"
+    },
+    {
+      "id": "Navigation",
+      "packageId": "TKWF.Ext.Navigation",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "导航菜单",
+      "summary": "菜单数据模型 / 贡献机制 / 权限过滤（从主框架迁出）。",
+      "categories": [
+        "ui",
+        "authorization"
+      ],
+      "released": {
+        "version": "0.1.2"
+      },
+      "detail": "extensions/Navigation.json"
+    },
+    {
+      "id": "Navigation.Abstractions",
+      "packageId": "TKWF.Ext.Navigation.Abstractions",
+      "kind": "abstractions",
+      "status": "active",
+      "released": {
+        "version": "0.1.0"
+      },
+      "detail": "extensions/Navigation.Abstractions.json"
+    },
+    {
+      "id": "Notifications",
+      "packageId": "TKWF.Ext.Notifications",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "通知中心",
+      "summary": "站内通知收件箱+订阅+事件驱动通知+多通道（Email/SignalR）+ 用户偏好路由与逐用户权限门控。",
+      "categories": [
+        "notification",
+        "messaging"
+      ],
+      "released": {
+        "version": "0.6.3"
+      },
+      "detail": "extensions/Notifications.json"
+    },
+    {
+      "id": "Notifications.SignalR",
+      "packageId": "TKWF.Ext.Notifications.SignalR",
+      "kind": "main",
+      "assemblyRole": "integration",
+      "status": "active",
+      "maturity": "beta",
+      "title": "通知实时推送通道",
+      "summary": "通知中心 SignalR 实时推送通道（Hub 类型锚 + best-effort 推送 + 端点映射），服务端非 UI",
+      "categories": [
+        "notification",
+        "messaging"
+      ],
+      "released": {
+        "version": "0.2.0"
+      },
+      "detail": "extensions/Notifications.SignalR.json"
+    },
+    {
+      "id": "OrganizationUnit",
+      "packageId": "TKWF.Ext.OrganizationUnit",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "组织单元",
+      "summary": "树形部门/团队/分组 + 物化路径 Level/Path + 循环防护/删除保护 + 用户关联 + VEntity 下推",
+      "categories": [
+        "identity"
+      ],
+      "released": {
+        "version": "0.5.0"
+      },
+      "detail": "extensions/OrganizationUnit.json"
+    },
+    {
+      "id": "Permissions",
+      "packageId": "TKWF.Ext.Permissions",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "细粒度权限",
+      "summary": "方法级/端点级权限校验，fail-closed，支持多用户批量检查，编译期权限名校验（PERM001）。",
+      "categories": [
+        "security",
+        "authorization"
+      ],
+      "released": {
+        "version": "0.9.10"
+      },
+      "detail": "extensions/Permissions.json"
+    },
+    {
+      "id": "Permissions.Abstractions",
+      "packageId": "TKWF.Ext.Permissions.Abstractions",
+      "kind": "abstractions",
+      "status": "active",
+      "released": {
+        "version": "0.2.2"
+      },
+      "detail": "extensions/Permissions.Abstractions.json"
+    },
+    {
+      "id": "Permissions.Validation",
+      "packageId": "TKWF.Ext.Permissions.Validation",
+      "kind": "tool",
+      "status": "active",
+      "released": {
+        "version": "0.1.1"
+      },
+      "detail": "extensions/Permissions.Validation.json"
+    },
+    {
+      "id": "PrintTemplates",
+      "packageId": "TKWF.Ext.PrintTemplates",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "打印模板",
+      "summary": "Scriban 沙箱渲染 + 模板版本化（Draft/Active/Archived 生命周期）。",
+      "categories": [
+        "data",
+        "infrastructure"
+      ],
+      "released": {
+        "version": "0.3.0"
+      },
+      "detail": "extensions/PrintTemplates.json"
+    },
+    {
+      "id": "RateLimiting",
+      "packageId": "TKWF.Ext.RateLimiting",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "限流",
+      "summary": "ASP.NET Core 限流接线（IP/用户分区 + 429/Retry-After），与 Domain [RateL",
+      "categories": [
+        "security",
+        "infrastructure"
+      ],
+      "released": {
+        "version": "0.3.1"
+      },
+      "detail": "extensions/RateLimiting.json"
+    },
+    {
+      "id": "SecurityLog",
+      "packageId": "TKWF.Ext.SecurityLog",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "安全日志",
+      "summary": "登录/登出/改密/重置/锁定/注册/挑战事件记录 + IP/UA/结果 + 异常检测聚合 + 保留清理。",
+      "categories": [
+        "security",
+        "audit"
+      ],
+      "released": {
+        "version": "0.5.2"
+      },
+      "detail": "extensions/SecurityLog.json"
+    },
+    {
+      "id": "SecurityLog.Abstractions",
+      "packageId": "TKWF.Ext.SecurityLog.Abstractions",
+      "kind": "abstractions",
+      "status": "active",
+      "released": {
+        "version": "0.1.1"
+      },
+      "detail": "extensions/SecurityLog.Abstractions.json"
+    },
+    {
+      "id": "Settings",
+      "packageId": "TKWF.Ext.Settings",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "设置管理",
+      "summary": "全局/用户级配置持久化 + 分层读取。",
+      "categories": [
+        "infrastructure",
+        "data"
+      ],
+      "released": {
+        "version": "0.3.1"
+      },
+      "detail": "extensions/Settings.json"
+    },
+    {
+      "id": "Sms.Abstractions",
+      "packageId": "TKWF.Sms.Abstractions",
+      "kind": "abstractions",
+      "status": "preview",
+      "detail": "extensions/Sms.Abstractions.json"
+    },
+    {
+      "id": "Sms.Aliyun",
+      "packageId": "TKWF.Sms.Aliyun",
+      "kind": "platform",
+      "status": "preview",
+      "detail": "extensions/Sms.Aliyun.json"
+    },
+    {
+      "id": "Sms.TencentCloud",
+      "packageId": "TKWF.Sms.TencentCloud",
+      "kind": "platform",
+      "status": "preview",
+      "detail": "extensions/Sms.TencentCloud.json"
+    },
+    {
+      "id": "SmsCode",
+      "packageId": "TKWF.Ext.SmsCode",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "短信验证码",
+      "summary": "短信验证码引擎：SHA256 存储 + 单次消费 CAS + 重发作废旧码 + 频控独立桶 + CAPTCHA 门禁。",
+      "categories": [
+        "authentication",
+        "security"
+      ],
+      "released": {
+        "version": "0.1.0"
+      },
+      "detail": "extensions/SmsCode.json"
+    },
+    {
+      "id": "SmsCode.Abstractions",
+      "packageId": "TKWF.Ext.SmsCode.Abstractions",
+      "kind": "abstractions",
+      "status": "preview",
+      "detail": "extensions/SmsCode.Abstractions.json"
+    },
+    {
+      "id": "Tagging",
+      "packageId": "TKWF.Ext.Tagging",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "标签服务",
+      "summary": "标签存储扩展：批量匹配（AC 自动机 DictMatch）+ Options 配置 + 聚合 SQL 下推。",
+      "categories": [
+        "data"
+      ],
+      "released": {
+        "version": "0.4.6"
+      },
+      "detail": "extensions/Tagging.json"
+    },
+    {
+      "id": "TrustCenter",
+      "packageId": "TKWF.Ext.TrustCenter",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "信任中枢",
+      "summary": "应用间信任中枢：应用注册（白名单/scope/AES-GCM credential）+ token2（ES256 独立密",
+      "categories": [
+        "authentication",
+        "security"
+      ],
+      "released": {
+        "version": "0.4.0"
+      },
+      "detail": "extensions/TrustCenter.json"
+    },
+    {
+      "id": "TrustCenter.Abstractions",
+      "packageId": "TKWF.Ext.TrustCenter.Abstractions",
+      "kind": "abstractions",
+      "status": "active",
+      "released": {
+        "version": "0.4.0"
+      },
+      "detail": "extensions/TrustCenter.Abstractions.json"
+    },
+    {
+      "id": "UI.Abstractions",
+      "packageId": "TKWF.Ext.UI.Abstractions",
+      "kind": "abstractions",
+      "status": "active",
+      "released": {
+        "version": "0.1.1"
+      },
+      "detail": "extensions/UI.Abstractions.json"
+    },
+    {
+      "id": "UserCenter",
+      "packageId": "TKWF.Ext.UserCenter",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "retired",
+      "title": "UserCenter",
+      "released": {
+        "version": "0.1.0"
+      },
+      "detail": "extensions/UserCenter.json"
+    },
+    {
+      "id": "UserCenter.Abstractions",
+      "packageId": "TKWF.Ext.UserCenter.Abstractions",
+      "kind": "abstractions",
+      "status": "retired",
+      "released": {
+        "version": "0.1.0"
+      },
+      "detail": "extensions/UserCenter.Abstractions.json"
+    },
+    {
+      "id": "WeChatChannels",
+      "packageId": "TKWF.Ext.WeChatChannels",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "微信通道底座",
+      "summary": "公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生。",
+      "categories": [
+        "wechat",
+        "integration"
+      ],
+      "released": {
+        "version": "0.1.1"
+      },
+      "detail": "extensions/WeChatChannels.json"
+    },
+    {
+      "id": "WeChatChannels.Abstractions",
+      "packageId": "TKWF.Ext.WeChatChannels.Abstractions",
+      "kind": "abstractions",
+      "status": "active",
+      "released": {
+        "version": "0.1.1"
+      },
+      "detail": "extensions/WeChatChannels.Abstractions.json"
+    },
+    {
+      "id": "WeChatOperations",
+      "packageId": "TKWF.Ext.WeChatOperations",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "微信公众号运营",
+      "summary": "公众号运营：素材/回复规则/菜单发布链/订阅统计/交互日志 + 消息网关（路由/幂等/转发/熔断）。",
+      "categories": [
+        "wechat",
+        "workflow"
+      ],
+      "released": {
+        "version": "0.11.0"
+      },
+      "detail": "extensions/WeChatOperations.json"
+    }
+  ]
+}

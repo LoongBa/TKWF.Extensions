@@ -1,0 +1,57 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "TrustCenter",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "信任中枢"
+  },
+  "summary": "应用间信任中枢：应用注册（白名单/scope/AES-GCM credential）+ token2（ES256 独立密钥/JWKS）+ accesscode。",
+  "categories": [
+    "authentication",
+    "security"
+  ],
+  "keywords": [
+    "信任",
+    "token2",
+    "accesscode",
+    "JWKS",
+    "应用注册"
+  ],
+  "chooseWhen": [
+    "需要跨应用信任签发（token2/accesscode）"
+  ],
+  "notFor": [
+    "需要登录编排 → AuthCenter"
+  ],
+  "capabilities": [
+    {
+      "id": "token",
+      "title": "token2 签发",
+      "summary": "ES256 签发与 JWKS。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IToken2Service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.TrustCenter"
+    ]
+  },
+  "cost": {
+    "setup": "high",
+    "tables": 2,
+    "migrations": true,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/TrustCenter/信任中心-使用指南.md"
+  },
+  "notes": []
+}

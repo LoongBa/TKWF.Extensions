@@ -1,0 +1,67 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "AuditLogging",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "审计日志"
+  },
+  "summary": "审计日志持久化（FreeSql）+ SG1 实体 + 查询 API + 统计聚合与清理。",
+  "categories": [
+    "audit",
+    "security"
+  ],
+  "keywords": [
+    "审计",
+    "audit",
+    "日志",
+    "清理"
+  ],
+  "chooseWhen": [
+    "需要持久化审计日志与查询/聚合"
+  ],
+  "notFor": [
+    "需要安全事件日志 → SecurityLog"
+  ],
+  "capabilities": [
+    {
+      "id": "write",
+      "title": "审计写入",
+      "summary": "业务/操作审计写入。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IAuditLogWriter"
+      ]
+    },
+    {
+      "id": "query",
+      "title": "审计查询",
+      "summary": "查询与聚合统计。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IAuditLogQueryService"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.AuditLogging"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/AuditLogging/审计日志扩展-使用指南.md"
+  },
+  "notes": []
+}

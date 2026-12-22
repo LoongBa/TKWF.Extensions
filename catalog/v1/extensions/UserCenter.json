@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.0",
+  "id": "UserCenter",
+  "packageId": "TKWF.Ext.UserCenter",
+  "kind": "main",
+  "status": "retired",
+  "title": "UserCenter",
+  "summary": null,
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.UserCenter"
+    ],
+    "initializer": null,
+    "registryName": null,
+    "webExtension": null,
+    "configSections": [],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": []
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "docs": {
+    "readme": null,
+    "guide": null,
+    "adr": []
+  },
+  "released": {
+    "version": "0.1.0",
+    "tag": "UserCenter/v0.1.0",
+    "date": "2026-10-01",
+    "nuget": "unknown"
+  },
+  "head": null,
+  "releases": [],
+  "latestAdaptation": null,
+  "notes": [],
+  "assemblyRole": "core"
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "OrganizationUnit",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "组织单元"
+  },
+  "summary": "树形部门/团队/分组 + 物化路径 Level/Path + 循环防护/删除保护 + 用户关联 + VEntity 下推。",
+  "categories": [
+    "identity"
+  ],
+  "keywords": [
+    "组织",
+    "部门",
+    "树",
+    "物化路径"
+  ],
+  "chooseWhen": [
+    "需要树形组织结构与用户归属"
+  ],
+  "notFor": [
+    "只需角色权限 → Identity"
+  ],
+  "capabilities": [
+    {
+      "id": "tree",
+      "title": "组织树",
+      "summary": "树维护 + 子树/祖先查询。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "member",
+      "title": "用户归属",
+      "summary": "用户-组织关联。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.OrganizationUnit"
+    ]
+  },
+  "cost": {
+    "setup": "medium",
+    "tables": 2,
+    "migrations": true,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/OrganizationUnit/组织单元扩展-使用指南.md"
+  },
+  "notes": []
+}

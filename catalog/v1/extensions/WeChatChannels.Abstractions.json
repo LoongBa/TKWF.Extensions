@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0",
+  "id": "WeChatChannels.Abstractions",
+  "packageId": "TKWF.Ext.WeChatChannels.Abstractions",
+  "kind": "abstractions",
+  "status": "active",
+  "title": "WeChatChannels.Abstractions",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Ext.WeChatChannels.Abstractions"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "Permissions.Abstractions"
+      }
+    ],
+    "thirdParty": []
+  },
+  "released": {
+    "version": "0.1.1",
+    "tag": "WeChatChannels.Abstractions/v0.1.1",
+    "date": "2026-11-05",
+    "nuget": "unknown"
+  }
+}

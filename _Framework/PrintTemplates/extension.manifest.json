@@ -1,0 +1,61 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "PrintTemplates",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "打印模板"
+  },
+  "summary": "Scriban 沙箱渲染 + 模板版本化（Draft/Active/Archived 生命周期）。",
+  "categories": [
+    "data",
+    "infrastructure"
+  ],
+  "keywords": [
+    "打印",
+    "模板",
+    "Scriban",
+    "版本"
+  ],
+  "chooseWhen": [
+    "需要可版本化的打印模板渲染"
+  ],
+  "notFor": [
+    "需要通用文件存储 → FileManagement"
+  ],
+  "capabilities": [
+    {
+      "id": "render",
+      "title": "模板渲染",
+      "summary": "沙箱渲染与渲染上下文。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "version",
+      "title": "模板版本",
+      "summary": "生命周期管理。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.PrintTemplates"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 2,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/PrintTemplates/打印模板扩展-使用指南.md"
+  },
+  "notes": []
+}

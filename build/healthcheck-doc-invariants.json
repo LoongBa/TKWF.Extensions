@@ -25,5 +25,20 @@
     "file": "README.md",
     "mustContain": ["docs/versions.json"],
     "note": "根 README 必须保留机器可读版本清单指引（tag 为事实源）"
+  },
+  {
+    "file": "README.md",
+    "mustContain": ["catalog/v1"],
+    "note": "根 README 必须保留机器可读目录入口（Extension Catalog 选型/升级）"
+  },
+  {
+    "file": "docs/AGENTS.md",
+    "mustContain": ["catalog/v1"],
+    "note": "AGENTS 路由必须含 catalog 条目（选型/升级指引入口）"
+  },
+  {
+    "file": "Agents_TKWF_Ext.md",
+    "mustContain": ["更新扩展清单", "gen-catalog\\.ps1"],
+    "note": "发布新扩展或更新扩展后必须更新扩展清单（2026-12-23 用户裁定；catalog/v1 由 gen-catalog.ps1 生成）"
   }
 ]

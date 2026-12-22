@@ -1,0 +1,55 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Captcha",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "人机验证"
+  },
+  "summary": "SVG 人机验证（零第三方依赖）+ 答案 SHA256 + per-challenge 自锁 + 恒 fail-closed；Provider 扩展点。",
+  "categories": [
+    "security"
+  ],
+  "keywords": [
+    "验证码",
+    "CAPTCHA",
+    "人机验证",
+    "SVG"
+  ],
+  "chooseWhen": [
+    "需要表单/接口人机验证"
+  ],
+  "notFor": [
+    "需要短信验证码 → SmsCode"
+  ],
+  "capabilities": [
+    {
+      "id": "challenge",
+      "title": "挑战与校验",
+      "summary": "生成 SVG 挑战并校验。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "ICaptchaService"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Captcha"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/SmsCode/SMS验证码扩展-使用指南.md"
+  },
+  "notes": []
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Sms.Aliyun",
+  "packageId": "TKWF.Sms.Aliyun",
+  "kind": "platform",
+  "status": "preview",
+  "title": "Sms.Aliyun",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Sms.Aliyun"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": []
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "released": null
+}

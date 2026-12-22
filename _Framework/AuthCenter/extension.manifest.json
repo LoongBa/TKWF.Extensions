@@ -1,0 +1,68 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "AuthCenter",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "认证中心"
+  },
+  "summary": "认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌。",
+  "categories": [
+    "authentication",
+    "identity",
+    "security"
+  ],
+  "keywords": [
+    "认证",
+    "登录",
+    "令牌",
+    "JWT",
+    "IdP",
+    "MFA"
+  ],
+  "chooseWhen": [
+    "需要集中式认证/令牌签发与登录编排"
+  ],
+  "notFor": [
+    "只有外部 IdP 连接 → Federation"
+  ],
+  "capabilities": [
+    {
+      "id": "login",
+      "title": "登录编排",
+      "summary": "认证矩阵 + 登录保护。",
+      "surface": [
+        "domain-service",
+        "endpoint"
+      ]
+    },
+    {
+      "id": "token",
+      "title": "令牌体系",
+      "summary": "RS256 签发/刷新/黑名单。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.AuthCenter"
+    ]
+  },
+  "cost": {
+    "setup": "high",
+    "tables": 3,
+    "migrations": true,
+    "externalServices": [
+      "Federation",
+      "TrustCenter"
+    ]
+  },
+  "docs": {
+    "guide": "docs/AuthCenter/认证中心-使用指南.md"
+  },
+  "notes": []
+}

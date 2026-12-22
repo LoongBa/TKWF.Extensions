@@ -1,0 +1,112 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/LoongBa/TKWF.Extensions/main/catalog/v1/manifest.schema.json",
+  "title": "TKWF extension manifest (manual selection metadata)",
+  "description": "人工维护的选型元数据，置于 _Framework/{Ext}/extension.manifest.json。可派生事实（版本/tag/依赖/基线/初始化器/配置节/实体等）不在此文件，ground truth 由 gen-catalog.ps1 扫描。",
+  "type": "object",
+  "required": ["id", "kind", "title", "summary", "categories"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "description": "与 _Framework 目录名一致" },
+    "kind": { "enum": ["main", "abstractions", "platform", "tool"] },
+    "status": { "enum": ["active", "preview", "deprecated", "retired"], "default": "active" },
+    "maturity": { "enum": ["experimental", "beta", "stable"], "default": "beta" },
+    "title": { "$ref": "#/definitions/localizedText" },
+    "summary": { "type": "string", "maxLength": 240 },
+    "summaryEn": { "type": "string" },
+    "categories": {
+      "type": "array",
+      "items": {
+        "enum": ["identity", "authentication", "authorization", "security", "audit", "notification", "messaging", "integration", "workflow", "file", "storage", "data", "analytics", "scheduling", "ui", "infrastructure", "wechat", "platform"]
+      },
+      "minItems": 1
+    },
+    "keywords": { "type": "array", "items": { "type": "string" } },
+    "chooseWhen": { "type": "array", "items": { "type": "string" } },
+    "notFor": { "type": "array", "items": { "type": "string" } },
+    "alternatives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "relation"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "relation": { "enum": ["complements", "depends-on", "replaces", "overlaps"] },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "summary"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "summary": { "type": "string" },
+          "surface": { "type": "array", "items": { "type": "string" } },
+          "entryPoints": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "integration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "form": { "enum": ["contract", "self-contained", "platform", "meta"] },
+        "packages": { "type": "array", "items": { "type": "string" } },
+        "ui": { "type": ["string", "null"] }
+      }
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setup": { "enum": ["low", "medium", "high"] },
+        "tables": { "type": "integer", "minimum": 0 },
+        "migrations": { "type": "boolean" },
+        "externalServices": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "docs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "guide": { "type": "string" },
+        "adr": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "notes": { "type": "array", "items": { "type": "string" } },
+    "adaptations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["version", "breaking"],
+        "additionalProperties": false,
+        "properties": {
+          "version": { "type": "string" },
+          "breaking": { "type": "boolean" },
+          "required": { "type": "boolean" },
+          "axes": {
+            "type": "array",
+            "items": { "enum": ["contract", "endpoint", "sg", "config", "wiring", "data", "permission", "runtime"] }
+          },
+          "doc": { "type": ["string", "null"] },
+          "summary": { "type": "string" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "localizedText": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "additionalProperties": false, "properties": { "zh": { "type": "string" }, "en": { "type": "string" } } }
+      ]
+    }
+  }
+}

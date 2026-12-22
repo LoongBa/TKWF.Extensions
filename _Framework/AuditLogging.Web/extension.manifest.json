@@ -1,0 +1,53 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "AuditLogging.Web",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "审计业务读面 Web 端点"
+  },
+  "summary": "业务审计受控 REST 读面（列表安全 DTO + 受控详情），opt-in。",
+  "categories": [
+    "audit",
+    "ui"
+  ],
+  "keywords": [
+    "审计",
+    "REST",
+    "读面",
+    "web"
+  ],
+  "chooseWhen": [
+    "需要通过 REST 暴露业务审计读面"
+  ],
+  "notFor": [
+    "需要写审计 → AuditLogging"
+  ],
+  "capabilities": [
+    {
+      "id": "read",
+      "title": "业务审计读面",
+      "summary": "受控列表/详情端点。",
+      "surface": [
+        "web"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.AuditLogging.Web"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/AuditLogging/审计日志扩展-使用指南.md"
+  },
+  "notes": []
+}

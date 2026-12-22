@@ -1,0 +1,167 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Settings",
+  "packageId": "TKWF.Ext.Settings",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "设置管理"
+  },
+  "summary": "全局/用户级配置持久化 + 分层读取。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Settings"
+    ],
+    "initializer": "SettingsExtensionInitializer",
+    "registryName": "Settings",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Settings"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "FreeSql",
+      "Microsoft.Extensions.Caching.Memory"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/Settings/README.md",
+    "guide": "docs/Settings/设置管理扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.3.1",
+    "tag": "Settings/v0.3.1",
+    "date": "2026-10-07",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.3.1-preview.8",
+    "aheadOfLatestTag": 8,
+    "date": "2026-11-23"
+  },
+  "releases": [
+    {
+      "version": "0.3.1",
+      "tag": "Settings/v0.3.1",
+      "date": "2026-10-07",
+      "frameworkBaseline": "4.10.65",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.0",
+      "tag": "Settings/v0.3.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.4",
+      "tag": "Settings/v0.1.4",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.3",
+      "tag": "Settings/v0.1.3",
+      "date": "2026-10-02",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.2",
+      "tag": "Settings/v0.1.2",
+      "date": "2026-09-15",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "infrastructure",
+    "data"
+  ],
+  "keywords": [
+    "设置",
+    "配置",
+    "分层读取"
+  ],
+  "chooseWhen": [
+    "需要持久化全局/用户级设置"
+  ],
+  "notFor": [
+    "需要特性开关 → FeatureManagement"
+  ],
+  "capabilities": [
+    {
+      "id": "get",
+      "title": "分层读取",
+      "summary": "全局/用户级分层读取。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "ISettingManager"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  }
+}

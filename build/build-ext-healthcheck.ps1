@@ -166,6 +166,7 @@ $script:CheckCatalog = @(
     @{ Id = 'HK-D1'; Name = '版本一致性（tag/versions.json/README）' }
     @{ Id = 'HK-D2'; Name = '指南中 API 类型存在性' }
     @{ Id = 'HK-D3'; Name = '指南配置键与代码一致' }
+    @{ Id = 'HK-D4'; Name = '扩展目录完整性（catalog/index/schema/manifest）' }
     @{ Id = 'HK-E1'; Name = 'tag 命名规范' }
     @{ Id = 'HK-E2'; Name = 'CPM/框架基线一致性' }
     @{ Id = 'HK-E3'; Name = '部署 refs 一致性（只读）' }
@@ -965,6 +966,49 @@ function Invoke-HKD3 {
     }
 }
 
+function Invoke-HKD4 {
+    $catDir = Join-Path $Repo 'catalog/v1'
+    $idxPath = Join-Path $catDir 'index.json'
+    if (-not (Test-Path -LiteralPath $idxPath)) {
+        Add-Finding 'HK-D4' 'P1' 'catalog 目录缺失' 'catalog/v1/index.json' '运行 build/gen-catalog.ps1 并提交生成物'
+        return
+    }
+    foreach ($need in @('schema.json', 'manifest.schema.json', 'extension.schema.json', 'llms.txt', 'index.md')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $catDir $need))) {
+            Add-Finding 'HK-D4' 'P1' "catalog 缺文件 $need" 'catalog/v1' '运行 build/gen-catalog.ps1 并提交'
+        }
+    }
+    try { $idx = (Read-Text $idxPath) | ConvertFrom-Json } catch { Add-Finding 'HK-D4' 'P1' 'index.json 解析失败' 'catalog/v1/index.json' $_.Exception.Message '重跑 gen-catalog.ps1'; return }
+    $entries = @($idx.extensions)
+    if ($entries.Count -eq 0) { Add-Finding 'HK-D4' 'P1' 'index.json 无条目' 'catalog/v1/index.json' '' '重跑 gen-catalog.ps1' }
+    if ($idx.counts -and $idx.counts.total -ne $entries.Count) {
+        Add-Finding 'HK-D4' 'P1' 'index counts.total 与条目数不一致' 'catalog/v1/index.json' "counts.total=$($idx.counts.total) / entries=$($entries.Count)" '重跑 gen-catalog.ps1'
+    }
+    $byId = @{}
+    foreach ($e in $entries) { $byId[$e.id] = $e }
+    # 每个构建项目应有目录条目（用 PackageId 或 id 匹配）
+    foreach ($p in $script:BuildableProjects) {
+        if (-not (Test-InScope $p.Dir)) { continue }
+        $hit = $entries | Where-Object { $_.id -eq $p.Dir } | Select-Object -First 1
+        if (-not $hit) { Add-Finding 'HK-D4' 'P2' '构建项目未出现在目录' $p.Dir 'catalog/v1/index.json' '重跑 gen-catalog.ps1' }
+    }
+    # 主包（非退役）应有 manifest 与 detail
+    foreach ($e in $entries) {
+        if ($e.kind -ne 'main' -or $e.status -eq 'retired') { continue }
+        $mp = Join-Path (Join-Path (Join-Path $Repo '_Framework') $e.id) 'extension.manifest.json'
+        if (-not (Test-Path -LiteralPath $mp)) { Add-Finding 'HK-D4' 'P2' '主包缺 extension.manifest.json' $e.id '补 manifest（选型元数据）' }
+        if ($e.detail -and -not (Test-Path -LiteralPath (Join-Path $catDir ($e.detail -replace '/', [System.IO.Path]::DirectorySeparatorChar)))) {
+            Add-Finding 'HK-D4' 'P1' '详情缺失' $e.id "catalog/v1/$($e.detail)" '重跑 gen-catalog.ps1'
+        }
+    }
+    # README / AGENTS 指引
+    if ((Read-Text $RootReadme) -notmatch 'catalog/v1') { Add-Finding 'HK-D4' 'P2' 'README 缺 catalog 指引' 'README.md' '' '补机器可读目录入口' }
+    $agentsPath = Join-Path $DocsRoot 'AGENTS.md'
+    if ((Test-Path -LiteralPath $agentsPath) -and ((Read-Text $agentsPath) -notmatch 'catalog/v1')) {
+        Add-Finding 'HK-D4' 'P2' 'AGENTS 路由缺 catalog 条目' 'docs/AGENTS.md' '' '补 catalog 路由（选型/升级）'
+    }
+}
+
 function Invoke-HKE1 {
     $legacyPrefixes = @('Authentication', 'UserCenter', 'UserCenter.Abstractions', 'SSO', 'KeyStore')
     foreach ($t in $script:Tags) {
@@ -1225,7 +1269,7 @@ function Invoke-HKF2 {
 $started = Get-Date
 $l0Checks = @('Invoke-HKA1', 'Invoke-HKA2', 'Invoke-HKA3', 'Invoke-HKC1', 'Invoke-HKC2', 'Invoke-HKC4', 'Invoke-HKE1', 'Invoke-HKG2')
 $l1Checks = $l0Checks + @('Invoke-HKA4', 'Invoke-HKA5', 'Invoke-HKA6', 'Invoke-HKA7', 'Invoke-HKB1', 'Invoke-HKB2', 'Invoke-HKB3', 'Invoke-HKB4', 'Invoke-HKB5',
-    'Invoke-HKC3', 'Invoke-HKD1', 'Invoke-HKD2', 'Invoke-HKD3', 'Invoke-HKE2', 'Invoke-HKE3', 'Invoke-HKE4', 'Invoke-HKF3', 'Invoke-HKG1', 'Invoke-HKG3', 'Invoke-HKG4')
+    'Invoke-HKC3', 'Invoke-HKD1', 'Invoke-HKD2', 'Invoke-HKD3', 'Invoke-HKD4', 'Invoke-HKE2', 'Invoke-HKE3', 'Invoke-HKE4', 'Invoke-HKF3', 'Invoke-HKG1', 'Invoke-HKG3', 'Invoke-HKG4')
 $checks = if ($Mode -eq 'L0') { $l0Checks } else { $l1Checks }
 if ($WithBuild) { $checks += 'Invoke-HKF1' }
 if ($WithTests) { $checks += 'Invoke-HKF2' }

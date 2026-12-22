@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Federation.Microsoft",
+  "packageId": "TKWF.Federation.Microsoft",
+  "kind": "platform",
+  "status": "active",
+  "title": "Federation.Microsoft",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Federation.Microsoft"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "released": {
+    "version": "0.3.1",
+    "tag": "Federation.Microsoft/v0.3.1",
+    "date": "2026-10-21",
+    "nuget": "unknown"
+  }
+}

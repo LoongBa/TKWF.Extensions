@@ -1,0 +1,53 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "BackgroundJobs.Quartz",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "Quartz AdoJobStore 封装"
+  },
+  "summary": "Quartz AdoJobStore 一键封装（12 表自动建表/集群配置）。",
+  "categories": [
+    "scheduling",
+    "infrastructure"
+  ],
+  "keywords": [
+    "Quartz",
+    "AdoJobStore",
+    "集群",
+    "调度"
+  ],
+  "chooseWhen": [
+    "需要使用 Quartz 持久化/集群调度"
+  ],
+  "notFor": [
+    "只需任务执行历史 → BackgroundJobs"
+  ],
+  "capabilities": [
+    {
+      "id": "store",
+      "title": "AdoJobStore",
+      "summary": "一键配置持久化任务存储。",
+      "surface": [
+        "wiring"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.BackgroundJobs.Quartz"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 12,
+    "migrations": true,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/BackgroundJobs/后台任务持久化扩展-使用指南.md"
+  },
+  "notes": []
+}

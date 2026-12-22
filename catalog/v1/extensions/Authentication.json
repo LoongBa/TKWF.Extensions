@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Authentication",
+  "packageId": "TKWF.Ext.Authentication",
+  "kind": "main",
+  "status": "retired",
+  "title": "Authentication",
+  "summary": null,
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Authentication"
+    ],
+    "initializer": null,
+    "registryName": null,
+    "webExtension": null,
+    "configSections": [],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": []
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "docs": {
+    "readme": null,
+    "guide": null,
+    "adr": []
+  },
+  "released": {
+    "version": "0.5.4",
+    "tag": "Authentication/v0.5.4",
+    "date": "2026-10-05",
+    "nuget": "unknown"
+  },
+  "head": null,
+  "releases": [],
+  "latestAdaptation": null,
+  "notes": [],
+  "assemblyRole": "core"
+}

@@ -1,0 +1,174 @@
+{
+  "schemaVersion": "1.0",
+  "id": "MFA",
+  "packageId": "TKWF.Ext.MFA",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "多因素认证"
+  },
+  "summary": "TOTP（RFC6238 自研）与短信验证码双方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.MFA"
+    ],
+    "initializer": "MFAExtensionInitializer",
+    "registryName": "MFA",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Mfa"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain",
+        "TKWF.Utility"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "FreeSql",
+      "FreeSql.Provider.Sqlite"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/MFA/README.md",
+    "guide": "docs/MFA/MFA多因素认证-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.3.0",
+    "tag": "MFA/v0.3.0",
+    "date": "2026-11-09",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.3.0-preview.2",
+    "aheadOfLatestTag": 2,
+    "date": "2026-11-23"
+  },
+  "releases": [
+    {
+      "version": "0.3.0",
+      "tag": "MFA/v0.3.0",
+      "date": "2026-11-09",
+      "frameworkBaseline": "4.10.116",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.2",
+      "tag": "MFA/v0.2.2",
+      "date": "2026-11-02",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.1",
+      "tag": "MFA/v0.2.1",
+      "date": "2026-10-08",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.0",
+      "tag": "MFA/v0.2.0",
+      "date": "2026-10-06",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.3",
+      "tag": "MFA/v0.1.3",
+      "date": "2026-10-04",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "authentication",
+    "security"
+  ],
+  "keywords": [
+    "MFA",
+    "TOTP",
+    "二次验证",
+    "恢复码"
+  ],
+  "chooseWhen": [
+    "需要第二因素（TOTP/短信）"
+  ],
+  "notFor": [
+    "只需密码登录 → AuthCenter"
+  ],
+  "capabilities": [
+    {
+      "id": "enroll",
+      "title": "绑定",
+      "summary": "绑定/解绑第二因素。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "challenge",
+      "title": "挑战验证",
+      "summary": "一次性票据挑战流。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "medium",
+    "tables": 1,
+    "migrations": true,
+    "externalServices": []
+  }
+}

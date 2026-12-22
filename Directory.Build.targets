@@ -1,0 +1,12 @@
+<Project>
+  <!--
+    选择元数据 extension.manifest.json 仅供 catalog 生成器（build/gen-catalog.ps1）消费，绝不进 nupkg。
+    必须放在 targets（SDK 默认 None glob 之后）才能从默认项中移除；放 props 阶段对默认 glob 无效。
+    Catalog 方案 R1 C6。
+  -->
+  <ItemGroup>
+    <None Update="extension.manifest.json" Pack="false" Visible="false" />
+    <None Remove="extension.manifest.json" />
+    <Content Remove="extension.manifest.json" />
+  </ItemGroup>
+</Project>

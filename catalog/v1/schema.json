@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/LoongBa/TKWF.Extensions/main/catalog/v1/schema.json",
+  "title": "TKWF.Ext catalog index.json",
+  "description": "紧凑选型索引（目标 ≤ 32KB）。完整详情见 extensions/{id}.json。内部测试期 schemaVersion 单版本直达，变更即 bump 并重生成。",
+  "type": "object",
+  "required": ["schemaVersion", "catalogVersion", "generatedAt", "source", "framework", "counts", "extensions"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "string" },
+    "catalogVersion": { "type": "string", "description": "yyyy-MM-dd.N" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "source": {
+      "type": "object",
+      "required": ["repo", "ref", "commit"],
+      "additionalProperties": false,
+      "properties": {
+        "repo": { "type": "string" },
+        "ref": { "type": "string" },
+        "commit": { "type": "string" }
+      }
+    },
+    "framework": {
+      "type": "object",
+      "required": ["baseline"],
+      "additionalProperties": false,
+      "properties": {
+        "baseline": { "type": ["string", "null"] },
+        "cpmRaw": { "type": ["string", "null"] },
+        "tag": { "type": ["string", "null"] },
+        "tagNote": { "type": "string" }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": ["total"],
+      "additionalProperties": false,
+      "properties": {
+        "total": { "type": "integer" },
+        "csproj": { "type": "integer" },
+        "main": { "type": "integer" },
+        "abstractions": { "type": "integer" },
+        "platform": { "type": "integer" },
+        "tool": { "type": "integer" },
+        "retired": { "type": "integer" },
+        "untagged": { "type": "integer" }
+      }
+    },
+    "extensions": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/indexEntry" }
+    }
+  },
+  "definitions": {
+    "indexEntry": {
+      "type": "object",
+      "required": ["id", "packageId", "kind", "status", "detail"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "packageId": { "type": "string" },
+        "kind": { "enum": ["main", "abstractions", "platform", "tool"] },
+        "assemblyRole": { "enum": ["core", "web", "integration"] },
+        "status": { "enum": ["active", "preview", "deprecated", "retired"] },
+        "maturity": { "enum": ["experimental", "beta", "stable"] },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "categories": { "type": "array", "items": { "type": "string" } },
+        "released": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "version": { "type": "string" },
+            "tag": { "type": "string" },
+            "date": { "type": "string" },
+            "nuget": { "type": ["boolean", "string"] }
+          }
+        },
+        "head": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "version": { "type": ["string", "null"] },
+            "aheadOfLatestTag": { "type": ["integer", "null"] },
+            "date": { "type": ["string", "null"] }
+          }
+        },
+        "latestAdaptation": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "required": { "type": ["boolean", "string"] },
+            "breaking": { "type": "boolean" },
+            "axes": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "detail": { "type": "string" }
+      }
+    }
+  }
+}

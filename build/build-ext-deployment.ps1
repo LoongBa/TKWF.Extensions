@@ -272,6 +272,44 @@ if (Test-Path $ExtRefsDir) {
   Write-Host "[INFO] build\extensions\refs 不存在——跳过同步（由框架 build-deployment.ps1 第 1b 步创建）" -ForegroundColor Yellow
 }
 
+# ── refs-manifest.json（DLL 模式已装版本检测唯一可靠源，Catalog 方案 §7.4）──
+# 不用 FileVersion 反推（MinVer tag 后构建自增）；版本 = DLL 对应包的最新 git tag，buildTime+SHA256 供审计。
+try {
+  $manifestPkgs = [ordered]@{}
+  foreach ($dll in $allExt) {
+    $base = $dll.BaseName          # 如 TKWF.Ext.Permissions
+    $id = $base -replace '^TKWF\.Ext\.', '' -replace '^TKWF\.Federation\.', 'Federation.' -replace '^TKWF\.Sms\.', 'Sms.'
+    $tag = $null; $ver = $null
+    try {
+      $tag = (git -C $ExtRepoRoot describe --tags --match "$id/v*" --abbrev=0 2>$null)
+      if (-not $tag) { $tag = (git -C $ExtRepoRoot describe --tags --match "$base/v*" --abbrev=0 2>$null) }
+      if ($tag) { $ver = ($tag -replace '^.*/v', '') }
+    } catch { }
+    $sha = (Get-FileHash -LiteralPath $dll.FullName -Algorithm SHA256).Hash
+    $manifestPkgs[$base] = [ordered]@{
+      id        = $id
+      version   = $ver
+      tag       = $tag
+      buildTime = $dll.LastWriteTime.ToString('yyyy-MM-ddTHH:mm:ss')
+      sha256    = $sha
+    }
+  }
+  $manifest = [ordered]@{
+    generatedAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    deployRoot  = $DeployRoot
+    count       = $allExt.Count
+    note        = 'DLL 模式已装版本检测（Catalog）；version 取最新 git tag，不用 FileVersion 反推'
+    packages    = $manifestPkgs
+  }
+  $enc8 = [System.Text.UTF8Encoding]::new($false)
+  $json = $manifest | ConvertTo-Json -Depth 8
+  [System.IO.File]::WriteAllText((Join-Path $RefsDir 'refs-manifest.json'), $json, $enc8)
+  if (Test-Path $ExtRefsDir) { [System.IO.File]::WriteAllText((Join-Path $ExtRefsDir 'refs-manifest.json'), $json, $enc8) }
+  Write-Host "=== refs-manifest.json 已生成（$($allExt.Count) 包）→ $RefsDir ===" -ForegroundColor Green
+} catch {
+  Write-Host "[WARN] refs-manifest.json 生成失败：$($_.Exception.Message)" -ForegroundColor Yellow
+}
+
 # ── -Zip 分发（仅扩展前缀 + 轻量说明，不打包整个部署根）──────
 if ($Zip) {
   if ($Ext) {

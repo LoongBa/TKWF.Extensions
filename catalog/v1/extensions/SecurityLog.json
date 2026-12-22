@@ -1,0 +1,186 @@
+{
+  "schemaVersion": "1.0",
+  "id": "SecurityLog",
+  "packageId": "TKWF.Ext.SecurityLog",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "安全日志"
+  },
+  "summary": "登录/登出/改密/重置/锁定/注册/挑战事件记录 + IP/UA/结果 + 异常检测聚合 + 保留清理。",
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.SecurityLog"
+    ],
+    "initializer": "SecurityLogExtensionInitializer",
+    "registryName": "SecurityLog",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:SecurityLog"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain",
+        "TKWF.Domain.FreeSql"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "AuditLogging.Abstractions"
+      },
+      {
+        "id": "SecurityLog.Abstractions"
+      }
+    ],
+    "thirdParty": [
+      "FreeSql"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/SecurityLog/README.md",
+    "guide": "docs/SecurityLog/安全日志扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.5.2",
+    "tag": "SecurityLog/v0.5.2",
+    "date": "2026-11-27",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.5.2-preview.2",
+    "aheadOfLatestTag": 2,
+    "date": "2026-12-01"
+  },
+  "releases": [
+    {
+      "version": "0.5.2",
+      "tag": "SecurityLog/v0.5.2",
+      "date": "2026-11-27",
+      "frameworkBaseline": "4.10.146",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.5.0",
+      "tag": "SecurityLog/v0.5.0",
+      "date": "2026-11-27",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.4.0",
+      "tag": "SecurityLog/v0.4.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.2",
+      "tag": "SecurityLog/v0.3.2",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.1",
+      "tag": "SecurityLog/v0.3.1",
+      "date": "2026-10-02",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "security",
+    "audit"
+  ],
+  "keywords": [
+    "安全日志",
+    "security",
+    "异常检测",
+    "清理"
+  ],
+  "chooseWhen": [
+    "需要记录安全事件与异常检测"
+  ],
+  "notFor": [
+    "需要通用审计 → AuditLogging"
+  ],
+  "capabilities": [
+    {
+      "id": "sink",
+      "title": "事件写入",
+      "summary": "安全事件 sink。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "ISecurityLogSink"
+      ]
+    },
+    {
+      "id": "analytics",
+      "title": "异常检测",
+      "summary": "聚合与 TopN。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "ISecurityLogAnalyticsService"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Calendar",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "日历排程"
+  },
+  "summary": "日历+事件 CRUD + 重复规则子集（日/周/月/年 + 月末钳制）+ occurrence 查询/合并 + UTC 契约。",
+  "categories": [
+    "scheduling"
+  ],
+  "keywords": [
+    "日历",
+    "排程",
+    "重复规则",
+    "occurrence"
+  ],
+  "chooseWhen": [
+    "需要日历事件与重复规则"
+  ],
+  "notFor": [
+    "需要任务调度 → BackgroundJobs"
+  ],
+  "capabilities": [
+    {
+      "id": "event",
+      "title": "事件与重复",
+      "summary": "事件 CRUD + 重复展开。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Calendar"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 2,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/Calendar/日历排程扩展-使用指南.md"
+  },
+  "notes": []
+}

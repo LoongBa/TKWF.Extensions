@@ -1,0 +1,61 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Approval",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "轻量审批引擎"
+  },
+  "summary": "流程定义/审批实例/审批任务 + 状态机 + 或签/会签 + 委派/加签/抄送/超时，不依赖外部工作流引擎。",
+  "categories": [
+    "workflow"
+  ],
+  "keywords": [
+    "审批",
+    "workflow",
+    "或签",
+    "会签"
+  ],
+  "chooseWhen": [
+    "需要内置审批流而不引入外部工作流引擎",
+    "需要或签/会签/委派/超时"
+  ],
+  "notFor": [
+    "只是任务排队 → BackgroundJobs"
+  ],
+  "capabilities": [
+    {
+      "id": "flow",
+      "title": "流程与实例",
+      "summary": "流程定义、实例状态机。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "task",
+      "title": "审批任务",
+      "summary": "或签/会签/委派/超时。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Approval"
+    ]
+  },
+  "cost": {
+    "setup": "medium",
+    "tables": 3,
+    "migrations": true,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/Approval/审批流扩展-使用指南.md"
+  },
+  "notes": []
+}

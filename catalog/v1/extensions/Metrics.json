@@ -1,0 +1,148 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Metrics",
+  "packageId": "TKWF.Ext.Metrics",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "指标计算引擎"
+  },
+  "summary": "规格文档驱动复合指标计算（复购率/留存/同期群/漏斗/时段桶/比率）+ 指标结果持久化契约。",
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.Metrics"
+    ],
+    "initializer": "MetricsExtensionInitializer",
+    "registryName": "Metrics",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Metrics"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.Domain",
+        "TKWF.Utility"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "docs": {
+    "readme": "_Framework/Metrics/README.md",
+    "guide": "docs/Metrics/指标扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.2.1",
+    "tag": "Metrics/v0.2.1",
+    "date": "2026-09-15",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.2.1-preview.8",
+    "aheadOfLatestTag": 8,
+    "date": "2026-11-23"
+  },
+  "releases": [
+    {
+      "version": "0.2.1",
+      "tag": "Metrics/v0.2.1",
+      "date": "2026-09-15",
+      "frameworkBaseline": "4.10.24",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.0",
+      "tag": "Metrics/v0.2.0",
+      "date": "2026-09-14",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.1",
+      "tag": "Metrics/v0.1.1",
+      "date": "2026-09-11",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.0",
+      "tag": "Metrics/v0.1.0",
+      "date": "2026-09-06",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "analytics"
+  ],
+  "keywords": [
+    "指标",
+    "metrics",
+    "漏斗",
+    "留存",
+    "复购"
+  ],
+  "chooseWhen": [
+    "需要复合业务指标计算"
+  ],
+  "notFor": [
+    "需要展示 → Dashboard"
+  ],
+  "capabilities": [
+    {
+      "id": "calc",
+      "title": "指标计算",
+      "summary": "复合指标计算引擎。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "medium",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  }
+}

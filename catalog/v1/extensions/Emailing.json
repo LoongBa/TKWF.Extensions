@@ -1,0 +1,173 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Emailing",
+  "packageId": "TKWF.Ext.Emailing",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "邮件发送"
+  },
+  "summary": "SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。",
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.Emailing"
+    ],
+    "initializer": "EmailingExtensionInitializer",
+    "registryName": "Emailing",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Emailing"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "Emailing.Abstractions"
+      }
+    ],
+    "thirdParty": [
+      "FreeSql",
+      "MailKit"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/Emailing/README.md",
+    "guide": "docs/Emailing/邮件发送扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.3.0",
+    "tag": "Emailing/v0.3.0",
+    "date": "2026-10-04",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.3.0-preview.6",
+    "aheadOfLatestTag": 6,
+    "date": "2026-12-01"
+  },
+  "releases": [
+    {
+      "version": "0.3.0",
+      "tag": "Emailing/v0.3.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": "4.10.54",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.3",
+      "tag": "Emailing/v0.2.3",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.2",
+      "tag": "Emailing/v0.2.2",
+      "date": "2026-10-02",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.1",
+      "tag": "Emailing/v0.2.1",
+      "date": "2026-09-15",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.0",
+      "tag": "Emailing/v0.2.0",
+      "date": "2026-09-11",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "messaging",
+    "notification",
+    "integration"
+  ],
+  "keywords": [
+    "邮件",
+    "email",
+    "SMTP",
+    "重试"
+  ],
+  "chooseWhen": [
+    "需要发邮件并记录发送状态"
+  ],
+  "notFor": [
+    "需要站内通知 → Notifications"
+  ],
+  "capabilities": [
+    {
+      "id": "send",
+      "title": "邮件发送",
+      "summary": "发送 + 记录 + 重试。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IEmailSender"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  }
+}

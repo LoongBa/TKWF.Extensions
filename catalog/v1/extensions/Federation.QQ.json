@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Federation.QQ",
+  "packageId": "TKWF.Federation.QQ",
+  "kind": "platform",
+  "status": "active",
+  "title": "Federation.QQ",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Federation.QQ"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "Microsoft.Extensions.Http"
+    ]
+  },
+  "released": {
+    "version": "0.4.1",
+    "tag": "Federation.QQ/v0.4.1",
+    "date": "2026-10-21",
+    "nuget": "unknown"
+  }
+}

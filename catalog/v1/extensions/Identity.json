@@ -1,0 +1,181 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Identity",
+  "packageId": "TKWF.Ext.Identity",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "身份管理"
+  },
+  "summary": "用户/角色/用户角色分配 + PasswordHasher 凭据验证 + VEntity 用户角色视图。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Identity"
+    ],
+    "initializer": "IdentityExtensionInitializer",
+    "registryName": "Identity",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Identity"
+    ],
+    "permissionKeys": [],
+    "entities": [
+      "TKWFV_UserRoleView"
+    ],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain",
+        "TKWF.Utility"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "Account.Abstractions"
+      },
+      {
+        "id": "Permissions.Abstractions"
+      }
+    ],
+    "thirdParty": [
+      "FreeSql"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/Identity/README.md",
+    "guide": "docs/Identity/身份管理扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.5.3",
+    "tag": "Identity/v0.5.3",
+    "date": "2026-10-25",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.5.3-preview.6",
+    "aheadOfLatestTag": 6,
+    "date": "2026-12-01"
+  },
+  "releases": [
+    {
+      "version": "0.5.3",
+      "tag": "Identity/v0.5.3",
+      "date": "2026-10-25",
+      "frameworkBaseline": "4.10.84",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.5.2",
+      "tag": "Identity/v0.5.2",
+      "date": "2026-10-07",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.5.1",
+      "tag": "Identity/v0.5.1",
+      "date": "2026-10-05",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.5.0",
+      "tag": "Identity/v0.5.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.5",
+      "tag": "Identity/v0.3.5",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "identity"
+  ],
+  "keywords": [
+    "用户",
+    "角色",
+    "RBAC",
+    "身份"
+  ],
+  "chooseWhen": [
+    "需要用户/角色与凭据验证"
+  ],
+  "notFor": [
+    "需要权限校验 → Permissions"
+  ],
+  "capabilities": [
+    {
+      "id": "user",
+      "title": "用户与角色",
+      "summary": "用户/角色维护。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "cred",
+      "title": "凭据验证",
+      "summary": "PasswordHasher 验证。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "medium",
+    "tables": 3,
+    "migrations": true,
+    "externalServices": []
+  }
+}

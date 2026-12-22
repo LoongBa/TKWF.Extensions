@@ -1,0 +1,178 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Permissions",
+  "packageId": "TKWF.Ext.Permissions",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "细粒度权限"
+  },
+  "summary": "方法级/端点级权限校验，fail-closed，支持多用户批量检查，编译期权限名校验（PERM001）。",
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.Permissions"
+    ],
+    "initializer": "PermissionExtensionInitializer",
+    "registryName": "Permissions",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Permissions"
+    ],
+    "permissionKeys": [
+      "PermissionNames.AdminAll"
+    ],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "Permissions.Abstractions"
+      }
+    ],
+    "thirdParty": [
+      "FreeSql"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/Permissions/README.md",
+    "guide": "docs/Permissions/权限扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.9.10",
+    "tag": "Permissions/v0.9.10",
+    "date": "2026-11-23",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.9.10-preview.2",
+    "aheadOfLatestTag": 2,
+    "date": "2026-11-30"
+  },
+  "releases": [
+    {
+      "version": "0.9.10",
+      "tag": "Permissions/v0.9.10",
+      "date": "2026-11-23",
+      "frameworkBaseline": "4.10.146",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.9.9",
+      "tag": "Permissions/v0.9.9",
+      "date": "2026-11-07",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.9.8",
+      "tag": "Permissions/v0.9.8",
+      "date": "2026-11-07",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.9.7",
+      "tag": "Permissions/v0.9.7",
+      "date": "2026-11-06",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.9.6",
+      "tag": "Permissions/v0.9.6",
+      "date": "2026-11-06",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "security",
+    "authorization"
+  ],
+  "keywords": [
+    "权限",
+    "permission",
+    "RBAC",
+    "批量检查",
+    "PERM001"
+  ],
+  "chooseWhen": [
+    "需要方法/端点级权限校验",
+    "需要编译期权限名校验"
+  ],
+  "notFor": [
+    "只需菜单过滤 → Navigation"
+  ],
+  "capabilities": [
+    {
+      "id": "check",
+      "title": "权限检查",
+      "summary": "单/多权限与多用户批量检查。",
+      "surface": [
+        "domain-service",
+        "aop-filter"
+      ],
+      "entryPoints": [
+        "IPermissionChecker",
+        "IPermissionBatchChecker",
+        "[RequirePermission]"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  }
+}

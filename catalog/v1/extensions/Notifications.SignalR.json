@@ -1,0 +1,140 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Notifications.SignalR",
+  "packageId": "TKWF.Ext.Notifications.SignalR",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "通知实时推送通道"
+  },
+  "summary": "通知中心 SignalR 实时推送通道（Hub 类型锚 + best-effort 推送 + 端点映射），服务端非 UI。",
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.Notifications.SignalR"
+    ],
+    "initializer": "NotificationsSignalRExtensionInitializer",
+    "registryName": "Notifications.SignalR",
+    "webExtension": "NotificationsHubWebExtension",
+    "configSections": [
+      "TKWF:Notifications:SignalR"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.Domain.Web"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "Notifications"
+      }
+    ],
+    "thirdParty": []
+  },
+  "docs": {
+    "readme": "_Framework/Notifications.SignalR/README.md",
+    "guide": "docs/Notifications/通知中心扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.2.0",
+    "tag": "Notifications.SignalR/v0.2.0",
+    "date": "2026-10-02",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.2.0-preview.5",
+    "aheadOfLatestTag": 5,
+    "date": "2026-11-21"
+  },
+  "releases": [
+    {
+      "version": "0.2.0",
+      "tag": "Notifications.SignalR/v0.2.0",
+      "date": "2026-10-02",
+      "frameworkBaseline": "4.10.45",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.1",
+      "tag": "Notifications.SignalR/v0.1.1",
+      "date": "2026-09-15",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.0",
+      "tag": "Notifications.SignalR/v0.1.0",
+      "date": "2026-09-13",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "integration",
+  "maturity": "beta",
+  "categories": [
+    "notification",
+    "messaging"
+  ],
+  "keywords": [
+    "SignalR",
+    "实时",
+    "推送",
+    "Hub"
+  ],
+  "chooseWhen": [
+    "需要通知实时推送到前端"
+  ],
+  "notFor": [
+    "只需站内收件箱 → Notifications"
+  ],
+  "capabilities": [
+    {
+      "id": "push",
+      "title": "实时推送",
+      "summary": "SignalR Hub 推送。",
+      "surface": [
+        "web"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": [
+      "Notifications"
+    ]
+  }
+}

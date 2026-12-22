@@ -1,0 +1,52 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "DataDictionary",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "数据字典"
+  },
+  "summary": "数据字典集中管理（定义 + 项 + 按编码查询），VEntity 读模型联邦。",
+  "categories": [
+    "data"
+  ],
+  "keywords": [
+    "数据字典",
+    "字典",
+    "枚举",
+    "VEntity"
+  ],
+  "chooseWhen": [
+    "需要集中管理枚举/字典数据"
+  ],
+  "notFor": [
+    "需要业务实体存储 → 直接用 SG1"
+  ],
+  "capabilities": [
+    {
+      "id": "dict",
+      "title": "字典管理",
+      "summary": "定义/项维护与查询。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.DataDictionary"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 2,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/DataDictionary/数据字典扩展-使用指南.md"
+  },
+  "notes": []
+}

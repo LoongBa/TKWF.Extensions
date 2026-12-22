@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Permissions.Validation",
+  "packageId": "TKWF.Ext.Permissions.Validation",
+  "kind": "tool",
+  "status": "active",
+  "title": "Permissions.Validation",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Ext.Permissions.Validation"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": []
+    },
+    "extensions": [],
+    "thirdParty": [
+      "Microsoft.CodeAnalysis.Analyzers",
+      "Microsoft.CodeAnalysis.CSharp"
+    ]
+  },
+  "released": {
+    "version": "0.1.1",
+    "tag": "Permissions.Validation/v0.1.1",
+    "date": "2026-09-15",
+    "nuget": "unknown"
+  }
+}

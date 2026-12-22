@@ -1,0 +1,186 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Notifications",
+  "packageId": "TKWF.Ext.Notifications",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "通知中心"
+  },
+  "summary": "站内通知收件箱+订阅+事件驱动通知+多通道（Email/SignalR）+ 用户偏好路由与逐用户权限门控。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Notifications"
+    ],
+    "initializer": "NotificationsExtensionInitializer",
+    "registryName": "Notifications",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Notifications"
+    ],
+    "permissionKeys": [],
+    "entities": [
+      "TKWFV_UserNotificationView"
+    ],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "Emailing.Abstractions"
+      },
+      {
+        "id": "Permissions.Abstractions"
+      }
+    ],
+    "thirdParty": [
+      "FreeSql",
+      "FreeSql.Provider.Sqlite"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/Notifications/README.md",
+    "guide": "docs/Notifications/通知中心扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.6.3",
+    "tag": "Notifications/v0.6.3",
+    "date": "2026-10-25",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.6.3-preview.6",
+    "aheadOfLatestTag": 6,
+    "date": "2026-12-01"
+  },
+  "releases": [
+    {
+      "version": "0.6.3",
+      "tag": "Notifications/v0.6.3",
+      "date": "2026-10-25",
+      "frameworkBaseline": "4.10.84",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.6.2",
+      "tag": "Notifications/v0.6.2",
+      "date": "2026-10-07",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.6.1",
+      "tag": "Notifications/v0.6.1",
+      "date": "2026-10-04",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.6.0",
+      "tag": "Notifications/v0.6.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.5.2",
+      "tag": "Notifications/v0.5.2",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "notification",
+    "messaging"
+  ],
+  "keywords": [
+    "通知",
+    "inbox",
+    "订阅",
+    "偏好",
+    "多通道"
+  ],
+  "chooseWhen": [
+    "需要站内通知中心与订阅/偏好"
+  ],
+  "notFor": [
+    "只需发邮件 → Emailing"
+  ],
+  "capabilities": [
+    {
+      "id": "inbox",
+      "title": "收件箱",
+      "summary": "收件箱查询与订阅。",
+      "surface": [
+        "domain-service",
+        "endpoint"
+      ]
+    },
+    {
+      "id": "route",
+      "title": "通道路由",
+      "summary": "偏好路由 + 权限门控。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "medium",
+    "tables": 3,
+    "migrations": true,
+    "externalServices": [
+      "Permissions"
+    ]
+  }
+}

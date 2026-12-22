@@ -1,0 +1,173 @@
+{
+  "schemaVersion": "1.0",
+  "id": "OrganizationUnit",
+  "packageId": "TKWF.Ext.OrganizationUnit",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "组织单元"
+  },
+  "summary": "树形部门/团队/分组 + 物化路径 Level/Path + 循环防护/删除保护 + 用户关联 + VEntity 下推。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.OrganizationUnit"
+    ],
+    "initializer": "OrganizationUnitExtensionInitializer",
+    "registryName": "OrganizationUnit",
+    "webExtension": null,
+    "configSections": [],
+    "permissionKeys": [],
+    "entities": [
+      "TKWFV_UserOrganizationUnitView"
+    ],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "FreeSql",
+      "FreeSql.Provider.Sqlite",
+      "Microsoft.Data.Sqlite"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/OrganizationUnit/README.md",
+    "guide": "docs/OrganizationUnit/组织单元扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.5.0",
+    "tag": "OrganizationUnit/v0.5.0",
+    "date": "2026-10-04",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.5.0-preview.5",
+    "aheadOfLatestTag": 5,
+    "date": "2026-11-28"
+  },
+  "releases": [
+    {
+      "version": "0.5.0",
+      "tag": "OrganizationUnit/v0.5.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": "4.10.54",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.1",
+      "tag": "OrganizationUnit/v0.2.1",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.0",
+      "tag": "OrganizationUnit/v0.2.0",
+      "date": "2026-10-01",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.2",
+      "tag": "OrganizationUnit/v0.1.2",
+      "date": "2026-09-15",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.1",
+      "tag": "OrganizationUnit/v0.1.1",
+      "date": "2026-09-11",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "identity"
+  ],
+  "keywords": [
+    "组织",
+    "部门",
+    "树",
+    "物化路径"
+  ],
+  "chooseWhen": [
+    "需要树形组织结构与用户归属"
+  ],
+  "notFor": [
+    "只需角色权限 → Identity"
+  ],
+  "capabilities": [
+    {
+      "id": "tree",
+      "title": "组织树",
+      "summary": "树维护 + 子树/祖先查询。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "member",
+      "title": "用户归属",
+      "summary": "用户-组织关联。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "medium",
+    "tables": 2,
+    "migrations": true,
+    "externalServices": []
+  }
+}

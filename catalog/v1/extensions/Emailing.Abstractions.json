@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Emailing.Abstractions",
+  "packageId": "TKWF.Ext.Emailing.Abstractions",
+  "kind": "abstractions",
+  "status": "active",
+  "title": "Emailing.Abstractions",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Ext.Emailing.Abstractions"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": []
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "released": {
+    "version": "0.1.1",
+    "tag": "Emailing.Abstractions/v0.1.1",
+    "date": "2026-09-15",
+    "nuget": "unknown"
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "schemaVersion": "1.0",
+  "id": "WeChatOperations",
+  "packageId": "TKWF.Ext.WeChatOperations",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "微信公众号运营"
+  },
+  "summary": "公众号运营：素材/回复规则/菜单发布链/订阅统计/交互日志 + 消息网关（路由/幂等/转发/熔断）。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.WeChatOperations"
+    ],
+    "initializer": "WeChatOperationsExtensionInitializer",
+    "registryName": "WeChatOperations",
+    "webExtension": "WeChatOperationsWebExtension",
+    "configSections": [
+      "TKWF:WeChatOperations",
+      "TKWF:WeChatOperations:Gateway"
+    ],
+    "permissionKeys": [
+      "WeChatOperations.Manage",
+      "WeChatOperations.Query"
+    ],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain",
+        "TKWF.Domain.Web"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "AuditLogging.Abstractions"
+      },
+      {
+        "id": "FeatureManagement"
+      },
+      {
+        "id": "Permissions.Abstractions"
+      },
+      {
+        "id": "WeChatChannels.Abstractions"
+      }
+    ],
+    "thirdParty": [
+      "FreeSql"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/WeChatOperations/README.md",
+    "guide": "docs/WeChatOperations/微信公众号运营扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.11.0",
+    "tag": "WeChatOperations/v0.11.0",
+    "date": "2026-12-01",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.11.0-preview.2",
+    "aheadOfLatestTag": 2,
+    "date": "2026-12-01"
+  },
+  "releases": [
+    {
+      "version": "0.11.0",
+      "tag": "WeChatOperations/v0.11.0",
+      "date": "2026-12-01",
+      "frameworkBaseline": "4.10.156",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.10.1",
+      "tag": "WeChatOperations/v0.10.1",
+      "date": "2026-11-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.10.0",
+      "tag": "WeChatOperations/v0.10.0",
+      "date": "2026-11-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.9.1",
+      "tag": "WeChatOperations/v0.9.1",
+      "date": "2026-11-05",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.9.0",
+      "tag": "WeChatOperations/v0.9.0",
+      "date": "2026-11-05",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "wechat",
+    "workflow"
+  ],
+  "keywords": [
+    "微信",
+    "运营",
+    "菜单",
+    "回复",
+    "网关"
+  ],
+  "chooseWhen": [
+    "需要公众号运营与管理能力"
+  ],
+  "notFor": [
+    "只需通道底座 → WeChatChannels"
+  ],
+  "capabilities": [
+    {
+      "id": "menu",
+      "title": "菜单发布",
+      "summary": "快照+版本+审计事务。",
+      "surface": [
+        "domain-service",
+        "endpoint"
+      ]
+    },
+    {
+      "id": "gateway",
+      "title": "消息网关",
+      "summary": "路由/幂等/转发/熔断。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "high",
+    "tables": 8,
+    "migrations": true,
+    "externalServices": [
+      "WeChatChannels",
+      "Federation.WeChat.MessageGateway"
+    ]
+  }
+}

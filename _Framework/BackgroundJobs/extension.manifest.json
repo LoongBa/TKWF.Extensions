@@ -1,0 +1,53 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "BackgroundJobs",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "后台任务持久化增强"
+  },
+  "summary": "执行历史与业务结果追踪 + 历史清理任务。",
+  "categories": [
+    "infrastructure",
+    "scheduling"
+  ],
+  "keywords": [
+    "后台任务",
+    "jobs",
+    "执行历史",
+    "清理"
+  ],
+  "chooseWhen": [
+    "需要追踪后台任务执行历史/结果"
+  ],
+  "notFor": [
+    "需要 Quartz 集群 → BackgroundJobs.Quartz"
+  ],
+  "capabilities": [
+    {
+      "id": "history",
+      "title": "执行历史",
+      "summary": "JobExecution/JobResult 追踪。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.BackgroundJobs"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 2,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/BackgroundJobs/后台任务持久化扩展-使用指南.md"
+  },
+  "notes": []
+}

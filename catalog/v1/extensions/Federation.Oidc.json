@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Federation.Oidc",
+  "packageId": "TKWF.Federation.Oidc",
+  "kind": "platform",
+  "status": "active",
+  "title": "Federation.Oidc",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Federation.Oidc"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain",
+        "TKWF.Utility"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "Microsoft.Extensions.Http"
+    ]
+  },
+  "released": {
+    "version": "0.3.1",
+    "tag": "Federation.Oidc/v0.3.1",
+    "date": "2026-10-21",
+    "nuget": "unknown"
+  }
+}

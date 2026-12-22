@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Account.Abstractions",
+  "packageId": "TKWF.Ext.Account.Abstractions",
+  "kind": "abstractions",
+  "status": "active",
+  "title": "Account.Abstractions",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Ext.Account.Abstractions"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": []
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "released": {
+    "version": "0.1.2",
+    "tag": "Account.Abstractions/v0.1.2",
+    "date": "2026-09-30",
+    "nuget": "unknown"
+  }
+}

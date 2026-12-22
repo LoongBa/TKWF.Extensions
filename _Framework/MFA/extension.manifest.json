@@ -1,0 +1,61 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "MFA",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "多因素认证"
+  },
+  "summary": "TOTP（RFC6238 自研）与短信验证码双方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。",
+  "categories": [
+    "authentication",
+    "security"
+  ],
+  "keywords": [
+    "MFA",
+    "TOTP",
+    "二次验证",
+    "恢复码"
+  ],
+  "chooseWhen": [
+    "需要第二因素（TOTP/短信）"
+  ],
+  "notFor": [
+    "只需密码登录 → AuthCenter"
+  ],
+  "capabilities": [
+    {
+      "id": "enroll",
+      "title": "绑定",
+      "summary": "绑定/解绑第二因素。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "challenge",
+      "title": "挑战验证",
+      "summary": "一次性票据挑战流。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.MFA"
+    ]
+  },
+  "cost": {
+    "setup": "medium",
+    "tables": 1,
+    "migrations": true,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/MFA/MFA多因素认证-使用指南.md"
+  },
+  "notes": []
+}

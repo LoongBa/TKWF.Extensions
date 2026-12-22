@@ -1,0 +1,54 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "AuthSurface",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "授权面"
+  },
+  "summary": "口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端。",
+  "categories": [
+    "authorization",
+    "identity"
+  ],
+  "keywords": [
+    "兑换码",
+    "授权面",
+    "我的应用",
+    "批次"
+  ],
+  "chooseWhen": [
+    "需要兑换码/授权码体系",
+    "需要“我的应用”聚合"
+  ],
+  "notFor": [
+    "需要角色权限 → Permissions"
+  ],
+  "capabilities": [
+    {
+      "id": "redeem",
+      "title": "兑换",
+      "summary": "兑换码创建与兑换。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.AuthSurface"
+    ]
+  },
+  "cost": {
+    "setup": "medium",
+    "tables": 4,
+    "migrations": true,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/授权面/授权面扩展-使用指南.md"
+  },
+  "notes": []
+}

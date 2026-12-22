@@ -1,0 +1,164 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Calendar",
+  "packageId": "TKWF.Ext.Calendar",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "日历排程"
+  },
+  "summary": "日历+事件 CRUD + 重复规则子集（日/周/月/年 + 月末钳制）+ occurrence 查询/合并 + UTC 契约。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Calendar"
+    ],
+    "initializer": "CalendarExtensionInitializer",
+    "registryName": "Calendar",
+    "webExtension": null,
+    "configSections": [],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain",
+        "TKWF.Utility"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "FreeSql",
+      "FreeSql.Provider.Sqlite",
+      "Microsoft.Data.Sqlite"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/Calendar/README.md",
+    "guide": "docs/Calendar/日历排程扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.4.0",
+    "tag": "Calendar/v0.4.0",
+    "date": "2026-10-04",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.4.0-preview.5",
+    "aheadOfLatestTag": 5,
+    "date": "2026-11-28"
+  },
+  "releases": [
+    {
+      "version": "0.4.0",
+      "tag": "Calendar/v0.4.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": "4.10.54",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.3",
+      "tag": "Calendar/v0.1.3",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.2",
+      "tag": "Calendar/v0.1.2",
+      "date": "2026-09-15",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.1",
+      "tag": "Calendar/v0.1.1",
+      "date": "2026-09-11",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.0",
+      "tag": "Calendar/v0.1.0",
+      "date": "2026-09-09",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "scheduling"
+  ],
+  "keywords": [
+    "日历",
+    "排程",
+    "重复规则",
+    "occurrence"
+  ],
+  "chooseWhen": [
+    "需要日历事件与重复规则"
+  ],
+  "notFor": [
+    "需要任务调度 → BackgroundJobs"
+  ],
+  "capabilities": [
+    {
+      "id": "event",
+      "title": "事件与重复",
+      "summary": "事件 CRUD + 重复展开。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 2,
+    "migrations": false,
+    "externalServices": []
+  }
+}

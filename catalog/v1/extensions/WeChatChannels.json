@@ -1,0 +1,135 @@
+{
+  "schemaVersion": "1.0",
+  "id": "WeChatChannels",
+  "packageId": "TKWF.Ext.WeChatChannels",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "微信通道底座"
+  },
+  "summary": "公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.WeChatChannels"
+    ],
+    "initializer": "WeChatChannelsExtensionInitializer",
+    "registryName": "WeChatChannels",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:WeChatChannels"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "Permissions.Abstractions"
+      },
+      {
+        "id": "WeChatChannels.Abstractions"
+      }
+    ],
+    "thirdParty": [
+      "FreeSql"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/WeChatChannels/README.md",
+    "guide": "docs/WeChatChannels/微信通道底座-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.1.1",
+    "tag": "WeChatChannels/v0.1.1",
+    "date": "2026-11-05",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.1.1-preview.8",
+    "aheadOfLatestTag": 8,
+    "date": "2026-11-28"
+  },
+  "releases": [
+    {
+      "version": "0.1.1",
+      "tag": "WeChatChannels/v0.1.1",
+      "date": "2026-11-05",
+      "frameworkBaseline": "4.10.105",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.0",
+      "tag": "WeChatChannels/v0.1.0",
+      "date": "2026-11-05",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "wechat",
+    "integration"
+  ],
+  "keywords": [
+    "微信",
+    "通道",
+    "凭证",
+    "公众号"
+  ],
+  "chooseWhen": [
+    "需要集中维护公众号通道配置与凭证"
+  ],
+  "notFor": [
+    "需要运营功能 → WeChatOperations"
+  ],
+  "capabilities": [
+    {
+      "id": "config",
+      "title": "通道配置",
+      "summary": "通道增删改查与凭证解析。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IChannelConfigService"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "medium",
+    "tables": 1,
+    "migrations": true,
+    "externalServices": []
+  }
+}

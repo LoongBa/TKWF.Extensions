@@ -1,0 +1,61 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Permissions",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "细粒度权限"
+  },
+  "summary": "方法级/端点级权限校验，fail-closed，支持多用户批量检查，编译期权限名校验（PERM001）。",
+  "categories": [
+    "security",
+    "authorization"
+  ],
+  "keywords": [
+    "权限",
+    "permission",
+    "RBAC",
+    "批量检查",
+    "PERM001"
+  ],
+  "chooseWhen": [
+    "需要方法/端点级权限校验",
+    "需要编译期权限名校验"
+  ],
+  "notFor": [
+    "只需菜单过滤 → Navigation"
+  ],
+  "capabilities": [
+    {
+      "id": "check",
+      "title": "权限检查",
+      "summary": "单/多权限与多用户批量检查。",
+      "surface": [
+        "domain-service",
+        "aop-filter"
+      ],
+      "entryPoints": [
+        "IPermissionChecker",
+        "IPermissionBatchChecker",
+        "[RequirePermission]"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.Permissions"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/Permissions/权限扩展-使用指南.md"
+  },
+  "notes": []
+}

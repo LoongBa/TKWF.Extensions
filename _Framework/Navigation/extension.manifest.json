@@ -1,0 +1,56 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Navigation",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "导航菜单"
+  },
+  "summary": "菜单数据模型 / 贡献机制 / 权限过滤（从主框架迁出）。",
+  "categories": [
+    "ui",
+    "authorization"
+  ],
+  "keywords": [
+    "菜单",
+    "导航",
+    "menu",
+    "权限过滤"
+  ],
+  "chooseWhen": [
+    "需要菜单模型与按权限过滤"
+  ],
+  "notFor": [
+    "需要权限定义 → Permissions"
+  ],
+  "capabilities": [
+    {
+      "id": "menu",
+      "title": "菜单贡献",
+      "summary": "IMenuContributor 贡献与过滤。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IMenuContributor"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.Navigation"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/Navigation/导航扩展-使用指南.md"
+  },
+  "notes": []
+}

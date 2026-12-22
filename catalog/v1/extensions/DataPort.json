@@ -1,0 +1,167 @@
+{
+  "schemaVersion": "1.0",
+  "id": "DataPort",
+  "packageId": "TKWF.Ext.DataPort",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "数据导入导出"
+  },
+  "summary": "数据导入导出三层架构（核心运行库 + MiniExcel Provider + SG1 持久化），FileHash 幂等。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.DataPort"
+    ],
+    "initializer": "DataPortExtensionInitializer",
+    "registryName": "DataPort",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:DataPort"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain",
+        "TKWF.Utility.DataPort",
+        "TKWF.Utility.DataPort.Providers.MiniExcel"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "FreeSql",
+      "FreeSql.Provider.Sqlite"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/DataPort/README.md",
+    "guide": "docs/DataPort/数据导入导出扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.1.5",
+    "tag": "DataPort/v0.1.5",
+    "date": "2026-11-09",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.1.5-preview.2",
+    "aheadOfLatestTag": 2,
+    "date": "2026-11-23"
+  },
+  "releases": [
+    {
+      "version": "0.1.5",
+      "tag": "DataPort/v0.1.5",
+      "date": "2026-11-09",
+      "frameworkBaseline": "4.10.116",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.4",
+      "tag": "DataPort/v0.1.4",
+      "date": "2026-10-04",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.3",
+      "tag": "DataPort/v0.1.3",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.2",
+      "tag": "DataPort/v0.1.2",
+      "date": "2026-09-15",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.1",
+      "tag": "DataPort/v0.1.1",
+      "date": "2026-09-11",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "data",
+    "integration"
+  ],
+  "keywords": [
+    "导入",
+    "导出",
+    "Excel",
+    "幂等"
+  ],
+  "chooseWhen": [
+    "需要 Excel/数据批量导入导出"
+  ],
+  "notFor": [
+    "需要文件管理 → FileManagement"
+  ],
+  "capabilities": [
+    {
+      "id": "io",
+      "title": "导入导出",
+      "summary": "导入导出编排 + 幂等。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "medium",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  }
+}

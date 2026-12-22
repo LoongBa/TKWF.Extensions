@@ -1,0 +1,163 @@
+{
+  "schemaVersion": "1.0",
+  "id": "PrintTemplates",
+  "packageId": "TKWF.Ext.PrintTemplates",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "打印模板"
+  },
+  "summary": "Scriban 沙箱渲染 + 模板版本化（Draft/Active/Archived 生命周期）。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.PrintTemplates"
+    ],
+    "initializer": "PrintTemplatesExtensionInitializer",
+    "registryName": "PrintTemplates",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:PrintTemplates"
+    ],
+    "permissionKeys": [],
+    "entities": [
+      "TKWFV_PrintTemplateVersionView"
+    ],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "FreeSql",
+      "FreeSql.Provider.Sqlite",
+      "Scriban"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/PrintTemplates/README.md",
+    "guide": "docs/PrintTemplates/打印模板扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.3.0",
+    "tag": "PrintTemplates/v0.3.0",
+    "date": "2026-10-04",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.3.0-preview.6",
+    "aheadOfLatestTag": 6,
+    "date": "2026-12-01"
+  },
+  "releases": [
+    {
+      "version": "0.3.0",
+      "tag": "PrintTemplates/v0.3.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": "4.10.54",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.3",
+      "tag": "PrintTemplates/v0.1.3",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.2",
+      "tag": "PrintTemplates/v0.1.2",
+      "date": "2026-09-15",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.1",
+      "tag": "PrintTemplates/v0.1.1",
+      "date": "2026-09-11",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "data",
+    "infrastructure"
+  ],
+  "keywords": [
+    "打印",
+    "模板",
+    "Scriban",
+    "版本"
+  ],
+  "chooseWhen": [
+    "需要可版本化的打印模板渲染"
+  ],
+  "notFor": [
+    "需要通用文件存储 → FileManagement"
+  ],
+  "capabilities": [
+    {
+      "id": "render",
+      "title": "模板渲染",
+      "summary": "沙箱渲染与渲染上下文。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "version",
+      "title": "模板版本",
+      "summary": "生命周期管理。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 2,
+    "migrations": false,
+    "externalServices": []
+  }
+}

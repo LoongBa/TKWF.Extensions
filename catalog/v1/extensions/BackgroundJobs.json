@@ -1,0 +1,166 @@
+{
+  "schemaVersion": "1.0",
+  "id": "BackgroundJobs",
+  "packageId": "TKWF.Ext.BackgroundJobs",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "后台任务持久化增强"
+  },
+  "summary": "执行历史与业务结果追踪 + 历史清理任务。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.BackgroundJobs"
+    ],
+    "initializer": "BackgroundJobsExtensionInitializer",
+    "registryName": "BackgroundJobs",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:BackgroundJobs"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.BackgroundJobs",
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain",
+        "TKWF.Domain.FreeSql"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "FreeSql"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/BackgroundJobs/README.md",
+    "guide": "docs/BackgroundJobs/后台任务持久化扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.4.1",
+    "tag": "BackgroundJobs/v0.4.1",
+    "date": "2026-10-04",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.4.1-preview.5",
+    "aheadOfLatestTag": 5,
+    "date": "2026-11-23"
+  },
+  "releases": [
+    {
+      "version": "0.4.1",
+      "tag": "BackgroundJobs/v0.4.1",
+      "date": "2026-10-04",
+      "frameworkBaseline": "4.10.55",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.4.0",
+      "tag": "BackgroundJobs/v0.4.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.3",
+      "tag": "BackgroundJobs/v0.2.3",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.2",
+      "tag": "BackgroundJobs/v0.2.2",
+      "date": "2026-10-02",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.1",
+      "tag": "BackgroundJobs/v0.2.1",
+      "date": "2026-09-15",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "infrastructure",
+    "scheduling"
+  ],
+  "keywords": [
+    "后台任务",
+    "jobs",
+    "执行历史",
+    "清理"
+  ],
+  "chooseWhen": [
+    "需要追踪后台任务执行历史/结果"
+  ],
+  "notFor": [
+    "需要 Quartz 集群 → BackgroundJobs.Quartz"
+  ],
+  "capabilities": [
+    {
+      "id": "history",
+      "title": "执行历史",
+      "summary": "JobExecution/JobResult 追踪。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 2,
+    "migrations": false,
+    "externalServices": []
+  }
+}

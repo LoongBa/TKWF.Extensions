@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "id": "BlobStoring.Abstractions",
+  "packageId": "TKWF.Ext.BlobStoring.Abstractions",
+  "kind": "abstractions",
+  "status": "active",
+  "title": "BlobStoring.Abstractions",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Ext.BlobStoring.Abstractions"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": []
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "released": {
+    "version": "0.1.1",
+    "tag": "BlobStoring.Abstractions/v0.1.1",
+    "date": "2026-09-15",
+    "nuget": "unknown"
+  }
+}

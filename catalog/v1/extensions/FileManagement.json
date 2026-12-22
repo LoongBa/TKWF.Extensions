@@ -1,0 +1,182 @@
+{
+  "schemaVersion": "1.0",
+  "id": "FileManagement",
+  "packageId": "TKWF.Ext.FileManagement",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "文件管理"
+  },
+  "summary": "目录树 + 文件元数据 SHA256/去重 + 版本化 + 配额（用户级）+ 上传 10 步安全链。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.FileManagement"
+    ],
+    "initializer": "FileManagementExtensionInitializer",
+    "registryName": "FileManagement",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:FileManagement"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain",
+        "TKWF.Domain.FreeSql"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "BlobStoring.Abstractions"
+      }
+    ],
+    "thirdParty": [
+      "FreeSql",
+      "FreeSql.Provider.Sqlite",
+      "Microsoft.Data.Sqlite"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/FileManagement/README.md",
+    "guide": "docs/FileManagement/文件管理扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.4.1",
+    "tag": "FileManagement/v0.4.1",
+    "date": "2026-10-07",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.4.1-preview.4",
+    "aheadOfLatestTag": 4,
+    "date": "2026-11-28"
+  },
+  "releases": [
+    {
+      "version": "0.4.1",
+      "tag": "FileManagement/v0.4.1",
+      "date": "2026-10-07",
+      "frameworkBaseline": "4.10.65",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.4.0",
+      "tag": "FileManagement/v0.4.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.1",
+      "tag": "FileManagement/v0.3.1",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.0",
+      "tag": "FileManagement/v0.3.0",
+      "date": "2026-10-01",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.2",
+      "tag": "FileManagement/v0.2.2",
+      "date": "2026-09-15",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "file",
+    "storage"
+  ],
+  "keywords": [
+    "文件",
+    "目录",
+    "版本",
+    "配额",
+    "去重"
+  ],
+  "chooseWhen": [
+    "需要目录/版本/配额的文件管理"
+  ],
+  "notFor": [
+    "只要 Blob 存取 → BlobStoring"
+  ],
+  "capabilities": [
+    {
+      "id": "upload",
+      "title": "上传",
+      "summary": "安全链上传与去重。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "version",
+      "title": "版本与配额",
+      "summary": "版本化与配额控制。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "medium",
+    "tables": 2,
+    "migrations": true,
+    "externalServices": [
+      "BlobStoring"
+    ]
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "schemaVersion": "1.0",
+  "id": "AuthSurface",
+  "packageId": "TKWF.Ext.AuthSurface",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "授权面"
+  },
+  "summary": "口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.AuthSurface"
+    ],
+    "initializer": "AuthSurfaceExtensionInitializer",
+    "registryName": "AuthSurface",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:AuthSurface"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain",
+        "TKWF.Domain.FreeSql",
+        "TKWF.Utility"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "FreeSql"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/AuthSurface/README.md",
+    "guide": "docs/授权面/授权面扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.4.0",
+    "tag": "AuthSurface/v0.4.0",
+    "date": "2026-12-01",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.4.0",
+    "aheadOfLatestTag": 0,
+    "date": "2026-12-01"
+  },
+  "releases": [
+    {
+      "version": "0.4.0",
+      "tag": "AuthSurface/v0.4.0",
+      "date": "2026-12-01",
+      "frameworkBaseline": "4.10.156",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.1",
+      "tag": "AuthSurface/v0.3.1",
+      "date": "2026-11-17",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.0",
+      "tag": "AuthSurface/v0.3.0",
+      "date": "2026-11-17",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.1",
+      "tag": "AuthSurface/v0.2.1",
+      "date": "2026-11-09",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.0",
+      "tag": "AuthSurface/v0.2.0",
+      "date": "2026-10-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "authorization",
+    "identity"
+  ],
+  "keywords": [
+    "兑换码",
+    "授权面",
+    "我的应用",
+    "批次"
+  ],
+  "chooseWhen": [
+    "需要兑换码/授权码体系",
+    "需要“我的应用”聚合"
+  ],
+  "notFor": [
+    "需要角色权限 → Permissions"
+  ],
+  "capabilities": [
+    {
+      "id": "redeem",
+      "title": "兑换",
+      "summary": "兑换码创建与兑换。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "medium",
+    "tables": 4,
+    "migrations": true,
+    "externalServices": []
+  }
+}

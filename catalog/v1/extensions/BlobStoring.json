@@ -1,0 +1,171 @@
+{
+  "schemaVersion": "1.0",
+  "id": "BlobStoring",
+  "packageId": "TKWF.Ext.BlobStoring",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "二进制存储"
+  },
+  "summary": "二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.BlobStoring"
+    ],
+    "initializer": "BlobStoringExtensionInitializer",
+    "registryName": "BlobStoring",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:BlobStoring"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "BlobStoring.Abstractions"
+      }
+    ],
+    "thirdParty": [
+      "FreeSql"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/BlobStoring/README.md",
+    "guide": "docs/BlobStoring/二进制存储扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.3.1",
+    "tag": "BlobStoring/v0.3.1",
+    "date": "2026-11-09",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.3.1-preview.3",
+    "aheadOfLatestTag": 3,
+    "date": "2026-11-28"
+  },
+  "releases": [
+    {
+      "version": "0.3.1",
+      "tag": "BlobStoring/v0.3.1",
+      "date": "2026-11-09",
+      "frameworkBaseline": "4.10.116",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.0",
+      "tag": "BlobStoring/v0.3.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.3",
+      "tag": "BlobStoring/v0.2.3",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.2",
+      "tag": "BlobStoring/v0.2.2",
+      "date": "2026-10-02",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.1",
+      "tag": "BlobStoring/v0.2.1",
+      "date": "2026-09-15",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "storage",
+    "file"
+  ],
+  "keywords": [
+    "Blob",
+    "存储",
+    "文件",
+    "流式"
+  ],
+  "chooseWhen": [
+    "需要二进制对象存储与检索"
+  ],
+  "notFor": [
+    "需要目录/版本/配额 → FileManagement"
+  ],
+  "capabilities": [
+    {
+      "id": "store",
+      "title": "Blob 存取",
+      "summary": "存取与流式下载。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IBlobStorageService"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  }
+}

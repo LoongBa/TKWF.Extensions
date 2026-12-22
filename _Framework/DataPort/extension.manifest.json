@@ -1,0 +1,53 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "DataPort",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "数据导入导出"
+  },
+  "summary": "数据导入导出三层架构（核心运行库 + MiniExcel Provider + SG1 持久化），FileHash 幂等。",
+  "categories": [
+    "data",
+    "integration"
+  ],
+  "keywords": [
+    "导入",
+    "导出",
+    "Excel",
+    "幂等"
+  ],
+  "chooseWhen": [
+    "需要 Excel/数据批量导入导出"
+  ],
+  "notFor": [
+    "需要文件管理 → FileManagement"
+  ],
+  "capabilities": [
+    {
+      "id": "io",
+      "title": "导入导出",
+      "summary": "导入导出编排 + 幂等。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.DataPort"
+    ]
+  },
+  "cost": {
+    "setup": "medium",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/DataPort/数据导入导出扩展-使用指南.md"
+  },
+  "notes": []
+}

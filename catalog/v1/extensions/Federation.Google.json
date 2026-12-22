@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Federation.Google",
+  "packageId": "TKWF.Federation.Google",
+  "kind": "platform",
+  "status": "active",
+  "title": "Federation.Google",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Federation.Google"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "released": {
+    "version": "0.3.1",
+    "tag": "Federation.Google/v0.3.1",
+    "date": "2026-10-21",
+    "nuget": "unknown"
+  }
+}

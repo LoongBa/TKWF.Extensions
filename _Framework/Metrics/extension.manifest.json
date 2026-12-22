@@ -1,0 +1,53 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Metrics",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "指标计算引擎"
+  },
+  "summary": "规格文档驱动复合指标计算（复购率/留存/同期群/漏斗/时段桶/比率）+ 指标结果持久化契约。",
+  "categories": [
+    "analytics"
+  ],
+  "keywords": [
+    "指标",
+    "metrics",
+    "漏斗",
+    "留存",
+    "复购"
+  ],
+  "chooseWhen": [
+    "需要复合业务指标计算"
+  ],
+  "notFor": [
+    "需要展示 → Dashboard"
+  ],
+  "capabilities": [
+    {
+      "id": "calc",
+      "title": "指标计算",
+      "summary": "复合指标计算引擎。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.Metrics"
+    ]
+  },
+  "cost": {
+    "setup": "medium",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/Metrics/指标扩展-使用指南.md"
+  },
+  "notes": []
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Dashboard",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "仪表盘数据服务"
+  },
+  "summary": "Metrics 展示层：JSON 描述符 + Widget 数据查询，不引入图表库。",
+  "categories": [
+    "analytics",
+    "ui"
+  ],
+  "keywords": [
+    "仪表盘",
+    "dashboard",
+    "widget",
+    "可视化"
+  ],
+  "chooseWhen": [
+    "需要仪表盘描述符与 widget 数据"
+  ],
+  "notFor": [
+    "需要指标计算 → Metrics"
+  ],
+  "capabilities": [
+    {
+      "id": "widget",
+      "title": "Widget 数据",
+      "summary": "按描述符查询 widget 数据。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.Dashboard"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/Dashboard/仪表盘扩展-使用指南.md"
+  },
+  "notes": []
+}

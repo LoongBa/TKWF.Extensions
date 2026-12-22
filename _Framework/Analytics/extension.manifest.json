@@ -1,0 +1,56 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Analytics",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "业务分析服务"
+  },
+  "summary": "spec 文件驱动分析查询，flint JsonDocument 单一真相透传。",
+  "categories": [
+    "analytics",
+    "data"
+  ],
+  "keywords": [
+    "分析",
+    "analytics",
+    "spec",
+    "flint"
+  ],
+  "chooseWhen": [
+    "需要按 spec 定义的分析查询能力"
+  ],
+  "notFor": [
+    "需要指标计算引擎 → Metrics"
+  ],
+  "capabilities": [
+    {
+      "id": "query",
+      "title": "分析查询",
+      "summary": "按 spec/domain 查询分析数据。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IAnalyticsQueryService"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.Analytics"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/Analytics/分析服务扩展-使用指南.md"
+  },
+  "notes": []
+}

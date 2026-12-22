@@ -92,6 +92,20 @@
 
 > 列说明：**README** = 扩展技术规范（仓库内文档，位于 `_Framework/{扩展名}/README.md`）；**指南** = 使用指南（公开文档，位于 `docs/{扩展名}/`）。**NuGet 包页面显示的 README 为仓库根 `README.md`**（Directory.Build.props 全局打包，`PackageReadmeFile=README.md`——2026-09-15 裁定，随所有包发布）；契约抽象包（`*.Abstractions`）与附属包无独立指南（或并入主包指南），详见对应主扩展的 README 与指南。
 
+---
+
+## 机器可读目录（Agent 选型 / 升级 / 适配）
+
+> 上表人工维护、体量大；**机器可读的权威目录**在 [`catalog/v1/`](./catalog/v1/)，由 `build/gen-catalog.ps1` 从 git tag + csproj + manifest 派生生成（git-tracked）。
+
+- 选型索引：[`catalog/v1/index.json`](./catalog/v1/index.json)（紧凑 ≤32KB）· LLM 摘要 [`llms.txt`](./catalog/v1/llms.txt)
+- 单扩展详情：`catalog/v1/extensions/{id}.json`（能力/集成/依赖/release/适配轴）
+- 一行命令：`pwsh build/tkwf-ext.ps1 list|search|show|check|plan`（`check -Project <dir>` 检测已装版本，`plan` 输出只读升级计划）
+- Skill：`tkwf-extensions-catalog`（AE-Kit）；稳定 raw URL：`https://raw.githubusercontent.com/LoongBa/TKWF.Extensions/main/catalog/v1/index.json`
+- 漂移门：CI `catalog-check`（`gen-catalog.ps1 -Check` 漂移 + `check-catalog.ps1` schema）；健康自检 `HK-D4` 做完整性（不做漂移比对）。
+- **更新纪律（2026-12-23 用户裁定）**：**发布新扩展或更新扩展后必须更新扩展清单**——能力/选型/适配变化改 `_Framework/{Ext}/extension.manifest.json`，再 `pwsh build/gen-versions.ps1` + `pwsh build/gen-catalog.ps1` 重生成并提交 `catalog/v1/`（只改上表不更新清单 = 发布未收尾）。
+
+
 > **版本口径**（2026-10-26 固化）：本表"版本"列 = **已发布 tag**（`git tag` 按包名前缀 `{Package}/vX.Y.Z` 取最新，权威源）；打 tag 后须同步本表 + `_Framework/{扩展名}/README.md` + `../_TKWF/docs/03_扩展模块/变更记录.md`。**机器可读清单**：`docs/versions.json`（`build/gen-versions.ps1` 从 git tag 生成，57 包 + 公共 v tag）；功能线领先行用双值写法（如 AuthCenter `V0.12.0（功能线）／已发布 v0.10.1`）。发布检查清单见 `docs/目录结构与版本管理规则.md` §3.2/§3.3。
 
 > 受影响面定向（2026-10-25——AuthCenter V0.12.0 端点契约化 B3a/B3b，L1）：**AuthCenter 198 用例全绿**（181→198：+17——errorCode 存活断言 1 + DeclareEndpoints 门控锁定 2 + 既有适配 14）+ **Federation 119 全绿** + **WeChatOperations 143 全绿**；**双模式复验**（DLL refs + NuGet 正式 4.10.84）slnx 构建 0 错误；框架 Domain.SG 297 + ApiService.SG 121 全绿；扩展 CI 40118994339 success；全量回归待发布前 L2。

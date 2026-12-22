@@ -1,0 +1,173 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Approval",
+  "packageId": "TKWF.Ext.Approval",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "轻量审批引擎"
+  },
+  "summary": "流程定义/审批实例/审批任务 + 状态机 + 或签/会签 + 委派/加签/抄送/超时，不依赖外部工作流引擎。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Approval"
+    ],
+    "initializer": "ApprovalExtensionInitializer",
+    "registryName": "Approval",
+    "webExtension": null,
+    "configSections": [],
+    "permissionKeys": [],
+    "entities": [
+      "TKWFV_ApprovalTaskView"
+    ],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "FreeSql",
+      "FreeSql.Provider.Sqlite"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/Approval/README.md",
+    "guide": "docs/Approval/审批流扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.4.0",
+    "tag": "Approval/v0.4.0",
+    "date": "2026-10-04",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.4.0-preview.4",
+    "aheadOfLatestTag": 4,
+    "date": "2026-11-23"
+  },
+  "releases": [
+    {
+      "version": "0.4.0",
+      "tag": "Approval/v0.4.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": "4.10.54",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.3",
+      "tag": "Approval/v0.2.3",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.2",
+      "tag": "Approval/v0.2.2",
+      "date": "2026-09-15",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.1",
+      "tag": "Approval/v0.2.1",
+      "date": "2026-09-11",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.0",
+      "tag": "Approval/v0.2.0",
+      "date": "2026-09-10",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "workflow"
+  ],
+  "keywords": [
+    "审批",
+    "workflow",
+    "或签",
+    "会签"
+  ],
+  "chooseWhen": [
+    "需要内置审批流而不引入外部工作流引擎",
+    "需要或签/会签/委派/超时"
+  ],
+  "notFor": [
+    "只是任务排队 → BackgroundJobs"
+  ],
+  "capabilities": [
+    {
+      "id": "flow",
+      "title": "流程与实例",
+      "summary": "流程定义、实例状态机。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "task",
+      "title": "审批任务",
+      "summary": "或签/会签/委派/超时。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "medium",
+    "tables": 3,
+    "migrations": true,
+    "externalServices": []
+  }
+}

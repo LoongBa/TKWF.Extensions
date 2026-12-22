@@ -1,0 +1,167 @@
+{
+  "schemaVersion": "1.0",
+  "id": "DataDictionary",
+  "packageId": "TKWF.Ext.DataDictionary",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "数据字典"
+  },
+  "summary": "数据字典集中管理（定义 + 项 + 按编码查询），VEntity 读模型联邦。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.DataDictionary"
+    ],
+    "initializer": "DataDictionaryExtensionInitializer",
+    "registryName": "DataDictionary",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:DataDictionary"
+    ],
+    "permissionKeys": [],
+    "entities": [
+      "TKWFV_DictionaryItemView"
+    ],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "FreeSql",
+      "Microsoft.Extensions.Caching.Memory",
+      "Microsoft.Extensions.Options"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/DataDictionary/README.md",
+    "guide": "docs/DataDictionary/数据字典扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.3.0",
+    "tag": "DataDictionary/v0.3.0",
+    "date": "2026-10-04",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.3.0-preview.5",
+    "aheadOfLatestTag": 5,
+    "date": "2026-11-28"
+  },
+  "releases": [
+    {
+      "version": "0.3.0",
+      "tag": "DataDictionary/v0.3.0",
+      "date": "2026-10-04",
+      "frameworkBaseline": "4.10.54",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.1",
+      "tag": "DataDictionary/v0.2.1",
+      "date": "2026-10-03",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.0",
+      "tag": "DataDictionary/v0.2.0",
+      "date": "2026-10-01",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.2",
+      "tag": "DataDictionary/v0.1.2",
+      "date": "2026-09-15",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.1",
+      "tag": "DataDictionary/v0.1.1",
+      "date": "2026-09-11",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "data"
+  ],
+  "keywords": [
+    "数据字典",
+    "字典",
+    "枚举",
+    "VEntity"
+  ],
+  "chooseWhen": [
+    "需要集中管理枚举/字典数据"
+  ],
+  "notFor": [
+    "需要业务实体存储 → 直接用 SG1"
+  ],
+  "capabilities": [
+    {
+      "id": "dict",
+      "title": "字典管理",
+      "summary": "定义/项维护与查询。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 2,
+    "migrations": false,
+    "externalServices": []
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Analytics",
+  "packageId": "TKWF.Ext.Analytics",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "业务分析服务"
+  },
+  "summary": "spec 文件驱动分析查询，flint JsonDocument 单一真相透传。",
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.Analytics"
+    ],
+    "initializer": "AnalyticsExtensionInitializer",
+    "registryName": "Analytics",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Analytics"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain",
+        "TKWF.Utility"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "docs": {
+    "readme": "_Framework/Analytics/README.md",
+    "guide": "docs/Analytics/分析服务扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.1.1",
+    "tag": "Analytics/v0.1.1",
+    "date": "2026-10-27",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.1.1-preview.2",
+    "aheadOfLatestTag": 2,
+    "date": "2026-11-20"
+  },
+  "releases": [
+    {
+      "version": "0.1.1",
+      "tag": "Analytics/v0.1.1",
+      "date": "2026-10-27",
+      "frameworkBaseline": "4.10.87",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.0",
+      "tag": "Analytics/v0.1.0",
+      "date": "2026-09-19",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "analytics",
+    "data"
+  ],
+  "keywords": [
+    "分析",
+    "analytics",
+    "spec",
+    "flint"
+  ],
+  "chooseWhen": [
+    "需要按 spec 定义的分析查询能力"
+  ],
+  "notFor": [
+    "需要指标计算引擎 → Metrics"
+  ],
+  "capabilities": [
+    {
+      "id": "query",
+      "title": "分析查询",
+      "summary": "按 spec/domain 查询分析数据。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IAnalyticsQueryService"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  }
+}

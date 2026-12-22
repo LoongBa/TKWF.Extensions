@@ -1,0 +1,113 @@
+{
+  "schemaVersion": "1.0",
+  "id": "AuditLogging.Web",
+  "packageId": "TKWF.Ext.AuditLogging.Web",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "审计业务读面 Web 端点"
+  },
+  "summary": "业务审计受控 REST 读面（列表安全 DTO + 受控详情），opt-in。",
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.AuditLogging.Web"
+    ],
+    "initializer": "AuditLoggingWebExtensionInitializer",
+    "registryName": "AuditLogging.Web",
+    "webExtension": "AuditLoggingWebExtension",
+    "configSections": [],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain",
+        "TKWF.Domain.Web"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "AuditLogging.Abstractions"
+      }
+    ],
+    "thirdParty": []
+  },
+  "docs": {
+    "readme": "_Framework/AuditLogging.Web/README.md",
+    "guide": "docs/AuditLogging/审计日志扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.1.0",
+    "tag": "AuditLogging.Web/v0.1.0",
+    "date": "2026-11-28",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.1.0-preview.2",
+    "aheadOfLatestTag": 2,
+    "date": "2026-12-22"
+  },
+  "releases": [
+    {
+      "version": "0.1.0",
+      "tag": "AuditLogging.Web/v0.1.0",
+      "date": "2026-11-28",
+      "frameworkBaseline": "4.10.147",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "web",
+  "maturity": "beta",
+  "categories": [
+    "audit",
+    "ui"
+  ],
+  "keywords": [
+    "审计",
+    "REST",
+    "读面",
+    "web"
+  ],
+  "chooseWhen": [
+    "需要通过 REST 暴露业务审计读面"
+  ],
+  "notFor": [
+    "需要写审计 → AuditLogging"
+  ],
+  "capabilities": [
+    {
+      "id": "read",
+      "title": "业务审计读面",
+      "summary": "受控列表/详情端点。",
+      "surface": [
+        "web"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  }
+}

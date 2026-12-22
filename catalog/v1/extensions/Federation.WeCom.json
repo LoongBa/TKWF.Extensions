@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Federation.WeCom",
+  "packageId": "TKWF.Federation.WeCom",
+  "kind": "platform",
+  "status": "active",
+  "title": "Federation.WeCom",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Federation.WeCom"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "Microsoft.Extensions.Http"
+    ]
+  },
+  "released": {
+    "version": "0.4.2",
+    "tag": "Federation.WeCom/v0.4.2",
+    "date": "2026-11-09",
+    "nuget": "unknown"
+  }
+}

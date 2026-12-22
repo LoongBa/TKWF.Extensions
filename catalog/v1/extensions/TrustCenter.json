@@ -1,0 +1,173 @@
+{
+  "schemaVersion": "1.0",
+  "id": "TrustCenter",
+  "packageId": "TKWF.Ext.TrustCenter",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "信任中枢"
+  },
+  "summary": "应用间信任中枢：应用注册（白名单/scope/AES-GCM credential）+ token2（ES256 独立密钥/JWKS）+ accesscode。",
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.TrustCenter"
+    ],
+    "initializer": "TrustCenterExtensionInitializer",
+    "registryName": "TrustCenter",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:TrustCenter"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration",
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "TrustCenter.Abstractions"
+      }
+    ],
+    "thirdParty": [
+      "FreeSql",
+      "Microsoft.Extensions.Caching.Memory"
+    ]
+  },
+  "docs": {
+    "readme": "_Framework/TrustCenter/README.md",
+    "guide": "docs/TrustCenter/信任中心-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.4.0",
+    "tag": "TrustCenter/v0.4.0",
+    "date": "2026-11-23",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.4.0",
+    "aheadOfLatestTag": 0,
+    "date": "2026-11-23"
+  },
+  "releases": [
+    {
+      "version": "0.4.0",
+      "tag": "TrustCenter/v0.4.0",
+      "date": "2026-11-23",
+      "frameworkBaseline": "4.10.146",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.3",
+      "tag": "TrustCenter/v0.3.3",
+      "date": "2026-10-21",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.2",
+      "tag": "TrustCenter/v0.3.2",
+      "date": "2026-10-17",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.1",
+      "tag": "TrustCenter/v0.3.1",
+      "date": "2026-10-16",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.3.0",
+      "tag": "TrustCenter/v0.3.0",
+      "date": "2026-10-16",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "authentication",
+    "security"
+  ],
+  "keywords": [
+    "信任",
+    "token2",
+    "accesscode",
+    "JWKS",
+    "应用注册"
+  ],
+  "chooseWhen": [
+    "需要跨应用信任签发（token2/accesscode）"
+  ],
+  "notFor": [
+    "需要登录编排 → AuthCenter"
+  ],
+  "capabilities": [
+    {
+      "id": "token",
+      "title": "token2 签发",
+      "summary": "ES256 签发与 JWKS。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IToken2Service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "high",
+    "tables": 2,
+    "migrations": true,
+    "externalServices": []
+  }
+}

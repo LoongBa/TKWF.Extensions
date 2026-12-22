@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Federation.DingTalk",
+  "packageId": "TKWF.Federation.DingTalk",
+  "kind": "platform",
+  "status": "active",
+  "title": "Federation.DingTalk",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Federation.DingTalk"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": [
+      "Microsoft.Extensions.Http"
+    ]
+  },
+  "released": {
+    "version": "0.4.2",
+    "tag": "Federation.DingTalk/v0.4.2",
+    "date": "2026-11-09",
+    "nuget": "unknown"
+  }
+}

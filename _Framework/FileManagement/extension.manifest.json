@@ -1,0 +1,64 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "FileManagement",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "文件管理"
+  },
+  "summary": "目录树 + 文件元数据 SHA256/去重 + 版本化 + 配额（用户级）+ 上传 10 步安全链。",
+  "categories": [
+    "file",
+    "storage"
+  ],
+  "keywords": [
+    "文件",
+    "目录",
+    "版本",
+    "配额",
+    "去重"
+  ],
+  "chooseWhen": [
+    "需要目录/版本/配额的文件管理"
+  ],
+  "notFor": [
+    "只要 Blob 存取 → BlobStoring"
+  ],
+  "capabilities": [
+    {
+      "id": "upload",
+      "title": "上传",
+      "summary": "安全链上传与去重。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "version",
+      "title": "版本与配额",
+      "summary": "版本化与配额控制。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.FileManagement"
+    ]
+  },
+  "cost": {
+    "setup": "medium",
+    "tables": 2,
+    "migrations": true,
+    "externalServices": [
+      "BlobStoring"
+    ]
+  },
+  "docs": {
+    "guide": "docs/FileManagement/文件管理扩展-使用指南.md"
+  },
+  "notes": []
+}

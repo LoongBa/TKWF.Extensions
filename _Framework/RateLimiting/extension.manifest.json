@@ -1,0 +1,53 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "RateLimiting",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "限流"
+  },
+  "summary": "ASP.NET Core 限流接线（IP/用户分区 + 429/Retry-After），与 Domain [RateLimit] 双层防护。",
+  "categories": [
+    "security",
+    "infrastructure"
+  ],
+  "keywords": [
+    "限流",
+    "rate limit",
+    "429",
+    "分区"
+  ],
+  "chooseWhen": [
+    "需要 Web 层接口限流"
+  ],
+  "notFor": [
+    "需要业务频控 → 领域内频控"
+  ],
+  "capabilities": [
+    {
+      "id": "limit",
+      "title": "限流接线",
+      "summary": "分区限流 + 响应头。",
+      "surface": [
+        "web"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.RateLimiting"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/RateLimiting/限流扩展-使用指南.md"
+  },
+  "notes": []
+}

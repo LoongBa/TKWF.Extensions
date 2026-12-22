@@ -1,0 +1,136 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Dashboard",
+  "packageId": "TKWF.Ext.Dashboard",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "仪表盘数据服务"
+  },
+  "summary": "Metrics 展示层：JSON 描述符 + Widget 数据查询，不引入图表库。",
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.Dashboard"
+    ],
+    "initializer": "DashboardExtensionInitializer",
+    "registryName": "Dashboard",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Dashboard",
+      "TKWF:Metrics:SpecRoot"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.Domain",
+        "TKWF.Utility"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "docs": {
+    "readme": "_Framework/Dashboard/README.md",
+    "guide": "docs/Dashboard/仪表盘扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.1.2",
+    "tag": "Dashboard/v0.1.2",
+    "date": "2026-09-15",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.1.2-preview.6",
+    "aheadOfLatestTag": 6,
+    "date": "2026-11-09"
+  },
+  "releases": [
+    {
+      "version": "0.1.2",
+      "tag": "Dashboard/v0.1.2",
+      "date": "2026-09-15",
+      "frameworkBaseline": "4.10.24",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.1",
+      "tag": "Dashboard/v0.1.1",
+      "date": "2026-09-11",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.0",
+      "tag": "Dashboard/v0.1.0",
+      "date": "2026-09-06",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "analytics",
+    "ui"
+  ],
+  "keywords": [
+    "仪表盘",
+    "dashboard",
+    "widget",
+    "可视化"
+  ],
+  "chooseWhen": [
+    "需要仪表盘描述符与 widget 数据"
+  ],
+  "notFor": [
+    "需要指标计算 → Metrics"
+  ],
+  "capabilities": [
+    {
+      "id": "widget",
+      "title": "Widget 数据",
+      "summary": "按描述符查询 widget 数据。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  }
+}

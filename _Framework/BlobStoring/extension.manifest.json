@@ -1,0 +1,56 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "BlobStoring",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "二进制存储"
+  },
+  "summary": "二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。",
+  "categories": [
+    "storage",
+    "file"
+  ],
+  "keywords": [
+    "Blob",
+    "存储",
+    "文件",
+    "流式"
+  ],
+  "chooseWhen": [
+    "需要二进制对象存储与检索"
+  ],
+  "notFor": [
+    "需要目录/版本/配额 → FileManagement"
+  ],
+  "capabilities": [
+    {
+      "id": "store",
+      "title": "Blob 存取",
+      "summary": "存取与流式下载。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IBlobStorageService"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.BlobStoring"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/BlobStoring/二进制存储扩展-使用指南.md"
+  },
+  "notes": []
+}

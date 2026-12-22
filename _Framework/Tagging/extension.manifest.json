@@ -1,0 +1,53 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Tagging",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "标签服务"
+  },
+  "summary": "标签存储扩展：批量匹配（AC 自动机 DictMatch）+ Options 配置 + 聚合 SQL 下推。",
+  "categories": [
+    "data"
+  ],
+  "keywords": [
+    "标签",
+    "tag",
+    "匹配",
+    "频率",
+    "分布"
+  ],
+  "chooseWhen": [
+    "需要标签存储与批量匹配"
+  ],
+  "notFor": [
+    "需要全文搜索 → 专业搜索组件"
+  ],
+  "capabilities": [
+    {
+      "id": "match",
+      "title": "标签匹配",
+      "summary": "批量匹配与频率/分布。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Tagging"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/Tagging/标签服务扩展-使用指南.md"
+  },
+  "notes": []
+}

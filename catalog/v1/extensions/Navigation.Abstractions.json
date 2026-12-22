@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Navigation.Abstractions",
+  "packageId": "TKWF.Ext.Navigation.Abstractions",
+  "kind": "abstractions",
+  "status": "active",
+  "title": "Navigation.Abstractions",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Ext.Navigation.Abstractions"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": []
+    },
+    "extensions": [
+      {
+        "id": "Permissions.Abstractions"
+      }
+    ],
+    "thirdParty": []
+  },
+  "released": {
+    "version": "0.1.0",
+    "tag": "Navigation.Abstractions/v0.1.0",
+    "date": "2026-09-18",
+    "nuget": "unknown"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "SmsCode",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "短信验证码"
+  },
+  "summary": "短信验证码引擎：SHA256 存储 + 单次消费 CAS + 重发作废旧码 + 频控独立桶 + CAPTCHA 门禁。",
+  "categories": [
+    "authentication",
+    "security"
+  ],
+  "keywords": [
+    "短信",
+    "验证码",
+    "sms",
+    "CAS",
+    "频控"
+  ],
+  "chooseWhen": [
+    "需要短信验证码下发与校验"
+  ],
+  "notFor": [
+    "需要邮件 → Emailing"
+  ],
+  "capabilities": [
+    {
+      "id": "send",
+      "title": "发送",
+      "summary": "下发验证码（频控/CAPTCHA 门禁）。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "校验",
+      "summary": "单次消费 CAS 校验。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.SmsCode"
+    ]
+  },
+  "cost": {
+    "setup": "medium",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": [
+      "Captcha"
+    ]
+  },
+  "docs": {
+    "guide": "docs/SmsCode/SMS验证码扩展-使用指南.md"
+  },
+  "notes": []
+}

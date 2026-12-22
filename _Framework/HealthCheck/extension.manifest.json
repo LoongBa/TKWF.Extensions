@@ -1,0 +1,52 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "HealthCheck",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "健康检查"
+  },
+  "summary": "net10 内置 HealthChecks + /health 端点 + 内置 DB 探针；Web 装配钩子。",
+  "categories": [
+    "infrastructure"
+  ],
+  "keywords": [
+    "健康检查",
+    "health",
+    "探针",
+    "DB"
+  ],
+  "chooseWhen": [
+    "需要 /health 端点与探针"
+  ],
+  "notFor": [
+    "需要限流 → RateLimiting"
+  ],
+  "capabilities": [
+    {
+      "id": "probe",
+      "title": "健康探针",
+      "summary": "探针收集 + MapHealthChecks。",
+      "surface": [
+        "web"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.HealthCheck"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/HealthCheck/健康检查扩展-使用指南.md"
+  },
+  "notes": []
+}

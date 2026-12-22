@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Navigation",
+  "packageId": "TKWF.Ext.Navigation",
+  "kind": "main",
+  "status": "active",
+  "title": {
+    "zh": "导航菜单"
+  },
+  "summary": "菜单数据模型 / 贡献机制 / 权限过滤（从主框架迁出）。",
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.Navigation"
+    ],
+    "initializer": "NavigationExtensionInitializer",
+    "registryName": "Navigation",
+    "webExtension": null,
+    "configSections": [
+      "TKWF:Navigation"
+    ],
+    "permissionKeys": [],
+    "entities": [],
+    "endpoints": [],
+    "ui": null
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [
+      {
+        "id": "Navigation.Abstractions"
+      },
+      {
+        "id": "Permissions.Abstractions"
+      }
+    ],
+    "thirdParty": []
+  },
+  "docs": {
+    "readme": "_Framework/Navigation/README.md",
+    "guide": "docs/Navigation/导航扩展-使用指南.md",
+    "adr": []
+  },
+  "released": {
+    "version": "0.1.2",
+    "tag": "Navigation/v0.1.2",
+    "date": "2026-09-15",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.1.2-preview.10",
+    "aheadOfLatestTag": 10,
+    "date": "2026-11-21"
+  },
+  "releases": [
+    {
+      "version": "0.1.2",
+      "tag": "Navigation/v0.1.2",
+      "date": "2026-09-15",
+      "frameworkBaseline": "4.10.24",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.1",
+      "tag": "Navigation/v0.1.1",
+      "date": "2026-09-11",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.0",
+      "tag": "Navigation/v0.1.0",
+      "date": "2026-09-02",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
+  "notes": [],
+  "assemblyRole": "core",
+  "maturity": "beta",
+  "categories": [
+    "ui",
+    "authorization"
+  ],
+  "keywords": [
+    "菜单",
+    "导航",
+    "menu",
+    "权限过滤"
+  ],
+  "chooseWhen": [
+    "需要菜单模型与按权限过滤"
+  ],
+  "notFor": [
+    "需要权限定义 → Permissions"
+  ],
+  "capabilities": [
+    {
+      "id": "menu",
+      "title": "菜单贡献",
+      "summary": "IMenuContributor 贡献与过滤。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IMenuContributor"
+      ]
+    }
+  ],
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": []
+  }
+}

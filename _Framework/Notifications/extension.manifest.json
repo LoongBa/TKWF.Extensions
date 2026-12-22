@@ -1,0 +1,65 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Notifications",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "通知中心"
+  },
+  "summary": "站内通知收件箱+订阅+事件驱动通知+多通道（Email/SignalR）+ 用户偏好路由与逐用户权限门控。",
+  "categories": [
+    "notification",
+    "messaging"
+  ],
+  "keywords": [
+    "通知",
+    "inbox",
+    "订阅",
+    "偏好",
+    "多通道"
+  ],
+  "chooseWhen": [
+    "需要站内通知中心与订阅/偏好"
+  ],
+  "notFor": [
+    "只需发邮件 → Emailing"
+  ],
+  "capabilities": [
+    {
+      "id": "inbox",
+      "title": "收件箱",
+      "summary": "收件箱查询与订阅。",
+      "surface": [
+        "domain-service",
+        "endpoint"
+      ]
+    },
+    {
+      "id": "route",
+      "title": "通道路由",
+      "summary": "偏好路由 + 权限门控。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Notifications"
+    ]
+  },
+  "cost": {
+    "setup": "medium",
+    "tables": 3,
+    "migrations": true,
+    "externalServices": [
+      "Permissions"
+    ]
+  },
+  "docs": {
+    "guide": "docs/Notifications/通知中心扩展-使用指南.md"
+  },
+  "notes": []
+}

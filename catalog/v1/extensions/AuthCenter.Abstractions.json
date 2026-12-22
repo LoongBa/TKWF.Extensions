@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "id": "AuthCenter.Abstractions",
+  "packageId": "TKWF.Ext.AuthCenter.Abstractions",
+  "kind": "abstractions",
+  "status": "active",
+  "title": "AuthCenter.Abstractions",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Ext.AuthCenter.Abstractions"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.CodeGeneration.Abstractions",
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "released": {
+    "version": "0.4.0",
+    "tag": "AuthCenter.Abstractions/v0.4.0",
+    "date": "2026-12-22",
+    "nuget": "unknown"
+  }
+}

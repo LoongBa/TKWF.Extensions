@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "id": "SecurityLog.Abstractions",
+  "packageId": "TKWF.Ext.SecurityLog.Abstractions",
+  "kind": "abstractions",
+  "status": "active",
+  "title": "SecurityLog.Abstractions",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Ext.SecurityLog.Abstractions"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "released": {
+    "version": "0.1.1",
+    "tag": "SecurityLog.Abstractions/v0.1.1",
+    "date": "2026-10-02",
+    "nuget": "unknown"
+  }
+}

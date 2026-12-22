@@ -1,0 +1,56 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "FeatureManagement",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "功能开关"
+  },
+  "summary": "特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API。",
+  "categories": [
+    "infrastructure"
+  ],
+  "keywords": [
+    "feature",
+    "开关",
+    "flag",
+    "灰度"
+  ],
+  "chooseWhen": [
+    "需要特性开关/灰度控制"
+  ],
+  "notFor": [
+    "需要配置项读写 → Settings"
+  ],
+  "capabilities": [
+    {
+      "id": "check",
+      "title": "开关判定",
+      "summary": "[RequireFeature] 与检查器。",
+      "surface": [
+        "domain-service",
+        "aop-filter"
+      ],
+      "entryPoints": [
+        "IFeatureChecker"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.FeatureManagement"
+    ]
+  },
+  "cost": {
+    "setup": "medium",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/FeatureManagement/功能管理扩展-使用指南.md"
+  },
+  "notes": []
+}

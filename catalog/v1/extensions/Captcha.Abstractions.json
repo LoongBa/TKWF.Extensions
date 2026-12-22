@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "id": "Captcha.Abstractions",
+  "packageId": "TKWF.Ext.Captcha.Abstractions",
+  "kind": "abstractions",
+  "status": "active",
+  "title": "Captcha.Abstractions",
+  "summary": null,
+  "integration": {
+    "form": "meta",
+    "packages": [
+      "TKWF.Ext.Captcha.Abstractions"
+    ]
+  },
+  "dependencies": {
+    "framework": {
+      "baseline": "4.10.182",
+      "packages": [
+        "TKWF.Domain"
+      ]
+    },
+    "extensions": [],
+    "thirdParty": []
+  },
+  "released": {
+    "version": "0.1.0",
+    "tag": "Captcha.Abstractions/v0.1.0",
+    "date": "2026-11-16",
+    "nuget": "unknown"
+  }
+}

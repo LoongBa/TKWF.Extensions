@@ -1,0 +1,57 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Emailing",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "邮件发送"
+  },
+  "summary": "SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。",
+  "categories": [
+    "messaging",
+    "notification",
+    "integration"
+  ],
+  "keywords": [
+    "邮件",
+    "email",
+    "SMTP",
+    "重试"
+  ],
+  "chooseWhen": [
+    "需要发邮件并记录发送状态"
+  ],
+  "notFor": [
+    "需要站内通知 → Notifications"
+  ],
+  "capabilities": [
+    {
+      "id": "send",
+      "title": "邮件发送",
+      "summary": "发送 + 记录 + 重试。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IEmailSender"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.Emailing"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 1,
+    "migrations": false,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/Emailing/邮件发送扩展-使用指南.md"
+  },
+  "notes": []
+}

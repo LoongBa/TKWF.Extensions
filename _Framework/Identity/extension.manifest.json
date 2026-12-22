@@ -1,0 +1,60 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Identity",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "身份管理"
+  },
+  "summary": "用户/角色/用户角色分配 + PasswordHasher 凭据验证 + VEntity 用户角色视图。",
+  "categories": [
+    "identity"
+  ],
+  "keywords": [
+    "用户",
+    "角色",
+    "RBAC",
+    "身份"
+  ],
+  "chooseWhen": [
+    "需要用户/角色与凭据验证"
+  ],
+  "notFor": [
+    "需要权限校验 → Permissions"
+  ],
+  "capabilities": [
+    {
+      "id": "user",
+      "title": "用户与角色",
+      "summary": "用户/角色维护。",
+      "surface": [
+        "domain-service"
+      ]
+    },
+    {
+      "id": "cred",
+      "title": "凭据验证",
+      "summary": "PasswordHasher 验证。",
+      "surface": [
+        "domain-service"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Identity"
+    ]
+  },
+  "cost": {
+    "setup": "medium",
+    "tables": 3,
+    "migrations": true,
+    "externalServices": []
+  },
+  "docs": {
+    "guide": "docs/Identity/身份管理扩展-使用指南.md"
+  },
+  "notes": []
+}

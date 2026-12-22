@@ -1,0 +1,68 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "Federation",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "联邦互联连接层"
+  },
+  "summary": "认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。",
+  "categories": [
+    "integration",
+    "authentication"
+  ],
+  "keywords": [
+    "联邦",
+    "Federation",
+    "IdP",
+    "SSO",
+    "微信"
+  ],
+  "chooseWhen": [
+    "需要对第三方 IdP 的登录联邦与事件接收"
+  ],
+  "notFor": [
+    "只需签发令牌 → TrustCenter"
+  ],
+  "capabilities": [
+    {
+      "id": "channel",
+      "title": "通道编排",
+      "summary": "ISsoChannel 集合编排。",
+      "surface": [
+        "domain-service",
+        "endpoint"
+      ]
+    },
+    {
+      "id": "event",
+      "title": "事件回复",
+      "summary": "事件编排与 handler 迭代。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IEventOrchestrator"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "self-contained",
+    "packages": [
+      "TKWF.Ext.Federation"
+    ]
+  },
+  "cost": {
+    "setup": "high",
+    "tables": 2,
+    "migrations": true,
+    "externalServices": [
+      "Federation.Abstractions"
+    ]
+  },
+  "docs": {
+    "guide": "docs/Federation/联邦互联-使用指南.md"
+  },
+  "notes": []
+}

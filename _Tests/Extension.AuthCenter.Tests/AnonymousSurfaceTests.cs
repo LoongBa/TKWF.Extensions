@@ -42,9 +42,6 @@ public class AnonymousSurfaceTests
     [Fact]
     public void NonAnonymousMethods_MustNotCarry_AllowAnonymousFlag()
     {
-        // ISmsSender：消费方实现的发送通道（服务端内部调用，不暴露为匿名端点）
-        Assert.False(HasAnonymousFlag(typeof(ISmsSender).GetMethod(nameof(ISmsSender.SendAsync))!));
-
         // ITokenService.ValidateTokenAsync：Bearer 验签在认证/中间件上下文执行，非匿名端点
         Assert.False(HasAnonymousFlag(typeof(ITokenService).GetMethod(nameof(ITokenService.ValidateTokenAsync))!));
     }

@@ -34,8 +34,10 @@
 
   <!-- M3（门禁内联 Q6）：Captcha.Abstractions 契约包可空依赖（场景要求门禁但 Captcha 未装配 → 守卫异常 fail-closed，
        禁静默跳过——m7 评审闭环）；依赖倒置（ADR48 D7）：只引契约包不引 Captcha 主包（TKWF0022 L2 门控） -->
+  <!-- v0.2.0（Phase 2c）：SmsCode.Abstractions 契约包（ISmsCodeService/ISmsSender/SmsMessage/SmsScenes/结果类型） -->
   <ItemGroup>
     <ProjectReference Include="..\Captcha.Abstractions\TKWF.Ext.Captcha.Abstractions.csproj" />
+    <ProjectReference Include="..\SmsCode.Abstractions\TKWF.Ext.SmsCode.Abstractions.csproj" />
   </ItemGroup>
 
   <!-- 实体使用 FreeSql [Column] 特性（FreeSql.DataAnnotations）；IRateLimitCheck fallback → MemoryRateLimitCheck（框架 v4.10.67） -->

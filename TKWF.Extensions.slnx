@@ -141,6 +141,10 @@
   <Folder Name="/_Tests/Extension.Sms.Aliyun.Tests/">
     <Project Path="_Tests/Extension.Sms.Aliyun.Tests/TKWF.Sms.Aliyun.Tests.csproj" />
   </Folder>
+  <!-- v0.2.0（2026-12-22 Phase 2c）：SmsCode.Abstractions 契约包（ISmsCodeService/ISmsSender/SmsMessage/SmsScenes/结果类型） -->
+  <Folder Name="/_Framework/SmsCode.Abstractions/">
+    <Project Path="_Framework/SmsCode.Abstractions/TKWF.Ext.SmsCode.Abstractions.csproj" />
+  </Folder>
   <!-- v0.1.0（2026-11-15 SmsCode + Captcha 立项——M0 方案评审 PASS 闭环）：SmsCode 主包（短信验证码引擎——M1 骨架实施中） -->
   <Folder Name="/_Framework/SmsCode/">
     <Project Path="_Framework/SmsCode/TKWF.Ext.SmsCode.csproj" />

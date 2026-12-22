@@ -9,17 +9,8 @@ using TKW.Framework.Domain.Interfaces;
 namespace TKWF.Ext.SmsCode
 {
     /// <summary>
-    /// 短信验证码场景常量（v1 闭集：login——DMP 所需）。
-    /// <para>扩场景 = 加条目不加引擎（场景注册表驱动，b+ 共识）；未知场景 fail-closed（UnknownScene）。</para>
-    /// </summary>
-    public static class SmsScenes
-    {
-        /// <summary>登录。</summary>
-        public const string Login = "login";
-    }
-
-    /// <summary>
     /// 验证码引擎原语（internal，非 public API）——码生成 + SHA256 散列 + 恒定时间比对 + 单次消费 + attempt-cap。
+    /// <para>（SmsScenes 常量已迁 SmsCode.Abstractions，v0.2.0——场景闭集 login/register/bind/reset。）</para>
     /// <para><b>b+ 共识</b>：按"未来统一验证核心的胚胎"写（场景注册表驱动、零 DMP 逻辑、Subject 不透明键控——X' 冻结项 1）；
     /// 不提取框架（3 消费者未全到）、不引用 AuthCenter（避免耦合）；MFA/AuthCenter 迁移由 X' 双轨触发器驱动。</para>
     /// <para><b>X' 裁定实证漂移修复方向</b>：SHA256 小写 hex + <see cref="CryptographicOperations.FixedTimeEquals"/> 恒定时间比对

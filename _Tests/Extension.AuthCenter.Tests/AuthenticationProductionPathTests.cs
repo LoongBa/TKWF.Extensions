@@ -9,6 +9,7 @@ using TKW.Framework.Domain.AuthController;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
+using TKWF.Ext.SmsCode;
 using TKWF.Ext.Testing.Shared;
 
 namespace TKWF.Ext.AuthCenter.Tests;
@@ -24,7 +25,12 @@ namespace TKWF.Ext.AuthCenter.Tests;
 public class AuthenticationProductionPathTests
 {
     private static IFreeSql CreateInMemoryFreeSql()
-        => AuthenticationTestHost.CreateInMemoryFreeSql();
+    {
+        var fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
+        // v0.19.0 Phase 2c：AuthCenter 短信委托 SmsCode 引擎——测试库同步 SmsCode 实体表（生产经 SG1 消费方聚合）
+        fsql.CodeFirst.SyncStructure<TKWF.Ext.SmsCode.SmsCodeRecordEntity>();
+        return fsql;
+    }
 
     /// <summary>
     /// 构建消费方生产形态 DI：Initializer ConfigureServices + Options 值（RSA 密钥）+ FreeSql 基础设施。
@@ -36,6 +42,14 @@ public class AuthenticationProductionPathTests
         services.AddLogging();
         services.AddHttpContextAccessor();
         new AuthCenterExtensionInitializer<TestUserInfo>().ConfigureServices(services);
+        // v0.19.0 Phase 2c（Oracle 条件 7）：AuthCenter 短信委托 SmsCode 唯一引擎——测试宿主启用 SmsCode 扩展
+        new SmsCodeExtensionInitializer<TestUserInfo>().ConfigureServices(services);
+        services.Configure<SmsCodeOptions>(o =>
+        {
+            // 测试场景无 CAPTCHA 门禁（登录场景默认 RequiresCaptcha=true）
+            o.Scenes[SmsScenes.Login].RequiresCaptcha = false;
+            o.Scenes[SmsScenes.Reset].RequiresCaptcha = false;
+        });
 
         // Options 值绑定（消费方 DomainHost 等价——TKWF:AuthCenter 节绑定 RSA 密钥 + Issuer）
         var opts = AuthenticationTestHost.CreateOptions();
@@ -54,6 +68,10 @@ public class AuthenticationProductionPathTests
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
         AuthenticationTestHost.RegisterEntityDacs(services);
+        // v0.19.0 Phase 2c：SmsCode 实体 DAC（SmsCodeRecordEntity）——真实引擎生产路径测试
+        var smsDacType = typeof(IEntityDAC<>).MakeGenericType(typeof(TKWF.Ext.SmsCode.SmsCodeRecordEntity));
+        var smsImplType = typeof(FreeSqlEntityDAC<>).MakeGenericType(typeof(TKWF.Ext.SmsCode.SmsCodeRecordEntity));
+        services.AddSingleton(smsDacType, smsImplType);
 
         // 凭据保护器（消费方主框架注入 AesGcmCredentialProtector；测试宿主用 base64 Fake——PasswordAuthenticationProvider ctor 依赖）
         services.AddSingleton<ICredentialProtector, FakeCredentialProtector>();
@@ -172,16 +190,17 @@ public class AuthenticationProductionPathTests
         using var fsql = CreateInMemoryFreeSql();
         using var sp = CreateProvider(fsql, services =>
         {
-            // 消费方实现 ISmsSender（生产路径——SmsVerificationService 经守卫工厂解析此渠道；Fake 捕获验证码）
-            services.AddSingleton<ISmsSender, CapturingSmsSender>();
+            // 消费方实现 SmsCode ISmsSender（生产路径——SmsCode 引擎经此渠道发送；Fake 捕获验证码）
+            services.AddSingleton<TKWF.Ext.SmsCode.ISmsSender, CapturingSmsSender>();
         });
         DomainUser<TestUserInfo>.BindScope(sp);
         var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo("user-42", "测试用户") };
 
-        // 发码（生产路径门面）→ 从 CapturingSmsSender 提取验证码（dev mock 日志码——Fake 捕获短信内容）
+        // 发码（AuthCenter 门面 → 委托 SmsCode 唯一引擎）→ 从 CapturingSmsSender 提取验证码
         var sms = user.Use<ISmsVerificationService>();
         await sms.SendCodeAsync(new SendSmsCodeRequest("13800138000", SmsScenes.Login), CancellationToken.None);
-        var code = CapturingSmsSender.ExtractCode(sp.GetRequiredService<ISmsSender>() as CapturingSmsSender);
+        var code = CapturingSmsSender.ExtractCode(
+            sp.GetRequiredService<TKWF.Ext.SmsCode.ISmsSender>() as CapturingSmsSender);
 
         // V4.10.55 新门面：User.Use<ISmsLoginService>()（AOP 帧内→守卫工厂→ctor 注入 IEnumerable<IAuthenticationProvider>
         // 集合版守卫工厂经 CurrentAopUser 供给 SmsAuthenticationProvider）
@@ -203,8 +222,8 @@ public class AuthenticationProductionPathTests
         using var fsql = CreateInMemoryFreeSql();
         using var sp = CreateProvider(fsql, services =>
         {
-            // ISmsSender 须可解析（SmsVerificationService 守卫工厂 ActivatorUtilities 解析 ctor 参数——TryAdd 语义消费方实现）
-            services.AddSingleton<ISmsSender, CapturingSmsSender>();
+            // SmsCode ISmsSender 须可解析（生产路径发送渠道）
+            services.AddSingleton<TKWF.Ext.SmsCode.ISmsSender, CapturingSmsSender>();
         });
         DomainUser<TestUserInfo>.BindScope(sp);
         var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo("user-42", "测试用户") };
@@ -215,6 +234,32 @@ public class AuthenticationProductionPathTests
 
         // 本用例未先发码——SmsRecord 无记录 → 校验失败语义码 SMS_CODE_NOT_FOUND（与成功用例对称）;
         Assert.Equal("SMS_CODE_NOT_FOUND", ex.ErrorCode);
+    }
+
+    /// <summary>v0.19.0 Phase 2c（Oracle 条件 5）：scope 一致性集成测试——消费方自定义端点经 ISmsCodeService 发码
+    /// （真实 SmsCode 引擎）→ AuthCenter 登录编排门面校验（同 DI scope resolver 的 merchant:{mid}）跨路径命中成功。</summary>
+    [Fact]
+    public async Task SmsCode_ConsumerSend_AuthCenterLoginVerify_SharesEngineAndScope()
+    {
+        using var fsql = CreateInMemoryFreeSql();
+        using var sp = CreateProvider(fsql, services =>
+        {
+            services.AddSingleton<TKWF.Ext.SmsCode.ISmsSender, CapturingSmsSender>();
+            services.AddScoped<ISmsCodeScopeResolver>(_ => new FixedSmsCodeScopeResolver("merchant:1001"));
+        });
+        DomainUser<TestUserInfo>.BindScope(sp);
+        var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo("user-scope", "scope") };
+
+        // 消费方自定义端点路径：直接经 SmsCode 引擎发码
+        await user.Use<ISmsCodeService>().SendCodeAsync(
+            SmsScenes.Login, "13900001111", "13900001111", null, CancellationToken.None);
+        var code = CapturingSmsSender.ExtractCode(
+            sp.GetRequiredService<TKWF.Ext.SmsCode.ISmsSender>() as CapturingSmsSender);
+
+        // AuthCenter 登录编排门面校验（经委托 SmsVerificationService → 同一 SmsCode 引擎 + 同一 Scoped scope resolver）
+        var result = await user.Use<ISmsLoginService>().LoginAsync(
+            new SmsLoginRequest("13900001111", code), CancellationToken.None);
+        Assert.NotNull(result.RefreshToken);
     }
 
     /// <summary>⚠️ 禁止形态守卫：控制器 [FromServices] IEnumerable&lt;IAuthenticationProvider&gt; 帧外枚举抛集合守卫
@@ -255,24 +300,31 @@ public class AuthenticationProductionPathTests
     }
 }
 
-/// <summary>捕获型 ISmsSender——记录短信内容（测试从短信文本提取验证码；生产消费方实现真实渠道）。</summary>
-internal sealed class CapturingSmsSender : ISmsSender
+/// <summary>Phase 2c scope 一致性测试用固定作用域解析器（模拟 DMP merchant:{mid}）。</summary>
+internal sealed class FixedSmsCodeScopeResolver(string prefix) : TKWF.Ext.SmsCode.ISmsCodeScopeResolver
+{
+    public string? GetScopePrefix() => prefix;
+}
+
+/// <summary>捕获型 SmsCode ISmsSender——记录短信内容（v0.19.0 Phase 2c：SmsMessage 带 Code/Scene/ExpiresInMinutes 模板变量）。</summary>
+internal sealed class CapturingSmsSender : TKWF.Ext.SmsCode.ISmsSender
 {
     private readonly object _gate = new();
-    private readonly List<SmsMessage> _messages = new();
+    private readonly List<TKWF.Ext.SmsCode.SmsMessage> _messages = new();
 
-    public Task SendAsync(SmsMessage message, System.Threading.CancellationToken ct = default)
+    public Task SendAsync(TKWF.Ext.SmsCode.SmsMessage message, System.Threading.CancellationToken ct = default)
     {
         lock (_gate) _messages.Add(message);
         return Task.CompletedTask;
     }
 
-    /// <summary>从捕获短信提取 6 位验证码（短信模板："您的验证码是 {code}，5 分钟内有效"——对齐 SmsVerificationService）。</summary>
+    /// <summary>从捕获短信提取 6 位验证码（v0.2.0 SmsMessage.Code 模板变量优先；回退正则解析 Content）。</summary>
     public static string ExtractCode(CapturingSmsSender? sender)
     {
         if (sender == null) throw new InvalidOperationException("ISmsSender 未注册为 CapturingSmsSender");
         var last = sender._messages.LastOrDefault()
             ?? throw new InvalidOperationException("CapturingSmsSender 未捕获到短信（SendCodeAsync 未执行或经 dev mock 路径）");
+        if (!string.IsNullOrEmpty(last.Code)) return last.Code;
         var match = System.Text.RegularExpressions.Regex.Match(last.Content, @"(\d{6})");
         return match.Success ? match.Groups[1].Value : throw new InvalidOperationException($"短信内容无 6 位验证码: {last.Content}");
     }

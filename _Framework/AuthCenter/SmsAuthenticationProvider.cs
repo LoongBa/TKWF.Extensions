@@ -5,7 +5,9 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
+using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
+using TKWF.Ext.SmsCode;
 
 namespace TKWF.Ext.AuthCenter;
 
@@ -51,6 +53,12 @@ internal sealed class SmsAuthenticationProvider : DomainServiceBase, IAuthentica
         try
         {
             await SmsVerification.VerifyCodeAsync(new SmsVerifyRequest(context.Phone, context.Code, SmsScenes.Login), ct);
+        }
+        catch (DomainException ex)
+        {
+            // v0.19.0 Phase 2c：AuthCenter SmsVerificationService 委托 SmsCode 后以 DomainException(ErrorCode) 表达
+            // 验证码失败（MISMATCH/EXPIRED/NOT_FOUND/RATE_LIMITED/...）→ 归为 Provider FailReason（不再漏出 500）。
+            return new ProviderAuthenticateResult(false, null, ex.ErrorCode ?? ex.Message);
         }
         catch (AuthenticationException ex)
         {

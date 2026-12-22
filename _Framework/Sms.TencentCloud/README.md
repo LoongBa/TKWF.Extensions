@@ -1,6 +1,6 @@
 # TKWF.Sms.TencentCloud — 腾讯云短信提供方
 
-**状态**: 平台网关库（非扩展） | **版本**: V0.1.0（功能线，待 tag） | **依赖**: `TKWF.Sms.Abstractions` + BCL（零第三方 SDK）
+**状态**: 平台网关库（非扩展，**纯协议库——无扩展自动接线**；v0.19.0 Phase 2c 起 AuthCenter 不再内建组合，消费方可自建 `TKWF.Ext.SmsCode.ISmsSender` 复用） | **版本**: V0.1.0（功能线，待 tag） | **依赖**: `TKWF.Sms.Abstractions` + BCL（零第三方 SDK）
 
 ---
 

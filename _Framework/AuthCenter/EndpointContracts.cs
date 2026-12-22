@@ -7,7 +7,7 @@ namespace TKWF.Ext.AuthCenter;
 // Web 层协议契约；minimal API handler 删除后由门面接口 [ApiExpose] 生成端点消费，双键 JSON 契约保持） ───────────────────────────
 
 /// <summary>短信验证码发送请求。</summary>
-public sealed record SendSmsCodeRequest(string Phone, string Scene);
+public sealed record SendSmsCodeRequest(string Phone, string Scene, string? CaptchaToken = null);
 
 /// <summary>短信登录请求。</summary>
 public sealed record SmsLoginRequest(string Phone, string Code);

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup Label="Globals">
+    <SccProjectName>SAK</SccProjectName>
+    <SccProvider>SAK</SccProvider>
+    <SccAuxPath>SAK</SccAuxPath>
+    <SccLocalPath>SAK</SccLocalPath>
+    <Platforms>AnyCPU;x64</Platforms>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>TKWF.Ext.SmsCode</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <MinVerTagPrefix>SmsCode.Abstractions/v</MinVerTagPrefix>
+    <MinVerMinimumMajorMinor>0.1</MinVerMinimumMajorMinor>
+    <PackageId>TKWF.Ext.SmsCode.Abstractions</PackageId>
+    <Description>TKWF 短信验证码契约抽象（SmsCode.Abstractions——ISmsCodeService / ISmsSender / SmsMessage / SmsScenes / 结果类型 / ISmsCodeScopeResolver）——零实体零 SG1，契约包供跨扩展消费（AuthCenter 短信委托）与消费方实现发送渠道</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 契约继承 IDomainService（User.Use 帧内解析准入）需要 TKWF.Domain——双模式条件化（对齐 Captcha.Abstractions 形态） -->
+    <PackageReference Include="TKWF.Domain" Condition="'$(UseLocalFw)' != 'true'" />
+  </ItemGroup>
+
+</Project>

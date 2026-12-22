@@ -18,7 +18,8 @@ namespace TKWF.Ext.AuthCenter;
 /// <c>AuthTypes.Wechat</c>）60s 滑窗 ≥
 /// <c>LoginProtectionOptions.OAuthPerMinutePerIp</c>；口令兑换（<see cref="AuthTypes.Redeem"/>）60min 滑窗 ≥
 /// <c>LoginProtectionOptions.RedeemPerHour</c>；短信（<see cref="AuthTypes.Sms"/>）返回 false——短信频控由
-/// <see cref="SmsVerificationService"/> 经 SmsRecordEntity 拥有（重发间隔 60s/小时 5 条/天 20 条/IP 20 条/校验 5 次每小时），
+/// SmsCode 唯一引擎拥有（v0.19.0 Phase 2c：<c>SmsCodeOptions</c>——重发间隔/小时/日/IP/校验尝试；AuthCenter 经
+/// <see cref="SmsVerificationService"/> 委托，不再持有 SmsRecordEntity 或 sms-ip 桶），
 /// 此处不重复判定，避免双写源；未知 authType 返回 false（fail-open，仅审计不拦截）。</para>
 /// <para>V4.10.53（领域自治根治，ADR90）：继承 <see cref="DomainServiceBase"/>——经基类 <c>User</c> 获取用户上下文
 /// （IDomainUser 永不注册 DI）；DataService 经 <c>User.Use&lt;具体类&gt;()</c> NoAop 懒加载；
@@ -83,9 +84,8 @@ internal sealed class AuthLoginAttemptService : DomainServiceBase, IAuthLoginAtt
                 || (await DataService.CountInWindowByIpAsync(ipAddress, authType, now.AddMinutes(-60), ct)
                     >= protection.PasswordPerHourPerIp),
 
-            // 短信：返回 false——短信发送/校验频控由 SmsVerificationService 经 SmsRecordEntity 拥有
-            //（SmsResendIntervalSeconds=60 / SmsHourlyLimitPerPhone=5 / SmsDailyLimitPerPhone=20 /
-            //  SmsHourlyLimitPerIp=20 / SmsVerifyAttemptsPerHour=5），此处委托不重复判定。
+            // 短信：返回 false——短信发送/校验频控唯一归 SmsCode 引擎（v0.19.0 Phase 2c 统一，
+            // SmsCodeOptions 场景/频控/IP 桶 smscode:），此处委托不重复判定。
             AuthTypes.Sms => false,
 
             // 未知 authType：fail-open——仅审计记录，不拦截（限流策略按 authType 独立，未配置类型不设窗口）

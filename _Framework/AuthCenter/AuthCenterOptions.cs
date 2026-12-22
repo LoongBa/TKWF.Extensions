@@ -1,9 +1,6 @@
 using System;
 using System.Collections.Generic;
 using TKW.Framework.Domain;
-using TKWF.Sms;
-using TKWF.Sms.Aliyun;
-using TKWF.Sms.TencentCloud;
 
 namespace TKWF.Ext.AuthCenter;
 
@@ -33,20 +30,8 @@ public class SigningKeyConfig
 /// <summary>登录保护策略配置（方案 §5.6——各认证方式窗口/阈值；对齐需求 §5.4 Oracle N3 补全）。</summary>
 public class LoginProtectionOptions
 {
-    /// <summary>短信重发最小间隔（秒，默认 60）。</summary>
-    public int SmsResendIntervalSeconds { get; set; } = 60;
-
-    /// <summary>短信每小时每手机号上限（默认 5）。</summary>
-    public int SmsHourlyLimitPerPhone { get; set; } = 5;
-
-    /// <summary>短信每天每手机号上限（默认 20）。</summary>
-    public int SmsDailyLimitPerPhone { get; set; } = 20;
-
-    /// <summary>短信每小时每 IP 上限（默认 20）。</summary>
-    public int SmsHourlyLimitPerIp { get; set; } = 20;
-
-    /// <summary>短信校验每账号每小时尝试上限（默认 5——校验频控）。</summary>
-    public int SmsVerifyAttemptsPerHour { get; set; } = 5;
+    // v0.19.0 Phase 2c：短信发送/校验频控（重发 60s/小时 5/日 20/IP 20/校验尝试 5）已统一归 SmsCode
+    // （SmsCodeOptions: TKWF:SmsCode 领域节）；本类不再持有 Sms* 键（避免双源/死配置）。
 
     /// <summary>OAuth 每分钟每 IP 尝试上限（默认 10，AuthLoginAttempt 计数）。</summary>
     public int OAuthPerMinutePerIp { get; set; } = 10;
@@ -146,30 +131,8 @@ public class AuthCenterOptions
     /// Web 层不存在对应开关——安全行为不可由表现层关闭）。</summary>
     public PasswordPolicyOptions PasswordPolicy { get; set; } = new();
 
-    /// <summary>
-    /// 短信投递配置（V0.17.0——领域节 <c>TKWF:AuthCenter:Sms</c>）。
-    /// <para>Provider 选择 + 各提供方凭证/模板均在此单源持有；Web 层无对应开关（P13）。
-    /// 未配置 Provider 时生产 503、开发日志 mock（既有语义）。</para>
-    /// </summary>
-    public SmsOptions Sms { get; set; } = new();
-
     /// <summary>生产标记（true = fail-fast 门——缺密钥/默认值拒绝启动；开发自动生成 + Warning）。</summary>
     public bool IsProduction { get; set; }
-}
-
-/// <summary>
-/// 短信投递配置（<c>TKWF:AuthCenter:Sms</c>）——提供方选择 + 凭证/模板（单源，P13）。
-/// </summary>
-public class SmsOptions
-{
-    /// <summary>提供方（默认 <see cref="SmsProviderKind.None"/> = 未配置：生产 503 / 开发日志 mock）。</summary>
-    public SmsProviderKind Provider { get; set; } = SmsProviderKind.None;
-
-    /// <summary>腾讯云配置（<c>TKWF:AuthCenter:Sms:TencentCloud</c>）。</summary>
-    public TencentCloudSmsOptions TencentCloud { get; set; } = new();
-
-    /// <summary>阿里云配置（<c>TKWF:AuthCenter:Sms:Aliyun</c>）。</summary>
-    public AliyunSmsOptions Aliyun { get; set; } = new();
 }
 
 /// <summary>密码策略配置（V0.9.0 ADR-密码策略与口令协议 决策 5——复杂度/历史/轮换/初始密码，领域节挂

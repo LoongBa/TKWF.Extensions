@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Enumerations;
+using TKWF.Ext.SmsCode;
 
 namespace TKWF.Ext.AuthCenter;
 

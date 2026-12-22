@@ -44,10 +44,16 @@ namespace TKWF.Ext.SmsCode
         /// <summary>生产模式 fail-fast 门（生产缺 ISmsSender → 拒绝发送）。</summary>
         public bool IsProduction { get; set; }
 
-        /// <summary>场景注册表——scene → 策略（门禁开关 + 未来 per-scene 覆盖）。</summary>
+        /// <summary>场景注册表——scene → 策略（门禁开关 + 未来 per-scene 覆盖）。
+        /// <para>v0.2.0（Phase 2c）：闭集扩展 login/register/bind/reset。Login 默认 RequiresCaptcha=true（M3 完成态，
+        /// 行为变化需消费方显式配置）；Register/Bind/Reset 默认 false（AuthCenter 旧端点无 captcha 参数兼容；
+        /// 消费方可显式收紧为 true 并要求传入 CaptchaToken）。</para></summary>
         public Dictionary<string, SmsScenePolicyOptions> Scenes { get; set; } = new()
         {
-            [SmsScenes.Login] = new SmsScenePolicyOptions { RequiresCaptcha = true } // M3 接线完成态：login 要求门禁
+            [SmsScenes.Login] = new SmsScenePolicyOptions { RequiresCaptcha = true },
+            [SmsScenes.Register] = new SmsScenePolicyOptions { RequiresCaptcha = false },
+            [SmsScenes.Bind] = new SmsScenePolicyOptions { RequiresCaptcha = false },
+            [SmsScenes.Reset] = new SmsScenePolicyOptions { RequiresCaptcha = false }
         };
     }
 

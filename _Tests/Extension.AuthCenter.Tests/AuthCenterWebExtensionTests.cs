@@ -10,6 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Web.Extensions;
+using TKWF.Ext.SmsCode;
 using TKWF.Ext.Testing.Shared;
 using Xunit;
 

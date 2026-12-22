@@ -19,7 +19,7 @@ namespace TKWF.Ext.SmsCode.Tests;
 /// </summary>
 public class SmsCodeServiceTests
 {
-    private sealed record SentSms(string Phone, string Content);
+    private sealed record SentSms(string Phone, string Content, string? Code, string? Scene, int? ExpiresInMinutes);
 
     private sealed class TestSmsSender : ISmsSender
     {
@@ -27,7 +27,7 @@ public class SmsCodeServiceTests
 
         public Task SendAsync(SmsMessage message, CancellationToken ct = default)
         {
-            Sent.Add(new SentSms(message.Phone, message.Content));
+            Sent.Add(new SentSms(message.Phone, message.Content, message.Code, message.Scene, message.ExpiresInMinutes));
             return Task.CompletedTask;
         }
     }
@@ -73,6 +73,24 @@ public class SmsCodeServiceTests
         Assert.Equal(64, record.CodeHash.Length);
         Assert.True(VerificationCodeEngine.VerifyHash(
             ExtractCode(sender.Sent[0].Content), record.CodeHash), "落库散列应为明文码的 SHA256 hex");
+    }
+
+    [Fact]
+    public async Task SendCodeAsync_ResetScene_DefaultPolicy_NoCaptcha_SendsTemplateVars()
+    {
+        // v0.2.0 Phase 2c：场景闭集扩展 register/bind/reset（默认 RequiresCaptcha=false）+ SmsMessage 模板变量
+        var sender = new TestSmsSender();
+        using var host = CreateHost(sender: sender);
+        var svc = host.User.Use<ISmsCodeService>();
+
+        var result = await svc.SendCodeAsync(SmsScenes.Reset, "13800000001", "13800000001", null, TestContext.Current.CancellationToken);
+
+        Assert.True(result.Sent);
+        var sent = Assert.Single(sender.Sent);
+        Assert.NotNull(sent.Code);
+        Assert.Equal(SmsScenes.Reset, sent.Scene);
+        Assert.Equal(5, sent.ExpiresInMinutes);
+        Assert.Contains(sent.Code!, sent.Content);
     }
 
     [Fact]

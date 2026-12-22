@@ -17,6 +17,7 @@ using TKW.Framework.Domain.Web.Authentication;
 using TKW.Framework.Domain.Web.Extensions;
 using TKW.Framework.Domain.Web.Hosting;
 using TKWF.Ext.Federation;
+using TKWF.Ext.SmsCode;
 using TKWF.Ext.Testing.Shared;
 
 namespace TKWF.Ext.AuthCenter.Tests;

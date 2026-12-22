@@ -216,6 +216,22 @@ public class AuthCenterInitializerTests
         Assert.NotNull(provider.GetRequiredService<IMemoryCache>());                  // TryAddSingleton<IMemoryCache, MemoryCache>
     }
 
+    /// <summary>v0.19.0 Phase 2c（Oracle 方向 A）：短信引擎唯一归 SmsCode——AuthCenter 删自有 Sms 配置/ISmsSender，
+    /// 保留 ISmsVerificationService 委托门面；声明 SmsCode 依赖（不强制消费方 Enable，运行期缺引擎 503）。</summary>
+    [Fact]
+    public void Phase2c_SmsEngineDelegated_AuthCenterOwnSmsRemoved()
+    {
+        Assert.Null(typeof(AuthCenterOptions).GetProperty("Sms"));
+        Assert.Null(typeof(AuthCenterOptions).GetProperty("SecretEncryptionKeyPath"));
+
+        var services = new ServiceCollection();
+        new AuthCenterExtensionInitializer<TestUserInfo>().ConfigureServices(services);
+
+        Assert.Contains(services, d => d.ServiceType == typeof(ISmsVerificationService));
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(TKWF.Ext.SmsCode.ISmsSender));
+        Assert.DoesNotContain(services, d => d.ImplementationType?.Name == "AuthCenterSmsSender");
+    }
+
     /// <summary>v0.19.0 Phase 2a（PlatformCredential 下线）：死配置 `SecretEncryptionKeyPath` 与 keyed `ISymmetricKeyProvider`
     /// 注册清理锁定；initializer 不再注册任何 PlatformCredential 门面。</summary>
     [Fact]

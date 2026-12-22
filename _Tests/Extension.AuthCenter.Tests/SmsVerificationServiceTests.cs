@@ -1,104 +1,168 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using TKW.Framework.Domain.Exceptions;
-using TKW.Framework.Domain.FreeSql;
+using TKWF.Ext.SmsCode;
 
 namespace TKWF.Ext.AuthCenter.Tests;
 
-/// <summary>D7：短信验证码——发送频控 / 校验单次消费 / 过期失效 / 生产 Mock 503 语义。
-/// <para>V4.10.53（领域自治根治后重写）：门面继承 DomainServiceBase——StubDomainUser 直构（经基类 User 取上下文），
-/// DataService 经 User.Use&lt;具体类&gt;() NoAop 直建（IEntityDAC 从 DI 解析）。业务断言语义不变。</para></summary>
+/// <summary>
+/// v0.19.0 Phase 2c（Oracle 方向 A）：AuthCenter <see cref="SmsVerificationService"/> 委托 SmsCode 唯一引擎
+/// ——契约测试：参数透传（scene/subject/deliveryTarget/captchaToken）、SmsCode 类型化结果 → AuthCenter 公开异常契约映射、
+/// 缺引擎 fail-closed 503（SMS_CODE_ENGINE_NOT_ENABLED）。真实 SmsCode 引擎路径由 AuthenticationProductionPathTests 覆盖。
+/// </summary>
 public class SmsVerificationServiceTests
 {
-    private sealed class FakeSmsSender : ISmsSender
+    private sealed class FakeSmsCodeService : ISmsCodeService
     {
-        public int SendCount { get; private set; }
-        public Task SendAsync(SmsMessage message, System.Threading.CancellationToken ct = default)
+        public string? LastScene { get; private set; }
+        public string? LastSubject { get; private set; }
+        public string? LastDeliveryTarget { get; private set; }
+        public string? LastCaptchaToken { get; private set; }
+        public SmsCodeSendResult SendResult { get; set; } = new(true, null, null);
+        public SmsCodeVerifyResult VerifyResult { get; set; } = new(true, null);
+
+        public Task<SmsCodeSendResult> SendCodeAsync(string scene, string subject, string deliveryTarget,
+            string? captchaToken, CancellationToken ct = default)
         {
-            SendCount++;
-            return Task.CompletedTask;
+            LastScene = scene;
+            LastSubject = subject;
+            LastDeliveryTarget = deliveryTarget;
+            LastCaptchaToken = captchaToken;
+            return Task.FromResult(SendResult);
+        }
+
+        public Task<SmsCodeVerifyResult> VerifyCodeAsync(string scene, string subject, string code,
+            CancellationToken ct = default)
+        {
+            LastScene = scene;
+            LastSubject = subject;
+            return Task.FromResult(VerifyResult);
         }
     }
 
-    private static (SmsVerificationService Service, FakeSmsSender Sender, SmsRecordEntityDataService Ds) CreateService(AuthCenterOptions options, bool withSender = true)
+    private static (SmsVerificationService Service, FakeSmsCodeService Engine) CreateService()
     {
+        var fake = new FakeSmsCodeService();
         var fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
-        var stub = AuthenticationTestHost.CreateStub(fsql);
-        var sender = withSender ? new FakeSmsSender() : null;
-        var service = new SmsVerificationService(stub, sender, Options.Create(options), NullLogger<SmsVerificationService>.Instance);
-        return (service, sender!, stub.Use<SmsRecordEntityDataService>());
+        var stub = AuthenticationTestHost.CreateStub(fsql, register: (services, _) =>
+            services.AddSingleton<ISmsCodeService>(fake));
+        return (new SmsVerificationService(stub), fake);
     }
 
     [Fact]
-    public async Task SendCode_PersistsHash_NoPlaintext()
+    public async Task SendCode_DelegatesToSmsCode_WithSceneSubjectDeliveryAndCaptchaToken()
     {
-        var (service, sender, ds) = CreateService(AuthenticationTestHost.CreateOptions());
-        await service.SendCodeAsync(new SendSmsCodeRequest("13800138000", SmsScenes.Login), ct: TestContext.Current.CancellationToken);
+        var (service, engine) = CreateService();
 
-        Assert.Equal(1, sender.SendCount);
-        var record = await ds.GetLatestUnverifiedAsync("13800138000", SmsScenes.Login, TestContext.Current.CancellationToken);
-        Assert.NotNull(record);
-        Assert.False(record!.CodeHash.Contains("000000", StringComparison.Ordinal)); // 非明文
+        await service.SendCodeAsync(new SendSmsCodeRequest("13800138000", SmsScenes.Reset, "challenge:answer"),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(SmsScenes.Reset, engine.LastScene);
+        Assert.Equal("13800138000", engine.LastSubject);
+        Assert.Equal("13800138000", engine.LastDeliveryTarget);
+        Assert.Equal("challenge:answer", engine.LastCaptchaToken);
+    }
+
+    [Theory]
+    [InlineData(SmsCodeSendFailure.CaptchaFailed, "CAPTCHA_FAILED", 400)]
+    [InlineData(SmsCodeSendFailure.UnknownScene, "INVALID_SCENE", 400)]
+    [InlineData(SmsCodeSendFailure.ScopeMissing, "SCOPE_MISSING", 400)]
+    public async Task SendCode_Failures_MapToDomainException(SmsCodeSendFailure failure, string code, int _)
+    {
+        var (service, engine) = CreateService();
+        engine.SendResult = new SmsCodeSendResult(false, failure, null);
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() =>
+            service.SendCodeAsync(new SendSmsCodeRequest("13800138000", SmsScenes.Login),
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal(code, ex.ErrorCode);
     }
 
     [Fact]
-    public async Task SendCode_ResendTooFrequent_Rejected()
+    public async Task SendCode_RateLimited_MapsTo429_WithRetryAfter()
     {
-        var (service, _, _) = CreateService(AuthenticationTestHost.CreateOptions());
-        await service.SendCodeAsync(new SendSmsCodeRequest("13800138000", SmsScenes.Login), ct: TestContext.Current.CancellationToken);
-        // B3b：频控失败抛 RateLimitedException（429）
+        var (service, engine) = CreateService();
+        engine.SendResult = new SmsCodeSendResult(false, SmsCodeSendFailure.RateLimited, 42);
+
         var ex = await Assert.ThrowsAsync<RateLimitedException>(() =>
-            service.SendCodeAsync(new SendSmsCodeRequest("13800138000", SmsScenes.Login), ct: TestContext.Current.CancellationToken));
-        Assert.Equal("SMS_RESEND_TOO_FREQUENT", ex.ErrorCode);
+            service.SendCodeAsync(new SendSmsCodeRequest("13800138000", SmsScenes.Login),
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal("SMS_RATE_LIMITED", ex.ErrorCode);
     }
 
     [Fact]
-    public async Task SendCode_ProductionWithoutSender_Forbidden()
+    public async Task SendCode_SenderUnavailable_MapsTo503()
     {
-        var options = AuthenticationTestHost.CreateOptions();
-        options.IsProduction = true;
-        var (service, _, _) = CreateService(options, withSender: false);
-        // B3b：SmsMockForbiddenException（401 子类）显式转 ServiceNotConfiguredException（503——防 dev_code 泄露）
+        var (service, engine) = CreateService();
+        engine.SendResult = new SmsCodeSendResult(false, SmsCodeSendFailure.SenderUnavailable, null);
+
         var ex = await Assert.ThrowsAsync<ServiceNotConfiguredException>(() =>
-            service.SendCodeAsync(new SendSmsCodeRequest("13800138000", SmsScenes.Login), ct: TestContext.Current.CancellationToken));
+            service.SendCodeAsync(new SendSmsCodeRequest("13800138000", SmsScenes.Login),
+                TestContext.Current.CancellationToken));
+
         Assert.Equal("SMS_SENDER_NOT_CONFIGURED", ex.ErrorCode);
     }
 
     [Fact]
-    public async Task VerifyCode_Success_ConsumesOnce()
+    public async Task VerifyCode_Verified_DelegatesAndReturnsTrue()
     {
-        var (service, _, _) = CreateService(AuthenticationTestHost.CreateOptions());
-        // 取验证码（Mock 模式日志含码——测试经 SmsRecord CodeHash 无法反推，直接验证流程：无 sender 时 dev mock 仍落库）
-        await service.SendCodeAsync(new SendSmsCodeRequest("13800138000", SmsScenes.Login), ct: TestContext.Current.CancellationToken);
+        var (service, engine) = CreateService();
+        engine.VerifyResult = new SmsCodeVerifyResult(true, null);
 
-        // 校验失败（错误码）——B3b：DomainException 400
-        var mismatch = await Assert.ThrowsAsync<DomainException>(() =>
-            service.VerifyCodeAsync(new SmsVerifyRequest("13800138000", "000000", SmsScenes.Login), ct: TestContext.Current.CancellationToken));
-        Assert.Equal("SMS_CODE_MISMATCH", mismatch.ErrorCode);
+        var response = await service.VerifyCodeAsync(
+            new SmsVerifyRequest("13800138000", "123456", SmsScenes.Login), TestContext.Current.CancellationToken);
+
+        Assert.True(response.Verified);
+        Assert.Equal(SmsScenes.Login, engine.LastScene);
+        Assert.Equal("13800138000", engine.LastSubject);
+    }
+
+    [Theory]
+    [InlineData(SmsCodeFailure.NotFound, "SMS_CODE_NOT_FOUND")]
+    [InlineData(SmsCodeFailure.Expired, "SMS_CODE_EXPIRED")]
+    [InlineData(SmsCodeFailure.Mismatch, "SMS_CODE_MISMATCH")]
+    [InlineData(SmsCodeFailure.UnknownScene, "INVALID_SCENE")]
+    [InlineData(SmsCodeFailure.ScopeMissing, "SCOPE_MISSING")]
+    public async Task VerifyCode_BusinessFailures_MapToDomainException(SmsCodeFailure failure, string code)
+    {
+        var (service, engine) = CreateService();
+        engine.VerifyResult = new SmsCodeVerifyResult(false, failure);
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() =>
+            service.VerifyCodeAsync(new SmsVerifyRequest("13800138000", "000000", SmsScenes.Login),
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal(code, ex.ErrorCode);
     }
 
     [Fact]
-    public async Task VerifyCode_Expired_Rejected()
+    public async Task VerifyCode_RateLimited_MapsTo429()
     {
+        var (service, engine) = CreateService();
+        engine.VerifyResult = new SmsCodeVerifyResult(false, SmsCodeFailure.RateLimited);
+
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(() =>
+            service.VerifyCodeAsync(new SmsVerifyRequest("13800138000", "000000", SmsScenes.Login),
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal("SMS_VERIFY_ATTEMPT_LIMIT", ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task SendCode_WithoutSmsCodeEngine_FailsClosed503()
+    {
+        // SmsCode 扩展未启用（DI 无 ISmsCodeService）→ 类型化 503（不静默/不 500 泄漏）
         var fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
         var stub = AuthenticationTestHost.CreateStub(fsql);
-        var ds = stub.Use<SmsRecordEntityDataService>();
-        // 过期记录（ExpireAt 已过——AddDays(-1) 容错 SQLite DateTime 本地化 +8h 存取）
-        await ds.CreateAsync(new SmsRecordEntity
-        {
-            Phone = "13800138000",
-            Scene = SmsScenes.Login,
-            CodeHash = TokenService.Sha256Hex("123456"),
-            ExpireAt = DateTime.UtcNow.AddDays(-1),
-            CreateTime = DateTime.UtcNow.AddMinutes(-6)
-        }, ct: TestContext.Current.CancellationToken);
-        var service = new SmsVerificationService(stub, null, Options.Create(AuthenticationTestHost.CreateOptions()), NullLogger<SmsVerificationService>.Instance);
+        var service = new SmsVerificationService(stub);
 
-        // B3b：DomainException 400（SMS_CODE_EXPIRED）
-        var ex = await Assert.ThrowsAsync<DomainException>(() =>
-            service.VerifyCodeAsync(new SmsVerifyRequest("13800138000", "123456", SmsScenes.Login), ct: TestContext.Current.CancellationToken));
-        Assert.Equal("SMS_CODE_EXPIRED", ex.ErrorCode);
+        var ex = await Assert.ThrowsAsync<ServiceNotConfiguredException>(() =>
+            service.SendCodeAsync(new SendSmsCodeRequest("13800138000", SmsScenes.Login),
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal("SMS_CODE_ENGINE_NOT_ENABLED", ex.ErrorCode);
     }
 }

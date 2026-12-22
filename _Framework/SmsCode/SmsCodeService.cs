@@ -147,7 +147,14 @@ internal sealed class SmsCodeService : DomainServiceBase, ISmsCodeService
         {
             try
             {
-                await _sender.SendAsync(new SmsMessage(deliveryTarget, $"您的验证码是 {code}，{options.CodeTtlMinutes} 分钟内有效"), ct);
+                await _sender.SendAsync(
+                    new SmsMessage(
+                        deliveryTarget,
+                        $"您的验证码是 {code}，{options.CodeTtlMinutes} 分钟内有效",
+                        Code: code,
+                        Scene: scene,
+                        ExpiresInMinutes: options.CodeTtlMinutes),
+                    ct);
             }
             catch (Exception ex)
             {

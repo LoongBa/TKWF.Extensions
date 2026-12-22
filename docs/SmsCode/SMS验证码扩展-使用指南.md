@@ -1,6 +1,6 @@
 # SMS 验证码扩展（TKWF.Ext.SmsCode）使用指南
 
-> **版本**：v0.1.0（M3+M4：门禁内联 + 测试全矩阵 78 全绿）
+> **版本**：v0.2.0（功能线 2026-12-22——Phase 2c：契约抽 `SmsCode.Abstractions`；场景闭集扩 login/register/bind/reset；`SmsMessage` 加性模板变量 Code/Scene/ExpiresInMinutes；AuthCenter v0.19.0 短信委托本引擎）
 > **关联**：[开发方案](./v0.1.0-SmsCode-Captcha-开发方案.md)（契约冻结与设计裁定）、[设计梳理](./验证能力谱系与模块架构-设计梳理.md)（谱系基座）、DMP-Lite `v0.10.8` 需求转达（契约需求源）
 > **配套**：人机验证扩展 `TKWF.Ext.Captcha`（+ `.Captcha.Abstractions`）——SmsCode 场景门禁区经契约包可空依赖
 
@@ -16,7 +16,7 @@
 | 版本 | v0.1.0（MinVerTagPrefix `SmsCode/v`） |
 | 依赖 | `TKWF.Domain`（CPM）+ FreeSql + `Microsoft.Extensions.Caching.Memory` + **`TKWF.Ext.Captcha.Abstractions`**（门禁契约，可空依赖）+ `TKWF.CodeGeneration`（SG1 纯 Analyzer） |
 | 数据 | 表 `TKWF_SmsCode`（只增语义——频控数据源 + 作废机制落点） |
-| 边界 | **不含登录编排**（归消费方：DMP `MemberSmsLoginService` 形态）；MFA/AuthCenter 引擎迁移由 X' 双轨触发器驱动（见设计梳理 §4.3.1） |
+| 边界 | **不含登录编排**（归消费方：DMP `MemberSmsLoginService` 形态）；v0.2.0（Phase 2c）起 **AuthCenter 短信验证/登录/找回经 `SmsCode.Abstractions` 委托本引擎**（`User.Use<ISmsCodeService>()`），AuthCenter 不再自带 SMS 引擎/表/发送器 |
 
 > **X' 收敛裁定**：本模块是"未来统一验证核心的胚胎"——`Subject` 不透明键控（v1 恒=手机号，列名不叫 Phone）、场景注册表驱动、零 DMP 逻辑、错误契约分层（引擎层类型化结果，错误码映射住消费方端点层）。
 

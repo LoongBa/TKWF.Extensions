@@ -27,14 +27,14 @@ namespace TKWF.Ext.AuthCenter.Tests;
 /// </summary>
 internal static class AuthenticationTestHost
 {
-    /// <summary>全部 14 实体类型——统一注册真实 FreeSqlEntityDAC（分层单测/生产路径 Use&lt;DataService&gt; 直建源）。
+    /// <summary>全部 13 实体类型——统一注册真实 FreeSqlEntityDAC（分层单测/生产路径 Use&lt;DataService&gt; 直建源）。
     /// <para>V0.9.0（T2/T8）：+UserProfileEntity（凭据/档案分离）+PasswordResetCodeEntity（找回链路底册）
     /// +PasswordHistoryEntity（密码历史防重用——SetPasswordAsync 历史追加/裁剪依赖）。</para>
     /// <para>V0.11.0（Iteration 1 T1）：+AuthFactorEntity（认证因素唯一权威）+AuthFactorEventEntity（因素事件留痕）
     /// +AuthAccountFreezeEntity（多原因冻结）——AuthFactorService 直构用例依赖前者两表。</para></summary>
     private static readonly Type[] AllEntityTypes =
     [
-        typeof(AuthAccountEntity), typeof(AuthLoginAttemptEntity), typeof(SmsRecordEntity),
+        typeof(AuthAccountEntity), typeof(AuthLoginAttemptEntity),
         typeof(AuthRefreshTokenEntity), typeof(AuthTokenBlacklistEntity), typeof(OAuthTicketEntity),
         typeof(PlatformAccountMapEntity),
         typeof(AuthGrantEntity),   // V0.8.0：应用授权实体（/grants 数据底座）
@@ -44,7 +44,7 @@ internal static class AuthenticationTestHost
         typeof(AuthAccountFreezeEntity)   // V0.11.0：多原因冻结
     ];
 
-    /// <summary>注册全部 14 实体真实 FreeSqlEntityDAC（IEntityDAC&lt;T&gt; singleton）——CreateStub 与生产路径 Provider 共用。</summary>
+    /// <summary>注册全部 13 实体真实 FreeSqlEntityDAC（IEntityDAC&lt;T&gt; singleton）——CreateStub 与生产路径 Provider 共用。</summary>
     public static void RegisterEntityDacs(IServiceCollection services)
     {
         foreach (var entityType in AllEntityTypes)
@@ -58,12 +58,11 @@ internal static class AuthenticationTestHost
     private static string? _rsaDir;
     private static readonly object RsaGate = new();
 
-    /// <summary>建表（14 实体 SyncStructure——SQLite 方言）。</summary>
+    /// <summary>建表（13 实体 SyncStructure——SQLite 方言）。</summary>
     public static void SyncSchema(IFreeSql fsql)
     {
         fsql.CodeFirst.SyncStructure<AuthAccountEntity>();
         fsql.CodeFirst.SyncStructure<AuthLoginAttemptEntity>();
-        fsql.CodeFirst.SyncStructure<SmsRecordEntity>();
         fsql.CodeFirst.SyncStructure<AuthRefreshTokenEntity>();
         fsql.CodeFirst.SyncStructure<AuthTokenBlacklistEntity>();
         fsql.CodeFirst.SyncStructure<OAuthTicketEntity>();

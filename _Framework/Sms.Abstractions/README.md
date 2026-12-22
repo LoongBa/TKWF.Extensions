@@ -6,7 +6,9 @@
 
 ## 一、定位
 
-冻结「投递一条短信」的提供方无关形状，供 `TKWF.Sms.TencentCloud` / `TKWF.Sms.Aliyun` 等纯协议库实现、由扩展（当前 AuthCenter）在组合根装配。
+冻结「投递一条短信」的提供方无关形状，供 `TKWF.Sms.TencentCloud` / `TKWF.Sms.Aliyun` 等纯协议库实现。
+
+> **v0.19.0 Phase 2c 注记**：`TKWF.Sms.*` 三库为**纯协议库（无扩展自动接线）**——AuthCenter 已删除自有短信引擎/内建 Provider 组合，短信统一归 `TKWF.Ext.SmsCode` 引擎；消费方可自行组合 `ISmsTransport` 实现 `TKWF.Ext.SmsCode.ISmsSender`（`SmsCode.Abstractions`）。
 
 | 类型 | 职责 |
 |---|---|

@@ -1,6 +1,6 @@
 # TKWF.Ext.SmsCode 短信验证码扩展技术规范
 
-**状态**: 短信验证码引擎（实体型——SG1 数据底座） | **版本**: V0.1.0（M1-M4 完成） | **框架**: .NET 10 | **依赖**: 主框架 TKWF.Domain（IDomainService / DomainServiceBase / [Options]）+ FreeSql（实体持久化）+ `TKWF.Ext.Captcha.Abstractions`（门禁契约，**可空依赖**，L2——Captcha 未装配时仅门禁场景守卫异常）+ TKWF.CodeGeneration（SG1 纯 Analyzer）
+**状态**: 短信验证码引擎（实体型——SG1 数据底座） | **版本**: V0.2.0（功能线 2026-12-22——Phase 2c：契约抽 `SmsCode.Abstractions`、场景闭集扩 register/bind/reset、`SmsMessage` 模板变量、AuthCenter 短信委托本引擎） | **框架**: .NET 10 | **依赖**: 主框架 TKWF.Domain（IDomainService / DomainServiceBase / [Options]）+ FreeSql（实体持久化）+ `TKWF.Ext.SmsCode.Abstractions` + `TKWF.Ext.Captcha.Abstrtractions`（门禁契约，**可空依赖**，L2——Captcha 未装配时仅门禁场景守卫异常）+ TKWF.CodeGeneration（SG1 纯 Analyzer）
 
 **核心约束**: X' 冻结项（Subject 不透明键控不叫 Phone / 错误契约分层 / sender 适配）/ SHA256 小写 hex + FixedTimeEquals 恒定时间比对 / 单次消费 CAS / 重发作废旧码（ExpireAt 置 now）/ FailedAttempts 连续失败作废 / 频控键独立前缀 `smscode:`（**严禁复用 AuthCenter `sms-ip:` 桶**）/ 门禁内联 Q6 + m7 守卫（fail-closed）/ 表 `TKWF_SmsCode` 只增语义
 
@@ -15,8 +15,9 @@
 | 门面 | `ISmsCodeService`（SendCodeAsync 含门禁 / VerifyCodeAsync）——`AddConstructibleService` 注册，`User.Use` 帧内解析 |
 | 引擎 | `VerificationCodeEngine`（internal 原语——CSPRNG 码生成 / SHA256 散列 / FixedTimeEquals 比对 / 滑动窗口频控 / 单次消费 CAS） |
 | 数据 | `SmsCodeRecordEntity` + `SmsCodeRecordEntityDataService`（SG1 生成，ADR61 零手动注册；只增语义） |
-| 场景 | `SmsScenes` 常量 + 场景注册表（v1 闭集 `login`；扩场景=加条目不加引擎） |
-| SPI | `ISmsSender`（发送渠道）/ `ISmsCodeScopeResolver`（租户维度归消费方） |
+| 场景 | `SmsScenes` 常量（`SmsCode.Abstractions`）+ 场景注册表（v0.2.0 闭集 `login`/`register`/`bind`/`reset`；默认 login RequiresCaptcha=true，其余 false） |
+| SPI | `ISmsSender`（发送渠道，`SmsCode.Abstractions`）/ `ISmsCodeScopeResolver`（租户维度归消费方） |
+| 契约包 | `TKWF.Ext.SmsCode.Abstractions`（`ISmsCodeService`/`ISmsSender`/`SmsMessage`/`SmsScenes`/结果类型/`ISmsCodeScopeResolver`——零实体零 SG1；AuthCenter 短信经此契约委托） |
 
 ## 二、安装与接线
 
@@ -24,6 +25,8 @@
 
 ```xml
 <ProjectReference Include="..\..\_Framework\SmsCode\TKWF.Ext.SmsCode.csproj" />
+<!-- v0.2.0：契约在 SmsCode.Abstractions（跨扩展/消费方实现 ISmsSender 时引用；DLL 模式显式 Reference） -->
+<ProjectReference Include="..\..\_Framework\SmsCode.Abstractions\TKWF.Ext.SmsCode.Abstractions.csproj" />
 <!-- 门禁场景（login 默认 RequiresCaptcha=true）须同时引用并白名单 Captcha（主包 + 契约包） -->
 <ProjectReference Include="..\..\_Framework\Captcha.Abstractions\TKWF.Ext.Captcha.Abstractions.csproj" />
 <ProjectReference Include="..\..\_Framework\Captcha\TKWF.Ext.Captcha.csproj" />

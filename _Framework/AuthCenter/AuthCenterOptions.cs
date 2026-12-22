@@ -133,9 +133,6 @@ public class AuthCenterOptions
     /// <summary>票据换取 redirect_uri 白名单（app_id 校验 + 白名单——防跨应用抢先消费）。</summary>
     public string[] RedirectUriWhitelist { get; set; } = [];
 
-    /// <summary>平台凭证 AES-GCM 密钥派生文件路径（PlatformCredential 加解密）。</summary>
-    public string? SecretEncryptionKeyPath { get; set; }
-
     /// <summary>验签模式（默认本地公钥）。</summary>
     public VerifyMode VerifyMode { get; set; } = VerifyMode.LocalPublicKey;
 

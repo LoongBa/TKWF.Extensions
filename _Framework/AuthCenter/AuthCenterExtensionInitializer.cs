@@ -9,7 +9,6 @@ using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Interfaces;
-using TKW.Framework.Domain.KeyManagement;
 using TKW.Framework.Domain.Web.Authentication;
 using TKW.Framework.Utility.Caching;
 using TKWF.Sms;
@@ -48,7 +47,7 @@ namespace TKWF.Ext.AuthCenter;
     /// <para>V4.10.53（领域自治根治，正确路线）三态注册：</para>
     /// <list type="bullet">
     /// <item><b>门面（AddConstructibleService）</b>——14 个接口 : IDomainService（ITokenService /
-    ///     IAuthLoginAttemptService / IOAuthTicketService / ISmsVerificationService / IPlatformCredentialService /
+    ///     IAuthLoginAttemptService / IOAuthTicketService / ISmsVerificationService /
     ///     IPlatformAccountMapService / ITokenVerifier / IAuthAccountQueryService /
     ///     IAuthAccountService / IAuthGrantQueryService / IAuthGrantCommandService（V0.8.0 应用授权双门面）/
     ///     ISmsLoginService / IPasswordLoginService / IExternalIdpLoginService（T5 桥接消费门面））→ 接口可构造
@@ -71,12 +70,10 @@ namespace TKWF.Ext.AuthCenter;
     /// 此处 <c>AddOptions</c> 兜底默认值（AddConstructibleService 守卫工厂经 ActivatorUtilities 解析剩余参数需
     /// IOptions 可解析；无可配置节时默认值兜底，对齐 Settings/Identity 先例）。缓存：TokenService 黑名单短 TTL
     /// 前置过滤（Oracle C3）依赖 IMemoryCache——TryAddSingleton 兜底，消费方可覆盖。</para>
-    /// <para>E4 密钥管理抽象（V0.7.0）：注册 keyed <see cref="ISymmetricKeyProvider"/> 单例
-    /// （<see cref="SymmetricKeyProviderKeys.AuthCenter"/> 键 → <c>FileSymmetricKeyProvider</c>——构造即加载密钥：
-    /// 生产缺密钥 fail-fast / 开发随机兜底；AddKeyedSingleton 惰性构造，首次解析门面时触发，启动语义与旧
-    /// PlatformCredentialKeyStore.Initialize 等价）——<see cref="PlatformCredentialService"/> 经
-    /// <c>[FromKeyedServices]</c> 注入；另注册 <see cref="DevKeyCache{TKey}"/> 单例（开发模式临时 RSA 密钥集
-    /// 缓存——<see cref="TokenService"/> ctor 注入，dev 分支共享密钥集，签发/验签一致性；非静态可测试并行化）。</para>
+    /// <para>E4 密钥管理抽象（V0.7.0）：注册 <see cref="DevKeyCache{TKey}"/> 单例（开发模式临时 RSA 密钥集
+    /// 缓存——<see cref="TokenService"/> ctor 注入，dev 分支共享密钥集，签发/验签一致性；非静态可测试并行化）。
+    /// v0.19.0（Phase 2a）：PlatformCredential 下线，keyed `ISymmetricKeyProvider`（AuthCenter 键）注册随
+    /// <see cref="AuthCenterOptions.SecretEncryptionKeyPath"/> 死配置一并移除。</para>
     /// </summary>
     public override void ConfigureServices(IServiceCollection services)
     {
@@ -106,15 +103,6 @@ namespace TKWF.Ext.AuthCenter;
             return new AuthCenterSmsSender(transport, options, sp.GetRequiredService<ILogger<AuthCenterSmsSender>>());
         });
 
-        // E4 密钥管理抽象（V0.7.0）：keyed ISymmetricKeyProvider（FileSymmetricKeyProvider——构造即加载密钥：
-        // 生产缺密钥 fail-fast / 开发随机兜底；AddKeyedSingleton 惰性构造，首次解析门面时触发，启动语义与旧
-        // PlatformCredentialKeyStore.Initialize 等价）——PlatformCredentialService ctor 经 [FromKeyedServices] 注入
-        services.AddKeyedSingleton<ISymmetricKeyProvider, FileSymmetricKeyProvider>(SymmetricKeyProviderKeys.AuthCenter, (sp, _) =>
-        {
-            var o = sp.GetRequiredService<IOptions<AuthCenterOptions>>().Value;
-            return new FileSymmetricKeyProvider(o.SecretEncryptionKeyPath, o.IsProduction, sp.GetService<ILogger<FileSymmetricKeyProvider>>());
-        });
-
         // E4 密钥管理抽象（V0.7.0）：开发模式临时 RSA 密钥集缓存 DI 单例（DevKeyCache——非静态，替代 V0.5.3
         // DevRsaKeyCache 进程内静态缓存；测试可并行化）——TokenService ctor 注入，dev 分支经 _devKeys.GetOrCreate 共享
         services.AddSingleton(new DevKeyCache<TokenService.RsaKeySet>());
@@ -132,7 +120,6 @@ namespace TKWF.Ext.AuthCenter;
         services.AddConstructibleService<IAuthLoginAttemptService, AuthLoginAttemptService>();
         services.AddConstructibleService<IOAuthTicketService, OAuthTicketService>();
         services.AddConstructibleService<ISmsVerificationService, SmsVerificationService>();
-        services.AddConstructibleService<IPlatformCredentialService, PlatformCredentialService>();
         services.AddConstructibleService<IPlatformAccountMapService, PlatformAccountMapService>();
         services.AddConstructibleService<ITokenVerifier, LocalJwtTokenVerifier>();
 

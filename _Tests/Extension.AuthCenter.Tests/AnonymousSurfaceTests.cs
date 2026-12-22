@@ -32,9 +32,6 @@ public class AnonymousSurfaceTests
         Assert.True(HasAnonymousFlag(typeof(IOAuthTicketService).GetMethod(nameof(IOAuthTicketService.IssueAsync))!));
         Assert.True(HasAnonymousFlag(typeof(IOAuthTicketService).GetMethod(nameof(IOAuthTicketService.ExchangeAsync))!));
 
-        // IPlatformCredentialService：微信 authorize URL 凭证读取（管理写方法例外——见负向）
-        Assert.True(HasAnonymousFlag(typeof(IPlatformCredentialService).GetMethod(nameof(IPlatformCredentialService.GetSecretByAppIdAsync))!));
-
         // V4.10.55（ADR92/T3 闭环）：登录编排门面——短信/外部 IdP 登录匿名入口（表现层零编排，门面内帧内枚举）
         // T5（2026-10-09）：IWechatLoginService → IExternalIdpLoginService（微信双源已删，外部 IdP 桥接门面）
         Assert.True(HasAnonymousFlag(typeof(ISmsLoginService).GetMethod(nameof(ISmsLoginService.LoginAsync))!));
@@ -50,10 +47,5 @@ public class AnonymousSurfaceTests
 
         // ITokenService.ValidateTokenAsync：Bearer 验签在认证/中间件上下文执行，非匿名端点
         Assert.False(HasAnonymousFlag(typeof(ITokenService).GetMethod(nameof(ITokenService.ValidateTokenAsync))!));
-
-        // IPlatformCredentialService 管理写面：凭证创建/更新/启停必须保持鉴权（防凭据管理面匿名）
-        Assert.False(HasAnonymousFlag(typeof(IPlatformCredentialService).GetMethod(nameof(IPlatformCredentialService.CreateAsync))!));
-        Assert.False(HasAnonymousFlag(typeof(IPlatformCredentialService).GetMethod(nameof(IPlatformCredentialService.UpdateAsync))!));
-        Assert.False(HasAnonymousFlag(typeof(IPlatformCredentialService).GetMethod(nameof(IPlatformCredentialService.SetEnabledAsync))!));
     }
 }

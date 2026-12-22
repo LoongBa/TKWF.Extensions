@@ -40,7 +40,6 @@ public class AuthCenterInitializerTests
         (typeof(IAuthLoginAttemptService), typeof(AuthLoginAttemptService)),
         (typeof(IOAuthTicketService), typeof(OAuthTicketService)),
         (typeof(ISmsVerificationService), typeof(SmsVerificationService)),
-        (typeof(IPlatformCredentialService), typeof(PlatformCredentialService)),
         (typeof(IPlatformAccountMapService), typeof(PlatformAccountMapService)),
         (typeof(ITokenVerifier), typeof(LocalJwtTokenVerifier)),
         (typeof(IAuthAccountQueryService), typeof(AuthAccountQueryService)),
@@ -215,6 +214,20 @@ public class AuthCenterInitializerTests
         var provider = services.BuildServiceProvider();
         Assert.NotNull(provider.GetRequiredService<IOptions<AuthCenterOptions>>());   // AddOptions 默认值兜底
         Assert.NotNull(provider.GetRequiredService<IMemoryCache>());                  // TryAddSingleton<IMemoryCache, MemoryCache>
+    }
+
+    /// <summary>v0.19.0 Phase 2a（PlatformCredential 下线）：死配置 `SecretEncryptionKeyPath` 与 keyed `ISymmetricKeyProvider`
+    /// 注册清理锁定；initializer 不再注册任何 PlatformCredential 门面。</summary>
+    [Fact]
+    public void Phase2a_PlatformCredentialRemoved_OptionsAndRegistrationsClean()
+    {
+        Assert.Null(typeof(AuthCenterOptions).GetProperty("SecretEncryptionKeyPath"));
+
+        var services = new ServiceCollection();
+        new AuthCenterExtensionInitializer<TestUserInfo>().ConfigureServices(services);
+
+        Assert.DoesNotContain(services, d => d.ServiceType.FullName?.Contains("PlatformCredential") == true);
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(TKW.Framework.Domain.KeyManagement.ISymmetricKeyProvider));
     }
 
     /// <summary>v0.18.0 Phase 1（v4.10.176 / Oracle P0-1）：框架 Bearer 管线端口实现注册归 **Domain 钩子**（TryAddScoped）；

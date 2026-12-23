@@ -77,6 +77,6 @@
 
 ## 五、状态
 
-- [ ] 用户在 nuget.org 执行 30 个版本 unlist（2 包 × 15）
+- [ ] **待用户执行**：在 nuget.org 执行 30 个版本 unlist（2 包 × 15）——扩展组于 2026-12-24 尝试执行前核验环境：无 `NUGET_API_KEY` 等凭据、无 `nuget` CLI、`gh` 未登录；nuget.org unlist 需账号/API key 权限，扩展组无法代为执行。可选：① 用户在 nuget.org → 对应包 → Manage package → 逐版本 Unlist（本清单 §二）；② 或提供具备 PackagePush/Unlist 权限的 API key，由扩展组以 `dotnet nuget delete <PackageId> <Version> --source https://api.nuget.org/v3/index.json --api-key $env:NUGET_API_KEY --non-interactive` 逐版本执行（nuget.org 上 delete 即 unlist，非物理删除）。
 - [ ] 验证无版本 `dotnet add package` 解析到 0.x 最新
-- [x] 文档警示与清单已落盘（本批）
+- [x] 文档警示与清单已落盘（本批；**unlist 未完成前保留** README / Permissions 指南 / Navigation 指南中的显式版本警示，完成后移除）

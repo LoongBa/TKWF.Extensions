@@ -1,8 +1,8 @@
 # TKWF.Ext.Metrics 业务指标计算引擎扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.3.0（功能线，未 tag：边界定案与正确性收口——DimensionFilter fail-loud / D20 manifest 校验激活 / 自定义计算器全链路验证；沿革 V0.2.1 PackageReference 迁移 tag / V0.2.0 指标结果持久化契约） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.3.0（已 tag `Metrics/v0.3.0`、本地已部署、未在线发布：边界定案与正确性收口——DimensionFilter fail-loud / D20 manifest 校验激活 / 自定义计算器全链路验证；沿革 V0.2.1 PackageReference 迁移 tag / V0.2.0 指标结果持久化契约） | **框架**: .NET 10
 
-> **V0.3.0 破坏性语义变更（内部测试期 minor，未 tag）**：① `IMetricResultStore` 传 `DimensionFilter` 且 Store 不支持 → 必须抛 `MetricResultFilterNotSupportedException`（不再静默返回未过滤结果；`null` 无过滤零回归；新增 `MetricResultFilter` 内存辅助）；② `MetricsSpecFileProvider.Load` 激活 D20 `manifest.json` 状态校验（复用框架 `AnalyticsSpecValidator` / `SpecStaleException`；缺失/stale/损坏即抛）。同批 `Dashboard` `LoadMetricsSpec` 同步同源门控（Dashboard v0.1.3 功能线）。详见 `docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md` 与适配通知。
+> **V0.3.0 破坏性语义变更（内部测试期 minor；已 tag `Metrics/v0.3.0`、本地已部署、未在线发布）**：① `IMetricResultStore` 传 `DimensionFilter` 且 Store 不支持 → 必须抛 `MetricResultFilterNotSupportedException`（不再静默返回未过滤结果；`null` 无过滤零回归；新增 `MetricResultFilter` 内存辅助）；② `MetricsSpecFileProvider.Load` 激活 D20 `manifest.json` 状态校验（复用框架 `AnalyticsSpecValidator` / `SpecStaleException`；缺失/stale/损坏即抛）。同批 `Dashboard` `LoadMetricsSpec` 同步同源门控（Dashboard v0.1.3 功能线）。详见 `docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md` 与适配通知。
 
 > **V4.10.53 领域自治评估（2026-10-04）**：`MetricsSpecFileProvider`（规格文件加载，Singleton）判定为**接线型保留**——ctor 零 IDomainUser 依赖（纯文件系统读取 + IConfiguration 直读），注册保持 `TryAddSingleton`。**零代码改动**。
 
@@ -256,13 +256,13 @@ services.TryAddScoped<IMetricResultStore, SalesMetricResultStore>();
 - **测试**：85/85 全绿（实测 [Fact] 计数：v0.1.0 70 + v0.2.0 15——MapperTests 6 + StoreTests 9，SQLite 内存全链路）
 - **政策**：v0.1.0 自落库路径继续可用，不强制迁移
 
-### V0.3.0（功能线，未 tag——边界定案与正确性收口）
+### V0.3.0（2026-12-24 已 tag `Metrics/v0.3.0`、本地已部署、未在线发布——边界定案与正确性收口）
 
 - **DimensionFilter fail-loud**：`MetricResultFilterNotSupportedException` + `MetricResultFilter`（`Validate`/`Create`/`Matches`，子集匹配、`JsonNode.DeepEquals` 数值/嵌套等价、`{}` 全匹配、非法 → `ArgumentException`）；契约顺序先校验合法性再判能力（空表/Query+Count 一致）；不传 filter 既有调用零回归；不提供 `Apply`（最小公开面）与不引入 `SupportsDimensionFilter` 能力位（异常即能力声明，避免双源）。
 - **`D20 manifest 状态（V0.3.0 激活）`**：`MetricsSpecFileProvider.Load` 状态字段复用框架 `AnalyticsSpecValidator.ValidateSpecStatus`；manifest 缺失/损坏映射 `SpecStaleException`（与 Analytics 的 `ChartSpecLoadException` 区分，仅状态校验同源）；不新建自有异常/白名单/specKey 检查，与 Dashboard 共享同一框架校验器/异常/常量。
 - **自定义计算器全链路验证**：真实 DI（消费方预注册包装 `IMetricCalculatorFactory` + `MetricsExtensionInitializer` TryAdd 不覆盖）+ 生产宿主 `InitializeDiContainer`（`ConfigureExtensions` 先于扩展 `ConfigureServices`）+ 后注册 last-wins。
 - **Funnel 时间缺失行为定案（转达框架）**：定案 = 提供 `timeField` 且参与事件时间 null/不可解析 → 抛 `MetricDefinitionException`（事件收集处；不静默排除/排序）；计算器在主框架 `FunnelConversionCalculator`，扩展组不改主框架 → 已落框架转达（与 `AnalyticsSpecValidator` 未知 status 收紧合并）；**生效待框架组实施/版本**（当前 v4.10.188 仍为置前排序）；测试待框架回执后补。
-- **Dashboard 同源门控**（同批 v0.1.3 功能线）：`DashboardSpecFileProvider.LoadMetricsSpec` 复用同 validator/异常（不引 Metrics 扩展项目）。
+- **Dashboard 同源门控**（同批 Dashboard v0.1.3，已 tag `Dashboard/v0.1.3`、本地已部署）：`DashboardSpecFileProvider.LoadMetricsSpec` 复用同 validator/异常（不引 Metrics 扩展项目）。
 - 测试：Metrics 122 + Dashboard 30 全绿（含新增 filter/manifest/全链路测试）；`MetricDefinitionLoaderTests` 行结束健壮性修复。
 
 ### V0.2.1+（候选，V0.3.0 已勾销/边界）
@@ -280,4 +280,4 @@ services.TryAddScoped<IMetricResultStore, SalesMetricResultStore>();
 
 ---
 
-**文档信息**: V0.3.0（功能线，未 tag）| 2026-12-24 | 关联：D21-TKWF指标引擎-MetricsEngine-设计记录.md、v0.1.0-Metrics-业务指标计算引擎-开发方案.md、[v0.2.0-Metrics-指标结果持久化-开发方案.md（主框架私有）](../../../_TKWF/docs/03_扩展模块/Metrics/v0.2.0-Metrics-指标结果持久化-开发方案.md)、ADR-Metrics-指标结果持久化契约与实体归属（主框架私有）、[v0.3.0-Metrics-边界定案与正确性收口-开发方案](../../docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md)、[指标扩展-使用指南](../../docs/Metrics/指标扩展-使用指南.md)
+**文档信息**: V0.3.0（已 tag `Metrics/v0.3.0`，本地已部署，未在线发布）| 2026-12-24 | 关联：D21-TKWF指标引擎-MetricsEngine-设计记录.md、v0.1.0-Metrics-业务指标计算引擎-开发方案.md、[v0.2.0-Metrics-指标结果持久化-开发方案.md（主框架私有）](../../../_TKWF/docs/03_扩展模块/Metrics/v0.2.0-Metrics-指标结果持久化-开发方案.md)、ADR-Metrics-指标结果持久化契约与实体归属（主框架私有）、[v0.3.0-Metrics-边界定案与正确性收口-开发方案](../../docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md)、[指标扩展-使用指南](../../docs/Metrics/指标扩展-使用指南.md)

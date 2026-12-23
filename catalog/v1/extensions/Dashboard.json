@@ -42,22 +42,38 @@
     "adr": []
   },
   "released": {
-    "version": "0.1.2",
-    "tag": "Dashboard/v0.1.2",
-    "date": "2026-09-15",
+    "version": "0.1.3",
+    "tag": "Dashboard/v0.1.3",
+    "date": "2026-12-24",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.1.2-preview.7",
-    "aheadOfLatestTag": 7,
-    "date": "2026-12-23"
+    "version": "0.1.3",
+    "aheadOfLatestTag": 0,
+    "date": "2026-12-24"
   },
   "releases": [
+    {
+      "version": "0.1.3",
+      "tag": "Dashboard/v0.1.3",
+      "date": "2026-12-24",
+      "frameworkBaseline": "4.10.189",
+      "breaking": true,
+      "adaptation": {
+        "required": true,
+        "axes": [
+          "contract",
+          "config"
+        ],
+        "doc": "docs/适配通知/v0.3.0-Metrics-边界定案与正确性收口-适配通知.md",
+        "summary": null
+      }
+    },
     {
       "version": "0.1.2",
       "tag": "Dashboard/v0.1.2",
       "date": "2026-09-15",
-      "frameworkBaseline": "4.10.24",
+      "frameworkBaseline": null,
       "breaking": false,
       "adaptation": {
         "required": "unknown",
@@ -94,12 +110,15 @@
     }
   ],
   "latestAdaptation": {
-    "required": "unknown",
-    "breaking": false,
-    "axes": []
+    "required": true,
+    "breaking": true,
+    "axes": [
+      "contract",
+      "config"
+    ]
   },
   "notes": [
-    "V0.1.3（2026-12-24，功能线，未 tag）：DashboardSpecFileProvider.LoadMetricsSpec 增加 D20 manifest 状态校验（复用框架 AnalyticsSpecValidator/SpecStaleException，与 Metrics V0.3.0 同源；不引 Metrics 扩展项目，ADR50 L2 不变）"
+    "V0.1.3（2026-12-24，已 tag Dashboard/v0.1.3，本地已部署，未在线发布）：DashboardSpecFileProvider.LoadMetricsSpec 增加 D20 manifest 状态校验（复用框架 AnalyticsSpecValidator/SpecStaleException，与 Metrics V0.3.0 同源；不引 Metrics 扩展项目，ADR50 L2 不变）"
   ],
   "assemblyRole": "core",
   "maturity": "beta",

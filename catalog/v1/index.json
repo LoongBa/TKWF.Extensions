@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-24.1",
-  "generatedAt": "2026-12-23T22:17:41Z",
+  "generatedAt": "2026-12-23T23:02:15Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "batch-c",
-    "commit": "a0d4db123e43bc958a7b77c26befc27ad27398fb"
+    "commit": "b63c3fbcb3394862b637f3e97fca4ea4aebad9a8"
   },
   "framework": {
     "baseline": "4.10.189",
@@ -314,7 +314,7 @@
         "ui"
       ],
       "released": {
-        "version": "0.1.2"
+        "version": "0.1.3"
       },
       "detail": "extensions/Dashboard.json"
     },
@@ -582,7 +582,7 @@
         "analytics"
       ],
       "released": {
-        "version": "0.2.1"
+        "version": "0.3.0"
       },
       "detail": "extensions/Metrics.json"
     },

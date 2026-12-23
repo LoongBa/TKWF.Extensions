@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `a0d4db1` · framework `4.10.189`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `b63c3fb` · framework `4.10.189`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -21,7 +21,7 @@
 | Calendar | main | active | 0.4.0 | 日历+事件 CRUD + 重复规则子集（日/周/月/年 + 月末钳制）+ occurrence 查询/合并 + UTC 契约。 |
 | Captcha | main | active | 0.1.0 | SVG 人机验证（零第三方依赖）+ 答案 SHA256 + per-challenge 自锁 + 恒 fail-closed；Provider 扩展点。 |
 | Captcha.Abstractions | abstractions | active | 0.1.0 |  |
-| Dashboard | main | active | 0.1.2 | Metrics 展示层：JSON 描述符 + Widget 数据查询，不引入图表库。 |
+| Dashboard | main | active | 0.1.3 | Metrics 展示层：JSON 描述符 + Widget 数据查询，不引入图表库。 |
 | DataDictionary | main | active | 0.3.0 | 数据字典集中管理（定义 + 项 + 按编码查询），VEntity 读模型联邦。 |
 | DataPort | main | active | 0.1.5 | 数据导入导出三层架构（核心运行库 + MiniExcel Provider + SG1 持久化），FileHash 幂等。 |
 | Emailing | main | active | 0.3.0 | SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。 |
@@ -41,7 +41,7 @@
 | FileManagement | main | active | 0.4.1 | 目录树 + 文件元数据 SHA256/去重 + 版本化 + 配额（用户级）+ 上传 10 步安全链。 |
 | HealthCheck | main | active | 0.3.0 | net10 内置 HealthChecks + /health 端点 + 内置 DB 探针；Web 装配钩子。 |
 | Identity | main | active | 0.7.0 | 用户/角色/用户角色分配 + PasswordHasher 凭据验证 + VEntity 用户角色视图。 |
-| Metrics | main | active | 0.2.1 | 规格文档驱动复合指标计算（复购率/留存/同期群/漏斗/时段桶/比率）+ 指标结果持久化契约。 |
+| Metrics | main | active | 0.3.0 | 规格文档驱动复合指标计算（复购率/留存/同期群/漏斗/时段桶/比率）+ 指标结果持久化契约。 |
 | MFA | main | active | 0.3.0 | TOTP（RFC6238 自研）与短信验证码双方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。 |
 | Navigation | main | active | 0.1.2 | 菜单数据模型 / 贡献机制 / 权限过滤（从主框架迁出）。 |
 | Navigation.Abstractions | abstractions | active | 0.1.0 |  |

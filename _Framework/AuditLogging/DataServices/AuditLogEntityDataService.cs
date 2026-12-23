@@ -108,6 +108,12 @@ public sealed partial class AuditLogEntityDataService(IDomainUser user, IEntityD
     /// <param name="fromUtc">起始时间（ExecutionTime &gt;=，闭区间下界；null = 不限）。</param>
     /// <param name="toUtc">结束时间（ExecutionTime &lt;=，闭区间上界；null = 不限）。</param>
     /// <param name="ct">取消令牌。</param>
+    /// <remarks>
+    /// REST 动词显式 POST：<c>DateTime? fromUtc/toUtc</c> 在消费方 SG2 按 body 参数绑定（wrapper body），
+    /// 默认 GET 推导会触发 <c>TKWF_SG2a_REST002</c>（GET+Body 禁止）——显式 POST 锁定
+    /// <c>POST /audit-log-entity/get-stats</c>；路由与 GraphQL 字段 <c>getStats</c> 不变。
+    /// </remarks>
+    [ApiExpose(RestMethod = "POST")]
     [GenerateControllerMethod]   // V0.4.0 管理 API（Oracle P1-5）：统计端点暴露
     public async Task<AuditLogStats> GetStatsAsync(
         DateTime? fromUtc, DateTime? toUtc, CancellationToken ct = default)

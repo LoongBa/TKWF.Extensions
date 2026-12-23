@@ -88,6 +88,27 @@ public class AuditLogManagementApiTests
     }
 
     [Fact]
+    public void GetStats_RestEndpoint_IsPost_NotGetBody()
+    {
+        // REST002 修复：GetStatsAsync(DateTime? fromUtc, DateTime? toUtc) 在消费方 SG2 按 body 参数绑定
+        // （wrapper body），默认 GET 推导会生成 GET+Body → TKWF_SG2a_REST002 阻塞消费方构建。
+        // 显式 [ApiExpose(RestMethod="POST")] 锁定 POST；路由（/audit-log-entity/get-stats）与 GraphQL（getStats）不变。
+        var method = typeof(AuditLogEntityDataService).GetMethod(nameof(AuditLogEntityDataService.GetStatsAsync));
+        Assert.NotNull(method);
+
+        var apiExpose = method!
+            .GetCustomAttributes(typeof(ApiExposeAttribute), false)
+            .Cast<ApiExposeAttribute>()
+            .SingleOrDefault();
+
+        Assert.NotNull(apiExpose);
+        Assert.Equal("POST", apiExpose!.RestMethod);
+        Assert.True(apiExpose.ExposeRest);
+        Assert.True(apiExpose.ExposeGraphQL);
+        Assert.Null(apiExpose.RestRoute);   // 路由保持自动推导（消费方 IR 仅动词 GET→POST）
+    }
+
+    [Fact]
     public async Task SearchLogs_ReturnsTrimmedDto_NoArgumentsJson()
     {
         using var fsql = CreateInMemoryFreeSql();

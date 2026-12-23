@@ -271,8 +271,8 @@ Console.WriteLine($"清理审计日志 {deleted} 条");
 ### V0.9.2（已随 `AuditLogging/v0.10.0` 发布，无独立 tag）——`SearchLogsAsync` REST 动词 POST 化（v4.10.174 REST IR 对齐）
 - **问题**：`SearchLogsAsync(AuditLogQueryInput)` 为单复杂参数（Body 绑定），方法名前缀推导默认 GET → 生成 `GET /audit-log-entity/search-logs` + Body（非 wrapper GET+Body，fetch 不可发送，`@tkwf/tsclient` 1.5.0 起 fail-loud）。
 - **修复**：方法显式标注 `[ApiExpose(RestMethod = "POST")]`（保留 `[GenerateControllerMethod]`）→ 生成 `POST /audit-log-entity/search-logs` + JSON body；**路由不变、GraphQL 字段 `searchLogs`/参数/裁剪 DTO 不变**；`AuditLogging.Abstractions` 无变化。
-- **回归**：`AuditLogManagementApiTests.SearchLogs_RestEndpoint_IsPost_NotGetBody` 断言 `RestMethod=POST`、`ExposeRest/ExposeGraphQL=true`、`RestRoute=null`（路由仍自动推导）。
-- **说明**：其余 `IsBodyWrapper=true` 端点（`get-stats`/`count-by-*` 与 WeChatOperations 多参查询）按 DMP ADR15 维持 GraphQL-only，不在本修复范围。
+- **回归**：`AuditLogManagementApiTests.SearchLogs_RestEndpoint_IsPost_NotGetBody` 断言 `RestMethod=POST`、`ExposeRest/ExposeGraphQL=true`、`RestRoute=null`（路由仍自动推导）；同批 `GetStatsAsync` 因 `DateTime? fromUtc/toUtc` 在消费方 SG2 按 wrapper body 绑定，默认 GET 触发 `TKWF_SG2a_REST002` 阻塞 DMP-Lite 构建，已补 `[ApiExpose(RestMethod = "POST")]`（`POST /audit-log-entity/get-stats`，GraphQL `getStats` 不变；`GetStats_RestEndpoint_IsPost_NotGetBody` 回归锁定）。
+- **说明**：WeChatOperations 多参查询 `logs/interactions`、`gateway/forward-logs` 在 v4.10.190 可空标量分类器修复后恢复原 GET 路由；AuditLogging `GetStatsAsync` 显式 POST 化（REST002 闭环）。
 
 ### V0.1.0
 - FreeSql 审计日志存储

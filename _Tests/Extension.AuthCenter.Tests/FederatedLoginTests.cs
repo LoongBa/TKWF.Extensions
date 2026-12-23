@@ -219,6 +219,7 @@ public class FederatedLoginTests
                 // FreeSql 基础设施（消费方 DomainHost 等价）
                 services.AddSingleton<IFreeSql>(fsql);
                 services.AddSingleton<UnitOfWorkManager>();
+                services.AddSingleton<DomainScopeConcurrencyGuard>();
                 AuthenticationTestHost.RegisterEntityDacs(services);
                 // D3 密封票据内存后端 Singleton（LoginAsFederatedAsync Use<ISealedTicketService<FederatedIdentity>> 帧内解析）
                 services.AddSingleton<ISealedTicketService<FederatedIdentity>, InMemorySealedTicketService<FederatedIdentity>>();

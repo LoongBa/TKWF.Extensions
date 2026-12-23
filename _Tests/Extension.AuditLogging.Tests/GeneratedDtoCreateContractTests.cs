@@ -53,6 +53,7 @@ public class GeneratedDtoCreateContractTests
 
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<AuditLogEntity>, FreeSqlEntityDAC<AuditLogEntity>>();
 
         // 仅测试桩：普通 DI 可构造解析源（生产 IDomainUser 永不注册 DI，经 DomainServiceBase 基类 User）

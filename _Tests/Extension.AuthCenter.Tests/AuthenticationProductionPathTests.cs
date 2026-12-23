@@ -67,6 +67,7 @@ public class AuthenticationProductionPathTests
         // FreeSql 基础设施（消费方 DomainHost 等价注册）
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         AuthenticationTestHost.RegisterEntityDacs(services);
         // v0.19.0 Phase 2c：SmsCode 实体 DAC（SmsCodeRecordEntity）——真实引擎生产路径测试
         var smsDacType = typeof(IEntityDAC<>).MakeGenericType(typeof(TKWF.Ext.SmsCode.SmsCodeRecordEntity));

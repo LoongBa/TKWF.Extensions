@@ -1,6 +1,6 @@
 # TKWF.Extensions Catalog (llms.txt)
 
-generatedAt: 2026-12-23T20:23:33Z | commit: c00b41df64d2e31db8365382c45eaf4b73b8853d | framework: 4.10.187
+generatedAt: 2026-12-23T23:01:40Z | commit: bd9a576bcb1ee9161842ec1ed5e247a495b154bb | framework: 4.10.190
 总共 67 条（main 37 / abstractions 15 / platform 11 / tool 1 / retired 3）；详情见 extensions/{id}.json
 
 - Account [active/0.6.0] 账户锁定与密码重置 — 账户锁定/解锁、密码重置流程、登录历史与异常检测（消费 SecurityLog 查询）。
@@ -39,7 +39,7 @@ generatedAt: 2026-12-23T20:23:33Z | commit: c00b41df64d2e31db8365382c45eaf4b73b8
 - Captcha [active/0.1.0] 人机验证 — SVG 人机验证（零第三方依赖）+ 答案 SHA256 + per-challenge 自锁 + 恒 fail-closed；Provider 扩展点。
   keywords: 验证码, CAPTCHA, 人机验证, SVG
   detail: extensions/Captcha.json
-- Dashboard [active/0.1.2] 仪表盘数据服务 — Metrics 展示层：JSON 描述符 + Widget 数据查询，不引入图表库。
+- Dashboard [active/0.1.3] 仪表盘数据服务 — Metrics 展示层：JSON 描述符 + Widget 数据查询，不引入图表库。
   keywords: 仪表盘, dashboard, widget, 可视化
   detail: extensions/Dashboard.json
 - DataDictionary [active/0.3.0] 数据字典 — 数据字典集中管理（定义 + 项 + 按编码查询），VEntity 读模型联邦。
@@ -66,7 +66,7 @@ generatedAt: 2026-12-23T20:23:33Z | commit: c00b41df64d2e31db8365382c45eaf4b73b8
 - Identity [active/0.7.0] 身份管理 — 用户/角色/用户角色分配 + PasswordHasher 凭据验证 + VEntity 用户角色视图。
   keywords: 用户, 角色, RBAC, 身份
   detail: extensions/Identity.json
-- Metrics [active/0.2.1] 指标计算引擎 — 规格文档驱动复合指标计算（复购率/留存/同期群/漏斗/时段桶/比率）+ 指标结果持久化契约。
+- Metrics [active/0.3.0] 指标计算引擎 — 规格文档驱动复合指标计算（复购率/留存/同期群/漏斗/时段桶/比率）+ 指标结果持久化契约。
   keywords: 指标, metrics, 漏斗, 留存, 复购
   detail: extensions/Metrics.json
 - MFA [active/0.3.0] 多因素认证 — TOTP（RFC6238 自研）与短信验证码双方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。

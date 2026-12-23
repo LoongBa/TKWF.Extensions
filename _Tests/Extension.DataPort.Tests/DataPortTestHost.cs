@@ -84,7 +84,7 @@ internal sealed class DataPortTestHost : IDisposable
 
         // DataImportRecordEntityDataService 的 IEntityDAC 基础设施注册（UoW 每解析独立——同生产 Host）
         services.AddScoped<IEntityDAC<DataImportRecordEntity>>(
-            sp => new FreeSqlEntityDAC<DataImportRecordEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>())));
+            sp => new FreeSqlEntityDAC<DataImportRecordEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>()), new DomainScopeConcurrencyGuard()));
 
         // DataPort Options——先于初始化器注册（AddOptions 为 TryAdd 语义，不会覆盖测试实例；
         // 初始化器绑定的默认配置对已存在 IOptions 实例不生效，测试以显式 options 为准）

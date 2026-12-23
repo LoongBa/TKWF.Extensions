@@ -81,6 +81,7 @@ public class WeChatOperationsTestHost : IDisposable
         SyncStructure(fsql);
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         ConfigureHost(services);
         ConfigureExtraServices?.Invoke(services);
         var provider = services.BuildServiceProvider();
@@ -199,29 +200,29 @@ public class WeChatOperationsTestHost : IDisposable
         //    ⚠️ 对齐 Settings/AuthCenter 先例：SQLite :memory: 下 DbContextScopedFreeSql 每 UoW 实例独占连接
         //    （独立内存库）——每 DAC new UoW 会致 8 个独立库写读跨库错乱（upsert 查不到首次创建、撞唯一约束、
         //    快照断言间歇失败的根因）；共享单 UoW = 单连接单库，裸 fsql.Select 断言同库可读）
-        services.AddSingleton<IEntityDAC<ReplyRuleEntity>>(sp => new FreeSqlEntityDAC<ReplyRuleEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<MaterialEntity>>(sp => new FreeSqlEntityDAC<MaterialEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<WeChatChannelConfigEntity>>(sp => new FreeSqlEntityDAC<WeChatChannelConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<MenuSnapshotEntity>>(sp => new FreeSqlEntityDAC<MenuSnapshotEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<MenuVersionEntity>>(sp => new FreeSqlEntityDAC<MenuVersionEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<MenuPublishLogEntity>>(sp => new FreeSqlEntityDAC<MenuPublishLogEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<InteractionLogEntity>>(sp => new FreeSqlEntityDAC<InteractionLogEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
+        services.AddSingleton<IEntityDAC<ReplyRuleEntity>>(sp => new FreeSqlEntityDAC<ReplyRuleEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<MaterialEntity>>(sp => new FreeSqlEntityDAC<MaterialEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<WeChatChannelConfigEntity>>(sp => new FreeSqlEntityDAC<WeChatChannelConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<MenuSnapshotEntity>>(sp => new FreeSqlEntityDAC<MenuSnapshotEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<MenuVersionEntity>>(sp => new FreeSqlEntityDAC<MenuVersionEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<MenuPublishLogEntity>>(sp => new FreeSqlEntityDAC<MenuPublishLogEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<InteractionLogEntity>>(sp => new FreeSqlEntityDAC<InteractionLogEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
         // V0.2.0 网关模块 4 实体 IEntityDAC（同 UoW 单连接）
-        services.AddSingleton<IEntityDAC<MessageRouteRuleEntity>>(sp => new FreeSqlEntityDAC<MessageRouteRuleEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<DownstreamEndpointEntity>>(sp => new FreeSqlEntityDAC<DownstreamEndpointEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<MessageForwardLogEntity>>(sp => new FreeSqlEntityDAC<MessageForwardLogEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<WeChatMessageIdempotencyEntity>>(sp => new FreeSqlEntityDAC<WeChatMessageIdempotencyEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
+        services.AddSingleton<IEntityDAC<MessageRouteRuleEntity>>(sp => new FreeSqlEntityDAC<MessageRouteRuleEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<DownstreamEndpointEntity>>(sp => new FreeSqlEntityDAC<DownstreamEndpointEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<MessageForwardLogEntity>>(sp => new FreeSqlEntityDAC<MessageForwardLogEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<WeChatMessageIdempotencyEntity>>(sp => new FreeSqlEntityDAC<WeChatMessageIdempotencyEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
         // V0.4.0 ③ FeatureManagement 消费面——FeatureValue 实体 IEntityDAC（消息业务总开关 DB 存值路径）
-        services.AddSingleton<IEntityDAC<TKWF.Ext.FeatureManagement.FeatureValueEntity>>(sp => new FreeSqlEntityDAC<TKWF.Ext.FeatureManagement.FeatureValueEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
+        services.AddSingleton<IEntityDAC<TKWF.Ext.FeatureManagement.FeatureValueEntity>>(sp => new FreeSqlEntityDAC<TKWF.Ext.FeatureManagement.FeatureValueEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
         // I2-10 关注域两实体 IEntityDAC（同 UoW 单连接——订阅统计委托数据源）
-        services.AddSingleton<IEntityDAC<TKWF.Ext.Federation.FollowEventEntity>>(sp => new FreeSqlEntityDAC<TKWF.Ext.Federation.FollowEventEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<TKWF.Ext.Federation.FollowStateEntity>>(sp => new FreeSqlEntityDAC<TKWF.Ext.Federation.FollowStateEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
+        services.AddSingleton<IEntityDAC<TKWF.Ext.Federation.FollowEventEntity>>(sp => new FreeSqlEntityDAC<TKWF.Ext.Federation.FollowEventEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<TKWF.Ext.Federation.FollowStateEntity>>(sp => new FreeSqlEntityDAC<TKWF.Ext.Federation.FollowStateEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
         // D03 1.10 运营配置面 5 域单行配置表
-        services.AddSingleton<IEntityDAC<ArticleReplyOpsConfigEntity>>(sp => new FreeSqlEntityDAC<ArticleReplyOpsConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<ReplyTextOpsConfigEntity>>(sp => new FreeSqlEntityDAC<ReplyTextOpsConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<DegradeOpsConfigEntity>>(sp => new FreeSqlEntityDAC<DegradeOpsConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<WeakIdentityOpsConfigEntity>>(sp => new FreeSqlEntityDAC<WeakIdentityOpsConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
-        services.AddSingleton<IEntityDAC<TicketOpsConfigEntity>>(sp => new FreeSqlEntityDAC<TicketOpsConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
+        services.AddSingleton<IEntityDAC<ArticleReplyOpsConfigEntity>>(sp => new FreeSqlEntityDAC<ArticleReplyOpsConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<ReplyTextOpsConfigEntity>>(sp => new FreeSqlEntityDAC<ReplyTextOpsConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<DegradeOpsConfigEntity>>(sp => new FreeSqlEntityDAC<DegradeOpsConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<WeakIdentityOpsConfigEntity>>(sp => new FreeSqlEntityDAC<WeakIdentityOpsConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
+        services.AddSingleton<IEntityDAC<TicketOpsConfigEntity>>(sp => new FreeSqlEntityDAC<TicketOpsConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
 
         // ⑦ DataService 可构造注册（测试镜像生产 ADR61 可构造工厂，非 throw-factory——接线型 GetRequiredService 需要；
         //    单例对齐 IEntityDAC（⑥）——同 UoW 同连接数据可见）

@@ -40,6 +40,7 @@ public class DefaultPasswordResetFlowTests
             if (manager is not null) services.AddSingleton<IAccountPasswordManager>(manager);
             services.AddSingleton<IFreeSql>(Fsql);
             services.AddSingleton<UnitOfWorkManager>();
+            services.AddSingleton<DomainScopeConcurrencyGuard>();
             services.AddSingleton<IEntityDAC<PasswordResetCodeEntity>, FreeSqlEntityDAC<PasswordResetCodeEntity>>();
 
             Provider = services.BuildServiceProvider();

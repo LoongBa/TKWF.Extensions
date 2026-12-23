@@ -177,9 +177,9 @@ internal sealed class FileManagementTestHost : IDisposable
         // 接线型 Store 的 DataService 解析源：普通 DI 可构造（wiring 边界测试镜像生产 ADR61 可构造工厂，非 throw-factory）；
         // IEntityDAC<T> 基础设施注册同生产 Host。每 DataService 独立 UnitOfWorkManager（对齐旧 Host 语义——
         // 并发版本上传测试依赖各 DataService 事务隔离，共享 UoW 会改变竞态时序）。
-        services.AddScoped<IEntityDAC<FileFolderEntity>>(sp => new FreeSqlEntityDAC<FileFolderEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>())));
-        services.AddScoped<IEntityDAC<ManagedFileEntity>>(sp => new FreeSqlEntityDAC<ManagedFileEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>())));
-        services.AddScoped<IEntityDAC<ManagedFileVersionEntity>>(sp => new FreeSqlEntityDAC<ManagedFileVersionEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>())));
+        services.AddScoped<IEntityDAC<FileFolderEntity>>(sp => new FreeSqlEntityDAC<FileFolderEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>()), new DomainScopeConcurrencyGuard()));
+        services.AddScoped<IEntityDAC<ManagedFileEntity>>(sp => new FreeSqlEntityDAC<ManagedFileEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>()), new DomainScopeConcurrencyGuard()));
+        services.AddScoped<IEntityDAC<ManagedFileVersionEntity>>(sp => new FreeSqlEntityDAC<ManagedFileVersionEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>()), new DomainScopeConcurrencyGuard()));
         services.AddScoped<FileFolderEntityDataService>();
         services.AddScoped<ManagedFileEntityDataService>();
         services.AddScoped<ManagedFileVersionEntityDataService>();   // V0.2.0
@@ -212,6 +212,19 @@ internal sealed class FileManagementTestHost : IDisposable
     /// <summary>解析服务（Scoped 服务经根容器解析，生命周期与宿主一致）。</summary>
     public T GetRequiredService<T>() where T : notnull
         => _serviceProvider.GetRequiredService<T>();
+
+    /// <summary>
+    /// v4.10.190 / ADR167：在<b>独立 DI Scope</b> 中执行并发分支（每分支独立 DbContext/UoW/守卫——
+    /// 模拟生产每请求一 scope；共享同一文件库/Blob 根）。任务内绑定/解绑独立 AsyncLocal 域作用域。
+    /// </summary>
+    public Task<T> RunInScopeAsync<T>(Func<Task<T>> action)
+        => Task.Run(async () =>
+        {
+            using var scope = _serviceProvider.CreateScope();
+            DomainUser<TestUserInfo>.BindScope(scope.ServiceProvider);
+            try { return await action(); }
+            finally { DomainUser<TestUserInfo>.UnBindScope(); }
+        });
 
     /// <summary>
     /// 分层逻辑单测专用：直构 FileManager（internal 类 + IVT）——可配置桩经基类 <c>User</c> 精确控制

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
 using TKWF.Ext.AuthCenter;
@@ -123,6 +124,7 @@ internal static class FederationTestHost
         var services = new ServiceCollection();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         RegisterEntityDacs(services);
         register?.Invoke(services, user);
         user.ServiceProvider = services.BuildServiceProvider();

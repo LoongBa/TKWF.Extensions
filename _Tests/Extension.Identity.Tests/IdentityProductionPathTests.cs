@@ -53,6 +53,7 @@ public class IdentityProductionPathTests
         // FreeSql 基础设施（消费方 DomainHost 等价注册）
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<UserEntity>, FreeSqlEntityDAC<UserEntity>>();
         services.AddSingleton<IEntityDAC<RoleEntity>, FreeSqlEntityDAC<RoleEntity>>();
         services.AddSingleton<IEntityDAC<UserRoleEntity>, FreeSqlEntityDAC<UserRoleEntity>>();

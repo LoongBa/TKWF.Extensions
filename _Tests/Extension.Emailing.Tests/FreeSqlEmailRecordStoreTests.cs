@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FreeSql;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
 
@@ -21,7 +22,7 @@ public class FreeSqlEmailRecordStoreTests
     private static EmailRecordEntityDataService CreateDataService(IFreeSql fsql, IDomainUser user)
     {
         var uowManager = new UnitOfWorkManager(fsql);
-        var dac = new FreeSqlEntityDAC<EmailRecordEntity>(uowManager);
+        var dac = new FreeSqlEntityDAC<EmailRecordEntity>(uowManager, new DomainScopeConcurrencyGuard());
         return new EmailRecordEntityDataService(user, dac);
     }
 

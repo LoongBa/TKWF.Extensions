@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.Interception.Auditing;
@@ -35,6 +36,7 @@ internal static class AuditLoggingTestHost
         var services = new ServiceCollection();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<AuditLogEntity>, FreeSqlEntityDAC<AuditLogEntity>>();
         return services.BuildServiceProvider();
     }
@@ -54,6 +56,7 @@ internal static class AuditLoggingTestHost
             new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<AuditLogEntity>, FreeSqlEntityDAC<AuditLogEntity>>();
         // 测试内部接线桩：DataService ctor 需要 IDomainUser（生产经 User.Use<具体类>() NoAop 直建，不注册 DI）
         services.AddScoped<IDomainUser>(_ => new StubDomainUser());
@@ -97,7 +100,7 @@ internal static class AuditLoggingTestHost
     /// <summary>创建基于 SQLite 内存库的 AuditLogEntityDataService（真实 FreeSql DAC 驱动——管理 API/落库断言直构用）。</summary>
     public static AuditLogEntityDataService CreateDataService(IFreeSql fsql, IDomainUser? user = null)
     {
-        var dac = new FreeSqlEntityDAC<AuditLogEntity>(new UnitOfWorkManager(fsql));
+        var dac = new FreeSqlEntityDAC<AuditLogEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard());
         return new AuditLogEntityDataService(user ?? new StubDomainUser(), dac);
     }
 }

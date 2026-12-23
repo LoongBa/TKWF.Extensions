@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TKWF.Ext.AuthCenter;
 using TKWF.Ext.Testing.Shared;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Transactions;
 
@@ -94,6 +95,18 @@ LEFT JOIN ""TKWF_AuthApp"" a ON g.""AppId"" = a.""AppId""");
         return fsql;
     }
 
+    /// <summary>创建使用 SQLite 文件库的 IFreeSql + 建表建视图（并发测试多连接共享库文件）。</summary>
+    public static IFreeSql CreateFileFreeSql(out string dbPath)
+    {
+        dbPath = Path.Combine(Path.GetTempPath(), "tkwf-authsurface-db-" + Guid.NewGuid().ToString("N") + ".db");
+        var fsql = new FreeSqlBuilder()
+            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath}")
+            .UseAutoSyncStructure(true)
+            .Build();
+        SyncSchema(fsql);
+        return fsql;
+    }
+
     /// <summary>
     /// 构建消费方生产形态 DI：AuthSurface Initializer ConfigureServices + FreeSql 基础设施 + 全实体 DAC 注册。
     /// <paramref name="configure"/> 在基础设施之后执行（消费方 OnRegisterDomainServices 扩展点）。
@@ -113,6 +126,7 @@ LEFT JOIN ""TKWF_AuthApp"" a ON g.""AppId"" = a.""AppId""");
 
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         // v0.3.0：批次门面事务结构验证（CodeBatchService 注入 ITransactionManager）——Recording 记录型
         // （docs/测试约定-SQLite物理事务与Noop限制.md §2.2：SQLite 单写者锁 + uow/池连接不一致 → 禁真实 FreeSqlTransactionManager；
         //  物理原子性归 PostgreSQL，本宿主验证 Begin/Commit/Rollback 调用形态）

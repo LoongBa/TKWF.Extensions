@@ -94,8 +94,9 @@ internal sealed class SmsCodeTestHost : IDisposable
 
         // ③ FreeSql 基础设施（消费方 DomainHost 等价注册——共享单 UoW = 单连接单库，跨操作数据可见）
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<SmsCodeRecordEntity>>(
-            sp => new FreeSqlEntityDAC<SmsCodeRecordEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
+            sp => new FreeSqlEntityDAC<SmsCodeRecordEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
 
         // ④ Options——先于初始化器注册（AddOptions 为 TryAdd 语义；测试以显式 options 为准，MFA 宿主同款）
         services.AddSingleton<IOptions<SmsCodeOptions>>(Options.Create(options ?? new SmsCodeOptions()));

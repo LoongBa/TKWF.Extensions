@@ -185,14 +185,11 @@ public sealed partial class AuditLogEntityDataService(IDomainUser user, IEntityD
         var (skip, take) = NormalizePaging(query.Skip, query.Take);
         var predicate = BuildQueryPredicate(query);
 
-        var countTask = CountAsync(predicate, ct);
-        var listTask = EntitySelectAsync(
+        // v4.10.190 / ADR167：同 Scope 禁止并发 ORM 调用（Task.WhenAll 共享 IEntityDAC 会触发
+        // TKWF_SCOPE_CONCURRENT_ACCESS）——读路径无硬并发要求，改顺序 await（单一逻辑流）。
+        var total = await CountAsync(predicate, ct);
+        var entities = await EntitySelectAsync(
             predicate, skip, take, q => q.OrderByDescending(e => e.ExecutionTime), ct);
-
-        await Task.WhenAll(countTask, listTask);
-
-        var total = await countTask;
-        var entities = await listTask;
 
         return new AuditLogPagedResult(total, entities.Select(MapToListItemDto).ToList());
     }

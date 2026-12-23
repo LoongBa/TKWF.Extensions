@@ -32,6 +32,7 @@ public class FreeSqlBlobRecordStoreTests
         fsql.CodeFirst.SyncStructure<BlobRecordEntity>();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<BlobRecordEntity>, FreeSqlEntityDAC<BlobRecordEntity>>();
         var provider = services.BuildServiceProvider();
         DomainUser<TestUserInfo>.BindScope(provider);

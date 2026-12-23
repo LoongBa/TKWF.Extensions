@@ -43,6 +43,7 @@ public class SmtpEmailSenderTests
         var services = new ServiceCollection();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<EmailRecordEntity>, FreeSqlEntityDAC<EmailRecordEntity>>();
         services.AddSingleton(sp =>
         {

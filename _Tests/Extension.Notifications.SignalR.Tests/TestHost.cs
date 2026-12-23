@@ -92,6 +92,7 @@ internal sealed class SignalRTestHost : IDisposable
         // IEntityDAC<T> 基础设施注册（消费方 DomainHost 等价注册——Singleton + 共享 UnitOfWorkManager，
         // 对齐 Settings/Account/MFA/主包 Notifications 生产路径宿主）
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<NotificationEntity>, FreeSqlEntityDAC<NotificationEntity>>();
         services.AddSingleton<IEntityDAC<UserNotificationEntity>, FreeSqlEntityDAC<UserNotificationEntity>>();
         services.AddSingleton<IEntityDAC<NotificationSubscriptionEntity>, FreeSqlEntityDAC<NotificationSubscriptionEntity>>();

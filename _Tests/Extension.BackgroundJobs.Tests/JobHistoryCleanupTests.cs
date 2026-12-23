@@ -60,6 +60,7 @@ public class JobHistoryCleanupTests
         fsql.CodeFirst.SyncStructure<JobResultEntity>();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<JobExecutionEntity>, FreeSqlEntityDAC<JobExecutionEntity>>();
         services.AddSingleton<IEntityDAC<JobResultEntity>, FreeSqlEntityDAC<JobResultEntity>>();
 
@@ -223,9 +224,9 @@ public class JobHistoryCleanupTests
         fsql.CodeFirst.SyncStructure<JobResultEntity>(); // 仅建 JobResult
 
         var brokenExecDs = new JobExecutionEntityDataService(new StubDomainUser(),
-            new FreeSqlEntityDAC<JobExecutionEntity>(new UnitOfWorkManager(fsql)));
+            new FreeSqlEntityDAC<JobExecutionEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard()));
         var resultDs = new JobResultEntityDataService(new StubDomainUser(),
-            new FreeSqlEntityDAC<JobResultEntity>(new UnitOfWorkManager(fsql)));
+            new FreeSqlEntityDAC<JobResultEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard()));
         await resultDs.EntityCreateAsync(CreateResult("r-ok-1", DateTime.UtcNow.AddDays(-200)), ct: TestContext.Current.CancellationToken);
         await resultDs.EntityCreateAsync(CreateResult("r-ok-2", DateTime.UtcNow.AddDays(-300)), ct: TestContext.Current.CancellationToken);
 

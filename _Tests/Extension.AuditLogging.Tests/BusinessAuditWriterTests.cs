@@ -6,6 +6,7 @@ using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
 using Xunit;
@@ -25,6 +26,7 @@ public class BusinessAuditWriterTests
         var services = new ServiceCollection();
         services.AddSingleton(fsql);
         services.AddSingleton(new UnitOfWorkManager(fsql));
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<BusinessAuditEntity>, FreeSqlEntityDAC<BusinessAuditEntity>>();
         services.AddSingleton<IDomainUser>(new StubDomainUser());
         if (registerDataService)
@@ -45,7 +47,7 @@ public class BusinessAuditWriterTests
             Options.Create(new AuditFailurePolicyOptions { FailOpen = failOpen }));
 
     private static BusinessAuditEntityDataService CreateDataService(IFreeSql fsql)
-        => new(new StubDomainUser(), new FreeSqlEntityDAC<BusinessAuditEntity>(new UnitOfWorkManager(fsql)));
+        => new(new StubDomainUser(), new FreeSqlEntityDAC<BusinessAuditEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard()));
 
     [Fact]
     public async Task SaveAsync_PersistsAndMasksBeforeAfter()

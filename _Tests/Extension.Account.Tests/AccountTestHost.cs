@@ -77,6 +77,7 @@ internal static class AccountTestHost
         var services = new ServiceCollection();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         foreach (var entityType in entityTypes)
         {
             var dacType = typeof(IEntityDAC<>).MakeGenericType(entityType);

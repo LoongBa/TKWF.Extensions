@@ -10,6 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.Web.Extensions;
@@ -48,7 +49,7 @@ public class DatabaseHealthCheckTests
         fsql.CodeFirst.SyncStructure<TestProbeEntity>();   // 显式建表（FreeSql CodeFirst 不自动建表）
         builder.Services.AddSingleton(fsql);
         builder.Services.AddScoped<IEntityReadOnlyDAC<TestProbeEntity>>(_ =>
-            new FreeSqlEntityDAC<TestProbeEntity>(new UnitOfWorkManager(fsql)));
+            new FreeSqlEntityDAC<TestProbeEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard()));
 
         var app = builder.Build();
         // F13 收敛迁移（2026-10-24）：ConfigureEndpoints 删除——端点声明归框架注册表

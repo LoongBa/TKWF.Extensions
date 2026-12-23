@@ -148,3 +148,20 @@ _Tests/Extension.{OU/FeatureMgmt/Approval}.Tests/
 | ② PG 依赖加在 Shared 被 41 项目引用致传递膨胀 | **D1 改为独立项目 `Extension.Testing.Pg`**——PG 依赖仅该项目 + 3 目标测试项目引用，Shared 恢复原状（§3.1 架构 + §3.2 D1 + §3.3 步骤 1/2/3 已修订） |
 
 次要项：方案计数改 4 条（§3.4）；`EnsureAvailable` 冗余保留注释说明；`healthcheck-history.jsonl` 不入库。
+
+---
+
+## 七、双模式改造（2026-12-24，env-first 本机 PG + Docker fallback）
+
+**动机**：A 级测试的设计意图是「真实 PG 引擎 + 独立隔离 + 可重复/CI 强制」，Docker 容器只是隔离载体；本机已有 PG（DMP-Lite 使用 `localhost:5432`）却因 Docker daemon 未启动而长期 Skip，导致物理事务真实缺陷在本地不可见。
+
+**实现**（`_Tests/Extension.Testing.Pg`）：
+- 新增 `PgTestFixture`（`IAsyncLifetime`）+ `ExtPgRequiredAttribute`；`PgTransactionTestBase` 与 3 个测试类改注入 `PgTestFixture`。
+- **模式 1（优先）· env-first 本机/外部 PG**：设置 `TKWF_TEST_PG_CONNECTION`（与框架 v4.10.187 `EFCoreNpgsqlEnvGatedTests` 同名约定）→ 复用已有 PG，创建唯一临时库 `tkwf_ext_pg_{guid}` 执行用例，`DisposeAsync` 终止连接并 `DROP DATABASE ... WITH (FORCE)`；不改动既有库表。显式配置失败 → `Assert.Fail`（不静默降级）。
+- **模式 2（fallback）· Docker 容器**：未设置环境变量且 Docker daemon 可用 → 复用框架 `PgContainerTestFixture`（Testcontainers）。
+- **模式 3 · 不可用**：未设置环境变量且无 Docker → 本地 `Assert.Skip`；CI → `Assert.Fail`。
+
+**实证**：
+- v4.10.187 + 本机 PG：FeatureManagement 1/1 通过；OrganizationUnit 2 Fail、Approval 1 Fail（`组织单元/审批实例不存在`）→ 根因定位为框架 `FreeSqlEntityDAC.GetRepo()` 新建 repository 未绑定 UoW（写路径 autocommit 脱离事务），Docker Skip 掩盖了该 P0 缺陷。
+- v4.10.188（框架修复 `GetRepo()` 每次写新建 repo + `UnitOfWork = Current`）后重跑：**OrganizationUnit 2/2 + FeatureManagement 1/1 + Approval 1/1 全绿**；临时库残留 0。
+- 无 env 且无 Docker 时仍保持原语义 4 Skip / 0 Fail（3 测试项目定向验证）。

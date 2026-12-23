@@ -6,6 +6,7 @@ using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
 
@@ -81,6 +82,7 @@ INNER JOIN ""TKWF_IdentityRole"" r ON ur.""RoleId"" = r.""Id""");
         var services = new ServiceCollection();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         RegisterDacs(services, entityTypes);
         register?.Invoke(services, user);
         user.ServiceProvider = services.BuildServiceProvider();
@@ -92,6 +94,7 @@ INNER JOIN ""TKWF_IdentityRole"" r ON ur.""RoleId"" = r.""Id""");
         var services = new ServiceCollection();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         RegisterDacs(services, entityTypes);
         return services.BuildServiceProvider();
     }

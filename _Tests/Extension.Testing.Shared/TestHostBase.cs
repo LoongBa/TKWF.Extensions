@@ -38,6 +38,7 @@ public abstract class TestHostBase : IDisposable
         SyncStructure(fsql);
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         ConfigureHost(services);
         configure?.Invoke(services);
 

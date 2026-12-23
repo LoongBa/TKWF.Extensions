@@ -105,11 +105,11 @@ internal sealed class OrganizationUnitTestHost : IDisposable
 
         // 门面 User.Use<XxxDataService>() 的解析源：普通 DI 可构造（测试镜像生产 ADR61 可构造工厂，非 throw-factory）；
         // IEntityDAC<T> 基础设施注册同生产 Host（每 DataService 独立 UnitOfWorkManager，对齐 FileManagement 宿主语义）。
-        services.AddScoped<IEntityDAC<OrganizationUnitEntity>>(sp => new FreeSqlEntityDAC<OrganizationUnitEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>())));
-        services.AddScoped<IEntityDAC<OrganizationUnitUserEntity>>(sp => new FreeSqlEntityDAC<OrganizationUnitUserEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>())));
+        services.AddScoped<IEntityDAC<OrganizationUnitEntity>>(sp => new FreeSqlEntityDAC<OrganizationUnitEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>()), new DomainScopeConcurrencyGuard()));
+        services.AddScoped<IEntityDAC<OrganizationUnitUserEntity>>(sp => new FreeSqlEntityDAC<OrganizationUnitUserEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>()), new DomainScopeConcurrencyGuard()));
         // V0.2.0 VEntity：UserOrganizationUnitViewDataService 只读 DAC 驱动（显式注册 IEntityReadOnlyDAC 接口——
         // DI 严格按请求类型匹配，IEntityDAC 子接口不自动匹配父接口——02-plan ApprovalExtensionInitializerTests 先例）
-        services.AddScoped<IEntityReadOnlyDAC<UserOrganizationUnitView>>(sp => new FreeSqlEntityDAC<UserOrganizationUnitView>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>())));
+        services.AddScoped<IEntityReadOnlyDAC<UserOrganizationUnitView>>(sp => new FreeSqlEntityDAC<UserOrganizationUnitView>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>()), new DomainScopeConcurrencyGuard()));
         services.AddScoped<OrganizationUnitEntityDataService>();
         services.AddScoped<OrganizationUnitUserEntityDataService>();
         services.AddScoped<UserOrganizationUnitViewDataService>();

@@ -129,7 +129,8 @@ internal sealed class FeatureManagementTestHost : IDisposable
         // FreeSql 基础设施（消费方 DomainHost 等价注册）——DataService 不手动注册（生产经 SG 消费方聚合自动注册，
         // 测试经 Use<具体类>() NoAop 路径直建，IEntityDAC 从 DI 解析）
         services.AddScoped<UnitOfWorkManager>();
-        services.AddScoped<IEntityDAC<FeatureValueEntity>>(sp => new FreeSqlEntityDAC<FeatureValueEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
+        services.AddScoped<DomainScopeConcurrencyGuard>();
+        services.AddScoped<IEntityDAC<FeatureValueEntity>>(sp => new FreeSqlEntityDAC<FeatureValueEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
         services.AddScoped<FeatureValueEntityDataService>();
         // A5 Store-debt cleanup：DataService 注册为可构造 DI 服务——消费方自定义 Provider 可经 ctor 注入（替代已删除 IFeatureValueStore）。
 

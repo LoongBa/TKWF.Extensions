@@ -29,12 +29,22 @@ internal sealed class RateLimitTestHost : IDisposable
     private readonly ServiceProvider _serviceProvider;
     private readonly DomainUser<TestUserInfo> _user;
     private readonly string? _dbPath;
+    private readonly bool _ownsDbPath;
 
-    public RateLimitTestHost(ServiceProvider serviceProvider, DomainUser<TestUserInfo> user, string? dbPath = null)
+    public RateLimitTestHost(ServiceProvider serviceProvider, DomainUser<TestUserInfo> user, string? dbPath = null, bool ownsDbPath = true)
     {
         _serviceProvider = serviceProvider;
         _user = user;
         _dbPath = dbPath;
+        _ownsDbPath = ownsDbPath;
+    }
+
+    /// <summary>在独立 AsyncLocal 帧上下文内以本宿主 Provider 执行同步动作（并发测试每分支各自绑定作用域）。</summary>
+    public T RunInOwnScope<T>(Func<T> action)
+    {
+        DomainUser<TestUserInfo>.BindScope(_serviceProvider);
+        try { return action(); }
+        finally { DomainUser<TestUserInfo>.UnBindScope(); }
     }
 
     /// <summary>帧载体门面（测试经此在域作用域帧内调用 SqlCount——CurrentAopUser 由 Use&lt;T&gt;() 供给）。</summary>
@@ -58,14 +68,24 @@ internal sealed class RateLimitTestHost : IDisposable
     /// <summary>创建文件模式宿主（并发用例——多连接共享库文件）。</summary>
     public static RateLimitTestHost CreateFile(out string dbPath)
     {
-        dbPath = Path.Combine(Path.GetTempPath(), "tkfw-rl-db-" + Guid.NewGuid().ToString("N") + ".db");
-        return BuildHost(new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath}")
-            .UseAutoSyncStructure(true)
-            .Build(), dbPath);
+        dbPath = NewDbPath();
+        return BuildHost(CreateFileFreeSql(dbPath), dbPath, ownsDbPath: true);
     }
 
-    private static RateLimitTestHost BuildHost(IFreeSql fsql, string? dbPath)
+    /// <summary>共享同一 SQLite 库文件创建独立宿主（并发用例两分支各自独立 DI 作用域/守卫/UoW）。</summary>
+    public static RateLimitTestHost CreateFile(string dbPath)
+        => BuildHost(CreateFileFreeSql(dbPath), dbPath, ownsDbPath: false);
+
+    private static string NewDbPath()
+        => Path.Combine(Path.GetTempPath(), "tkfw-rl-db-" + Guid.NewGuid().ToString("N") + ".db");
+
+    private static IFreeSql CreateFileFreeSql(string dbPath)
+        => new FreeSqlBuilder()
+            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath}")
+            .UseAutoSyncStructure(true)
+            .Build();
+
+    private static RateLimitTestHost BuildHost(IFreeSql fsql, string? dbPath, bool ownsDbPath = true)
     {
         fsql.CodeFirst.SyncStructure<RateLimitCounterEntity>();
 
@@ -73,6 +93,7 @@ internal sealed class RateLimitTestHost : IDisposable
         services.AddLogging();
         services.AddSingleton(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<RateLimitCounterEntity>, FreeSqlEntityDAC<RateLimitCounterEntity>>();
         services.AddSingleton<ITransactionManager, NoopTransactionManager>();
 
@@ -88,13 +109,13 @@ internal sealed class RateLimitTestHost : IDisposable
         var provider = services.BuildServiceProvider();
         DomainUser<TestUserInfo>.BindScope(provider);
         var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo("rate-limit-test", "RateLimit 测试用户") };
-        return new RateLimitTestHost(provider, user, dbPath);
+        return new RateLimitTestHost(provider, user, dbPath, ownsDbPath);
     }
 
     public void Dispose()
     {
         _serviceProvider.Dispose();
-        if (_dbPath is not null && File.Exists(_dbPath))
+        if (_ownsDbPath && _dbPath is not null && File.Exists(_dbPath))
         {
             try { File.Delete(_dbPath); }
             catch (IOException) { /* 连接未完全释放时忽略 */ }

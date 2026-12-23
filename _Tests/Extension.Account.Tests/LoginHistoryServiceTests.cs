@@ -50,6 +50,7 @@ public class LoginHistoryServiceTests
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());   // SecurityLog AddOptions BindConfiguration 需 IConfiguration（空 = 默认值）
         services.AddSingleton(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<SecurityLogEntity>, FreeSqlEntityDAC<SecurityLogEntity>>();
 
         new AccountExtensionInitializer<TestUserInfo>().ConfigureServices(services);

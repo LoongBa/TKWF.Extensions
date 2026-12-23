@@ -194,7 +194,8 @@ public class FileVersionManagerTests
         using var host = FileManagementTestHost.CreateFile(out _);
         var v1 = await host.UploadFileAsync(null, "report.txt", "v1 content"u8.ToArray(), ct: TestContext.Current.CancellationToken);
 
-        // 两并发上传不同内容：都读 max=1 → 都插 Version=2 → UX 唯一约束败者补偿
+        // 两并发上传不同内容（v4.10.190：每分支独立 DI Scope——不复用同 Scope DAC/守卫）：
+        // 都读 max=1 → 都插 Version=2 → UX 唯一约束败者补偿
         // （败者抛 InvalidOperationException("并发版本号冲突，请重试")，Blob 已补偿清理）
         var results = await Task.WhenAll(new[]
         {
@@ -209,8 +210,7 @@ public class FileVersionManagerTests
         Assert.True(versions.Count >= 2, $"应产生 ≥2 个版本（首版+并发版），实际 {versions.Count}");
 
         Task<ManagedFileEntity?> UploadWithTolerance(string content)
-        {
-            return Task.Run(async () =>
+            => host.RunInScopeAsync(async () =>
             {
                 try
                 {
@@ -221,6 +221,5 @@ public class FileVersionManagerTests
                     return null;   // UX 唯一约束败者（补偿已清理 Blob）——胜负允许任一
                 }
             });
-        }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FreeSql;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
 
@@ -194,7 +195,7 @@ public class TemplateDataServiceIntegrationTests
         // 并发败者直插同键 → 唯一约束异常必须向上传播（不吞）
         var dupDataService = new PrintTemplateVersionEntityDataService(
             user, new FreeSqlEntityDAC<PrintTemplateVersionEntity>(new UnitOfWorkManager(
-                provider.GetRequiredService<IFreeSql>())));
+                provider.GetRequiredService<IFreeSql>()), new DomainScopeConcurrencyGuard()));
         var ex = await Record.ExceptionAsync(() => dupDataService.EntityCreateAsync(new PrintTemplateVersionEntity
         {
             TemplateId = savedTemplate.Id,

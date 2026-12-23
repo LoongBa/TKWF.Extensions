@@ -53,6 +53,7 @@ public class BackgroundJobsTests
         fsql.CodeFirst.SyncStructure<JobResultEntity>();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<JobExecutionEntity>, FreeSqlEntityDAC<JobExecutionEntity>>();
         services.AddSingleton<IEntityDAC<JobResultEntity>, FreeSqlEntityDAC<JobResultEntity>>();
 
@@ -74,9 +75,9 @@ public class BackgroundJobsTests
         fsql.CodeFirst.SyncStructure<JobResultEntity>();
 
         var execDs = new JobExecutionEntityDataService(new StubDomainUser(),
-            new FreeSqlEntityDAC<JobExecutionEntity>(new UnitOfWorkManager(fsql)));
+            new FreeSqlEntityDAC<JobExecutionEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard()));
         var resultDs = new JobResultEntityDataService(new StubDomainUser(),
-            new FreeSqlEntityDAC<JobResultEntity>(new UnitOfWorkManager(fsql)));
+            new FreeSqlEntityDAC<JobResultEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard()));
         return (fsql, execDs, resultDs);
     }
 
@@ -693,6 +694,7 @@ public class BackgroundJobsTests
             .Build();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<JobExecutionEntity>, FreeSqlEntityDAC<JobExecutionEntity>>();
         // V4.10.55（ADR92）：JobExecutionRecorder ctor 注入 IDomainUserAccessor——手动容器须补注册
         //（生产经 BackgroundJobsExtensionInitializer.TryAddSingleton 注册 StandaloneDomainUserAccessor）

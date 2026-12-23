@@ -96,6 +96,7 @@ internal sealed class ApprovalTestHost : IDisposable
         // 3. FreeSql 基础设施（消费方 DomainHost 等价注册）
         services.AddSingleton(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<ApprovalFlowEntity>, FreeSqlEntityDAC<ApprovalFlowEntity>>();
         services.AddSingleton<IEntityDAC<ApprovalInstanceEntity>, FreeSqlEntityDAC<ApprovalInstanceEntity>>();
         services.AddSingleton<IEntityDAC<ApprovalTaskEntity>, FreeSqlEntityDAC<ApprovalTaskEntity>>();

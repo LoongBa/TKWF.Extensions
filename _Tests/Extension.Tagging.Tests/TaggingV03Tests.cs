@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FreeSql;
 using Microsoft.Extensions.Logging.Abstractions;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Utility.Tags;
 using TKWF.Ext.Tagging;
@@ -29,9 +30,9 @@ public class TaggingV03Tests
         fsql.CodeFirst.SyncStructure<TagHitRecordEntity>();
 
         var ruleDs = new TagRuleEntityDataService(new StubDomainUser(),
-            new FreeSqlEntityDAC<TagRuleEntity>(new UnitOfWorkManager(fsql)));
+            new FreeSqlEntityDAC<TagRuleEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard()));
         var hitDs = new TagHitRecordEntityDataService(new StubDomainUser(),
-            new FreeSqlEntityDAC<TagHitRecordEntity>(new UnitOfWorkManager(fsql)));
+            new FreeSqlEntityDAC<TagHitRecordEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard()));
         return (fsql, ruleDs, hitDs);
     }
 

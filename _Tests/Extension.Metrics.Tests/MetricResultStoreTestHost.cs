@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
 
@@ -31,7 +32,7 @@ internal static class MetricResultStoreTestHost
     {
         var stub = new StubDomainUser();
         var services = new ServiceCollection();
-        services.AddSingleton(new TestMetricResultEntityDataService(stub, new FreeSqlEntityDAC<TestMetricResultEntity>(new UnitOfWorkManager(fsql))));
+        services.AddSingleton(new TestMetricResultEntityDataService(stub, new FreeSqlEntityDAC<TestMetricResultEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard())));
         stub.ServiceProvider = services.BuildServiceProvider();
         return new TestMetricResultStore(stub);
     }
@@ -39,7 +40,7 @@ internal static class MetricResultStoreTestHost
     /// <summary>创建基于 SQLite 内存库的 DataService（真实 FreeSql DAC 驱动）。</summary>
     public static TestMetricResultEntityDataService CreateDataService(IFreeSql fsql)
     {
-        var dac = new FreeSqlEntityDAC<TestMetricResultEntity>(new UnitOfWorkManager(fsql));
+        var dac = new FreeSqlEntityDAC<TestMetricResultEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard());
         return new TestMetricResultEntityDataService(new StubDomainUser(), dac);
     }
 }

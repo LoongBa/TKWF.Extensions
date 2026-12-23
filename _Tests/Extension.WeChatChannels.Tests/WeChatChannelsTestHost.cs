@@ -34,6 +34,7 @@ public class WeChatChannelsTestHost : IDisposable
         SyncStructure(fsql);
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         ConfigureHost(services);
         var provider = services.BuildServiceProvider();
         DomainUser<TestUserInfo>.BindScope(provider);
@@ -72,7 +73,7 @@ public class WeChatChannelsTestHost : IDisposable
         services.AddSingleton<IDomainUser>(sp => { user.ServiceProvider = sp; return user; });
 
         // ③ IEntityDAC&lt;T&gt; 基础设施（共享单 UoW——同连接同库数据可见，对齐 Settings/AuthCenter 先例）
-        services.AddSingleton<IEntityDAC<WeChatChannelConfigEntity>>(sp => new FreeSqlEntityDAC<WeChatChannelConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
+        services.AddSingleton<IEntityDAC<WeChatChannelConfigEntity>>(sp => new FreeSqlEntityDAC<WeChatChannelConfigEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
 
         // ④ DataService 可构造注册（测试镜像生产 ADR61 可构造工厂，非 throw-factory——接线型 GetRequiredService 需要）
         services.AddSingleton<WeChatChannelConfigEntityDataService>();

@@ -86,6 +86,7 @@ public class SealedTicketRegistrationTests : TestHostBase
         services.AddLogging();
         services.AddSingleton<IFreeSql>(TrustCenterTestHost.CreateInMemoryFreeSql());
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         ConfigureTrustCenter(services);
         var provider = services.BuildServiceProvider();
 

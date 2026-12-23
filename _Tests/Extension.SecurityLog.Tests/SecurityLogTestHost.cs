@@ -61,6 +61,7 @@ internal static class SecurityLogTestHost
         // FreeSql 基础设施（消费方 DomainHost 等价注册）
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<SecurityLogEntity>, FreeSqlEntityDAC<SecurityLogEntity>>();
 
         var provider = services.BuildServiceProvider();
@@ -76,6 +77,7 @@ internal static class SecurityLogTestHost
         var services = new ServiceCollection();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<SecurityLogEntity>, FreeSqlEntityDAC<SecurityLogEntity>>();
         var stub = new StubDomainUser();
         stub.ServiceProvider = services.BuildServiceProvider();
@@ -101,6 +103,9 @@ internal sealed class StubDomainUser : IDomainUser
     /// <summary>ServiceProvider（测试工厂注册时注入——懒加载 Use&lt;T&gt; 解析源）。</summary>
     public IServiceProvider? ServiceProvider { set => _provider = value; get => _provider; }
 
+    /// <summary>故障注入：设置后 Use&lt;T&gt;() 直接调用（用于让框架守卫异常穿过门面 catch 验证 P7）。</summary>
+    public Func<Type, object>? UseOverride { get; set; }
+
     public string SessionKey => "test-session";
     public bool IsAuthenticated => false;
     public bool IsSystemActor => false;
@@ -113,6 +118,7 @@ internal sealed class StubDomainUser : IDomainUser
 
     public TDomainService Use<TDomainService>() where TDomainService : IDomainService
     {
+        if (UseOverride != null) return (TDomainService)UseOverride(typeof(TDomainService));
         // 生产 NoAop 路径等价：ActivatorUtilities 直建，IDomainUser 参数显式传 this，其余从 DI 解析
         var provider = _provider ?? throw new NotSupportedException("Stub: Use<T> 未注入 ServiceProvider");
         return (TDomainService)ActivatorUtilities.CreateInstance(provider, typeof(TDomainService), this);

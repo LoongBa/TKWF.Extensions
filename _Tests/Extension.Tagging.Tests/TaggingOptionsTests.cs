@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Utility.Tags;
 using TKWF.Ext.Tagging;
@@ -39,7 +40,7 @@ public class TaggingOptionsTests
             .Build();
         fsql.CodeFirst.SyncStructure<TagRuleEntity>();
         return new TagRuleEntityDataService(new StubDomainUser(),
-            new FreeSqlEntityDAC<TagRuleEntity>(new UnitOfWorkManager(fsql)));
+            new FreeSqlEntityDAC<TagRuleEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard()));
     }
 
     private static (TaggingExtensionInitializer<TestUserInfo> init, ServiceProvider sp) Build(

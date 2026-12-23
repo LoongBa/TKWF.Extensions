@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using TKW.Framework.Domain.Exceptions;
 
@@ -79,22 +80,35 @@ public class SqlCountRateLimitCheckTests
 
     /// <summary>
     /// ADR89 CAS 并发原子性（Oracle7 C9）——两并发 TryAcquire 同 key 同窗口（max=1）→ 恰一成功一失败。
-    /// <para>文件模式 SQLite（多连接共享库文件）+ Task.WhenAll 并行——每线程经 user.Use&lt;ITestRateLimitProbe&gt;()
-    /// 独立 AsyncLocal 帧（CurrentAopUser 隔离）；CAS 单语句条件 UPDATE（行锁）保证单胜。</para>
+    /// <para>v4.10.190 / ADR167：同 Scope 并发 ORM 守卫恒开——并发两分支各用<b>独立宿主/DI 作用域</b>
+    /// （共享同一 SQLite 库文件），模拟生产每请求一 scope 形态，不复用同 Scope DAC/守卫。</para>
     /// </summary>
     [Fact]
     public async Task TryAcquire_Concurrent_SingleWinner()
     {
-        using var host = RateLimitTestHost.CreateFile(out _);
-        var key = "rl:test:user:u-race";
+        var dbPath = Path.Combine(Path.GetTempPath(), "tkfw-rl-db-" + Guid.NewGuid().ToString("N") + ".db");
+        try
+        {
+            using var host1 = RateLimitTestHost.CreateFile(dbPath);
+            using var host2 = RateLimitTestHost.CreateFile(dbPath);
+            var key = "rl:test:user:u-race";
 
-        var results = await Task.WhenAll(
-            Task.Run(() => AttemptAcquire(host, key, maxAttempts: 1)),
-            Task.Run(() => AttemptAcquire(host, key, maxAttempts: 1)));
+            var results = await Task.WhenAll(
+                Task.Run(() => AttemptAcquire(host1, key, maxAttempts: 1)),
+                Task.Run(() => AttemptAcquire(host2, key, maxAttempts: 1)));
 
-        // 恰一成功一失败（CAS：SET Count=Count+1 WHERE ... Count<1——单行锁串行化，败者 affected=0）
-        Assert.Equal(1, results.Count(r => r));
-        Assert.Equal(1, results.Count(r => !r));
+            // 恰一成功一失败（CAS：SET Count=Count+1 WHERE ... Count<1——单行锁串行化，败者 affected=0）
+            Assert.Equal(1, results.Count(r => r));
+            Assert.Equal(1, results.Count(r => !r));
+        }
+        finally
+        {
+            if (File.Exists(dbPath))
+            {
+                try { File.Delete(dbPath); }
+                catch (IOException) { /* 连接未完全释放时忽略，系统临时目录回收 */ }
+            }
+        }
     }
 
     [Fact]
@@ -175,5 +189,5 @@ public class SqlCountRateLimitCheckTests
     }
 
     private static bool AttemptAcquire(RateLimitTestHost host, string key, int maxAttempts)
-        => host.Probe.TryAcquire(key, maxAttempts, FiveMinutes, out _);
+        => host.RunInOwnScope(() => host.Probe.TryAcquire(key, maxAttempts, FiveMinutes, out _));
 }

@@ -414,16 +414,17 @@ public class FileManagerTests
 
     // ── Helpers ──
 
-    private static async Task<(ManagedFileEntity? File, Exception? Error)> UploadCapture(
+    private static Task<(ManagedFileEntity? File, Exception? Error)> UploadCapture(
         FileManagementTestHost host, long? folderId, byte[] content)
-    {
-        try
+        => host.RunInScopeAsync(async () =>
         {
-            return (await host.UploadFileAsync(folderId, "race.txt", content), null);
-        }
-        catch (Exception ex)
-        {
-            return (null, ex);
-        }
-    }
+            try
+            {
+                return (await host.UploadFileAsync(folderId, "race.txt", content), null);
+            }
+            catch (Exception ex)
+            {
+                return ((ManagedFileEntity?)null, (Exception?)ex);
+            }
+        });
 }

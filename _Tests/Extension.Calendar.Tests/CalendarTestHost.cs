@@ -95,8 +95,8 @@ internal sealed class CalendarTestHost : IDisposable
 
         // 接线型 Store 的 DataService 解析源：普通 DI 可构造（测试镜像生产 ADR61 可构造工厂，非 throw-factory）；
         // IEntityDAC<T> 基础设施注册同生产 Host（每 DataService 独立 UnitOfWorkManager，对齐 FileManagement 宿主语义）。
-        services.AddScoped<IEntityDAC<CalendarEntity>>(sp => new FreeSqlEntityDAC<CalendarEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>())));
-        services.AddScoped<IEntityDAC<CalendarEventEntity>>(sp => new FreeSqlEntityDAC<CalendarEventEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>())));
+        services.AddScoped<IEntityDAC<CalendarEntity>>(sp => new FreeSqlEntityDAC<CalendarEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>()), new DomainScopeConcurrencyGuard()));
+        services.AddScoped<IEntityDAC<CalendarEventEntity>>(sp => new FreeSqlEntityDAC<CalendarEventEntity>(new UnitOfWorkManager(sp.GetRequiredService<IFreeSql>()), new DomainScopeConcurrencyGuard()));
         services.AddScoped<CalendarEntityDataService>();
         services.AddScoped<CalendarEventEntityDataService>();
 

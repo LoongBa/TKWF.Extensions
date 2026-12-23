@@ -45,6 +45,7 @@ public class FreeSqlAccountLockoutPolicyTests
             });
             services.AddSingleton<IFreeSql>(Fsql);
             services.AddSingleton<UnitOfWorkManager>();
+            services.AddSingleton<DomainScopeConcurrencyGuard>();
             services.AddSingleton<IEntityDAC<AccountLockoutEntity>, FreeSqlEntityDAC<AccountLockoutEntity>>();
 
             Provider = services.BuildServiceProvider();

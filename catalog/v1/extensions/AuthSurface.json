@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "framework": {
-      "baseline": "4.10.187",
+      "baseline": "4.10.190",
       "packages": [
         "TKWF.CodeGeneration",
         "TKWF.CodeGeneration.Abstractions",
@@ -52,9 +52,9 @@
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.4.0-preview.1",
-    "aheadOfLatestTag": 1,
-    "date": "2026-12-23"
+    "version": "0.4.0-preview.2",
+    "aheadOfLatestTag": 2,
+    "date": "2026-12-24"
   },
   "releases": [
     {

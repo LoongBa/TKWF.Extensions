@@ -36,6 +36,7 @@ public class AccountProductionPathTests
 
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<AccountLockoutEntity>, FreeSqlEntityDAC<AccountLockoutEntity>>();
         services.AddSingleton<IEntityDAC<PasswordResetCodeEntity>, FreeSqlEntityDAC<PasswordResetCodeEntity>>();
 
@@ -116,6 +117,7 @@ public class AccountProductionPathTests
         services.Configure<AccountOptions>(o => o.MaxFailedAttempts = 3);
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<AccountLockoutEntity>, FreeSqlEntityDAC<AccountLockoutEntity>>();
         using var sp = services.BuildServiceProvider();
         DomainUser<TestUserInfo>.BindScope(sp);

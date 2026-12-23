@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
+using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 
 namespace TKWF.Ext.SecurityLog
@@ -45,23 +46,21 @@ namespace TKWF.Ext.SecurityLog
                 var (skip, take) = NormalizePaging(input.Skip, input.Take);
                 var predicate = BuildPredicate(input);
 
-                // DataService 转发方法——Count + List 并行避免重复构建 IQueryable
-                var countTask = DataService.CountAsync(predicate, ct);
-                var listTask = DataService.EntitySelectAsync(
+                // v4.10.190 / ADR167：同 Scope 禁止并发 ORM 调用（Task.WhenAll 共享 DataService/DAC → 守卫失败）；
+                // 读路径无硬并发要求，改顺序 await（同一逻辑流）。
+                var total = await DataService.CountAsync(predicate, ct);
+                var entities = await DataService.EntitySelectAsync(
                     predicate, skip, take,
                     q => q.OrderByDescending(e => e.CreateTime).ThenByDescending(e => e.Id),  // 时间倒序 + Id 决胜（同时间戳确定性）
                     ct);
 
-                await Task.WhenAll(countTask, listTask);
-
-                var total = await countTask;
-                var entities = await listTask;
-
                 var dtos = entities.Select(MapToListDto).ToList();
                 return new SecurityLogPagedResult(total, dtos);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not DomainGuardException)
             {
+                // 业务查询异常静默（Warning + 空页）；框架守卫异常（含 TKWF_SCOPE_CONCURRENT_ACCESS）
+                // 必须原样传播——吞掉会变成静默空结果，P7 违规且使并发守卫失效。
                 _logger.LogWarning(ex, "安全日志查询失败: GetListAsync");
                 return new SecurityLogPagedResult(0, Array.Empty<SecurityLogListItemDto>());
             }

@@ -96,8 +96,9 @@ public abstract class PgTransactionTestBase : IDisposable
 
         // C-1：单一共享 UoWManager（DI 单例：DAC / TM 均解析同一实例）
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<ITransactionManager>(sp =>
-            new FreeSqlTransactionManager(sp.GetRequiredService<UnitOfWorkManager>()));
+            new FreeSqlTransactionManager(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
 
         ConfigureExtension(services);
 
@@ -114,7 +115,7 @@ public abstract class PgTransactionTestBase : IDisposable
     protected void AddEntityDac<TEntity>(IServiceCollection services)
         where TEntity : class, IDomainEntity, new()
         => services.AddScoped<IEntityDAC<TEntity>>(sp =>
-            new FreeSqlEntityDAC<TEntity>(sp.GetRequiredService<UnitOfWorkManager>()));
+            new FreeSqlEntityDAC<TEntity>(sp.GetRequiredService<UnitOfWorkManager>(), new DomainScopeConcurrencyGuard()));
 
     /// <summary>解析服务（Scoped 服务经根容器解析，生命周期与宿主一致——仅基础设施/事务管理器，域服务经 <see cref="User"/>）。</summary>
     protected T Resolve<T>() where T : notnull

@@ -149,26 +149,55 @@ public class RedemptionCommandServiceTests
     [Fact]
     public async Task Redeem_Concurrent_SingleWinner()
     {
-        using var fsql = CreateInMemoryFreeSql();
-        using var sp = CreateProvider(fsql);
-        var user = BindUser(sp, "u-1001");
-        var cmd = user.Use<IRedemptionCommandService>();
+        // v4.10.190 / ADR167：同 Scope 并发 ORM 守卫恒开——两并发分支各用独立 ServiceProvider/DI 作用域
+        // （共享同一 SQLite 文件库；模拟生产每请求一 scope），不复用同 Scope DAC/守卫。
+        var dbPath = Path.Combine(Path.GetTempPath(), "tkwf-authsurface-db-" + Guid.NewGuid().ToString("N") + ".db");
+        var fsql = AuthSurfaceTestHost.CreateFileFreeSql(out dbPath);
+        try
+        {
+            using var sp1 = CreateProvider(fsql);
+            using var sp2 = CreateProvider(fsql);
+            var seedUser = BindUser(sp1, "u-1001");
+            var code = await seedUser.Use<IRedemptionCommandService>().CreateCodeAsync("精品课程 A", "edu-course", null, CancellationToken.None);
 
-        var code = await cmd.CreateCodeAsync("精品课程 A", "edu-course", null, CancellationToken.None);
+            // 并发两兑（同码，独立作用域）——CAS 谓词保证单胜
+            var results = await Task.WhenAll(
+                Task.Run(() => AttemptRedeemInScope(sp1, "u-1001", code)),
+                Task.Run(() => AttemptRedeemInScope(sp2, "u-1002", code)));
 
-        // 并发两兑（同码）——CAS 谓词保证单胜
-        var results = await Task.WhenAll(
-            Task.Run(() => AttemptRedeem(cmd, "u-1001", code)),
-            Task.Run(() => AttemptRedeem(cmd, "u-1002", code)));
+            var successes = results.Count(r => r.Success);
+            Assert.Equal(1, successes);
+            Assert.Equal(1, results.Count(r => r.ErrorCode == RedemptionErrorCodes.CodeUsed));
 
-        var successes = results.Count(r => r.Success);
-        Assert.Equal(1, successes);
-        Assert.Equal(1, results.Count(r => r.ErrorCode == RedemptionErrorCodes.CodeUsed));
+            // 码状态唯一 Redeemed（败者重查判定）
+            var row = fsql.Select<RedemptionCodeEntity>().Where(e => e.CodeHash == RedemptionCodeGenerator.Hash(code)).ToOne();
+            Assert.Equal(1, row.Status);
+            Assert.NotNull(row.RedeemedByUId);
+        }
+        finally
+        {
+            fsql.Dispose();
+            if (File.Exists(dbPath))
+            {
+                try { File.Delete(dbPath); }
+                catch (IOException) { /* 连接未完全释放时忽略，系统临时目录回收 */ }
+            }
+        }
+    }
 
-        // 码状态唯一 Redeemed（败者重查判定）
-        var row = fsql.Select<RedemptionCodeEntity>().Where(e => e.CodeHash == RedemptionCodeGenerator.Hash(code)).ToOne();
-        Assert.Equal(1, row.Status);
-        Assert.NotNull(row.RedeemedByUId);
+    private static async Task<(bool Success, string? ErrorCode)> AttemptRedeemInScope(
+        ServiceProvider sp, string userId, string code)
+    {
+        DomainUser<TestUserInfo>.BindScope(sp);
+        try
+        {
+            var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo(userId, "测试用户") };
+            return await AttemptRedeem(user.Use<IRedemptionCommandService>(), userId, code);
+        }
+        finally
+        {
+            DomainUser<TestUserInfo>.UnBindScope();
+        }
     }
 
     private static async Task<(bool Success, string? ErrorCode)> AttemptRedeem(IRedemptionCommandService cmd, string userId, string code)

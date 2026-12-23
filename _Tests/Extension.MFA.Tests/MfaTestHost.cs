@@ -160,6 +160,7 @@ internal sealed class MfaTestHost : IDisposable
         // IEntityDAC<T> 基础设施注册（消费方 DomainHost 等价注册——Singleton + 共享 UnitOfWorkManager，
         // 对齐 Settings/Account 生产路径宿主）
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<MfaSecretEntity>, FreeSqlEntityDAC<MfaSecretEntity>>();
         services.AddSingleton<IEntityDAC<MfaChallengeEntity>, FreeSqlEntityDAC<MfaChallengeEntity>>();
         services.AddSingleton<IEntityDAC<MfaRecoveryCodeEntity>, FreeSqlEntityDAC<MfaRecoveryCodeEntity>>();
@@ -211,9 +212,9 @@ internal sealed class MfaTestHost : IDisposable
         // 独立 stub 容器（每实例独立 IEntityDAC + UnitOfWorkManager——镜像旧宿主 per-scope 隔离语义）
         var services = new ServiceCollection();
         services.AddSingleton<IFreeSql>(fsql);
-        services.AddScoped<IEntityDAC<MfaSecretEntity>>(_ => new FreeSqlEntityDAC<MfaSecretEntity>(new UnitOfWorkManager(fsql)));
-        services.AddScoped<IEntityDAC<MfaChallengeEntity>>(_ => new FreeSqlEntityDAC<MfaChallengeEntity>(new UnitOfWorkManager(fsql)));
-        services.AddScoped<IEntityDAC<MfaRecoveryCodeEntity>>(_ => new FreeSqlEntityDAC<MfaRecoveryCodeEntity>(new UnitOfWorkManager(fsql)));
+        services.AddScoped<IEntityDAC<MfaSecretEntity>>(_ => new FreeSqlEntityDAC<MfaSecretEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard()));
+        services.AddScoped<IEntityDAC<MfaChallengeEntity>>(_ => new FreeSqlEntityDAC<MfaChallengeEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard()));
+        services.AddScoped<IEntityDAC<MfaRecoveryCodeEntity>>(_ => new FreeSqlEntityDAC<MfaRecoveryCodeEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard()));
         var stub = new StubDomainUser { ServiceProvider = services.BuildServiceProvider() };
         var opt = Options.Create(options ?? new MfaOptions());
 

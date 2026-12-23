@@ -160,6 +160,7 @@ internal static class AuthenticationTestHost
         var services = new ServiceCollection();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         RegisterEntityDacs(services);
         register?.Invoke(services, user);
         user.ServiceProvider = services.BuildServiceProvider();

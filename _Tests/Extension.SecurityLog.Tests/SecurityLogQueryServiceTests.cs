@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using TKW.Framework.Domain.Exceptions;
 
 namespace TKWF.Ext.SecurityLog.Tests;
 
@@ -253,5 +254,28 @@ public class SecurityLogQueryServiceTests
         Assert.Empty(result.Items);
         Assert.Equal(0, await query.CountAsync(new SecurityLogQueryInput(), ct: TestContext.Current.CancellationToken));
         Assert.NotEmpty(logger.Warnings);
+    }
+
+    [Fact]
+    public async Task GetListAsync_DomainGuardException_Propagates_NotSwallowed()
+    {
+        // v4.10.190 / ADR167：框架守卫异常（含 TKWF_SCOPE_CONCURRENT_ACCESS）不得被查询门面 catch-all
+        // 吞成空页（P7 违规 + 守卫静默失效）——必须原样传播。
+        var fsql = SecurityLogTestHost.CreateInMemoryFreeSql();
+        try
+        {
+            var stub = SecurityLogTestHost.CreateStub(fsql);
+            stub.UseOverride = _ => throw new DomainGuardException(
+                "TKWF_SCOPE_CONCURRENT_ACCESS: 模拟同 Scope 并发 ORM 调用");
+            var logger = new FakeLogger<SecurityLogQueryService>();
+            var query = new SecurityLogQueryService(stub, logger);
+
+            await Assert.ThrowsAsync<DomainGuardException>(() =>
+                query.GetListAsync(new SecurityLogQueryInput(), ct: TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            fsql.Dispose();
+        }
     }
 }

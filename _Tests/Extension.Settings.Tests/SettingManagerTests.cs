@@ -50,6 +50,7 @@ public class SettingManagerTests
         fsql.CodeFirst.SyncStructure<SettingEntity>();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<SettingEntity>, FreeSqlEntityDAC<SettingEntity>>();
         // 3. 解析作用域绑定（生产经 DomainHost.NewDomainContext 绑定 AsyncLocal——测试等价 BindScope）
         var provider = services.BuildServiceProvider();
@@ -199,6 +200,7 @@ public class SettingManagerTests
         var services = new ServiceCollection();
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<SettingEntity>, FreeSqlEntityDAC<SettingEntity>>();
         user.ServiceProvider = services.BuildServiceProvider();
 

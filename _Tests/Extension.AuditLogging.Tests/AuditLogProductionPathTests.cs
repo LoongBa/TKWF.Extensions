@@ -50,6 +50,7 @@ public class AuditLogProductionPathTests
         // FreeSql 基础设施（消费方 DomainHost 等价注册）
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
+        services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<AuditLogEntity>, FreeSqlEntityDAC<AuditLogEntity>>();
 
         // 接线型 Store 的 DataService 解析源（普通 DI 可构造——wiring 边界测试镜像；DataService ctor 需 IDomainUser + IEntityDAC；

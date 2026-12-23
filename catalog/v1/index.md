@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `6513f71` · framework `4.10.187`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `c00b41d` · framework `4.10.187`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -8,11 +8,11 @@
 | Account.Abstractions | abstractions | active | 0.1.2 |  |
 | Analytics | main | active | 0.1.1 | spec 文件驱动分析查询，flint JsonDocument 单一真相透传。 |
 | Approval | main | active | 0.4.0 | 流程定义/审批实例/审批任务 + 状态机 + 或签/会签 + 委派/加签/抄送/超时，不依赖外部工作流引擎。 |
-| AuditLogging | main | active | 0.9.1 | 审计日志持久化（FreeSql）+ SG1 实体 + 查询 API + 统计聚合与清理。 |
+| AuditLogging | main | active | 0.10.0 | 审计日志持久化（FreeSql）+ SG1 实体 + 查询 API + 统计聚合与清理。 |
 | AuditLogging.Abstractions | abstractions | active | 0.2.2 |  |
 | AuditLogging.Web | main | active | 0.1.0 | 业务审计受控 REST 读面（列表安全 DTO + 受控详情），opt-in。 |
-| AuthCenter | main | active | 0.20.0 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌。 |
-| AuthCenter.Abstractions | abstractions | active | 0.4.0 |  |
+| AuthCenter | main | active | 0.21.0 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌。 |
+| AuthCenter.Abstractions | abstractions | active | 0.5.0 |  |
 | AuthSurface | main | active | 0.4.0 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端。 |
 | BackgroundJobs | main | active | 0.4.1 | 执行历史与业务结果追踪 + 历史清理任务。 |
 | BackgroundJobs.Quartz | main | active | 0.1.1 | Quartz AdoJobStore 一键封装（12 表自动建表/集群配置）。 |
@@ -40,12 +40,12 @@
 | Federation.WeCom | platform | active | 0.4.2 | 企业微信网关库：双授权流 + 通讯录回调三道闸门（ReceiveId 校验 + echostr）+ external_uid 双策略。 |
 | FileManagement | main | active | 0.4.1 | 目录树 + 文件元数据 SHA256/去重 + 版本化 + 配额（用户级）+ 上传 10 步安全链。 |
 | HealthCheck | main | active | 0.3.0 | net10 内置 HealthChecks + /health 端点 + 内置 DB 探针；Web 装配钩子。 |
-| Identity | main | active | 0.5.3 | 用户/角色/用户角色分配 + PasswordHasher 凭据验证 + VEntity 用户角色视图。 |
+| Identity | main | active | 0.7.0 | 用户/角色/用户角色分配 + PasswordHasher 凭据验证 + VEntity 用户角色视图。 |
 | Metrics | main | active | 0.2.1 | 规格文档驱动复合指标计算（复购率/留存/同期群/漏斗/时段桶/比率）+ 指标结果持久化契约。 |
 | MFA | main | active | 0.3.0 | TOTP（RFC6238 自研）与短信验证码双方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。 |
 | Navigation | main | active | 0.1.2 | 菜单数据模型 / 贡献机制 / 权限过滤（从主框架迁出）。 |
 | Navigation.Abstractions | abstractions | active | 0.1.0 |  |
-| Notifications | main | active | 0.6.3 | 站内通知收件箱+订阅+事件驱动通知+多通道（Email/SignalR）+ 用户偏好路由与逐用户权限门控。 |
+| Notifications | main | active | 0.8.0 | 站内通知收件箱+订阅+事件驱动通知+多通道（Email/SignalR）+ 用户偏好路由与逐用户权限门控。 |
 | Notifications.SignalR | main | active | 0.2.0 | 通知中心 SignalR 实时推送通道（Hub 类型锚 + best-effort 推送 + 端点映射），服务端非 UI。 |
 | OrganizationUnit | main | active | 0.5.0 | 树形部门/团队/分组 + 物化路径 Level/Path + 循环防护/删除保护 + 用户关联 + VEntity 下推。 |
 | Permissions | main | active | 0.9.10 | 方法级/端点级权限校验，fail-closed，支持多用户批量检查，编译期权限名校验（PERM001）。 |
@@ -67,4 +67,4 @@
 | UI.Abstractions | abstractions | active | 0.1.1 |  |
 | WeChatChannels | main | active | 0.1.1 | 公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生。 |
 | WeChatChannels.Abstractions | abstractions | active | 0.1.1 |  |
-| WeChatOperations | main | active | 0.11.0 | 公众号运营：素材/回复规则/菜单发布链/订阅统计/交互日志 + 消息网关（路由/幂等/转发/熔断）。 |
+| WeChatOperations | main | active | 0.12.0 | 公众号运营：素材/回复规则/菜单发布链/订阅统计/交互日志 + 消息网关（路由/幂等/转发/熔断）。 |

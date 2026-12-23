@@ -1,6 +1,6 @@
 # TKWF.Ext.AuditLogging 审计日志扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: v0.10.0（功能线，待 tag；沿革：V0.9.1 配置分层整改 → V0.9.2 `SearchLogsAsync` REST POST 化 → **V0.10.0 v0.7 延后项收口：`IAuditActorProvider` 接线（空 Actor 派生/fail-closed）+ Permissions 集成（`IPermissionChecker` 优先 + 权限定义贡献者 5 键 + 删除 `AuditLogging.Query` 死键）+ v0.7.0 已实现项核实回写**） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: v0.10.0（已发布 tag `AuditLogging/v0.10.0`，2026-12-24；沿革：V0.9.1 配置分层整改 → V0.9.2 `SearchLogsAsync` REST POST 化 → **V0.10.0 v0.7 延后项收口：`IAuditActorProvider` 接线（空 Actor 派生/fail-closed）+ Permissions 集成（`IPermissionChecker` 优先 + 权限定义贡献者 5 键 + 删除 `AuditLogging.Query` 死键）+ v0.7.0 已实现项核实回写**） | **框架**: .NET 10
 
 **核心约束**: 方法级审计日志持久化、查询 API、统计聚合 + 保留天数清理、**管理 API（V0.4.0：`[GenerateController]` + ExcludeMethods 排除含 ArgumentsJson 标准 CRUD）**、异常静默处理、ORM 无关存储抽象、SG1 声明式实体
 
@@ -261,14 +261,14 @@ Console.WriteLine($"清理审计日志 {deleted} 条");
 
 ## 七、架构演进路线 (Architecture Roadmap)
 
-### V0.10.0（功能线，待 tag）——v0.7 延后项收口（ActorProvider / Permissions）
+### V0.10.0（已发布 2026-12-24，tag `AuditLogging/v0.10.0`）——v0.7 延后项收口（ActorProvider / Permissions）
 - **`IAuditActorProvider` 接线**：`BusinessAuditWriter.SaveAsync/SaveStrictAsync` 在 `entry.Actor == null` 时经可选 `IAuditActorProvider.ResolveActor()` 派生（`record with` 复制）；仍为 null → fail-closed `ArgumentNullException`（可操作提示）；显式 Actor 优先（不调用 provider）；派生后仍走统一脱敏落库管线。
 - **Permissions 集成**：`DefaultAuditAccessPolicy` 经 `User.GetOptionalService<IPermissionChecker>()` 判定敏感操作（`QueryAll/Detail/Export/Delete/Purge` → `AuditPermissionNames.*`）；系统帧先判（仅 `AllowWithoutPermissions=true` 放行，先于 checker 解析）；Permissions 未启用回退 `AllowWithoutPermissions`；`QueryOwn` 保持认证级。
 - **权限定义单源**：`AuditLoggingPermissionDefinitionContributor : IPermissionDefinitionContributor` 声明 5 个权限键（Group=AuditLogging）；删除死键 `AuditPermissionNames.Query`；主包引 `Permissions.Abstractions` + `[TKWFExtensionDependency(IPermissionChecker, 0.2.1)]`。
 - **核实已做项（v0.7.0/v0.9.0）**：E9 契约随迁（Abstractions）、业务审计 REST/GraphQL+受控详情 DTO（Web 包）、`IAuditIntegrityProvider`（SHA-256 单条哈希，非哈希链）、TenantId DDL（v0.9.0 通知）；文档回写。
 - 测试：Extension.AuditLogging.Tests（ActorProvider 5 + Permissions 矩阵 + 贡献者定义 = 157 全绿）；append-only（ExcludeMethods）与脱敏单源不破。
 
-### V0.9.2（工作线，待 tag）——`SearchLogsAsync` REST 动词 POST 化（v4.10.174 REST IR 对齐）
+### V0.9.2（已随 `AuditLogging/v0.10.0` 发布，无独立 tag）——`SearchLogsAsync` REST 动词 POST 化（v4.10.174 REST IR 对齐）
 - **问题**：`SearchLogsAsync(AuditLogQueryInput)` 为单复杂参数（Body 绑定），方法名前缀推导默认 GET → 生成 `GET /audit-log-entity/search-logs` + Body（非 wrapper GET+Body，fetch 不可发送，`@tkwf/tsclient` 1.5.0 起 fail-loud）。
 - **修复**：方法显式标注 `[ApiExpose(RestMethod = "POST")]`（保留 `[GenerateControllerMethod]`）→ 生成 `POST /audit-log-entity/search-logs` + JSON body；**路由不变、GraphQL 字段 `searchLogs`/参数/裁剪 DTO 不变**；`AuditLogging.Abstractions` 无变化。
 - **回归**：`AuditLogManagementApiTests.SearchLogs_RestEndpoint_IsPost_NotGetBody` 断言 `RestMethod=POST`、`ExposeRest/ExposeGraphQL=true`、`RestRoute=null`（路由仍自动推导）。

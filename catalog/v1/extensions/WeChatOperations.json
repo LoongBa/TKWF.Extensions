@@ -62,31 +62,43 @@
     "adr": []
   },
   "released": {
-    "version": "0.11.0",
-    "tag": "WeChatOperations/v0.11.0",
-    "date": "2026-12-01",
+    "version": "0.12.0",
+    "tag": "WeChatOperations/v0.12.0",
+    "date": "2026-12-24",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.11.0-preview.3",
-    "aheadOfLatestTag": 3,
-    "date": "2026-12-23"
+    "version": "0.12.0",
+    "aheadOfLatestTag": 0,
+    "date": "2026-12-24"
   },
   "releases": [
+    {
+      "version": "0.12.0",
+      "tag": "WeChatOperations/v0.12.0",
+      "date": "2026-12-24",
+      "frameworkBaseline": "4.10.187",
+      "breaking": true,
+      "adaptation": {
+        "required": true,
+        "axes": [
+          "contract",
+          "sg"
+        ],
+        "doc": "docs/适配通知/v0.12.0-WeChatOperations-契约面收缩-适配通知.md",
+        "summary": null
+      }
+    },
     {
       "version": "0.11.0",
       "tag": "WeChatOperations/v0.11.0",
       "date": "2026-12-01",
-      "frameworkBaseline": "4.10.156",
+      "frameworkBaseline": null,
       "breaking": false,
       "adaptation": {
-        "required": true,
-        "axes": [
-          "endpoint",
-          "sg",
-          "contract"
-        ],
-        "doc": "docs/适配通知/v0.11.0-WeChatOperations-T40契约补齐-适配通知.md",
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
         "summary": null
       }
     },
@@ -128,28 +140,14 @@
         "doc": null,
         "summary": null
       }
-    },
-    {
-      "version": "0.9.0",
-      "tag": "WeChatOperations/v0.9.0",
-      "date": "2026-11-05",
-      "frameworkBaseline": null,
-      "breaking": false,
-      "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
-        "summary": null
-      }
     }
   ],
   "latestAdaptation": {
     "required": true,
-    "breaking": false,
+    "breaking": true,
     "axes": [
-      "endpoint",
-      "sg",
-      "contract"
+      "contract",
+      "sg"
     ]
   },
   "notes": [

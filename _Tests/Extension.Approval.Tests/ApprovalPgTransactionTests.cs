@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using TKW.Framework.Domain.Events;
-using TKW.Framework.Domain.Testing.xUnit.PgContainer;
 using TKWF.Ext.Approval;
 using TKWF.Ext.Testing.Pg;
 using TKWF.Ext.Testing.Shared;
@@ -13,7 +12,7 @@ namespace TKWF.Ext.Approval.Tests;
 
 /// <summary>PG 容器集合定义（与使用同程序集；<c>DisableParallelization=true</c>——ADR100 §五 / 方案 D5 + C-6）。</summary>
 [CollectionDefinition("PgContainer", DisableParallelization = true)]
-public sealed class PgContainerCollection : ICollectionFixture<PgContainerTestFixture> { }
+public sealed class PgContainerCollection : ICollectionFixture<PgTestFixture> { }
 
 /// <summary>
 /// Approval A 级 PG 物理事务测试（回滚原子性——核心 C-2）。
@@ -31,7 +30,7 @@ public sealed class ApprovalPgTransactionTests : PgTransactionTestBase
     private const string TaskTable = "TKWF_ApprovalTask";
     private const string CcTable = "TKWF_ApprovalCC";
 
-    public ApprovalPgTransactionTests(PgContainerTestFixture fx) : base(fx) { }
+    public ApprovalPgTransactionTests(PgTestFixture fx) : base(fx) { }
 
     protected override void ConfigureExtension(IServiceCollection services)
     {
@@ -54,7 +53,7 @@ public sealed class ApprovalPgTransactionTests : PgTransactionTestBase
     }
 
     /// <summary>回滚原子性（核心）：外层事务内流程定义 + 实例 + 任务三实体写入 → 中途异常 → Rollback → 无部分成功。</summary>
-    [PgContainerRequired]
+    [ExtPgRequired]
     public async Task Rollback_MultiEntityChain_NoPartialSuccess()
     {
         Fx.EnsureAvailable();

@@ -5,7 +5,7 @@ using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using TKW.Framework.Domain;
-using TKW.Framework.Domain.FreeSql;   // V0.2.0：SumAsync（SQL SUM 聚合下推——FreeSqlQueryableExtensions，ADR15）
+using TKW.Framework.Domain.Query;   // v4.10.187：AggregateSumAsync（SQL SUM 聚合下推——ORM 中性 API，ADR164）
 using TKW.Framework.Domain.Interfaces;
 using TKWF.Ext.FileManagement.DTOs;
 
@@ -60,7 +60,7 @@ partial class ManagedFileEntityDataService(IDomainUser user, IEntityDAC<ManagedF
     {
         decimal sum = await QueryForUser()
             .Where(BuildFolderPredicate(folderId))
-            .SumAsync(e => (decimal)e.Size, ct);
+            .AggregateSumAsync(e => (decimal)e.Size, ct);
         return (long)sum;
     }
 
@@ -70,7 +70,7 @@ partial class ManagedFileEntityDataService(IDomainUser user, IEntityDAC<ManagedF
     /// </summary>
     public async Task<long> SumSizeAllAsync(CancellationToken ct = default)
     {
-        decimal sum = await QueryForUser().SumAsync(e => (decimal)e.Size, ct);
+        decimal sum = await QueryForUser().AggregateSumAsync(e => (decimal)e.Size, ct);
         return (long)sum;
     }
 
@@ -89,7 +89,7 @@ partial class ManagedFileEntityDataService(IDomainUser user, IEntityDAC<ManagedF
     {
         decimal sum = await QueryForUser()
             .Where(f => f.OwnerId == ownerId)
-            .SumAsync(e => (decimal)e.Size, ct);
+            .AggregateSumAsync(e => (decimal)e.Size, ct);
         return (long)sum;
     }
 

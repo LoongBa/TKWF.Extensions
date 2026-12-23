@@ -3,7 +3,7 @@
 > TKWF 扩展：**授权面**——口令兑换体系（code/redemption/grant/batch + 批次管理端 v0.3.0）+ 我的应用聚合 + 授权快照候选。**V0.4.0（2026-12-01）**：兑换历史视图投影批次列 `BatchNo`/`ValidityDays`（LEFT JOIN `TKWF_CodeBatch`）+ `GetRedemptionStatsAsync(fromUtc,toUtc,ct)` 时间窗统计（半开区间、SQL COUNT 下推）；非破坏性加性迭代，生产视图须先 re-run ViewSql 再换 DLL。
 > **数据属主** = 兑换/授权记录（非账号）——行级身份引用一律 `AuthAccount.UId`（前置裁定 P4 白名单）。
 > **✅ UserCenter 退役（2026-10-08）**：UserCenter 独立扩展已完整删除——兑换/应用查询唯一通道 = 本扩展自有门面（跨扩展 VEntity `TKWFV_UserRedemptionHistory`/`TKWFV_UserApps`）；DTO（`RedemptionRecordDto`/`UserAppDto`）归本扩展主包（`Contracts/AuthSurfaceDtos.cs`）。原"P2 FREEZE（不实现 UserCenter Source 契约）"已随 UserCenter 删除完结——无契约可 Freeze。
-> **分发形态：自包含型**（框架 A6 裁定，v4.10.122；G17A §7.8 / G17B §10.2）——零跨扩展契约消费，DTO 归主包 `Contracts/`；终端应用**单包引用**。本扩展**不存在也未创建** `*.Abstractions` 契约包（非分发缺口）；升格契约型须待真实跨扩展消费方出现后再抽契约包，禁止先建空 Abstractions。
+> **分发形态：自包含型**（框架 A6 裁定，v4.10.122；G17A §7.8 / G17B §10.2）——零跨扩展契约消费，DTO 归主包 `Contracts/`；终端应用**单包引用**。本扩展**不存在也未创建** `*.Abstractions` 契约包（非分发缺口）；升格契约型须待真实跨扩展消费方出现后再抽契约包，禁止先建空 Abstractions。**2026-12-23 复核 EduPlatform T-21 / F-06 确认维持本裁定**（不补契约包；消费方单包引用 + `User.Use<门面>()`，无需 stand-in；裁定见 `docs/授权面/ADR/ADR-AuthSurface-分发形态自包含型.md`）。
 
 ## 定位
 
@@ -55,7 +55,7 @@ RedemptionErrorCodes / BatchErrorCodes                # 兑换/批次业务错�
 | `ICodeBatchService.CreateBatchAsync(request)` | 创建批次（DRAFT）；通用校验（Name/ProductName/TargetAppId 非空、Quantity 1..`MaxBatchQuantity`、ExpireAtUtc 晚于 now、Channel≤100、ValidityDays>0）；BatchNo=`B{yyyyMMdd}{4 随机}`（`RandomNumberGenerator.GetInt32` 无偏，唯一冲突重试 ≤3 次） |
 | `ICodeBatchService.GenerateBatchAsync(batchId, onPlainCode, ct)` | **生成即导出（回调主方案）**：CAS 抢占 DRAFT→GENERATING（谓词 `Status==0 && GeneratedCount==0`，败者 `BATCH_NOT_EDITABLE`）→ 逐码生成并经 `onPlainCode(明文, ct)` 一次性回调（门面不缓存/不落库/不落日志）→ 全量成功落 GENERATED + GeneratedCount + ExportedAtUtc；**回调异常/ct 取消 → 整体回滚 DRAFT**（已流出明文作废）；**同事务 CAS** ⇒ 进程崩溃 DB 回滚自然回 DRAFT 可重试 |
 | `ICodeBatchService.DeleteBatchAsync(batchId)` | 仅 DRAFT 物理删除（DRAFT 无码）；非 DRAFT → `BATCH_NOT_EDITABLE`；不存在 → `BATCH_NOT_FOUND` |
-| `ICodeBatchService.GetBatchesAsync(filter, page, pageSize)` | 批次列表 + **每批聚合统计单查询**（v0.3.1：`GroupByAsync (BatchId,Status,时间派生过期)` 复合键 SQL GROUP BY 全下推——替代 v0.3.0 N+1 逐批全量拉取；filter：状态/渠道/创建时间/名称模糊/Test；pageSize 截断 ≤100） |
+| `ICodeBatchService.GetBatchesAsync(filter, page, pageSize)` | 批次列表 + **每批聚合统计单查询**（v0.3.1：`AggregateGroupByAsync (BatchId,Status,时间派生过期)` 复合键 SQL GROUP BY 全下推——替代 v0.3.0 N+1 逐批全量拉取；v4.10.187 迁 ORM 中性 API `TKW.Framework.Domain.Query`；filter：状态/渠道/创建时间/名称模糊/Test；pageSize 截断 ≤100） |
 | `ICodeBatchService.GetBatchAsync(batchId)` | 详情 + 统计 + 派生 `PartialRevoked`（`Status==GENERATED && RevokedCount>0 && 待兑+过期>0`） |
 | `ICodeBatchService.GetBatchCodesAsync(batchId, page, pageSize, status?)` | 券明细分页（仅掩码/状态/归属/时间——**明文不出现**；越界=空页；v0.3.1：SQL 分页下推 `skip/take` + `CountAsync` 计数——替代 v0.3.0 全量取内存分页） |
 | `ICodeBatchService.RevokeBatchAsync(batchId)` | 整批吊销：单语句条件更新（`BatchId==? && Status==0` → `Status=3`）+ 批次同事务 GENERATED→REVOKED；已兑不动；**吞没「已过期未翻转」码**（统计口径 expired→revoked）；REVOKED 幂等返回；DRAFT/GENERATING → `BATCH_NOT_EDITABLE` |

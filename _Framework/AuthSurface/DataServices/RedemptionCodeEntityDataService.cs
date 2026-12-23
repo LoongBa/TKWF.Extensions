@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TKW.Framework.Domain;
-using TKW.Framework.Domain.FreeSql;
+using TKW.Framework.Domain.Query;
 using TKW.Framework.Domain.Interfaces;
 using TKWF.Ext.AuthSurface.DTOs;
 
@@ -92,7 +92,7 @@ partial class RedemptionCodeEntityDataService(IDomainUser user, IEntityDAC<Redem
 
     /// <summary>
     /// 批量统计分桶（v0.3.1 性能整改——替代列表页 N+1 循环 <see cref="GetStatsByBatchIdAsync"/>）：
-    /// **单查询** <c>GroupByAsync</c> 按 (BatchId, Status, 时间派生过期标志) 复合键 SQL GROUP BY 全下推
+    /// **单查询** <c>AggregateGroupByAsync</c>（v4.10.187 ORM 中性 API）按 (BatchId, Status, 时间派生过期标志) 复合键 SQL GROUP BY 全下推
     /// （键含条件表达式——Bool 派生列；验证：SQLite 实测通过，PG 同族翻译由 FreeSql 方言层处理），
     /// 每批每状态一行（≤5 状态 × 页批次），C# 侧按 now 聚合分桶。
     /// <para>返回字典键=批次 Id；未命中批次（如 DRAFT 无码）→ 字典无键，调用方按零分桶兜底。</para>
@@ -107,7 +107,7 @@ partial class RedemptionCodeEntityDataService(IDomainUser user, IEntityDAC<Redem
         var nullableIds = batchIds.Cast<long?>().ToArray();   // BatchId 为 long?（软引用列）——表达式外 Cast，IN 翻译类型匹配
         var rows = await Query
             .Where(e => nullableIds.Contains(e.BatchId))
-            .GroupByAsync(
+            .AggregateGroupByAsync(
                 e => new
                 {
                     e.BatchId,

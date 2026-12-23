@@ -171,7 +171,7 @@ public class HistoryCleanupTask : DomainServiceBase   // V0.3.0：继承 DomainS
 ## 五、架构决策
 
 - **列表 DTO 不含 ErrorText**（安全决策，对齐 AuditLogging 先例）——详情按 Id 取全量
-- **统计 SQL 级聚合**（Oracle C1）——`Dac.CountAsync`（SQL COUNT(*) 分区计数）+ `FreeSqlQueryableExtensions.AvgAsync/MaxAsync`（SQL AVG/MAX 下推，ADR15 聚合 API 分层：IQueryable 桥接不支持 GroupBy 翻译，走 FreeSql ISelect 原生聚合）——**禁 Dac.ToListAsync + 内存 GroupBy**
+- **统计 SQL 级聚合**（Oracle C1）——`Dac.CountAsync`（SQL COUNT(*) 分区计数）+ ORM 中性聚合 API `AggregateAvgAsync/AggregateMaxAsync`（v4.10.187 `TKW.Framework.Domain.Query`，SQL AVG/MAX 下推）——**禁 Dac.ToListAsync + 内存 GroupBy**
 - **TryAddEnumerable 注册监听器**（Oracle C3）——多监听器可叠加，无注册时零开销
 - **V0.3.0 领域自治根治（ADR90）**——4 门面（`IJobResultRecorder`/`IJobExecutionQueryService`/`IJobResultQueryService`/`IJobHistoryCleanupService`）实现继承 `DomainServiceBase`（经基类 `User` 获取用户上下文——IDomainUser 永不注册 DI，旧 TryAddScoped 构造注入 IDomainUser 生产解析必失败）+ `[DiContractIgnore]` 豁免 DI001；注册由 TryAddScoped 改 **`AddConstructibleService`**（接口可构造守卫工厂 + 实现类 throw-factory，消费方统一 `User.Use<接口>()` 解析）；`JobExecutionRecorder` 属**边界保留组**（实现主框架 `IBackgroundJobExecutionListener` 契约非 IDomainService——多实现集合 TryAddEnumerable 保持，ADR88 方案 i 懒加载窗口已收敛，本批不改代码）；测试宿主重写走生产路径（真实 DI + `DomainUser<TUserInfo>.BindScope` + `User.Use<接口>()` AOP）
 - **V0.4.1（V4.10.55 ADR92/T3 特例收编）**——`JobExecutionRecorder` **泛型化 `JobExecutionRecorder<TUserInfo>` + ctor 移除 IDomainUser**：框架 §6.1 修正确认三桥 `GetServices` 裸枚举（BeginSystemScopeAsync 只设 StandaloneDomainUserAccessor，**不设 CurrentAopUser**）→ ctor(IDomainUser) 生产解析必失败（非"可用逃生通道"）；`IBackgroundJobExecutionListener` 非 `IDomainService`（TryAddEnumerableConstructible 约束不满足）→ 改接线型 ctor(`IDomainUserAccessor<TUserInfo>`, ILogger)，DataService 经 `IDomainUserAccessor.DomainUser`（三桥 System 帧内 SystemUser）NoAop 直建；Initializer 注册 `IDomainUserAccessor<TUserInfo>` → `StandaloneDomainUserAccessor<TUserInfo>`（TryAddSingleton）；**实体无执行者列、context 亦无执行者字段**（框架 §6.4.3"取执行者身份"建议前提不成立——以 SystemUser 落库等价实现）；测试宿主 D6/D10 走生产路径（BindScope + SetCurrentUser）；40 用例全绿
@@ -184,7 +184,7 @@ public class HistoryCleanupTask : DomainServiceBase   // V0.3.0：继承 DomainS
 
 1. **红线**：全部数据访问走 SG1 DataService（禁裸 ORM / 禁直接 IEntityDAC）
 2. **实体范式**：partial + BCL `[Table]` + FreeSql 全限定 `[Column]` + `[DomainGenerateCode]` 不指定 UserType
-3. **聚合范式**：SQL 级聚合（Dac.CountAsync + FreeSqlQueryableExtensions.Avg/Max——禁 Dac.ToListAsync + 内存 GroupBy，ADR15）
+3. **聚合范式**：SQL 级聚合（Dac.CountAsync + ORM 中性 `AggregateAvgAsync/AggregateMaxAsync`——禁 Dac.ToListAsync + 内存 GroupBy；v4.10.187 迁 `TKW.Framework.Domain.Query`）
 4. **异常静默**：监听器/记录器 try/catch + ILogger.Warning
 
 ### 文档信息

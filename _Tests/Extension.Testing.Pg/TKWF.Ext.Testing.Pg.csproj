@@ -14,6 +14,9 @@
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="FreeSql.Provider.PostgreSQL" />
     <PackageReference Include="xunit.v3.extensibility.core" />
+    <!-- 双模式 Fixture 的 EnsureAvailable 直接调用 Assert.Skip/Assert.Fail（对齐框架 TKWF.Domain.Testing.xUnit：
+         纯 assert 库、不引强制 OutputType=Exe 的 xunit.v3.core） -->
+    <PackageReference Include="xunit.v3.assert" />
   </ItemGroup>
 
   <ItemGroup>
@@ -38,7 +41,8 @@
     <!-- FreeSqlEntityDAC / FreeSqlTransactionManager / UnitOfWorkManager 所在程序集（DLL 模式 raw Reference 不跨 ProjectReference 传递，须显式） -->
     <PackageReference Include="TKWF.Domain.FreeSql" Condition="'$(UseLocalFw)' != 'true'" />
     <Reference Include="TKWF.Domain.FreeSql" HintPath="$(_LocalFwRefsDir)TKWF.Domain.FreeSql.dll" Condition="'$(UseLocalFw)' == 'true' And Exists('$(_LocalFwRefsDir)TKWF.Domain.FreeSql.dll')" />
-    <!-- PG 容器基座（PgContainerTestFixture）双模式引用 -->
+    <!-- PG 容器基座（PgContainerTestFixture）/ 双模式本机 PG 的 fallback 依赖 —— 双模式引用；
+         xunit.v3.assert 由本包显式引用（EnsureAvailable 的 Skip/Fail），经 CPM 锁定同一 3.2.2 -->
     <PackageReference Include="TKWF.Domain.Testing.xUnit" Condition="'$(UseLocalFw)' != 'true'" />
     <Reference Include="TKWF.Domain.Testing.xUnit" HintPath="$(_LocalFwRefsDir)TKWF.Domain.Testing.xUnit.dll" Condition="'$(UseLocalFw)' == 'true' And Exists('$(_LocalFwRefsDir)TKWF.Domain.Testing.xUnit.dll')" />
   </ItemGroup>

@@ -67,6 +67,27 @@ public class AuditLogManagementApiTests
     }
 
     [Fact]
+    public void SearchLogs_RestEndpoint_IsPost_NotGetBody()
+    {
+        // v4.10.174 REST IR 权威消费：SearchLogsAsync 单复杂参数（AuditLogQueryInput）绑定 Body，
+        // 默认方法名前缀推导为 GET → GET+Body 无法由 fetch 发送（TS 1.5.0 起 fail-loud）。
+        // 显式 [ApiExpose(RestMethod="POST")] 锁定 POST；路由（/audit-log-entity/search-logs）与 GraphQL（searchLogs）不变。
+        var method = typeof(AuditLogEntityDataService).GetMethod(nameof(AuditLogEntityDataService.SearchLogsAsync));
+        Assert.NotNull(method);
+
+        var apiExpose = method!
+            .GetCustomAttributes(typeof(ApiExposeAttribute), false)
+            .Cast<ApiExposeAttribute>()
+            .SingleOrDefault();
+
+        Assert.NotNull(apiExpose);
+        Assert.Equal("POST", apiExpose!.RestMethod);
+        Assert.True(apiExpose.ExposeRest);
+        Assert.True(apiExpose.ExposeGraphQL);
+        Assert.Null(apiExpose.RestRoute);   // 路由保持自动推导（不另起路由，消费方 IR 仅动词 GET→POST）
+    }
+
+    [Fact]
     public async Task SearchLogs_ReturnsTrimmedDto_NoArgumentsJson()
     {
         using var fsql = CreateInMemoryFreeSql();

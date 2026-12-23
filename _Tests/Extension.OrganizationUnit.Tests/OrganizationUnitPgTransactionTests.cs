@@ -2,7 +2,6 @@ using System;
 using System.Threading.Tasks;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
-using TKW.Framework.Domain.Testing.xUnit.PgContainer;
 using TKWF.Ext.OrganizationUnit;
 using TKWF.Ext.Testing.Pg;
 using Xunit;
@@ -12,7 +11,7 @@ namespace TKWF.Ext.OrganizationUnit.Tests;
 /// <summary>PG 容器集合定义（与使用同程序集；<c>DisableParallelization=true</c> 与并行 SQLite 测试错开，
 /// 共享宿主静态根——ADR100 §五 / 方案 D5 + C-6）。</summary>
 [CollectionDefinition("PgContainer", DisableParallelization = true)]
-public sealed class PgContainerCollection : ICollectionFixture<PgContainerTestFixture> { }
+public sealed class PgContainerCollection : ICollectionFixture<PgTestFixture> { }
 
 /// <summary>
 /// OrganizationUnit A 级 PG 物理事务测试（Commit 闭环 + 级联原子性；回滚自检门 C-8）。
@@ -27,7 +26,7 @@ public sealed class OrganizationUnitPgTransactionTests : PgTransactionTestBase
     private const string OuTable = "TKWF_OrganizationUnit";
     private const string OuUserTable = "TKWF_OrganizationUnitUser";
 
-    public OrganizationUnitPgTransactionTests(PgContainerTestFixture fx) : base(fx) { }
+    public OrganizationUnitPgTransactionTests(PgTestFixture fx) : base(fx) { }
 
     protected override void ConfigureExtension(IServiceCollection services)
     {
@@ -43,7 +42,7 @@ public sealed class OrganizationUnitPgTransactionTests : PgTransactionTestBase
     }
 
     /// <summary>Commit 闭环：外层事务内 OU + 用户归属跨表写入 → Commit → 两表均落库且一致。</summary>
-    [PgContainerRequired]
+    [ExtPgRequired]
     public async Task Commit_CrossTable_OuAndUser_Persists()
     {
         Fx.EnsureAvailable();
@@ -70,7 +69,7 @@ public sealed class OrganizationUnitPgTransactionTests : PgTransactionTestBase
     /// <para>此用例是本装配的**自检门**——若 <c>FreeSqlTransactionManager</c> 与 DAC 未共享同一 UoWManager（空转），
     /// 写入会即时 autocommit，回滚断言必失败（只做 Commit 无法发现该缺陷）。</para>
     /// </summary>
-    [PgContainerRequired]
+    [ExtPgRequired]
     public async Task Rollback_MidWay_NoPartialSuccess()
     {
         Fx.EnsureAvailable();

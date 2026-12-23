@@ -3,7 +3,6 @@ using FreeSql;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TKW.Framework.Domain.Events;
-using TKW.Framework.Domain.Testing.xUnit.PgContainer;
 using TKWF.Ext.FeatureManagement;
 using TKWF.Ext.Testing.Pg;
 using Xunit;
@@ -12,7 +11,7 @@ namespace TKWF.Ext.FeatureManagement.Tests;
 
 /// <summary>PG 容器集合定义（与使用同程序集；<c>DisableParallelization=true</c>——ADR100 §五 / 方案 D5 + C-6）。</summary>
 [CollectionDefinition("PgContainer", DisableParallelization = true)]
-public sealed class PgContainerCollection : ICollectionFixture<PgContainerTestFixture> { }
+public sealed class PgContainerCollection : ICollectionFixture<PgTestFixture> { }
 
 /// <summary>
 /// FeatureManagement A 级 PG 物理事务测试（Commit 闭环 C-3）。
@@ -27,7 +26,7 @@ public sealed class FeatureManagementPgTransactionTests : PgTransactionTestBase
 {
     private const string FeatureValueTable = "TKWF_FeatureValue";
 
-    public FeatureManagementPgTransactionTests(PgContainerTestFixture fx) : base(fx) { }
+    public FeatureManagementPgTransactionTests(PgTestFixture fx) : base(fx) { }
 
     protected override void ConfigureExtension(IServiceCollection services)
     {
@@ -44,7 +43,7 @@ public sealed class FeatureManagementPgTransactionTests : PgTransactionTestBase
         => fsql.CodeFirst.SyncStructure<FeatureValueEntity>();
 
     /// <summary>Commit 闭环：外层事务内 Global + User 两层 FeatureValue 写入 → Commit → 两行均落库。</summary>
-    [PgContainerRequired]
+    [ExtPgRequired]
     public async Task Commit_MultiLayerFeatureValues_Persists()
     {
         Fx.EnsureAvailable();

@@ -5,7 +5,7 @@ using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using TKW.Framework.Domain;
-using TKW.Framework.Domain.FreeSql;
+using TKW.Framework.Domain.Query;
 using TKW.Framework.Domain.Interfaces;
 using TKWF.Ext.SecurityLog;
 using TKWF.Ext.SecurityLog.DTOs;
@@ -35,9 +35,8 @@ partial class SecurityLogEntityDataService(IDomainUser user, IEntityDAC<Security
 {
     /// <summary>
     /// 失败次数 TopN 聚合（按用户名）——<see cref="ISecurityLogAnalyticsService.GetTopFailedUsersAsync"/> 委托路径。
-    /// <para>实现说明（V4.10.39 聚合 SQL 下推，框架 <c>GroupCountAsync</c>）：FreeSql LINQ 桥接不支持
-    /// GroupBy 翻译（背景同 Tagging <c>GetFrequencyAsync</c> 分析），V4.10.39 起经 <c>RestoreToSelect()</c>
-    /// 还原 ISelect 走原生分组聚合——SQL <c>GROUP BY UserName + COUNT(*) + ORDER BY COUNT(*) DESC + LIMIT n</c>
+    /// <para>实现说明（V4.10.39 聚合 SQL 下推；v4.10.187 迁 ORM 中性 API <c>AggregateGroupCountAsync</c>）：
+    /// SQL <c>GROUP BY UserName + COUNT(*) + ORDER BY COUNT(*) DESC + LIMIT n</c>
     /// 全下推，取代原"内存 GroupBy + Take(100_000) 安全上限"范式（不再拉全量）。</para>
     /// <para>Result==Failed + CreateTime 范围（<see cref="BuildFailedWindowQuery"/>）+ 空白 UserName 跳过
     /// （<c>!string.IsNullOrWhiteSpace</c>——空用户名不构成可审计维度，避免 "" 桶污染 TopN）全部下推 SQL。</para>
@@ -52,13 +51,13 @@ partial class SecurityLogEntityDataService(IDomainUser user, IEntityDAC<Security
         // 空白键过滤下推 SQL（原内存 Where 后 GroupBy → SQL WHERE trim(UserName) <> ''，避免 "" 桶污染分组结果）
         var query = BuildFailedWindowQuery(fromUtc, toUtc)
             .Where(e => !string.IsNullOrWhiteSpace(e.UserName));
-        var pairs = await query.GroupCountAsync(e => e.UserName, topN, ct);   // SQL GROUP BY + COUNT + ORDER BY COUNT DESC + LIMIT 全下推
+        var pairs = await query.AggregateGroupCountAsync(e => e.UserName, topN, ct);   // SQL GROUP BY + COUNT + ORDER BY COUNT DESC + LIMIT 全下推
         return pairs.Select(p => new SecurityLogFailureStat(p.Key, p.Value)).ToList();
     }
 
     /// <summary>
     /// 失败次数 TopN 聚合（按来源 IP）——<see cref="ISecurityLogAnalyticsService.GetTopFailedIpsAsync"/> 委托路径。
-    /// <para>实现同 <see cref="GetTopFailedByUserAsync"/>（<c>GroupCountAsync</c> SQL 全下推范式）；
+    /// <para>实现同 <see cref="GetTopFailedByUserAsync"/>（<c>AggregateGroupCountAsync</c> SQL 全下推范式）；
     /// <b>IpAddress 为 null/空白的记录跳过</b>（无来源 IP 的失败记录不构成 IP 维度，避免空桶污染 TopN，
     /// 过滤同样下推 SQL——<c>WHERE trim(IpAddress) &lt;&gt; ''</c>）。</para>
     /// </summary>
@@ -68,7 +67,7 @@ partial class SecurityLogEntityDataService(IDomainUser user, IEntityDAC<Security
         // IpAddress 可空——空白键过滤下推 SQL，keySelector 用 ! 收窄为 string
         var query = BuildFailedWindowQuery(fromUtc, toUtc)
             .Where(e => !string.IsNullOrWhiteSpace(e.IpAddress));
-        var pairs = await query.GroupCountAsync(e => e.IpAddress!, topN, ct);
+        var pairs = await query.AggregateGroupCountAsync(e => e.IpAddress!, topN, ct);
         return pairs.Select(p => new SecurityLogFailureStat(p.Key, p.Value)).ToList();
     }
 

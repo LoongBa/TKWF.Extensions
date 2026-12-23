@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "framework": {
-      "baseline": "4.10.185",
+      "baseline": "4.10.187",
       "packages": [
         "TKWF.Domain",
         "TKWF.Utility"

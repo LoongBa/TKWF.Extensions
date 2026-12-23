@@ -3,10 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using FreeSql;
 using Microsoft.Extensions.Logging;
 using TKW.Framework.Domain;
-using TKW.Framework.Domain.FreeSql;
+using TKW.Framework.Domain.Query;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.Tags;
 using TKWF.Ext.Tagging;
@@ -44,7 +43,7 @@ partial class TagHitRecordEntityDataService(IDomainUser user, IEntityDAC<TagHitR
         => EntitySelectAsync(h => true, 0, limit, q => q.OrderByDescending(h => h.HitTime), ct);
 
     /// <summary>频次聚合（按维度/时间窗 → SQL GROUP BY 复合键 + COUNT + ORDER BY COUNT DESC + LIMIT topN 下推，V4.10.39 F7）。
-    /// <para>实现说明（V0.4.3）：分组聚合经 <c>GroupCountAsync</c>（复合键 TopN 重载）走 FreeSql ISelect.GroupBy →
+    /// <para>实现说明（V0.4.3；v4.10.187 迁 ORM 中性 API）：分组聚合经 <c>AggregateGroupCountAsync</c>（复合键 TopN 重载）→
     /// GROUP BY 复合键( Dimension, TagName ) + COUNT + ORDER BY COUNT DESC + LIMIT——全下推 SQL，
     /// 无内存 GroupBy / 无 100_000 行拉取上限。</para>
     /// <para>空键语义：原内存实现未显式跳过 null 键（SQL GROUP BY 会将其并为 null 分组）——保持原语义不做过滤；
@@ -56,7 +55,7 @@ partial class TagHitRecordEntityDataService(IDomainUser user, IEntityDAC<TagHitR
         if (dimension != null) query = query.Where(h => h.Dimension == dimension);
         if (from.HasValue) query = query.Where(h => h.HitTime >= from.Value);
         if (to.HasValue) query = query.Where(h => h.HitTime <= to.Value);
-        var pairs = await query.GroupCountAsync(h => new { h.Dimension, h.TagName }, topN, ct);
+        var pairs = await query.AggregateGroupCountAsync(h => new { h.Dimension, h.TagName }, topN, ct);
         return pairs
             .Select(p => new TagFrequency(p.Key.Dimension, p.Key.TagName, p.Value))
             .ToList();
@@ -90,7 +89,7 @@ partial class TagHitRecordEntityDataService(IDomainUser user, IEntityDAC<TagHitR
         var query = QueryForUser();
         if (from.HasValue) query = query.Where(h => h.HitTime >= from.Value);
         if (to.HasValue) query = query.Where(h => h.HitTime <= to.Value);
-        var pairs = await query.GroupByAsync(
+        var pairs = await query.AggregateGroupByAsync(
             h => h.Dimension,
             g => g.Count(),
             descending: true,

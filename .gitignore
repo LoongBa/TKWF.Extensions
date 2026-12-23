@@ -56,3 +56,6 @@ appsettings*.local.json
 
 # 健康自检：最近一次机器摘要（每次运行变化；证据以同日报告 md 为准）
 docs/健康自检/healthcheck-latest.json
+
+# OpenCode tooling runtime data
+.homegraph/

@@ -1,6 +1,6 @@
 # TKWF.Ext.AuditLogging 审计日志扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: v0.9.1（已发布 tag `AuditLogging/v0.9.1`；沿革：V0.4.0 管理 API（5 REST 端点）→ V0.4.1 ci → V0.4.2 IDomainService 补标 → V0.4.3 领域自治根治（ADR90）→ V0.5.0 CPM lockstep → V0.5.1 F8 配套 + 表名 `TKWF_` 前缀批次 → V0.6.0 业务事实审计面 + Web 独立包回迁 → V0.9.0 发布 → **V0.9.1 配置分层整改：xCodeGen 生成物刷新（HK-A4）+ 内存水印 `InMemoryAuditWatermarkStore` 正名 `InMemoryAuditWatermarkProvider`（纯内存非 DataService 包装，消除手写 Store 红线误命中）；`AuditLogging.Web` 补 README.md（HK-A2）**，详见 §七） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: v0.9.2（工作线，待 tag；沿革：V0.4.0 管理 API（5 REST 端点）→ V0.4.1 ci → V0.4.2 IDomainService 补标 → V0.4.3 领域自治根治（ADR90）→ V0.5.0 CPM lockstep → V0.5.1 F8 配套 + 表名 `TKWF_` 前缀批次 → V0.6.0 业务事实审计面 + Web 独立包回迁 → V0.9.0 发布 → **V0.9.1 配置分层整改：xCodeGen 生成物刷新（HK-A4）+ 内存水印 `InMemoryAuditWatermarkStore` 正名 `InMemoryAuditWatermarkProvider`（纯内存非 DataService 包装，消除手写 Store 红线误命中）；`AuditLogging.Web` 补 README.md（HK-A2）**；**V0.9.2 `SearchLogsAsync` 显式 REST POST（修复非 wrapper GET+Body，对齐 v4.10.174 REST IR；路由与 GraphQL 不变）**，详见 §七） | **框架**: .NET 10
 
 **核心约束**: 方法级审计日志持久化、查询 API、统计聚合 + 保留天数清理、**管理 API（V0.4.0：`[GenerateController]` + ExcludeMethods 排除含 ArgumentsJson 标准 CRUD）**、异常静默处理、ORM 无关存储抽象、SG1 声明式实体
 
@@ -261,6 +261,12 @@ Console.WriteLine($"清理审计日志 {deleted} 条");
 
 ## 七、架构演进路线 (Architecture Roadmap)
 
+### V0.9.2（工作线，待 tag）——`SearchLogsAsync` REST 动词 POST 化（v4.10.174 REST IR 对齐）
+- **问题**：`SearchLogsAsync(AuditLogQueryInput)` 为单复杂参数（Body 绑定），方法名前缀推导默认 GET → 生成 `GET /audit-log-entity/search-logs` + Body（非 wrapper GET+Body，fetch 不可发送，`@tkwf/tsclient` 1.5.0 起 fail-loud）。
+- **修复**：方法显式标注 `[ApiExpose(RestMethod = "POST")]`（保留 `[GenerateControllerMethod]`）→ 生成 `POST /audit-log-entity/search-logs` + JSON body；**路由不变、GraphQL 字段 `searchLogs`/参数/裁剪 DTO 不变**；`AuditLogging.Abstractions` 无变化。
+- **回归**：`AuditLogManagementApiTests.SearchLogs_RestEndpoint_IsPost_NotGetBody` 断言 `RestMethod=POST`、`ExposeRest/ExposeGraphQL=true`、`RestRoute=null`（路由仍自动推导）。
+- **说明**：其余 `IsBodyWrapper=true` 端点（`get-stats`/`count-by-*` 与 WeChatOperations 多参查询）按 DMP ADR15 维持 GraphQL-only，不在本修复范围。
+
 ### V0.1.0
 - FreeSql 审计日志存储
 - 基础查询（实体建表）
@@ -285,8 +291,8 @@ Console.WriteLine($"清理审计日志 {deleted} 条");
 - 用例全绿（禁止 slnx 构建，仅 AuditLogging 项目 + 测试项目）
 
 ### V0.4.2（已实施：聚合 SQL 下推——V4.10.39 分组聚合 API）
-- **TopN 聚合 SQL 下推**：`CountByServiceAsync`/`CountByUserAsync` 经框架 `FreeSqlQueryableExtensions.GroupCountAsync(key, topN)`——SQL `GROUP BY + COUNT + ORDER BY COUNT DESC + LIMIT` 全下推（替代 `Take(100_000)` + 内存 GroupBy，消除全量拉取）；空白键过滤 `!string.IsNullOrWhiteSpace` 一并下推 SQL（`WHERE trim(ServiceName/UserName) <> ''`）
-- 对齐框架审核报告 §六（v4.10.39-分组聚合API）；使用指南补依赖条件说明（FreeSql 管线前置 + ORM 边界 ADR15）
+- **TopN 聚合 SQL 下推**：`CountByServiceAsync`/`CountByUserAsync` 经框架 ORM 中性聚合 API `AggregateGroupCountAsync(key, topN)`（v4.10.187 `TKW.Framework.Domain.Query`）——SQL `GROUP BY + COUNT + ORDER BY COUNT DESC + LIMIT` 全下推（替代 `Take(100_000)` + 内存 GroupBy，消除全量拉取）；空白键过滤 `!string.IsNullOrWhiteSpace` 一并下推 SQL（`WHERE trim(ServiceName/UserName) <> ''`）
+- 对齐框架审核报告 §六（v4.10.39-分组聚合API；v4.10.187 迁 ORM 中性 `Aggregate*Async`，FreeSql / EF Core 双通道）；使用指南补 ORM 中性聚合 API 说明
 
 ### V0.4.0（当前）
 - **管理 API**（`[GenerateController(FromDataService=true)]` + `ExcludeMethods` 排除含 ArgumentsJson 标准 CRUD——防 D5 泄露 + 防伪造审计）+ **SubDomain 路由**（`/AuditLogging`）+ **DataService public**（消费方 SG1 生成控制器）

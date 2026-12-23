@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
-using TKW.Framework.Domain.FreeSql;
+using TKW.Framework.Domain.Query;
 using TKW.Framework.Domain.Interfaces;
 using TKWF.Ext.AuditLogging;
 using TKWF.Ext.AuditLogging.DTOs;
@@ -26,11 +26,11 @@ namespace TKWF.Ext.AuditLogging;
 // 【V0.3.0 统计聚合 + 保留天数清理（对齐 SecurityLog v0.2.0 范式）】
 // - TopN 聚合（CountByServiceAsync/CountByUserAsync）：V0.3.0 起内存 GroupBy（SQL WHERE 下推 ExecutionTime 范围 +
 //   Take(100_000) 安全上限 + LINQ GroupBy + OrderByDescending + Take(topN)）。
-//   【V4.10.39 分组聚合 API 适配】改 <see cref="FreeSqlQueryableExtensions.GroupCountAsync{T,TKey}"/>——
+//   【V4.10.39 分组聚合 API 适配；v4.10.187 迁 ORM 中性 API】改 <c>AggregateGroupCountAsync</c>——
 //   SQL GROUP BY + COUNT + ORDER BY COUNT DESC + LIMIT 全下推（移除 Take(100_000) 内存拉取；空白键过滤
-//   <c>!= null &amp;&amp; Trim() != ""</c> WHERE 一并下推，对齐原 IsNullOrWhiteSpace 语义），对齐主框架 FreeSqlQueryableExtensionsTests 范式。
-// - GetStatsAsync：SQL 级聚合（Dac.CountAsync SQL COUNT × 分区 + FreeSqlQueryableExtensions.AvgAsync/MaxAsync
-//   SQL AVG/MAX）；每聚合独立 QueryForUser() 起新查询（FreeSql ISelect 原地可变陷阱）。
+//   <c>!= null &amp;&amp; Trim() != ""</c> WHERE 一并下推，对齐原 IsNullOrWhiteSpace 语义），对齐主框架聚合契约测试范式。
+// - GetStatsAsync：SQL 级聚合（Dac.CountAsync SQL COUNT × 分区 + AggregateAvgAsync/AggregateMaxAsync
+//   SQL AVG/MAX）；每聚合独立 QueryForUser() 起新查询（互不串扰）。
 // - DeleteExpiredAsync：物理批量删（hasSoftDelete:false——绝不用 EntitySoftDeleteAsync）。
 //
 // 【V0.4.0 管理 API（Oracle P1-1~6 + P2-1~5 修订）】
@@ -63,8 +63,8 @@ public sealed partial class AuditLogEntityDataService(IDomainUser user, IEntityD
 
     /// <summary>
     /// 调用次数 TopN 聚合（按服务名）——<see cref="IAuditLogAnalyticsService.GetTopServicesAsync"/> 委托路径。
-    /// <para>V4.10.39 分组聚合下推：<see cref="FreeSqlQueryableExtensions.GroupCountAsync{T,TKey}(IQueryable{T},Expression{Func{T,TKey}},int,CancellationToken)"/>
-    /// ——SQL GROUP BY + COUNT + ORDER BY COUNT DESC + LIMIT 全下推（替代既有"内存 GroupBy +
+    /// <para>V4.10.39 分组聚合下推；v4.10.187 迁 ORM 中性 API <c>AggregateGroupCountAsync</c>：
+    /// SQL GROUP BY + COUNT + ORDER BY COUNT DESC + LIMIT 全下推（替代既有"内存 GroupBy +
     /// Take(100_000) 安全上限"范式，消除全量拉取）。空白 ServiceName 记录跳过（不构成审计维度——
     /// WHERE 谓词下推 <c>Trim() != ""</c>，对齐 IsNullOrWhiteSpace 语义）。</para>
     /// </summary>
@@ -78,7 +78,7 @@ public sealed partial class AuditLogEntityDataService(IDomainUser user, IEntityD
         var query = BuildWindowQuery(fromUtc, toUtc);
         var groups = await query
             .Where(e => e.ServiceName != null && e.ServiceName!.Trim() != "")
-            .GroupCountAsync(e => e.ServiceName!, topN, ct);
+            .AggregateGroupCountAsync(e => e.ServiceName!, topN, ct);
         return groups.Select(kv => new AuditLogDimensionCount(kv.Key, kv.Value)).ToList();
     }
 
@@ -93,7 +93,7 @@ public sealed partial class AuditLogEntityDataService(IDomainUser user, IEntityD
         var query = BuildWindowQuery(fromUtc, toUtc);
         var groups = await query
             .Where(e => e.UserName != null && e.UserName!.Trim() != "")
-            .GroupCountAsync(e => e.UserName!, topN, ct);
+            .AggregateGroupCountAsync(e => e.UserName!, topN, ct);
         return groups.Select(kv => new AuditLogDimensionCount(kv.Key, kv.Value)).ToList();
     }
 
@@ -101,10 +101,9 @@ public sealed partial class AuditLogEntityDataService(IDomainUser user, IEntityD
     /// SQL 级聚合统计——<see cref="IAuditLogAnalyticsService.GetStatsAsync"/> 委托路径。
     /// <para>全部聚合在数据库层完成（对齐 BackgroundJobs <c>GetStatsAsync</c> 范式，Oracle C1 禁内存 GroupBy）：
     /// 计数 <c>Dac.CountAsync</c>（SQL COUNT(*)，条件 WHERE 下推）——Total / Succeeded / Failed 分区；
-    /// 耗时 <see cref="FreeSqlQueryableExtensions.AvgAsync"/> / <see cref="FreeSqlQueryableExtensions.MaxAsync"/>
-    /// （SQL AVG/MAX，ADR15 聚合 API 分层——IQueryable 桥接不支持 GroupBy 翻译，走 FreeSql ISelect 原生聚合下推）。</para>
-    /// <para>实现注意：FreeSql <c>ISelect</c> 链式 <c>Where</c> 是<b>原地可变</b>的（返回 this），
-    /// 故每个聚合独立 <c>QueryForUser()</c> 起新查询，避免前序过滤串扰后续计数。</para>
+    /// 耗时 <c>AggregateAvgAsync</c> / <c>AggregateMaxAsync</c>
+    /// （SQL AVG/MAX，ORM 中性聚合 API——v4.10.187 ADR164）。</para>
+    /// <para>实现注意：每个聚合独立 <c>QueryForUser()</c> 起新查询，避免前序过滤串扰后续计数。</para>
     /// </summary>
     /// <param name="fromUtc">起始时间（ExecutionTime &gt;=，闭区间下界；null = 不限）。</param>
     /// <param name="toUtc">结束时间（ExecutionTime &lt;=，闭区间上界；null = 不限）。</param>
@@ -125,8 +124,8 @@ public sealed partial class AuditLogEntityDataService(IDomainUser user, IEntityD
         long maxDurationMs = 0;
         if (total > 0)
         {
-            avgDurationMs = await QueryForUser().Where(baseFilter).AvgAsync(e => (decimal)e.DurationMs, ct);
-            maxDurationMs = await QueryForUser().Where(baseFilter).MaxAsync(e => e.DurationMs, ct);
+            avgDurationMs = await QueryForUser().Where(baseFilter).AggregateAvgAsync(e => (decimal)e.DurationMs, ct);
+            maxDurationMs = await QueryForUser().Where(baseFilter).AggregateMaxAsync(e => e.DurationMs, ct);
         }
 
         return new AuditLogStats(total, succeeded, failed, avgDurationMs, maxDurationMs);
@@ -173,7 +172,11 @@ public sealed partial class AuditLogEntityDataService(IDomainUser user, IEntityD
     /// 审计日志列表查询（管理 API）——返回**裁剪 DTO**（不含 ArgumentsJson，D5 保持，Oracle P1-2）。
     /// <para>与 <see cref="IAuditLogQueryService.GetListAsync"/> 共享同一查询路径（QueryService 委托本方法，单一真相源 P2-2）：
     /// 谓词构建（BuildQueryPredicate）+ 分页 + 裁剪映射在此集中。</para>
+    /// <para>REST 动词显式 POST（v4.10.174 REST IR 权威消费）：单复杂参数 <see cref="AuditLogQueryInput"/> 绑定 Body，
+    /// 默认 GET 推导会生成 GET+Body（fetch 不可发送、TS 1.5.0 起 fail-loud）；路由保持 <c>/audit-log-entity/search-logs</c>
+    /// 不变，GraphQL 字段 <c>searchLogs</c> 不变。</para>
     /// </summary>
+    [ApiExpose(RestMethod = "POST")]
     [GenerateControllerMethod]
     public async Task<AuditLogPagedResult> SearchLogsAsync(AuditLogQueryInput query, CancellationToken ct = default)
     {

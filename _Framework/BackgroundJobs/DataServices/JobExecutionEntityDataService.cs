@@ -5,7 +5,7 @@ using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using TKW.Framework.Domain;
-using TKW.Framework.Domain.FreeSql;
+using TKW.Framework.Domain.Query;
 using TKW.Framework.Domain.Interfaces;
 using TKWF.Ext.BackgroundJobs;
 using TKWF.Ext.BackgroundJobs.DTOs;
@@ -44,13 +44,10 @@ partial class JobExecutionEntityDataService(IDomainUser user, IEntityDAC<JobExec
     /// SQL 级聚合统计（Oracle C1）——全部聚合在数据库层完成，<b>禁 Dac.ToListAsync + 内存 GroupBy</b>：
     /// <list type="bullet">
     /// <item>计数：<c>Dac.CountAsync</c>（SQL COUNT(*)，条件 WHERE 下推）——Total/Succeeded/Failed/Cancelled 四状态分区</item>
-    /// <item>耗时：<see cref="TKW.Framework.Domain.FreeSql.FreeSqlQueryableExtensions.AvgAsync"/> /
-    /// <see cref="TKW.Framework.Domain.FreeSql.FreeSqlQueryableExtensions.MaxAsync"/>（SQL AVG/MAX，
-    /// ADR15 聚合 API 分层——IQueryable 桥接不支持 GroupBy 翻译，FreeSql ISelect 原生聚合下推）</item>
+    /// <item>耗时：<c>AggregateAvgAsync</c> / <c>AggregateMaxAsync</c>（SQL AVG/MAX，ORM 中性聚合 API——v4.10.187 ADR164）</item>
     /// </list>
     /// <para>对齐 Tagging GetFrequencyAsync 范式：WHERE 下推在 DataService partial 内，Service 只委托。</para>
-    /// <para>实现注意：FreeSql <c>ISelect</c> 链式 <c>Where</c> 是<b>原地可变</b>的（返回 this），
-    /// 故每个聚合独立 <c>QueryForUser()</c> 起新查询，避免前序过滤串扰后续计数（实测 Failed=0 根因）。</para>
+    /// <para>实现注意：每个聚合独立 <c>QueryForUser()</c> 起新查询，避免前序过滤串扰后续计数（实测 Failed=0 根因）。</para>
     /// </summary>
     public async Task<JobExecutionStats> GetStatsAsync(
         TimeSpan? window, CancellationToken ct = default)
@@ -70,8 +67,8 @@ partial class JobExecutionEntityDataService(IDomainUser user, IEntityDAC<JobExec
         long avgDurationMs = 0, maxDurationMs = 0;
         if (total > 0)
         {
-            avgDurationMs = (long)await QueryForUser().Where(baseFilter).AvgAsync(e => (decimal)e.DurationMs, ct);
-            maxDurationMs = await QueryForUser().Where(baseFilter).MaxAsync(e => e.DurationMs, ct);
+            avgDurationMs = (long)await QueryForUser().Where(baseFilter).AggregateAvgAsync(e => (decimal)e.DurationMs, ct);
+            maxDurationMs = await QueryForUser().Where(baseFilter).AggregateMaxAsync(e => e.DurationMs, ct);
         }
 
         return new JobExecutionStats((int)total, (int)succeeded, (int)failed, (int)cancelled, avgDurationMs, maxDurationMs);

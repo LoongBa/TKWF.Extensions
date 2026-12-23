@@ -4,15 +4,15 @@ using Microsoft.Extensions.DependencyInjection;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
-using TKW.Framework.Domain.Testing.xUnit.PgContainer;
 using TKW.Framework.Domain.Transactions;
 using TKWF.Ext.Testing.Shared;
 
 namespace TKWF.Ext.Testing.Pg;
 
 /// <summary>
-/// PG 容器物理事务测试宿主基类（A 级——复用框架 ADR100 基座：<see cref="PgContainerTestFixture"/> +
-/// <c>[PgContainerRequired]</c>；见 <c>docs/PG测试容器物理事务验证-开发方案.md</c>）。
+/// PG 物理事务测试宿主基类（A 级——扩展侧双模式 Fixture <see cref="PgTestFixture"/> +
+/// <see cref="ExtPgRequiredAttribute"/>：env-first 本机 PG / Docker 容器 fallback；
+/// 见 <c>docs/PG测试容器物理事务验证-开发方案.md</c>）。
 ///
 /// <para><b>目的</b>：在真实 PostgreSQL（Testcontainers 容器）上验证 <see cref="FreeSqlTransactionManager"/>
 /// 的物理 Commit/Rollback 闭环——补齐 SQLite + Noop 事务测试的覆盖缺口（<c>docs/测试约定-SQLite物理事务与Noop限制.md</c> §三）。</para>
@@ -36,17 +36,17 @@ namespace TKWF.Ext.Testing.Pg;
 /// </summary>
 public abstract class PgTransactionTestBase : IDisposable
 {
-    private readonly PgContainerTestFixture _fx;
+    private readonly PgTestFixture _fx;
     private ServiceProvider? _provider;
     private IFreeSql? _fsql;
     private bool _disposed;
 
-    /// <summary>构造（<c>PgContainerTestFixture</c> 经 xUnit <c>ICollectionFixture</c> 注入）。</summary>
-    protected PgTransactionTestBase(PgContainerTestFixture fx)
+    /// <summary>构造（<see cref="PgTestFixture"/> 经 xUnit <c>ICollectionFixture</c> 注入）。</summary>
+    protected PgTransactionTestBase(PgTestFixture fx)
         => _fx = fx ?? throw new ArgumentNullException(nameof(fx));
 
-    /// <summary>PG 容器 Fixture（类级共享——每程序集一个容器，成本受控 ADR100 §五）。</summary>
-    protected PgContainerTestFixture Fx => _fx;
+    /// <summary>PG 双模式 Fixture（本机 env-first / 容器 fallback；类级共享，成本受控 ADR100 §五）。</summary>
+    protected PgTestFixture Fx => _fx;
 
     /// <summary>PG 根 <see cref="IFreeSql"/>——仅用于 Schema/CodeFirst（<c>SyncStructure</c>）与**事务外**
     /// 事后验证读（Commit/Rollback 后新连接）。事务性 CRUD 一律经 DAC 的 UoW（勿用本根实例写）。</summary>
@@ -71,8 +71,9 @@ public abstract class PgTransactionTestBase : IDisposable
 
     /// <summary>
     /// 初始化 PG 测试宿主（每测试一次；幂等）。
-    /// <para>首步 <see cref="PgContainerTestFixture.EnsureAvailable"/>：本地无 Docker → <c>Assert.Skip</c>（合法三态，
-    /// ADR100 §4.5）；CI → <c>Assert.Fail</c>（承诺不可静默跳过）；消息消费 <c>FailureReason</c>（P7 诊断透出）。</para>
+    /// <para>首步 <see cref="PgTestFixture.EnsureAvailable"/>：未设置 <c>TKWF_TEST_PG_CONNECTION</c>
+    /// 且无 Docker → 本地 <c>Assert.Skip</c>（合法三态，ADR100 §4.5）；CI 或显式配置本机 PG 失败 →
+    /// <c>Assert.Fail</c>（不静默跳过）；消息消费 <c>FailureReason</c>（P7 诊断透出）。</para>
     /// </summary>
     protected void EnsureHost()
     {

@@ -3,7 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TKW.Framework.Domain;
-using TKW.Framework.Domain.FreeSql;   // Oracle P2-1：MaxAsync（SQL MAX——FreeSqlQueryableExtensions）
+using TKW.Framework.Domain.Query;   // v4.10.187：AggregateMaxAsync（SQL MAX——ORM 中性 API）
 using TKW.Framework.Domain.Interfaces;
 using TKWF.Ext.FileManagement.DTOs;
 
@@ -33,7 +33,7 @@ partial class ManagedFileVersionEntityDataService(IDomainUser user, IEntityDAC<M
     public Task<int> GetMaxVersionAsync(long fileId, CancellationToken ct = default)
         => QueryForUser()
             .Where(v => v.FileId == fileId)
-            .MaxAsync(v => v.Version, ct);   // SQL MAX——空表返回 0（int 默认值）
+            .AggregateMaxAsync(v => v.Version, ct);   // SQL MAX——空表返回 0（int 默认值）
 
     /// <summary>新增版本行（UX_mfv_file_version 唯一约束兜底并发冲突——败者由 Manager 补偿清理）。</summary>
     public Task<ManagedFileVersionEntity> CreateAsync(ManagedFileVersionEntity entity, CancellationToken ct = default)

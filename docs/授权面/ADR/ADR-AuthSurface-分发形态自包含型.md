@@ -33,6 +33,8 @@
 3. `docs/授权面/授权面扩展-使用指南.md` §1 注明"只引主包"；
 4. 升格路径固定：出现首个跨扩展契约消费方 → 当批抽取契约包（DTO/错误码迁出、主包引用契约包、独立 tag），不留过渡空壳。
 
+> **消费方同步记录（2026-12-23 复核 EduPlatform T-21 / F-06）**：确认维持本裁定——**不补 `AuthSurface.Abstractions` 契约包**；消费方以**单包引用** `TKWF.Ext.AuthSurface`（DLL/Project 模式）+ `[TKWFEnabledExtension]` 白名单接入，直接 `User.Use<ICodeBatchService>()` 等门面即可，**不需要 stand-in，也不应写跨库同步逻辑**。EduPlatform 已按 `ADR06-B1扩展装配边界-授权数据底座`（2026-11-30）完成 B1 真门面切换并删除 stand-in；其看板 `T-21 / G-05 / F-06` 中「待框架 A6 裁定 / 待 Abstractions」条目属陈旧信息，由消费方自行同步关闭（扩展侧不代改他仓）。
+
 ## 备选方案
 
 | 方案 | 放弃原因 |

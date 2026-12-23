@@ -32,6 +32,8 @@
          FederatedTicketPayload（事件路径 L2 预置吃免登票据载荷）——契约包引契约包（对齐 Navigation.Abstractions →
          Permissions.Abstractions 先例；FA 不反向引用，无循环） -->
     <ProjectReference Include="..\Federation.Abstractions\TKWF.Federation.Abstractions.csproj" />
+    <!-- V0.21.0：管理端点切片 [RequirePermission] 特性契约（Permissions.Abstractions 仅特性/DTO，L2 合法） -->
+    <ProjectReference Include="..\Permissions.Abstractions\TKWF.Ext.Permissions.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

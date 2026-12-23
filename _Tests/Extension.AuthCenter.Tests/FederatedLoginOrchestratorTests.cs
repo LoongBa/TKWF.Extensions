@@ -338,5 +338,6 @@ public class FederatedLoginOrchestratorTests
         public Task RevokeTokenAsync(string jti, string reason, string? userId = null, DateTime? tokenExpiresAt = null, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<VerifyResponse> GetCurrentTokenInfoAsync(CancellationToken ct = default) => throw new NotSupportedException();
         public Task RevokeCurrentSessionAsync(CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<int> RevokeAllForUserAsync(string userId, string reason = "security", CancellationToken ct = default) => throw new NotSupportedException();
     }
 }

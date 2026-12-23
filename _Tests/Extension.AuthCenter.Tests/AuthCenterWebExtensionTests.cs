@@ -665,6 +665,7 @@ public sealed class AuthCenterWebExtensionTests
         Assert.True(options.TicketRedeemEndpointEnabled);    // V0.14.0 业务兑票端点默认开放（暴露面，安全由领域频控承载）
         Assert.True(options.DiscoveryEndpointEnabled);       // v0.20.0 P3-4 元数据端点默认开放
         Assert.True(options.JwksEndpointEnabled);            // v0.20.0 P3-4 公钥端点默认开放
+        Assert.False(options.AdminAccountsEndpointsEnabled); // V0.21.0 管理端 API 默认关闭（opt-in 暴露）
     }
 
     [Fact]
@@ -764,15 +765,18 @@ public sealed class AuthCenterWebExtensionTests
         yield return ["TokenVerifyEndpointEnabled", typeof(ITokenVerifyEndpoint)];
         yield return ["GrantsEndpointEnabled", typeof(IGrantsEndpoint)];
         yield return ["TicketExchangeEndpointEnabled", typeof(IOAuthTicketExchangeEndpoint)];
+        yield return ["AdminAccountsEndpointsEnabled", typeof(IAdminAccountsEndpoint)];
     }
 
     [Fact]
     public void DeclareEndpoints_AllEnabled_Maps12Slices_WithMainRegistrationAssembly()
     {
+        // 默认配置：12 切片默认 true；AdminAccountsEndpointsEnabled 默认 false（opt-in）不映射
         var registry = MapEndpoints();
 
         Assert.Equal(12, registry.MappedFacades.Count);
         Assert.Equal(12, registry.MappedFacades.Distinct().Count());
+        Assert.DoesNotContain(typeof(IAdminAccountsEndpoint), registry.MappedFacades);
         var main = typeof(AuthCenterWebExtension<>).Assembly;
         Assert.All(registry.MappedRegistrationAssemblies, a => Assert.Same(main, a));
         Assert.Contains(typeof(ISmsSendCodeEndpoint), registry.MappedFacades);
@@ -801,7 +805,16 @@ public sealed class AuthCenterWebExtensionTests
         var registry = MapEndpoints(values);
 
         Assert.DoesNotContain(sliceType, registry.MappedFacades);
-        Assert.Equal(11, registry.MappedFacades.Count); // 其余 11 切片全部映射（无 OR 合并牵连）
+        Assert.Equal(12, registry.MappedFacades.Count); // 其余 12 切片全部映射（无 OR 合并牵连；含 admin opt-in）
+    }
+
+    [Fact]
+    public void DeclareEndpoints_AdminAccountsOptIn_TrueMaps13()
+    {
+        var registry = MapEndpoints(new() { ["TKWF:AuthCenter:Web:AdminAccountsEndpointsEnabled"] = "true" });
+
+        Assert.Contains(typeof(IAdminAccountsEndpoint), registry.MappedFacades);
+        Assert.Equal(13, registry.MappedFacades.Count);
     }
 
     [Fact]
@@ -838,9 +851,9 @@ public sealed class AuthCenterWebExtensionTests
     }
 
     [Fact]
-    public void EndpointSlices_GqlMetadataPreserved_AndGeneratedCatalogCoversAll12()
+    public void EndpointSlices_GqlMetadataPreserved_AndGeneratedCatalogCoversAll13()
     {
-        // C2：GraphQL 元数据随切片保留——9 默认 true + 3 显式 false（源码核实 ISmsLogin 亦 false）
+        // C2：GraphQL 元数据随切片保留——9 默认 true + 4 显式 false（ISmsLogin/ExternalIdpLogin/TicketLogin/AdminAccounts）
         var gqlExpected = new Dictionary<Type, bool>
         {
             [typeof(ISmsSendCodeEndpoint)] = true,
@@ -854,17 +867,29 @@ public sealed class AuthCenterWebExtensionTests
             [typeof(ITokenLogoutEndpoint)] = true,
             [typeof(ITokenVerifyEndpoint)] = true,
             [typeof(IGrantsEndpoint)] = true,
-            [typeof(IOAuthTicketExchangeEndpoint)] = true
+            [typeof(IOAuthTicketExchangeEndpoint)] = true,
+            [typeof(IAdminAccountsEndpoint)] = false
         };
         Assert.Equal(9, gqlExpected.Values.Count(v => v));
-        Assert.Equal(3, gqlExpected.Values.Count(v => !v));
+        Assert.Equal(4, gqlExpected.Values.Count(v => !v));
         foreach (var (slice, expected) in gqlExpected)
         {
+            if (slice == typeof(IAdminAccountsEndpoint))
+            {
+                var adminMethods = slice.GetMethods().Where(m => m.DeclaringType == slice).ToArray();
+                Assert.Equal(6, adminMethods.Length);
+                Assert.All(adminMethods, m =>
+                {
+                    Assert.False(m.GetCustomAttribute<TKW.Framework.CodeGeneration.ApiExposeAttribute>()!.ExposeGraphQL);
+                    Assert.False(m.GetCustomAttribute<TKW.Framework.CodeGeneration.ApiExposeAttribute>()!.ExposeRest == false);
+                });
+                continue;
+            }
             var method = slice.GetMethods().Single(m => m.DeclaringType == slice);
             Assert.Equal(expected, method.GetCustomAttribute<TKW.Framework.CodeGeneration.ApiExposeAttribute>()!.ExposeGraphQL);
         }
 
-        // SG1b B4 自注册目录精确 12 切片（含 InterfaceNames/RestRegisteredFacades 精确集合，无遗留第 13 门面）
+        // SG1b B4 自注册目录精确 13 切片（含 InterfaceNames/RestRegisteredFacades 精确集合，无遗留第 14 门面）
         var catalog = typeof(AuthCenterWebExtension<>).Assembly.GetType("TKW.Framework.SourceGen.GeneratedControllerCatalog");
         Assert.NotNull(catalog);
         var expectedFullNames = gqlExpected.Keys.Select(t => t.FullName!).OrderBy(n => n, StringComparer.Ordinal).ToArray();
@@ -886,7 +911,7 @@ public sealed class AuthCenterWebExtensionTests
         // TKWF_SG1b_EXTIMPL001（控制器/装饰器/DI 注册不生成）。此断言锁死可见性回归。
         var implNames = ((string?)catalog.GetField("ImplementationTypes")?.GetRawConstantValue() ?? string.Empty)
             .Split('|', StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(12, implNames.Length);
+        Assert.Equal(13, implNames.Length);
         Assert.Equal(rawInterfaceNames.Length, implNames.Length);
         for (var i = 0; i < implNames.Length; i++)
         {

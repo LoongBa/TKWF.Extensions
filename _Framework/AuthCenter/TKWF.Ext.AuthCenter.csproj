@@ -64,6 +64,8 @@
        SmsCode.Abstractions 契约包委托（L2 门控合法：契约包零实体零 SG1）；不再引用 SmsCode 主包/TKWF.Sms.* 协议库 -->
   <ItemGroup>
     <ProjectReference Include="..\SmsCode.Abstractions\TKWF.Ext.SmsCode.Abstractions.csproj" />
+    <!-- V0.21.0：管理端 API 权限 fail-closed 判定（IPermissionChecker）+ 管理 DTO 契约（AuthCenter.Abstractions 已引） -->
+    <ProjectReference Include="..\Permissions.Abstractions\TKWF.Ext.Permissions.Abstractions.csproj" />
   </ItemGroup>
 
   <!-- 实体使用 FreeSql [Column] 特性（FreeSql.DataAnnotations）+ TokenService 黑名单 IMemoryCache 缓存（Oracle C3） -->

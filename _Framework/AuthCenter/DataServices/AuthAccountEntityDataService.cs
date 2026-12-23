@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using TKW.Framework.Domain;
@@ -47,4 +50,34 @@ partial class AuthAccountEntityDataService(IDomainUser user, IEntityDAC<AuthAcco
     /// <summary>按 Id 物理删除账号（管理删除路径，hasSoftDelete:false）。</summary>
     public async Task<bool> AdminDeleteAsync(long id, CancellationToken ct)
         => await DeleteAsync(id, ct);
+
+    /// <summary>管理端分页列表（V0.21.0——Id 降序；keyword 对 UId Contains；isEnabled 可空过滤；skip/take 由门面校验）。</summary>
+    public async Task<(long Total, List<AuthAccountEntity> Items)> GetAdminPagedAsync(
+        int skip, int take, string? keyword, bool? isEnabled, CancellationToken ct = default)
+    {
+        Expression<Func<AuthAccountEntity, bool>>? predicate;
+        if (string.IsNullOrWhiteSpace(keyword) && isEnabled is null)
+        {
+            predicate = null;
+        }
+        else if (isEnabled is bool enabled && !string.IsNullOrWhiteSpace(keyword))
+        {
+            var kw = keyword!;
+            predicate = a => a.IsEnabled == enabled && a.UId.Contains(kw);
+        }
+        else if (isEnabled is bool enabledOnly)
+        {
+            predicate = a => a.IsEnabled == enabledOnly;
+        }
+        else
+        {
+            var kw = keyword!;
+            predicate = a => a.UId.Contains(kw);
+        }
+
+        var total = await CountAsync(predicate, ct);
+        var items = await EntitySelectAsync(predicate, skip, take,
+            q => q.OrderByDescending(a => a.Id), ct);
+        return (total, items);
+    }
 }

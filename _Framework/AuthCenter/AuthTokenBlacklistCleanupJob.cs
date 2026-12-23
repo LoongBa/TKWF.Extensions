@@ -1,0 +1,57 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using TKW.Framework.Domain.BackgroundJobs;
+using TKW.Framework.Domain.Interfaces;
+
+namespace TKWF.Ext.AuthCenter;
+
+/// <summary>
+/// 令牌黑名单过期清理周期作业（V0.21.0——<c>[BackgroundJob]</c> 注册 + Initializer 周期入队
+/// <see cref="IRecurringBackgroundJobManager.EnqueueRecurringAsync{TJob}"/>）。
+/// <para>执行帧：BackgroundJobWorker SystemActor（经 <see cref="IAuthCenterSystemUserProvider"/> 取系统用户后
+/// <c>User.Use&lt;ITokenBlacklistCleanupService&gt;()</c>）。清理幂等；失败向外传播（Worker 记录失败）。</para>
+/// </summary>
+[BackgroundJob(DisplayName = "认证中心令牌黑名单过期清理")]
+public sealed class AuthTokenBlacklistCleanupJob : IBackgroundJob
+{
+    private readonly IServiceProvider _serviceProvider;
+    private readonly IOptions<AuthCenterOptions> _options;
+    private readonly ILogger<AuthTokenBlacklistCleanupJob>? _logger;
+
+    public AuthTokenBlacklistCleanupJob(
+        IServiceProvider serviceProvider,
+        IOptions<AuthCenterOptions> options,
+        ILogger<AuthTokenBlacklistCleanupJob>? logger = null)
+    {
+        _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
+        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _logger = logger;
+    }
+
+    /// <inheritdoc />
+    public async Task ExecuteAsync(object args, CancellationToken ct = default)
+    {
+        var cleanup = _options.Value.BlacklistCleanup;
+        if (!cleanup.Enabled)
+            return;
+
+        IDomainUser user;
+        try
+        {
+            user = _serviceProvider.GetRequiredService<IAuthCenterSystemUserProvider>().GetSystemUser();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogWarning(ex, "认证中心黑名单清理作业：SystemActor 用户帧缺失——无法访问清理服务（跳过本次；检查 BackgroundJob Worker 装配）");
+            return;
+        }
+
+        var deleted = await user.Use<ITokenBlacklistCleanupService>()
+            .CleanupExpiredAsync(cleanup.BatchSize, cleanup.MaxRounds, ct);
+        _logger?.LogInformation("认证中心黑名单过期清理完成：删除 {Deleted} 行", deleted);
+    }
+}

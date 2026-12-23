@@ -42,6 +42,7 @@ internal static class AuthCenterCapabilityGroups
         // ── Token（8：含 ITokenMetadataService P3-4 与 3 个端点适配器） ──
         new(Token, typeof(ITokenService), typeof(TokenService), s => s.AddConstructibleService<ITokenService, TokenService>()),
         new(Token, typeof(ITokenMetadataService), typeof(TokenService), s => s.AddConstructibleService<ITokenMetadataService, TokenService>()),
+        new(Token, typeof(ITokenBlacklistCleanupService), typeof(TokenBlacklistCleanupService), s => s.AddConstructibleService<ITokenBlacklistCleanupService, TokenBlacklistCleanupService>()),
         new(Token, typeof(IAuthLoginAttemptService), typeof(AuthLoginAttemptService), s => s.AddConstructibleService<IAuthLoginAttemptService, AuthLoginAttemptService>()),
         new(Token, typeof(ITokenVerifier), typeof(LocalJwtTokenVerifier), s => s.AddConstructibleService<ITokenVerifier, LocalJwtTokenVerifier>()),
         new(Token, typeof(IBearerTokenVerifier), typeof(AuthCenterBearerTokenVerifier), s => s.TryAddScoped<IBearerTokenVerifier, AuthCenterBearerTokenVerifier>()),
@@ -60,6 +61,9 @@ internal static class AuthCenterCapabilityGroups
         new(Account, typeof(IExternalIdentityService), typeof(PlatformAccountMapService), s => s.AddConstructibleService<IExternalIdentityService, PlatformAccountMapService>()),
         new(Account, typeof(IExternalIdentityProvisioningService), typeof(ExternalIdentityProvisioningService), s => s.AddConstructibleService<IExternalIdentityProvisioningService, ExternalIdentityProvisioningService>()),
         new(Account, typeof(IWeakIdentityCleanupService), typeof(WeakIdentityCleanupService), s => s.AddConstructibleService<IWeakIdentityCleanupService, WeakIdentityCleanupService>()),
+        // V0.21.0 管理端：领域管理门面 + 端点适配器
+        new(Account, typeof(IAuthAccountAdminService), typeof(AuthAccountAdminService), s => s.AddConstructibleService<IAuthAccountAdminService, AuthAccountAdminService>()),
+        new(Account, typeof(IAdminAccountsEndpoint), typeof(AdminAccountsEndpointAdapter), s => s.AddConstructibleService<IAdminAccountsEndpoint, AdminAccountsEndpointAdapter>()),
 
         // ── Login（14：2 Provider + 7 门面 + 5 端点适配器） ──
         new(Login, typeof(IAuthenticationProvider), typeof(SmsAuthenticationProvider), s => s.TryAddEnumerableConstructible<IAuthenticationProvider, SmsAuthenticationProvider>()),
@@ -96,7 +100,9 @@ internal static class AuthCenterCapabilityGroups
     private static readonly Action<IServiceCollection>[] TokenInfrastructure =
     [
         s => s.AddSingleton(new DevKeyCache<TokenService.RsaKeySet>()),
-        s => s.TryAddSingleton<IMemoryCache, MemoryCache>()
+        s => s.TryAddSingleton<IMemoryCache, MemoryCache>(),
+        // V0.21.0：黑名单读路径缓存抽象（默认单机内存；消费方可 services.Replace 为 Redis 等分布式实现）
+        s => s.TryAddSingleton<ITokenBlacklistCache, MemoryTokenBlacklistCache>(),
     ];
 
     /// <summary>执行指定能力组的全部注册（唯一注册入口；partial 组方法仅调用本方法）。</summary>

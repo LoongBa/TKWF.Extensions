@@ -154,6 +154,9 @@ public sealed class AuthCenterWebExtension<TUserInfo> : IWebExtension
             registry.MapGenerated<IGrantsEndpoint>(registrationAssembly);
         if (endpointOptions.TicketExchangeEndpointEnabled)
             registry.MapGenerated<IOAuthTicketExchangeEndpoint>(registrationAssembly);
+        // V0.21.0：管理端 API 默认 false（opt-in 暴露；领域权限 fail-closed 双保险不受影响）
+        if (endpointOptions.AdminAccountsEndpointsEnabled)
+            registry.MapGenerated<IAdminAccountsEndpoint>(registrationAssembly);
     }
 
     /// <summary>

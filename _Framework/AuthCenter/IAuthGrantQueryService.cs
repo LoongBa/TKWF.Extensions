@@ -28,8 +28,9 @@ public interface IAuthGrantQueryService : IDomainService
     /// 按指定 userId 查询有效授权（Status=Active，按 CreateTime 倒序；appId 可空=全部）——真门面路径入口，
     /// <b>不经 ambient Bearer，不做 401 判别</b>（调用方负责 userId 的鉴权归属——消费方编排/管理端二次鉴权）。
     /// <para>直接委托 <see cref="AuthGrantEntityDataService.GetGrantsAsync(string,string?,CancellationToken)"/>——
-    /// <b>已知边界</b>：底层硬编码 <c>limit: 100</c>（<c>AuthGrantEntityDataService.cs:31</c>），本方法<b>至多返回 100 行</b>（静默截断）；
-    /// 本迭代不分页。</para>
+    /// <b>V0.21.0 完整返回</b>：不再硬编码截断（原 limit:100 静默截断已去除）；返回该用户全部 Active 授权。
+    /// 上限策略：单用户行数受唯一索引 <c>UX_AuthGrant_User_App_Source(UserId,AppId,Source)</c> 约束
+    /// （活跃 AppId 数 × Source 2 种），无无界增长、不设人为硬上限；未来若开放动态 AppId/Source 需分页时另立分页契约。</para>
     /// <para><b>非对外端点（REST + GraphQL 双通道关闭）</b>（<c>ExposeRest=false, ExposeGraphQL=false</c>）——
     /// 任意用户授权查询为敏感读，单关 REST 不闭 GraphQL（框架默认 GraphQL 开），故<b>双关</b>，不生成任何 wire 消费面（P8/P7）。</para>
     /// </summary>

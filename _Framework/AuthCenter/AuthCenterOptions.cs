@@ -23,7 +23,10 @@ public class LoginProtectionOptions
     // v0.19.0 Phase 2c：短信发送/校验频控（重发 60s/小时 5/日 20/IP 20/校验尝试 5）已统一归 SmsCode
     // （SmsCodeOptions: TKWF:SmsCode 领域节）；本类不再持有 Sms* 键（避免双源/死配置）。
 
-    /// <summary>OAuth 每分钟每 IP 尝试上限（默认 10，AuthLoginAttempt 计数）。</summary>
+    /// <summary>OAuth/外部 IdP 每分钟每 IP 尝试上限（默认 10）。V0.21.0 起激活为
+    /// <c>POST /login/external/{channelType}</c> 领域前置点检查阈值（<c>TKW.Framework.Utility.RateLimitChecks.IRateLimitCheck</c> key
+    /// <c>ext:login:{ip}</c>，1 分钟窗口，fail-closed 429 <c>EXTERNAL_IDP_RATE_LIMITED</c>）；
+    /// 仍保留 AuthLoginAttempt 侧审计计数（后置观察）。</summary>
     public int OAuthPerMinutePerIp { get; set; } = 10;
 
     /// <summary>口令兑换每小时尝试上限（默认 5）。</summary>
@@ -114,12 +117,36 @@ public class AuthCenterOptions
     /// <summary>联邦建号策略（V0.11.0 方案 §6.5 T6——<c>TKWF:AuthCenter:FederatedProvisioning</c>）。</summary>
     public FederatedProvisioningOptions FederatedProvisioning { get; set; } = new();
 
+    /// <summary>令牌黑名单过期清理（V0.21.0——<c>TKWF:AuthCenter:BlacklistCleanup</c> 领域节）。</summary>
+    public BlacklistCleanupOptions BlacklistCleanup { get; set; } = new();
+
     /// <summary>密码策略（V0.9.0 ADR-密码策略与口令协议 决策 5——领域配置节 <c>TKWF:AuthCenter:PasswordPolicy</c>，
     /// Web 层不存在对应开关——安全行为不可由表现层关闭）。</summary>
     public PasswordPolicyOptions PasswordPolicy { get; set; } = new();
 
     /// <summary>生产标记（true = fail-fast 门——缺密钥/默认值拒绝启动；开发自动生成 + Warning）。</summary>
     public bool IsProduction { get; set; }
+}
+
+/// <summary>
+/// 令牌黑名单过期清理配置（V0.21.0——领域节 <c>TKWF:AuthCenter:BlacklistCleanup</c>，P13 领域决策）。
+/// <para>启用后：Initializer 系统作用域启动期经 <see cref="TKW.Framework.Domain.BackgroundJobs.IRecurringBackgroundJobManager"/>
+/// 注册周期作业 <c>AuthTokenBlacklistCleanupJob</c>（Quartz/Hangfire Provider 必须装配；未装配 → Warning 提示可手工调用
+/// <c>ITokenBlacklistCleanupService</c>）。清理幂等；多实例/重复启动重复注册无害（只删过期行）。</para>
+/// </summary>
+public class BlacklistCleanupOptions
+{
+    /// <summary>是否启用周期清理（默认 true；装配 Quartz/Hangfire 的消费方自动获得每日 03:00 清理任务）。</summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>周期 cron（Unix 5-field，默认 "0 3 * * *" = 每日 03:00；非法 cron 由 Provider 校验抛错 fail-fast）。</summary>
+    public string Cron { get; set; } = "0 3 * * *";
+
+    /// <summary>单批删除条数（默认 500）。</summary>
+    public int BatchSize { get; set; } = 500;
+
+    /// <summary>单次清理最多轮数（默认 100；每轮删 BatchSize 条）。</summary>
+    public int MaxRounds { get; set; } = 100;
 }
 
 /// <summary>密码策略配置（V0.9.0 ADR-密码策略与口令协议 决策 5——复杂度/历史/轮换/初始密码，领域节挂

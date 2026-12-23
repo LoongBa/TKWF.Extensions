@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TKW.Framework.Domain;
@@ -24,5 +26,15 @@ partial class AuthTokenBlacklistEntityDataService(IDomainUser user, IEntityDAC<A
     {
         entity.RevokedAt = entity.RevokedAt == default ? DateTime.UtcNow : entity.RevokedAt;
         await EntityCreateAsync(entity, ct);
+    }
+
+    /// <summary>取过期黑名单行主键批（V0.21.0——ExpiresAt &lt;= utcNow，Id 升序，最多 limit 条；供清理服务分批物理删）。</summary>
+    public async Task<List<long>> GetExpiredIdsAsync(DateTime utcNow, int limit, CancellationToken ct = default)
+    {
+        var rows = await EntitySelectAsync(
+            b => b.ExpiresAt <= utcNow,
+            0, limit,
+            q => q.OrderBy(b => b.Id), ct);
+        return rows.Select(b => b.Id).ToList();
     }
 }

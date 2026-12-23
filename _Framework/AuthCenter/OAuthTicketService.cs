@@ -35,6 +35,7 @@ public sealed class OAuthTicketService : DomainServiceBase, IOAuthTicketService
     private IAuthGrantCommandService? _grantCommandService;
     private IFreezeStateProvider? _freezeState;
     private IAuthAccountQueryService? _accountQuery;
+    private IAuthFactorService? _factors;
     private readonly ILogger<OAuthTicketService> _logger;
 
     private OAuthTicketEntityDataService DataService => _dataService ??= User.Use<OAuthTicketEntityDataService>();
@@ -46,6 +47,8 @@ public sealed class OAuthTicketService : DomainServiceBase, IOAuthTicketService
     // （GetByUIdAsync 返回完整 AuthAccountEntity——Refresh L240 同款判定来源，评审 P1-2）。
     private IFreezeStateProvider FreezeState => _freezeState ??= User.Use<IFreezeStateProvider>();
     private IAuthAccountQueryService AccountQuery => _accountQuery ??= User.Use<IAuthAccountQueryService>();
+    // V0.21.0：认证强度派生（去硬编码 AuthLevel.Phone——对齐 TokenService.Refresh / 登录路径；游客帧可调）
+    private IAuthFactorService Factors => _factors ??= User.Use<IAuthFactorService>();
 
     /// <summary>构造——注入认证中心配置、用户上下文与日志（DataService/TokenService 经 User.Use&lt;T&gt;() 懒加载）。</summary>
     public OAuthTicketService(
@@ -184,13 +187,16 @@ public sealed class OAuthTicketService : DomainServiceBase, IOAuthTicketService
 
             // (i) 签发 JWT 对。
             // AC-10（V0.13.1）：认证方式沿用票载原始归因（entity.AuthType）——口令兑换/redeem 等签发方显式传值；
-            // 存量票（AuthType null）回退默认登录方式 sms（与既有语义逐 bit 一致）。认证强度仍取手机号级
-            // （AuthLevel.Phone——账号级派生不改，审计基线不动）。V0.9.0：teacher_verified 声明移除（A.4）。
+            // 存量票（AuthType null）回退默认登录方式 sms（与既有语义逐 bit 一致）。
+            // V0.21.0：认证强度改由 IAuthFactorService.GetAuthLevelAsync 派生（消除硬编码 AuthLevel.Phone——
+            // 对齐 TokenService.Refresh/登录路径；纯手机账号仍 1，含 Active Federated 因素 → 2）。
+            // V0.9.0：teacher_verified 声明移除（A.4）。
+            var authLevel = await Factors.GetAuthLevelAsync(entity.UserId, ct);
             var tokenResult = await TokenService.IssueTokenAsync(
                 new TokenIssueRequest(
                     entity.UserId,
                     entity.AuthType ?? AuthTypes.Sms,
-                    (int)AuthLevel.Phone),
+                    authLevel),
                 ct);
 
             // (i') 落登录授权（V0.8.0 写入点——Oracle P1-1 经 IAuthGrantCommandService 门面，OAuthTicketService

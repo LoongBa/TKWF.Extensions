@@ -23,12 +23,14 @@ partial class AuthGrantEntityDataService(IDomainUser user, IEntityDAC<AuthGrantE
     /// <summary>查询用户有效授权（Status=Active(0)，按 CreateTime 倒序；appId 可空 = 全部）。</summary>
     public async Task<IReadOnlyList<AuthGrantEntity>> GetGrantsAsync(string userId, string? appId, CancellationToken ct = default)
     {
+        // V0.21.0：去除硬编码 limit:100 静默截断——返回完整有效授权列表（单用户行数由唯一索引
+        // UX_AuthGrant_User_App_Source(UserId,AppId,Source) 约束：活跃 AppId 数 × Source(login/redeem) 2 行，无无界增长）。
         var list = await EntitySelectAsync(
             appId is null
                 ? (e => e.UserId == userId && e.Status == 0)
                 : (e => e.UserId == userId && e.AppId == appId && e.Status == 0),
             skip: 0,
-            limit: 100,
+            limit: int.MaxValue,
             orderBy: q => q.OrderByDescending(e => e.CreateTime),
             ct);
         return list;

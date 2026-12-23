@@ -358,6 +358,9 @@ internal static class AuthCenterEndpointHost
             return Task.CompletedTask;
         }
 
+        public Task<int> RevokeAllForUserAsync(string userId, string reason = "security", CancellationToken ct = default)
+            => Task.FromResult(0);
+
         /// <summary>B3b：/verify 无 Bearer 模拟（对应生产 ambient null → AUTH_REQUIRED 401）。</summary>
         public bool VerifyRequiresAuth { get; set; }
     }

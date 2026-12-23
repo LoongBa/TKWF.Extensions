@@ -32,7 +32,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
             var tokenService = new TokenService(
                 u, new DevKeyCache<TokenService.RsaKeySet>(), // E4 密钥管理抽象（V0.7.0）：dev 分支密钥缓存
                 Options.Create(options),
-                new MemoryCache(new MemoryCacheOptions()), NullLogger<TokenService>.Instance);
+                new MemoryTokenBlacklistCache(new MemoryCache(new MemoryCacheOptions())), NullLogger<TokenService>.Instance);
             services.AddSingleton<ITokenService>(tokenService);   // OAuthTicketService.Use<ITokenService>() 接口懒加载源
             tokenService.EnsureKeysLoaded();
 

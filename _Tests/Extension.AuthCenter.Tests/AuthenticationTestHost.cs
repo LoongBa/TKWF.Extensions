@@ -224,8 +224,10 @@ internal class StubDomainUser(string? userId = null, long? tenantId = null, bool
         return ServiceProvider.GetRequiredService<TService>();
     }
 
-    public TService GetOptionalService<TService>() where TService : class => null!;
-    public IEnumerable<TService> GetServices<TService>() where TService : notnull => [];
+    public TService GetOptionalService<TService>() where TService : class
+        => ServiceProvider?.GetService<TService>()!;
+    public IEnumerable<TService> GetServices<TService>() where TService : notnull
+        => ServiceProvider?.GetServices<TService>() ?? [];
 }
 
 /// <summary>认证用户桩——具 userId 的 IDomainUser（仅本人/上下文读取测试用）。</summary>

@@ -33,7 +33,7 @@ public class TokenServiceTests
         var service = new TokenService(
             stub, new DevKeyCache<TokenService.RsaKeySet>(), // E4 密钥管理抽象（V0.7.0）：dev 分支密钥缓存（单测内单实例自洽）
             Options.Create(options),
-            new MemoryCache(new MemoryCacheOptions()), NullLogger<TokenService>.Instance);
+            new MemoryTokenBlacklistCache(new MemoryCache(new MemoryCacheOptions())), NullLogger<TokenService>.Instance);
         return (service, stub);
     }
 
@@ -607,7 +607,7 @@ public class TokenServiceTests
         });
         var service = new TokenService(
             stub, new DevKeyCache<TokenService.RsaKeySet>(), Options.Create(options),
-            new MemoryCache(new MemoryCacheOptions()), NullLogger<TokenService>.Instance);
+            new MemoryTokenBlacklistCache(new MemoryCache(new MemoryCacheOptions())), NullLogger<TokenService>.Instance);
         return (service, stub);
     }
 

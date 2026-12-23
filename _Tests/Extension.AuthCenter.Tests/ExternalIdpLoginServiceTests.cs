@@ -27,7 +27,11 @@ public class ExternalIdpLoginServiceTests
 
     private static (ExternalIdpLoginService Service, FakeExternalIdpAuthenticator Auth, FakeExternalIdentityService Map,
         FakeAuthAccountService AccountSvc, FakeAuthAccountQueryService AccountQuery, FakeExternalTokenService Token)
-        CreateService(Action<IServiceCollection, StubDomainUser>? register = null)
+        CreateService(
+            Action<IServiceCollection, StubDomainUser>? register = null,
+            AuthCenterOptions? options = null,
+            TKW.Framework.Utility.RateLimitChecks.IRateLimitCheck? rateLimit = null,
+            Microsoft.AspNetCore.Http.IHttpContextAccessor? httpContextAccessor = null)
     {
         var fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
         var auth = new FakeExternalIdpAuthenticator();
@@ -51,8 +55,52 @@ public class ExternalIdpLoginServiceTests
             register?.Invoke(services, user);
         });
 
-        var service = new ExternalIdpLoginService(stub, NullLogger<ExternalIdpLoginService>.Instance);
+        var service = new ExternalIdpLoginService(
+            stub,
+            Options.Create(options ?? new AuthCenterOptions()),
+            rateLimit ?? new TKW.Framework.Utility.RateLimitChecks.MemoryRateLimitCheck(),
+            httpContextAccessor,
+            NullLogger<ExternalIdpLoginService>.Instance);
         return (service, auth, map, accountSvc, accountQuery, token);
+    }
+
+    [Fact]
+    public async Task Login_SameIpExceedsLimit_Returns429BeforeAuth_OtherIpUnaffected()
+    {
+        var options = new AuthCenterOptions();
+        options.LoginProtection.OAuthPerMinutePerIp = 2;
+        var accessor = new Microsoft.AspNetCore.Http.HttpContextAccessor
+        {
+            HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext()
+        };
+        accessor.HttpContext!.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("203.0.113.7");
+
+        var (service, auth, _, _, _, _) = CreateService(
+            options: options,
+            rateLimit: new TKW.Framework.Utility.RateLimitChecks.MemoryRateLimitCheck(),
+            httpContextAccessor: accessor);
+        auth.Result = new ExternalIdpAuthResult(false, null, "CHANNEL_NOT_FOUND", 0);
+
+        // 前 2 次进入认证冒原有 DomainException
+        for (var i = 0; i < 2; i++)
+        {
+            var ex = await Assert.ThrowsAsync<DomainException>(() =>
+                service.LoginAsync(ChannelType, Params(), ct: TestContext.Current.CancellationToken));
+            Assert.Equal("CHANNEL_NOT_FOUND", ex.ErrorCode);
+        }
+
+        // 第 3 次同 IP → 前置点检查 429（在认证之前；认证器不得被调用；ErrorCode 明确）
+        var limited = await Assert.ThrowsAsync<RateLimitedException>(() =>
+            service.LoginAsync(ChannelType, Params(), ct: TestContext.Current.CancellationToken));
+        Assert.Equal("EXTERNAL_IDP_RATE_LIMITED", limited.ErrorCode);
+        Assert.Equal(2, auth.Calls);
+
+        // 换 IP 不受同桶影响
+        accessor.HttpContext!.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("203.0.113.8");
+        var other = await Assert.ThrowsAsync<DomainException>(() =>
+            service.LoginAsync(ChannelType, Params(), ct: TestContext.Current.CancellationToken));
+        Assert.Equal("CHANNEL_NOT_FOUND", other.ErrorCode);
+        Assert.Equal(3, auth.Calls);
     }
 
     private static Dictionary<string, string?> Params()
@@ -123,7 +171,12 @@ public class ExternalIdpLoginServiceTests
             services.AddSingleton<IAuthAccountQueryService>(new FakeAuthAccountQueryService(accountSvc.CreatedAccounts));
             services.AddSingleton<ITokenService>(new FakeExternalTokenService());
         });
-        var service = new ExternalIdpLoginService(stub, NullLogger<ExternalIdpLoginService>.Instance);
+        var service = new ExternalIdpLoginService(
+            stub,
+            Options.Create(new AuthCenterOptions()),
+            new TKW.Framework.Utility.RateLimitChecks.MemoryRateLimitCheck(),
+            null,
+            NullLogger<ExternalIdpLoginService>.Instance);
 
         // 桩层不模拟守卫工厂——未注册接口抛标准 DI 解析异常（真实生产守卫工厂预检抛 DomainGuardException，
         // 见 AuthenticationProductionPathTests 真实未装配路径）；断言传播不静默降级（fail-hard）
@@ -218,6 +271,7 @@ public class ExternalIdpLoginServiceTests
     internal sealed class FakeExternalIdpAuthenticator : IExternalIdpAuthenticator
     {
         public bool Invoked { get; private set; }
+        public int Calls { get; private set; }
         public string? LastChannelType { get; private set; }
         public IReadOnlyDictionary<string, string?>? LastParameters { get; private set; }
 
@@ -226,6 +280,7 @@ public class ExternalIdpLoginServiceTests
         public Task<ExternalIdpAuthResult> AuthenticateAsync(string channelType, IReadOnlyDictionary<string, string?> parameters, CancellationToken ct = default)
         {
             Invoked = true;
+            Calls++;
             LastChannelType = channelType;
             LastParameters = parameters;
             return Task.FromResult(Result);
@@ -330,5 +385,6 @@ public class ExternalIdpLoginServiceTests
         public Task RevokeTokenAsync(string jti, string reason, string? userId = null, DateTime? tokenExpiresAt = null, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<VerifyResponse> GetCurrentTokenInfoAsync(CancellationToken ct = default) => throw new NotSupportedException();
         public Task RevokeCurrentSessionAsync(CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<int> RevokeAllForUserAsync(string userId, string reason = "security", CancellationToken ct = default) => throw new NotSupportedException();
     }
 }

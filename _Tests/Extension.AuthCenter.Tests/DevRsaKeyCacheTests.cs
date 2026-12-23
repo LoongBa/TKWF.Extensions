@@ -116,7 +116,7 @@ public class DevRsaKeyCacheTests
             var logger = new CollectingLogger<TokenService>();
             var fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
             var stub = AuthenticationTestHost.CreateStub(fsql);
-            var service = new TokenService(stub, _devKeys, Options.Create(options), new MemoryCache(new MemoryCacheOptions()), logger);
+            var service = new TokenService(stub, _devKeys, Options.Create(options), new MemoryTokenBlacklistCache(new MemoryCache(new MemoryCacheOptions())), logger);
 
             var account = CreateAccount();
             await stub.Use<AuthAccountEntityDataService>().CreateAsync(account, ct: TestContext.Current.CancellationToken);
@@ -153,7 +153,7 @@ public class DevRsaKeyCacheTests
         var service = new TokenService(
             stub, devKeys,
             Options.Create(options),
-            new MemoryCache(new MemoryCacheOptions()), NullLogger<TokenService>.Instance);
+            new MemoryTokenBlacklistCache(new MemoryCache(new MemoryCacheOptions())), NullLogger<TokenService>.Instance);
         return (service, stub);
     }
 

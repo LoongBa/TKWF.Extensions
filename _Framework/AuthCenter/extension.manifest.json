@@ -40,9 +40,18 @@
     {
       "id": "token",
       "title": "令牌体系",
-      "summary": "RS256 签发/刷新/黑名单。",
+      "summary": "RS256 签发/刷新/黑名单；V0.21.0 支持按 UserId 批量撤销、过期清理任务与可替换缓存抽象。",
       "surface": [
         "domain-service"
+      ]
+    },
+    {
+      "id": "admin",
+      "title": "管理端治理",
+      "summary": "V0.21.0 管理端 API（账号/因素管理 6 端点，opt-in 默认关 + AuthCenter.Admin 权限 fail-closed 双保险，含删除级联/批量撤销）。",
+      "surface": [
+        "domain-service",
+        "endpoint"
       ]
     }
   ],
@@ -64,5 +73,7 @@
   "docs": {
     "guide": "docs/AuthCenter/认证中心-使用指南.md"
   },
-  "notes": []
+  "notes": [
+    "V0.21.0：Grants 去 limit:100 完整返回；/login/external IP 频控 ext:login:{ip}（429 EXTERNAL_IDP_RATE_LIMITED）；Exchange authLevel 派生（federated 用户 1→2）；管理端 API 6 端点（AdminAccountsEndpointsEnabled 默认 false + AuthCenter.Admin 权限）；RevokeAllForUserAsync 批量撤销；黑名单过期清理任务（BlacklistCleanup 默认 Enabled=true）；ITokenBlacklistCache 可替换抽象（Redis 适配器边界）"
+  ]
 }

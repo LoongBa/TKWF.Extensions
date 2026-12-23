@@ -66,7 +66,10 @@ public class AuthCenterInitializerTests
         (typeof(IExternalIdentityService), typeof(PlatformAccountMapService)),
         // V0.3.0 契约包基接口双注册（门面留主包，契约面进 Abstractions——消费方只引契约包即可 User.Use<IContract>()）
         (typeof(IPasswordLoginServiceContract), typeof(PasswordLoginService)),
-        (typeof(IExternalTicketLoginServiceContract), typeof(ExternalTicketLoginService))
+        (typeof(IExternalTicketLoginServiceContract), typeof(ExternalTicketLoginService)),
+        // V0.21.0 黑名单清理 + 管理端领域门面
+        (typeof(ITokenBlacklistCleanupService), typeof(TokenBlacklistCleanupService)),
+        (typeof(IAuthAccountAdminService), typeof(AuthAccountAdminService))
     ];
 
     [Fact]
@@ -223,11 +226,11 @@ public class AuthCenterInitializerTests
     {
         Assert.Equal(5, AuthCenterCapabilityGroups.Groups.Count);
         Assert.NotEmpty(AuthCenterCapabilityGroups.Registrations);
-        Assert.Equal(42, AuthCenterCapabilityGroups.Registrations.Count); // 29 原有 + 12 端点适配器 + 1 TokenMetadataService
+        Assert.Equal(45, AuthCenterCapabilityGroups.Registrations.Count); // 原有 29 + 12 端点适配器 + 1 TokenMetadataService + V0.21.0 3（清理/管理门面/管理端点）
         var keys = AuthCenterCapabilityGroups.Registrations.Select(r => (r.Group, r.ServiceType, r.ImplementationType)).ToList();
         Assert.Equal(keys.Count, keys.Distinct().Count());
         Assert.All(AuthCenterCapabilityGroups.Registrations, r => Assert.Contains(r.Group, AuthCenterCapabilityGroups.Groups));
-        Assert.Equal(12, AuthCenterCapabilityGroups.Registrations.Count(r => r.ServiceType.Namespace == typeof(ITokenService).Namespace
+        Assert.Equal(13, AuthCenterCapabilityGroups.Registrations.Count(r => r.ServiceType.Namespace == typeof(ITokenService).Namespace
             && r.ServiceType.Name.EndsWith("Endpoint", StringComparison.Ordinal)));
         foreach (var pair in AuthCenterCapabilityGroups.Dependencies)
         {
@@ -241,16 +244,21 @@ public class AuthCenterInitializerTests
         // 双向精确比对：实际接口注册（排除基础设施 IMemoryCache/IRateLimitCheck/Options）⇔ 单源清单
         var actual = services
             .Where(d => d.ServiceType.IsInterface
+                && d.ServiceType != typeof(IAuthCenterSystemUserProvider)   // 内部桥基础设施（非领域门面，显式排除）
                 && (d.ServiceType.Namespace == typeof(ITokenService).Namespace || d.ServiceType == typeof(IBearerTokenVerifier)))
             .Select(d => d.ServiceType)
             .OrderBy(t => t.FullName, StringComparer.Ordinal)
             .ToList();
         var expected = AuthCenterCapabilityGroups.Registrations
             .Select(r => r.ServiceType)
+            .Append(typeof(ITokenBlacklistCache))   // V0.21.0 基础设施端口（TokenInfrastructure 注册）
             .OrderBy(t => t.FullName, StringComparer.Ordinal)
             .ToList();
         Assert.Equal(expected, actual);
+        Assert.Contains(services, d => d.ServiceType == typeof(ITokenBlacklistCache));
         Assert.Contains(services, d => d.ServiceType == typeof(ITokenMetadataService));
+        Assert.Contains(services, d => d.ServiceType == typeof(TKW.Framework.Domain.BackgroundJobs.IBackgroundJob));
+        Assert.Contains(services, d => d.ServiceType == typeof(AuthTokenBlacklistCleanupJob));
         // 每项实现类均实际注册（组归属/实现映射由单源 action 保证；AddConstructible throw-factory 由既有测试锁定；
         // IBearerTokenVerifier 为接线型 TryAddScoped 适配器——仅接口描述符 ImplementationType 指向实现，无独立 throw-factory 描述符）
         foreach (var reg in AuthCenterCapabilityGroups.Registrations)
@@ -350,6 +358,8 @@ public class AuthCenterInitializerTests
         public System.Threading.Tasks.Task<VerifyResponse> GetCurrentTokenInfoAsync(System.Threading.CancellationToken ct = default)
             => throw new System.NotImplementedException();
         public System.Threading.Tasks.Task RevokeCurrentSessionAsync(System.Threading.CancellationToken ct = default)
+            => throw new System.NotImplementedException();
+        public System.Threading.Tasks.Task<int> RevokeAllForUserAsync(string userId, string reason = "security", System.Threading.CancellationToken ct = default)
             => throw new System.NotImplementedException();
     }
 }

@@ -39,13 +39,12 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
 {
     private const string AlgHeader = "RS256";
     private const int RsaMinKeyBits = 2048;
-    private const int BlacklistCacheSeconds = 45;
 
     private readonly IOptions<AuthCenterOptions> _options;
     private AuthAccountEntityDataService? _accountDataService;
     private AuthRefreshTokenEntityDataService? _refreshTokenDataService;
     private AuthTokenBlacklistEntityDataService? _blacklistDataService;
-    private readonly IMemoryCache _cache;
+    private readonly ITokenBlacklistCache _blacklistCache;
     private readonly ILogger<TokenService> _logger;
 
     // V0.11.0（方案 §6.4/T3 冻结判定收口）：冻结判定经 IFreezeStateProvider（多原因冻结行集合、帧内缓存）；
@@ -68,12 +67,12 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
         IDomainUser user,
         DevKeyCache<TokenService.RsaKeySet> devKeys,
         IOptions<AuthCenterOptions> options,
-        IMemoryCache cache,
+        ITokenBlacklistCache blacklistCache,
         ILogger<TokenService> logger)
         : base(user)
     {
         _options = options;
-        _cache = cache;
+        _blacklistCache = blacklistCache ?? throw new ArgumentNullException(nameof(blacklistCache));
         _logger = logger;
         _devKeys = devKeys;
         // V0.3.1：Lazy 委托到 LoadKeysCore（单一真相源）——runtime 实例路径与 Initializer
@@ -190,14 +189,13 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
         if (string.IsNullOrEmpty(jti) || string.IsNullOrEmpty(userId))
             throw new AuthenticationException("TOKEN_MALFORMED");
 
-        // Oracle C3：黑名单 IMemoryCache 短 TTL 前置过滤（避免每请求 1 次 DB lookup）
-        var cacheKey = "auth:blacklist:" + jti;
-        if (_cache.TryGetValue(cacheKey, out _))
+        // Oracle C3：黑名单缓存短 TTL 前置过滤（避免每请求 1 次 DB lookup；V0.21.0 抽象 ITokenBlacklistCache 可替换）
+        if (await _blacklistCache.ContainsAsync(jti, ct))
             throw new AuthenticationException("TOKEN_REVOKED");
         var blacklisted = await BlacklistDataService.GetByJtiAsync(jti, ct);
         if (blacklisted != null)
         {
-            _cache.Set(cacheKey, true, TimeSpan.FromSeconds(BlacklistCacheSeconds));
+            await _blacklistCache.SetAsync(jti, blacklisted.ExpiresAt, ct);
             throw new AuthenticationException("TOKEN_REVOKED");
         }
 
@@ -306,26 +304,75 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
     {
         if (string.IsNullOrWhiteSpace(jti)) return;
 
-        var cacheKey = "auth:blacklist:" + jti;
         var existing = await BlacklistDataService.GetByJtiAsync(jti, ct);
-        if (existing != null) return; // 幂等
+        if (existing != null)
+        {
+            // 幂等：已有黑名单行——仍回填缓存命中（TTL 受 min(expiresAt, 45s) 约束）
+            await _blacklistCache.SetAsync(jti, existing.ExpiresAt, ct);
+            return;
+        }
 
         // AC-08（V0.13.1，评审 P1-3）黑名单 TTL 适配：ExpiresAt 覆盖 token 全生命——
         //   ① 调用方持验签结果传 token 实际 exp（logout 链路 ambient 已带，L321 透传）= 精准覆盖（含 7d 长时态）；
         //   ② 缺省（纯 jti 撤销、无载荷）按签发语义保守回退 LongLivedTokenExpirationDays 天
         //      （任何签发形态均覆盖——黑名单行 jti 唯一只增，多留不早删无副作用，防清理任务提前删除失效行）。
         var now = DateTime.UtcNow;
+        var expiresAt = tokenExpiresAt ?? now.AddDays(_options.Value.LongLivedTokenExpirationDays);
         await BlacklistDataService.CreateAsync(new AuthTokenBlacklistEntity
         {
             Jti = jti,
             // AC-11（B 档）：可选 userId 参数（logout 链路带上下文传入）——黑名单行落真实归属者，
             // 替代原空串（审计留痕受益：UserId 可追溯撤销来源账号）；默认 null 保持既有调用零改动
             UserId = userId ?? "",
-            ExpiresAt = tokenExpiresAt ?? now.AddDays(_options.Value.LongLivedTokenExpirationDays),
+            ExpiresAt = expiresAt,
             RevokedAt = now,
             Reason = reason
         }, ct);
-        _cache.Set(cacheKey, true, TimeSpan.FromSeconds(BlacklistCacheSeconds));
+        await _blacklistCache.SetAsync(jti, expiresAt, ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> RevokeAllForUserAsync(string userId, string reason = "security", CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ArgumentException("userId 不能为空", nameof(userId));
+
+        var now = DateTime.UtcNow;
+        // ① 先取该用户全部未过期 refresh 行（含已轮转撤销行——其 jti 对应的旧 access token 可能尚未过期，
+        //    仍须进黑名单；撤销后/轮转后行仍在表内，须在 RevokeAllByUserId 之前捕获全部 jti）
+        var active = await RefreshTokenDataService.EntitySelectAsync(
+            r => r.UserId == userId && r.ExpiresAt > now,
+            0, int.MaxValue, q => q.OrderByDescending(r => r.CreateTime), ct);
+
+        // ② 全部未撤销 refresh 标记撤销（reuse 检测语义）
+        await RefreshTokenDataService.RevokeAllByUserIdAsync(userId, ct);
+
+        // ③ 逐条幂等写黑名单（保守覆盖长时态 access——与 RevokeTokenAsync 缺省回退同源 LongLivedTokenExpirationDays）
+        var expiresAt = now.AddDays(_options.Value.LongLivedTokenExpirationDays);
+        var written = 0;
+        foreach (var row in active)
+        {
+            if (string.IsNullOrWhiteSpace(row.Jti)) continue;
+            if (await BlacklistDataService.GetByJtiAsync(row.Jti, ct) is not null)
+            {
+                await _blacklistCache.SetAsync(row.Jti, expiresAt, ct);
+                continue;
+            }
+            await BlacklistDataService.CreateAsync(new AuthTokenBlacklistEntity
+            {
+                Jti = row.Jti,
+                UserId = userId,
+                ExpiresAt = expiresAt,
+                RevokedAt = now,
+                Reason = reason,
+            }, ct);
+            await _blacklistCache.SetAsync(row.Jti, expiresAt, ct);
+            written++;
+        }
+
+        // ④ TokenVersion++（并发/后续 refresh 失配；不存在 uid 影响 0 行不抛）
+        await AccountDataService.IncrementTokenVersionAsync(userId, ct);
+        return written;
     }
 
     // Oracle5（2026-10-24 ambient 方案 A）：/verify、/logout 生成化数据源——读取中间件写入的当前令牌

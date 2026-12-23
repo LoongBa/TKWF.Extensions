@@ -64,6 +64,12 @@ public class AuthCenterEndpointOptions
     /// <summary>JWKS 公钥元数据端点开关（GET {prefix}/jwks——v0.20.0 P3-4；仅导出验证公钥，默认 true）。</summary>
     public bool JwksEndpointEnabled { get; set; } = true;
 
+    /// <summary>管理端 API 端点开关（V0.21.0——<c>GET/POST/DELETE /admin/accounts*</c> 6 端点；
+    /// **默认 false（opt-in 暴露）**——特权运维面仅在消费方显式开启时挂载；开启后仍须领域权限
+    /// <c>AuthCenter.Admin</c>（+ Permissions 启用）方可调用（领域门面 fail-closed 双保险）。
+    /// P13：本键只控 HTTP 暴露面，领域安全（权限判定/级联语义）不受影响。</summary>
+    public bool AdminAccountsEndpointsEnabled { get; set; } = false;
+
     /// <summary>业务兑票端点开关（POST {prefix}/login/ticket/redeem——V0.14.0；纯兑票返回 FederatedTicketPayload
     /// 明文 11 字段 + extensions，不建会话不发 token；消费方为 DMP Merchant 后端服务间调用；
     /// 验票失败 → 400 TICKET_INVALID / 冻结禁用 → 400 ACCOUNT_FROZEN|ACCOUNT_DISABLED / 频控 → 429 / 未装配 → 503）。</summary>

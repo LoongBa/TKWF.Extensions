@@ -45,6 +45,17 @@ public interface ITokenService : IDomainService
     Task RevokeTokenAsync(string jti, string reason, string? userId = null, DateTime? tokenExpiresAt = null, CancellationToken ct = default);
 
     /// <summary>
+    /// 按 UserId 批量撤销全部有效令牌（V0.21.0——安全事件/管理端「强制下线」）：
+    /// ① 该用户全部未撤销 refresh 标记撤销（<c>RevokeAllByUserIdAsync</c>）；
+    /// ② 对活跃 refresh 行的 jti（= 对应 access token 的 jti，签发时同源落库）逐条幂等写黑名单
+    ///    （ExpiresAt = now + LongLivedTokenExpirationDays 保守覆盖长时态 access；已存在/已过期/已撤销跳过）；
+    /// ③ TokenVersion++（并发/后续 refresh 失配）。
+    /// <para>返回本次新写入黑名单条数（幂等：二次调用 0；不存在 uid 返回 0 不抛）。黑名单行只增（自然过期回收走清理任务）。</para>
+    /// <para>非端点方法（内部/管理端能力；REST 管理端点经为 <c>POST /admin/accounts/{uid}/revoke-tokens</c>）。</para>
+    /// </summary>
+    Task<int> RevokeAllForUserAsync(string userId, string reason = "security", CancellationToken ct = default);
+
+    /// <summary>
     /// 当前请求 Bearer 验签产物（Oracle5 2026-10-24 ambient 方案 A——/verify 内省数据源）。
     /// 经框架 <see cref="TKW.Framework.Domain.Web.Authentication.ITokenVerificationContext"/> 读中间件写入的
     /// 当前令牌 jti/userId/authType/exp；请求非 Bearer 认证时 null → 抛

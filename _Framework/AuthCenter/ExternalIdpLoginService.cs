@@ -2,11 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
+using TKW.Framework.Utility.RateLimitChecks;
 
 namespace TKWF.Ext.AuthCenter;
 
@@ -33,6 +36,9 @@ public sealed class ExternalIdpLoginService : DomainServiceBase, IExternalIdpLog
     private const string ChannelIdRequired = "EXTERNAL_CHANNEL_ID_REQUIRED";
 
     private readonly ILogger<ExternalIdpLoginService> _logger;
+    private readonly IOptions<AuthCenterOptions> _options;
+    private readonly IRateLimitCheck _rateLimit;
+    private readonly IHttpContextAccessor? _httpContextAccessor;
 
     // DI004 铁律：领域服务经 User.Use<T>() 懒加载（守卫工厂帧内解析——桥接/编排全为守卫工厂门面）
     private IExternalIdpAuthenticator? _externalAuth;
@@ -40,14 +46,32 @@ public sealed class ExternalIdpLoginService : DomainServiceBase, IExternalIdpLog
     private IFederatedLoginOrchestrator? _orchestrator;
     private IFederatedLoginOrchestrator Orchestrator => _orchestrator ??= User.Use<IFederatedLoginOrchestrator>();
 
-    public ExternalIdpLoginService(IDomainUser user, ILogger<ExternalIdpLoginService> logger) : base(user)
+    public ExternalIdpLoginService(
+        IDomainUser user,
+        IOptions<AuthCenterOptions> options,
+        IRateLimitCheck rateLimit,
+        IHttpContextAccessor? httpContextAccessor,
+        ILogger<ExternalIdpLoginService> logger) : base(user)
     {
+        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _rateLimit = rateLimit ?? throw new ArgumentNullException(nameof(rateLimit));
+        _httpContextAccessor = httpContextAccessor;
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <inheritdoc />
     public async Task<TokenResponse> LoginAsync(string channelType, IReadOnlyDictionary<string, string?> parameters, CancellationToken ct = default)
     {
+        // V0.21.0 AC-02 遗留：IP 维度前置点检查（领域层单一承载——AuthCenter 内建 /login/external/{channelType} 路由域；
+        // Federation /feberation/* 为独立路由域，当前无此端点频控实现，不存在双源）
+        // key ext:login:{ip} 独立桶（不与 ext:ticket / ext:ticket-redeem / login-ip / sms-ip 互挤）；阈值复用既有
+        // OAuthPerMinutePerIp（默认 10/min，v0.21.0 由审计观察激活为前置拦截）；IP 取服务端 RemoteIpAddress（防伪造）。
+        var ipAddress = _httpContextAccessor?.HttpContext?.Connection?.RemoteIpAddress?.ToString();
+        var ipKey = string.IsNullOrWhiteSpace(ipAddress) ? "unknown" : ipAddress;
+        var limit = _options.Value.LoginProtection.OAuthPerMinutePerIp;
+        if (!_rateLimit.TryAcquire($"ext:login:{ipKey}", limit, TimeSpan.FromMinutes(1), out _))
+            throw new RateLimitedException(0, $"ext:login:{ipKey}") { ErrorCode = "EXTERNAL_IDP_RATE_LIMITED" };
+
         try
         {
             // ① 桥接认证（fail-hard——Federation 未装配 → User.Use<IExternalIdpAuthenticator>() 抛守卫，下方捕获转 503）

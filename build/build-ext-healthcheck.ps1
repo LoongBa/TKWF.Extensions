@@ -167,6 +167,7 @@ $script:CheckCatalog = @(
     @{ Id = 'HK-D2'; Name = '指南中 API 类型存在性' }
     @{ Id = 'HK-D3'; Name = '指南配置键与代码一致' }
     @{ Id = 'HK-D4'; Name = '扩展目录完整性（catalog/index/schema/manifest）' }
+    @{ Id = 'HK-D5'; Name = '适配覆盖（breaking release 须有适配文档或明确 none）' }
     @{ Id = 'HK-E1'; Name = 'tag 命名规范' }
     @{ Id = 'HK-E2'; Name = 'CPM/框架基线一致性' }
     @{ Id = 'HK-E3'; Name = '部署 refs 一致性（只读）' }
@@ -1009,6 +1010,24 @@ function Invoke-HKD4 {
     }
 }
 
+function Invoke-HKD5 {
+    # 适配覆盖棘轮：最新 release breaking=true 须有 adaptation.doc，或 required=none（经评估无需适配）
+    $catDir = Join-Path $Repo 'catalog/v1'
+    $extDir = Join-Path $catDir 'extensions'
+    if (-not (Test-Path -LiteralPath $extDir)) { return }
+    foreach ($f in Get-ChildItem -LiteralPath $extDir -Filter *.json -File) {
+        try { $d = (Read-Text $f.FullName) | ConvertFrom-Json } catch { continue }
+        $la = $d.latestAdaptation
+        if (-not $la) { continue }
+        if (-not $la.breaking) { continue }
+        $req = [string]$la.required
+        $doc = $null
+        if ($d.releases -and @($d.releases).Count -gt 0) { $doc = @($d.releases)[0].adaptation.doc }
+        if (-not $doc -and $req -ne 'none') {
+            Add-Finding 'HK-D5' 'P2' 'breaking release 缺适配文档' $d.id "latest $($d.released.version) breaking=true，adaptation.doc=null 且 required=$req" '补 docs/适配通知 front matter 或标 status:none'
+        }
+    }
+}
 function Invoke-HKE1 {
     $legacyPrefixes = @('Authentication', 'UserCenter', 'UserCenter.Abstractions', 'SSO', 'KeyStore')
     foreach ($t in $script:Tags) {
@@ -1269,7 +1288,7 @@ function Invoke-HKF2 {
 $started = Get-Date
 $l0Checks = @('Invoke-HKA1', 'Invoke-HKA2', 'Invoke-HKA3', 'Invoke-HKC1', 'Invoke-HKC2', 'Invoke-HKC4', 'Invoke-HKE1', 'Invoke-HKG2')
 $l1Checks = $l0Checks + @('Invoke-HKA4', 'Invoke-HKA5', 'Invoke-HKA6', 'Invoke-HKA7', 'Invoke-HKB1', 'Invoke-HKB2', 'Invoke-HKB3', 'Invoke-HKB4', 'Invoke-HKB5',
-    'Invoke-HKC3', 'Invoke-HKD1', 'Invoke-HKD2', 'Invoke-HKD3', 'Invoke-HKD4', 'Invoke-HKE2', 'Invoke-HKE3', 'Invoke-HKE4', 'Invoke-HKF3', 'Invoke-HKG1', 'Invoke-HKG3', 'Invoke-HKG4')
+    'Invoke-HKC3', 'Invoke-HKD1', 'Invoke-HKD2', 'Invoke-HKD3', 'Invoke-HKD4', 'Invoke-HKD5', 'Invoke-HKE2', 'Invoke-HKE3', 'Invoke-HKE4', 'Invoke-HKF3', 'Invoke-HKG1', 'Invoke-HKG3', 'Invoke-HKG4')
 $checks = if ($Mode -eq 'L0') { $l0Checks } else { $l1Checks }
 if ($WithBuild) { $checks += 'Invoke-HKF1' }
 if ($WithTests) { $checks += 'Invoke-HKF2' }

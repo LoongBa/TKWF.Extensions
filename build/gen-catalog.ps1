@@ -30,6 +30,7 @@ param(
     [string]$RepoRoot = (Get-Location).Path,
     [switch]$Check,
     [switch]$SkipScan,
+    [switch]$CheckNuget,
     [int]$MaxReleases = 5,
     [string]$OutDir
 )
@@ -63,6 +64,22 @@ $script:Warnings = [System.Collections.Generic.List[object]]::new()
 $script:Errors = [System.Collections.Generic.List[object]]::new()
 function Add-Warn($code, $msg, $where) { $script:Warnings.Add([pscustomobject]@{ code = $code; msg = $msg; where = $where }) }
 function Add-Err($code, $msg, $where) { $script:Errors.Add([pscustomobject]@{ code = $code; msg = $msg; where = $where }) }
+
+# nuget.org flatcontainer 可用性（离线/失败 → unknown，不静默判 false）
+$script:NugetCache = @{}
+function Test-NugetVersion([string]$packageId, [string]$version) {
+    if (-not $packageId -or -not $version) { return 'unknown' }
+    $key = "$packageId@$version"
+    if ($script:NugetCache.ContainsKey($key)) { return $script:NugetCache[$key] }
+    $result = 'unknown'
+    try {
+        $u = "https://api.nuget.org/v3-flatcontainer/$($packageId.ToLower())/index.json"
+        $resp = Invoke-RestMethod -Uri $u -TimeoutSec 15 -ErrorAction Stop
+        if ($resp.versions -contains $version) { $result = $true } else { $result = $false }
+    } catch { $result = 'unknown' }
+    $script:NugetCache[$key] = $result
+    return $result
+}
 
 Push-Location $repo
 try {
@@ -294,7 +311,8 @@ try {
         if ($pkgTags.Count -gt 0) {
             $latest = $pkgTags[0]
             $d = (git for-each-ref "refs/tags/$($latest.tag)" --format='%(creatordate:short)').Trim()
-            $released = [ordered]@{ version = $latest.version; tag = $latest.tag; date = $d; nuget = 'unknown' }
+            $nugetVal = if ($CheckNuget) { Test-NugetVersion $pkgId $latest.version } else { 'unknown' }
+            $released = [ordered]@{ version = $latest.version; tag = $latest.tag; date = $d; nuget = $nugetVal }
             # head
             $ahead = 0
             try { $ahead = [int]((git rev-list --count "$($latest.tag)..HEAD" -- $dir) | Out-String).Trim() } catch { }

@@ -155,9 +155,6 @@ internal static class WeChatOperationsEndpointHost
             return Task.FromResult<WeChatSelfMenuInfoResult?>(null);
         }
 
-        public Task<string?> GetSnapshotAsync(string channelId, CancellationToken ct = default)
-            => Task.FromResult<string?>(null);
-
         public Task<IReadOnlyList<MenuVersionEntity>> ListVersionsAsync(string channelId, CancellationToken ct = default)
         {
             ListVersionsInvoked = true;
@@ -169,9 +166,6 @@ internal static class WeChatOperationsEndpointHost
             RollbackInvoked = true;
             return Task.FromResult<WeChatSelfMenuInfoResult?>(null);
         }
-
-        public Task DeleteAsync(string channelId, CancellationToken ct = default)
-            => Task.CompletedTask;
 
         public Task<IReadOnlyList<string>> GetClickKeysAsync(string channelId, CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
@@ -202,12 +196,6 @@ internal static class WeChatOperationsEndpointHost
             DeleteInvoked = true;
             return Task.FromResult(true);
         }
-
-        public Task<ReplyRuleEntity?> GetWelcomeAsync(string channelId, CancellationToken ct = default)
-            => Task.FromResult<ReplyRuleEntity?>(null);
-
-        public Task<ReplyRuleEntity?> GetDefaultAsync(string channelId, CancellationToken ct = default)
-            => Task.FromResult<ReplyRuleEntity?>(null);
     }
 
     /// <summary>素材门面 Fake——Invoked 捕获 + 空素材列表。</summary>

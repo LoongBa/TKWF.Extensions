@@ -170,7 +170,8 @@ public class MenuServiceTests : WeChatOperationsTestHost
 
         await RunInFrameAsync(provider, user, async () =>
         {
-            await service.DeleteAsync("ch-menu", ct: TestContext.Current.CancellationToken);
+            var internalService = user.Use<IMenuInternalService>();
+            await internalService.DeleteAsync("ch-menu", ct: TestContext.Current.CancellationToken);
             return true;
         });
 

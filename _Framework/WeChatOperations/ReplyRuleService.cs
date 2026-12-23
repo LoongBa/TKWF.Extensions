@@ -38,24 +38,30 @@ public interface IReplyRuleService : IDomainService
     [RequirePermission("WeChatOperations.Manage")]
     [ApiExpose(RestRoute = "/rules/{ruleId}", RestMethod = "DELETE", ExposeGraphQL = false)]
     Task<bool> DeleteReplyRuleAsync(long ruleId, CancellationToken ct = default);
+}
 
+/// <summary>
+/// 回复规则内部能力 C# 接口（V0.12.0——非 catalog 契约面 / 不驻 wire：无 <c>[GenerateController]</c>，不生成 REST/GraphQL）。
+/// <para>wire 替代路径：<c>ListReplyRulesAsync(channelId, sceneType: 1/11)</c>；实现类方法
+/// <c>[GenerateIgnore]</c> 阻断 B4 默认暴露。对齐 ADR-WeChatOperations-内部编排入口不驻契约面。</para>
+/// </summary>
+public interface IReplyRuleInternalService : IDomainService
+{
     /// <summary>关注欢迎语规则（SceneType=Subscribe——单条；风格最受欢迎的 SortOrder 最小）。
-    /// <para><c>ExposeRest=false</c>：欢迎语/默认兜底规则为规则列表内部语义（消费方经 ListReplyRulesAsync 过滤获取），不生成 REST 端点。</para></summary>
+    /// <para>内部能力：非 wire；wire 替代路径 = <see cref="IReplyRuleService.ListReplyRulesAsync"/>(sceneType: 1)。</para></summary>
     [RequirePermission("WeChatOperations.Query")]
-    [ApiExpose(ExposeRest = false, ExposeGraphQL = false)]
     Task<ReplyRuleEntity?> GetWelcomeAsync(string channelId, CancellationToken ct = default);
 
     /// <summary>默认兜底规则（SceneType=Default——未命中关键词/场景时用）。
-    /// <para><c>ExposeRest=false</c>：同 <see cref="GetWelcomeAsync"/> 内部语义，不生成 REST 端点。</para></summary>
+    /// <para>内部能力：非 wire；wire 替代路径 = <see cref="IReplyRuleService.ListReplyRulesAsync"/>(sceneType: 11)。</para></summary>
     [RequirePermission("WeChatOperations.Query")]
-    [ApiExpose(ExposeRest = false, ExposeGraphQL = false)]
     Task<ReplyRuleEntity?> GetDefaultAsync(string channelId, CancellationToken ct = default);
 }
 
 /// <inheritdoc />
 [DiContractIgnore]
 [GenerateController]
-public sealed class ReplyRuleService : DomainServiceBase, IReplyRuleService
+public sealed class ReplyRuleService : DomainServiceBase, IReplyRuleService, IReplyRuleInternalService
 {
     private ReplyRuleEntityDataService? _ds;
     private ReplyRuleEntityDataService Ds => _ds ??= User.Use<ReplyRuleEntityDataService>();
@@ -128,10 +134,12 @@ public sealed class ReplyRuleService : DomainServiceBase, IReplyRuleService
     }
 
     /// <inheritdoc />
+    [GenerateIgnore]
     public async Task<ReplyRuleEntity?> GetWelcomeAsync(string channelId, CancellationToken ct = default)
         => await Ds.EntityGetAsync(r => r.ChannelId == channelId && r.SceneType == 1 && r.IsEnabled, ct);
 
     /// <inheritdoc />
+    [GenerateIgnore]
     public async Task<ReplyRuleEntity?> GetDefaultAsync(string channelId, CancellationToken ct = default)
         => await Ds.EntityGetAsync(r => r.ChannelId == channelId && r.SceneType == 11 && r.IsEnabled, ct);
 }

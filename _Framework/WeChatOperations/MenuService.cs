@@ -46,12 +46,6 @@ public interface IMenuService : IDomainService
     [ApiExpose(RestRoute = "/channels/{channelId}/menu", RestMethod = "POST")]
     Task<WeChatSelfMenuInfoResult?> PublishAsync(string channelId, PublishMenuRequest request, CancellationToken ct = default);
 
-    /// <summary>本地基准快照（MenuSnapshot——最近一次发布/拉取确认的完整 JSON；无 → null）。
-    /// <para><c>ExposeRest=false</c>：快照原子读取为内部能力（click key 收集数据源），不生成 REST 端点——对齐既有 15 端点映射。</para></summary>
-    [RequirePermission("WeChatOperations.Query")]
-    [ApiExpose(ExposeRest = false, ExposeGraphQL = false)]
-    Task<string?> GetSnapshotAsync(string channelId, CancellationToken ct = default);
-
     /// <summary>版本历史（MenuVersion——按 VersionNo 升序；回滚数据源列表）。
     /// <para>REST：<c>GET /api/wechat-ops/channels/{channelId}/menu/versions</c>。</para></summary>
     [RequirePermission("WeChatOperations.Query")]
@@ -64,12 +58,6 @@ public interface IMenuService : IDomainService
     [ApiExpose(RestRoute = "/channels/{channelId}/menu/rollback", RestMethod = "POST")]
     Task<WeChatSelfMenuInfoResult?> RollbackAsync(string channelId, RollbackMenuRequest request, CancellationToken ct = default);
 
-    /// <summary>删除当前自定义菜单（menu/delete + PublishLog Delete 审计——本地快照/版本保留可追溯）。
-    /// <para><c>ExposeRest=false</c>：删除为高操作权限能力，对齐既有 15 端点映射（现无删除端点）不新增暴露面。</para></summary>
-    [RequirePermission("WeChatOperations.Manage")]
-    [ApiExpose(ExposeRest = false, ExposeGraphQL = false)]
-    Task DeleteAsync(string channelId, CancellationToken ct = default);
-
     /// <summary>菜单树 click 类型按钮标识列表（递归收集 click 按钮 Key——DMP-Lite 5.4 自动生成映射行；
     /// 数据源 = 本地基准快照 JSON（<see cref="MenuSnapshotEntity.MenuJson"/>——发布/拉取确认的结构化 poco 序列化）；
     /// 快照空/解析失败 → 空列表）。
@@ -81,10 +69,28 @@ public interface IMenuService : IDomainService
     Task<IReadOnlyList<string>> GetClickKeysAsync(string channelId, CancellationToken ct = default);
 }
 
+/// <summary>
+/// 菜单内部能力 C# 接口（V0.12.0——非 catalog 契约面 / 不驻 wire：无 <c>[GenerateController]</c>，不生成 REST/GraphQL）。
+/// <para>对齐 ADR-WeChatOperations-内部编排入口不驻契约面：「wire 契约只承载 wire 方法」——本接口方法为
+/// 内部能力（<see cref="IMenuService"/> 契约面外），实现类方法以 <c>[GenerateIgnore]</c> 阻断 B4 默认暴露。</para>
+/// </summary>
+public interface IMenuInternalService : IDomainService
+{
+    /// <summary>本地基准快照（MenuSnapshot——最近一次发布/拉取确认的完整 JSON；无 → null）。
+    /// <para>内部能力：<see cref="MenuService.PublishAsync"/> / <see cref="MenuService.GetClickKeysAsync"/> 数据源；非 wire（无 REST/GraphQL）。</para></summary>
+    [RequirePermission("WeChatOperations.Query")]
+    Task<string?> GetSnapshotAsync(string channelId, CancellationToken ct = default);
+
+    /// <summary>删除当前自定义菜单（menu/delete + PublishLog Delete 审计——本地快照/版本保留可追溯）。
+    /// <para>内部能力（能力保全）：高操作权限，无 wire 消费证据——非 wire（无 REST/GraphQL）。</para></summary>
+    [RequirePermission("WeChatOperations.Manage")]
+    Task DeleteAsync(string channelId, CancellationToken ct = default);
+}
+
 /// <inheritdoc />
 [DiContractIgnore]
 [GenerateController]
-public sealed class MenuService : DomainServiceBase, IMenuService
+public sealed class MenuService : DomainServiceBase, IMenuService, IMenuInternalService
 {
     private readonly WeChatApiClient _apiClient;
     private readonly ITransactionManager _transactionManager;
@@ -188,6 +194,7 @@ public sealed class MenuService : DomainServiceBase, IMenuService
     }
 
     /// <inheritdoc />
+    [GenerateIgnore]
     public async Task<string?> GetSnapshotAsync(string channelId, CancellationToken ct = default)
     {
         var snap = await SnapDs.EntityGetAsync(s => s.ChannelId == channelId, ct);
@@ -213,6 +220,7 @@ public sealed class MenuService : DomainServiceBase, IMenuService
     }
 
     /// <inheritdoc />
+    [GenerateIgnore]
     public async Task DeleteAsync(string channelId, CancellationToken ct = default)
     {
         var cfg = await ResolveConfigAsync(channelId, ct);

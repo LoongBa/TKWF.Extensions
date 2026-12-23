@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Reflection;
 using TKW.Framework.CodeGeneration;
+using TKW.Framework.Domain.Interfaces;
 using TKWF.Ext.WeChatChannels;
 using TKWF.Ext.WeChatOperations;
 
@@ -74,6 +75,83 @@ public class ConsumerContractShapeTests
             "TKWF.Ext.WeChatOperations.GatewayRouteResult",
             route!.ReturnType.IsGenericType ? route.ReturnType.GetGenericArguments()[0].FullName : route.ReturnType.FullName);
         Assert.Equal("TKWF.Federation.WeChat.WechatEventContext", route.GetParameters()[0].ParameterType.FullName);
+    }
+
+    /// <summary>V0.12.0 契约面收缩：4 个非 wire 方法撤出 catalog 契约面（迁入非 catalog 内部 C# 接口 + 类方法
+    /// [GenerateIgnore]）；DeleteReplyRuleAsync 保留（V0.11.0 T40 REST 真实消费）。</summary>
+    [Fact]
+    public void Contract_WireFacades_ExcludeInternalMethods_MovedToInternalInterfaces()
+    {
+        var menuWire = typeof(IMenuService).GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .Select(m => m.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        Assert.Equal(new[]
+        {
+            "GetClickKeysAsync", "GetCurrentAsync", "ListVersionsAsync", "PublishAsync", "RollbackAsync"
+        }.OrderBy(n => n, StringComparer.Ordinal), menuWire);
+        Assert.Null(typeof(IMenuService).GetMethod("GetSnapshotAsync"));
+        Assert.Null(typeof(IMenuService).GetMethod("DeleteAsync"));
+
+        var replyWire = typeof(IReplyRuleService).GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .Select(m => m.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        Assert.Equal(new[]
+        {
+            "DeleteReplyRuleAsync", "ListReplyRulesAsync", "SaveReplyRuleAsync"
+        }.OrderBy(n => n, StringComparer.Ordinal), replyWire);
+        Assert.Null(typeof(IReplyRuleService).GetMethod("GetWelcomeAsync"));
+        Assert.Null(typeof(IReplyRuleService).GetMethod("GetDefaultAsync"));
+
+        // 内部 C# 接口承载能力（`: IDomainService`，非 catalog 契约）
+        Assert.NotNull(typeof(IMenuInternalService).GetMethod("GetSnapshotAsync"));
+        Assert.NotNull(typeof(IMenuInternalService).GetMethod("DeleteAsync"));
+        Assert.NotNull(typeof(IReplyRuleInternalService).GetMethod("GetWelcomeAsync"));
+        Assert.NotNull(typeof(IReplyRuleInternalService).GetMethod("GetDefaultAsync"));
+        Assert.True(typeof(IDomainService).IsAssignableFrom(typeof(IMenuInternalService)));
+        Assert.True(typeof(IDomainService).IsAssignableFrom(typeof(IReplyRuleInternalService)));
+
+        // 内部接口不进 SG1b catalog（逃逸断言）；wire 门面仍在 catalog
+        Assert.DoesNotContain("TKWF.Ext.WeChatOperations.IMenuInternalService", TKW.Framework.SourceGen.GeneratedControllerRegistrations.InterfaceNames);
+        Assert.DoesNotContain("TKWF.Ext.WeChatOperations.IReplyRuleInternalService", TKW.Framework.SourceGen.GeneratedControllerRegistrations.InterfaceNames);
+        Assert.Contains("TKWF.Ext.WeChatOperations.IMenuService", TKW.Framework.SourceGen.GeneratedControllerRegistrations.InterfaceNames);
+        Assert.Contains("TKWF.Ext.WeChatOperations.IReplyRuleService", TKW.Framework.SourceGen.GeneratedControllerRegistrations.InterfaceNames);
+
+        // 迁出方法在实现类上标 [GenerateIgnore]（C1 硬闸门，防 B4 默认发射 REST）
+        foreach (var methodName in new[] { "GetSnapshotAsync", "DeleteAsync" })
+        {
+            var m = typeof(MenuService).GetMethod(methodName)!;
+            Assert.NotNull(m.GetCustomAttribute<TKW.Framework.CodeGeneration.GenerateIgnoreAttribute>());
+        }
+        foreach (var methodName in new[] { "GetWelcomeAsync", "GetDefaultAsync" })
+        {
+            var m = typeof(ReplyRuleService).GetMethod(methodName)!;
+            Assert.NotNull(m.GetCustomAttribute<TKW.Framework.CodeGeneration.GenerateIgnoreAttribute>());
+        }
+        // 内部接口方法无 ApiExpose（非 wire）；权限特性保留（PermissionFilter 按被调用接口方法特性判定，不得丢）
+        Assert.Empty(typeof(IMenuInternalService).GetMethods().SelectMany(m => m.GetCustomAttributes<ApiExposeAttribute>()));
+        Assert.Empty(typeof(IReplyRuleInternalService).GetMethods().SelectMany(m => m.GetCustomAttributes<ApiExposeAttribute>()));
+        Assert.Equal(new[] { "WeChatOperations.Query" }, PermissionKeys(typeof(IMenuInternalService).GetMethod("GetSnapshotAsync")!));
+        Assert.Equal(new[] { "WeChatOperations.Manage" }, PermissionKeys(typeof(IMenuInternalService).GetMethod("DeleteAsync")!));
+        Assert.Equal(new[] { "WeChatOperations.Query" }, PermissionKeys(typeof(IReplyRuleInternalService).GetMethod("GetWelcomeAsync")!));
+        Assert.Equal(new[] { "WeChatOperations.Query" }, PermissionKeys(typeof(IReplyRuleInternalService).GetMethod("GetDefaultAsync")!));
+
+        // 声明顺序锚定：wire 接口居首（catalog 断言已由 InterfaceNames 锁定，若顺序颠倒 catalog 将含内部接口名而失败）
+        var menuIfaces = typeof(MenuService).GetInterfaces();
+        Assert.True(Array.IndexOf(menuIfaces, typeof(IMenuService)) < Array.IndexOf(menuIfaces, typeof(IMenuInternalService)));
+        var replyIfaces = typeof(ReplyRuleService).GetInterfaces();
+        Assert.True(Array.IndexOf(replyIfaces, typeof(IReplyRuleService)) < Array.IndexOf(replyIfaces, typeof(IReplyRuleInternalService)));
+    }
+
+    /// <summary>V0.12.0 端点总数机械断言：扩展仓 wire 端点（[ApiExpose] + RestRoute 非空）恰 38 条不变。</summary>
+    [Fact]
+    public void Contract_WireEndpoints_TotalCount_Remains38()
+    {
+        var asm = typeof(IMenuService).Assembly;
+        var endpoints = asm.GetTypes()
+            .Where(t => t.IsInterface && t.Namespace == "TKWF.Ext.WeChatOperations")
+            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+            .Select(m => m.GetCustomAttribute<ApiExposeAttribute>())
+            .Where(a => a is not null && a.RestRoute is not null)
+            .ToList();
+        Assert.Equal(38, endpoints.Count);
     }
 
     /// <summary>V0.10.1 反向治理（oracle-pro6 裁决）：3 争议方法（DMP AdminUI 真实业务消费）REST 面恢复——

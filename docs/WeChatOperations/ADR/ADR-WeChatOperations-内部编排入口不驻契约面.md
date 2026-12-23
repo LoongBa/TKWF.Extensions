@@ -68,6 +68,20 @@
 | handler 行为 | 零逻辑变化 | WeChatOperations 207 全绿 |
 | 测试 | 路由/幂等/宿主 9 文件适配 + Consumer 4 断言 | 全绿 |
 
+### V0.12.0 延伸议题收口（2026-12-24）——契约面收缩逐方法裁定
+
+| 方法 | 裁定 | 理由 |
+|---|---|---|
+| `IMenuService.GetSnapshotAsync` | 撤出契约面 → `IMenuInternalService`（类方法 `[GenerateIgnore]`） | 内部能力（`PublishAsync`/`GetClickKeysAsync` 数据源），无 wire 消费证据 |
+| `IMenuService.DeleteAsync` | 撤出契约面 → `IMenuInternalService`（类方法 `[GenerateIgnore]`） | **能力保全**（menu/delete + PublishLog 审计真实平台能力）但零内部调用/无 wire 消费证据（原 V0.10.1 延伸议题） |
+| `IReplyRuleService.DeleteReplyRuleAsync` | **保留**契约面 | V0.11.0 T40 已补 `DELETE /rules/{ruleId}`，DMP AdminUI 真实 wire 消费证据（wire 方法给 wire 面） |
+| `IReplyRuleService.GetWelcomeAsync` | 撤出 → `IReplyRuleInternalService`（类方法 `[GenerateIgnore]`） | 内部语义，无 wire 消费；wire 替代 `ListReplyRulesAsync(sceneType: 1)` |
+| `IReplyRuleService.GetDefaultAsync` | 撤出 → `IReplyRuleInternalService`（类方法 `[GenerateIgnore]`） | 内部语义，无 wire 消费；wire 替代 `ListReplyRulesAsync(sceneType: 11)` |
+
+- 结构：两内部接口（`IMenuInternalService`/`IReplyRuleInternalService`，`: IDomainService`，非 catalog 契约）对齐 `IMessageGatewayService`/`IWeChatMessageRouter` 单实现双接口先例（wire 接口居首 + Initializer 双 `AddConstructibleService` + 类方法 `[GenerateIgnore]` 防 B4 默认发射 CS1061）。
+- 破坏性：C# 面方法移除（minor v0.12.0 内部测试期断代，无 Obsolete 垫片）；wire 面/REST/GraphQL/SG3 **零变化**（38 端点）。
+- 验证：WeChatOperations 262 + Consumer 11 全绿（新增方法数 5/3、内部接口逃逸 catalog、`[GenerateIgnore]`、38 端点计数断言）。
+
 ## 变更记录
 
 | 日期 | 变更 |

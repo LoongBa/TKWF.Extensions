@@ -114,7 +114,9 @@ public class WeChatOperationsExtensionInitializer<TUserInfo> : ExtensionInitiali
         // 门面（ADR90 正确路线——接口可构造守卫工厂 + 实现类 throw-factory；消费方 User.Use<接口>() 解析）
         // V0.9.0 拆分：IChannelConfigService 已下沉 WeChatChannels（本行删除——依赖双白名单）
         services.AddConstructibleService<IMenuService, MenuService>();
+        services.AddConstructibleService<IMenuInternalService, MenuService>();
         services.AddConstructibleService<IReplyRuleService, ReplyRuleService>();
+        services.AddConstructibleService<IReplyRuleInternalService, ReplyRuleService>();
         services.AddConstructibleService<IMaterialService, MaterialService>();
         services.AddConstructibleService<ISubscriptionStatService, SubscriptionStatService>();
         services.AddConstructibleService<ILogQueryService, LogQueryService>();

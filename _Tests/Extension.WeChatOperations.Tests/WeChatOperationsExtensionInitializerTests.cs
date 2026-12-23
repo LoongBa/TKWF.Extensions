@@ -39,7 +39,9 @@ public class WeChatOperationsExtensionInitializerTests
     /// 进程内路由编排接口与 IMessageGatewayService 单实现双注册，同形态同断言）。</summary>
     [Theory]
     [InlineData(typeof(IMenuService))]
+    [InlineData(typeof(IMenuInternalService))]
     [InlineData(typeof(IReplyRuleService))]
+    [InlineData(typeof(IReplyRuleInternalService))]
     [InlineData(typeof(IMaterialService))]
     [InlineData(typeof(ISubscriptionStatService))]
     [InlineData(typeof(ILogQueryService))]
@@ -88,8 +90,12 @@ public class WeChatOperationsExtensionInitializerTests
     }
 
     /// <summary>接口构造工厂的 CurrentAopUser 守卫——非 User.Use&lt;T&gt;() 调用链内解析即抛（DI004 运行期兜底）。</summary>
-    [Fact]
-    public void InterfaceFactory_OutsideUseScope_Throws()
+    [Theory]
+    [InlineData(typeof(IMenuService))]
+    [InlineData(typeof(IMenuInternalService))]
+    [InlineData(typeof(IReplyRuleService))]
+    [InlineData(typeof(IReplyRuleInternalService))]
+    public void InterfaceFactory_OutsideUseScope_Throws(Type interfaceType)
     {
         var services = new ServiceCollection();
         new WeChatOperationsExtensionInitializer<WeChatOperationsUserInfo>().ConfigureServices(services);
@@ -97,9 +103,15 @@ public class WeChatOperationsExtensionInitializerTests
         services.AddOptions<WeChatOperationsOptions>();
         var provider = services.BuildServiceProvider();
 
-        var ex = Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<IMenuService>());
+        var ex = Assert.Throws<DomainGuardException>(() =>
+        {
+            if (interfaceType == typeof(IMenuService)) provider.GetRequiredService<IMenuService>();
+            else if (interfaceType == typeof(IMenuInternalService)) provider.GetRequiredService<IMenuInternalService>();
+            else if (interfaceType == typeof(IReplyRuleService)) provider.GetRequiredService<IReplyRuleService>();
+            else provider.GetRequiredService<IReplyRuleInternalService>();
+        });
         Assert.Contains("领域架构守卫", ex.Message);
-        Assert.Contains("IMenuService", ex.Message);
+        Assert.Contains(interfaceType.Name, ex.Message);
     }
 
     /// <summary>事件回复 handler 经 TryAddEnumerableConstructible 注册（集合版守卫工厂——工厂委托形态入集合）。</summary>

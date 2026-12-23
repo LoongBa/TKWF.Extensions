@@ -109,7 +109,7 @@ public class MetricDefinitionLoaderTests : IDisposable
     [Fact]
     public void Load_MissingSpecKey_Throws()
     {
-        var spec = ValidSpec.Replace("\"specKey\": \"PaymentLogStatView--daily-sales-trend\",\n", "", StringComparison.Ordinal);
+        var spec = ValidSpec.Replace("\"specKey\": \"PaymentLogStatView--daily-sales-trend\",", "", StringComparison.Ordinal);
 
         var ex = Assert.Throws<MetricDefinitionException>(() =>
             MetricDefinitionLoader.Load(WriteSpec(spec)));

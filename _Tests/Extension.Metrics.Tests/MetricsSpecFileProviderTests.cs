@@ -1,10 +1,11 @@
 using System.Text;
 using Microsoft.Extensions.Options;
+using TKW.Framework.Utility.Analytics;
 
 namespace TKWF.Ext.Metrics.Tests;
 
 /// <summary>
-/// MetricsSpecFileProvider 测试——SpecRoot 解析、文件缺失、manifest 占位、结构校验透传。
+/// MetricsSpecFileProvider 测试——SpecRoot 解析、文件缺失、D20 manifest 状态校验（复用框架 AnalyticsSpecValidator）、结构校验透传。
 /// </summary>
 public class MetricsSpecFileProviderTests : IDisposable
 {
@@ -37,12 +38,31 @@ public class MetricsSpecFileProviderTests : IDisposable
     private MetricsSpecFileProvider CreateProvider(string specRoot)
         => new(Options.Create(new MetricsOptions { SpecRoot = specRoot }));
 
-    private string WriteSpecAt(string domain, string specKey)
+    private const string ValidManifest = """
+        {
+          "specKey": "PaymentLogStatView--daily-sales-trend",
+          "version": "1.0.0",
+          "status": "active"
+        }
+        """;
+
+    private string WriteSpecAt(string domain, string specKey, string manifestJson = ValidManifest)
     {
         var dir = Path.Combine(_tempDir, domain, specKey);
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "metric-definitions.json");
         File.WriteAllText(path, ValidSpec, Encoding.UTF8);
+        if (manifestJson != null)
+            File.WriteAllText(Path.Combine(dir, "manifest.json"), manifestJson, Encoding.UTF8);
+        return path;
+    }
+
+    private string WriteManifest(string domain, string specKey, string manifestJson)
+    {
+        var dir = Path.Combine(_tempDir, domain, specKey);
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "manifest.json");
+        File.WriteAllText(path, manifestJson, Encoding.UTF8);
         return path;
     }
 
@@ -70,15 +90,115 @@ public class MetricsSpecFileProviderTests : IDisposable
     }
 
     [Fact]
-    public void Load_DoesNotRequireD20Manifest_Placeholder()
+    public void Load_MissingManifest_ThrowsSpecStale()
     {
-        // D20 manifest 状态校验为占位（C2，依赖 D20 落地、尚未实施）——无 manifest.json 仍应加载成功
-        WriteSpecAt("merchant", "PaymentLogStatView--daily-sales-trend");
+        // D20 manifest 状态校验激活：无 manifest.json → SpecStaleException（需重跑 tkwf-analytics-view）
+        WriteSpecAt("merchant", "PaymentLogStatView--daily-sales-trend", manifestJson: null!);
+        var provider = CreateProvider(_tempDir);
+
+        var ex = Assert.Throws<SpecStaleException>(() =>
+            provider.Load("merchant", "PaymentLogStatView--daily-sales-trend"));
+
+        Assert.Contains("manifest.json", ex.Message);
+    }
+
+    [Fact]
+    public void Load_ManifestStale_ThrowsSpecStale()
+    {
+        WriteSpecAt("merchant", "PaymentLogStatView--daily-sales-trend",
+            """{ "specKey": "PaymentLogStatView--daily-sales-trend", "status": "stale" }""");
+        var provider = CreateProvider(_tempDir);
+
+        var ex = Assert.Throws<SpecStaleException>(() =>
+            provider.Load("merchant", "PaymentLogStatView--daily-sales-trend"));
+
+        Assert.Contains("stale", ex.Message);
+    }
+
+    [Fact]
+    public void Load_ManifestStatusMissing_ThrowsSpecStale()
+    {
+        WriteSpecAt("merchant", "PaymentLogStatView--daily-sales-trend",
+            """{ "specKey": "PaymentLogStatView--daily-sales-trend" }""");
+        var provider = CreateProvider(_tempDir);
+
+        var ex = Assert.Throws<SpecStaleException>(() =>
+            provider.Load("merchant", "PaymentLogStatView--daily-sales-trend"));
+
+        Assert.Contains("status", ex.Message);
+    }
+
+    [Fact]
+    public void Load_ManifestMalformed_ThrowsSpecStale()
+    {
+        WriteSpecAt("merchant", "PaymentLogStatView--daily-sales-trend", "{ broken json");
+        var provider = CreateProvider(_tempDir);
+
+        var ex = Assert.Throws<SpecStaleException>(() =>
+            provider.Load("merchant", "PaymentLogStatView--daily-sales-trend"));
+
+        Assert.Contains("manifest.json", ex.Message);
+    }
+
+    [Fact]
+    public void Load_ManifestNonObjectRoot_ThrowsSpecStale()
+    {
+        WriteSpecAt("merchant", "PaymentLogStatView--daily-sales-trend", "[]");
+        var provider = CreateProvider(_tempDir);
+
+        Assert.Throws<SpecStaleException>(() =>
+            provider.Load("merchant", "PaymentLogStatView--daily-sales-trend"));
+    }
+
+    [Fact]
+    public void Load_ManifestDeprecated_Passes()
+    {
+        WriteSpecAt("merchant", "PaymentLogStatView--daily-sales-trend",
+            """{ "specKey": "PaymentLogStatView--daily-sales-trend", "status": "deprecated" }""");
         var provider = CreateProvider(_tempDir);
 
         var definitions = provider.Load("merchant", "PaymentLogStatView--daily-sales-trend");
 
         Assert.Single(definitions);
+    }
+
+    [Fact]
+    public void Load_ManifestMismatchedSpecKey_Passes()
+    {
+        // 目录名即权威（与框架 AnalyticsSpecLoader 同源口径，不做 manifest.specKey 一致性检查）
+        WriteSpecAt("merchant", "PaymentLogStatView--daily-sales-trend",
+            """{ "specKey": "OtherView--other-intent", "status": "active" }""");
+        var provider = CreateProvider(_tempDir);
+
+        var definitions = provider.Load("merchant", "PaymentLogStatView--daily-sales-trend");
+
+        Assert.Single(definitions);
+    }
+
+    [Fact]
+    public void Load_ManifestUnknownStatus_DelegateFramework()
+    {
+        // 当前与框架 AnalyticsSpecValidator 同源放行（P2 单源）；转达议题② 框架收紧后本用例须翻转为
+        // Assert.Throws<SpecStaleException> 并同步更新指南异常表/三态说明。
+        WriteSpecAt("merchant", "PaymentLogStatView--daily-sales-trend",
+            """{ "specKey": "PaymentLogStatView--daily-sales-trend", "status": "draft" }""");
+        var provider = CreateProvider(_tempDir);
+
+        var definitions = provider.Load("merchant", "PaymentLogStatView--daily-sales-trend");
+
+        Assert.Single(definitions);
+    }
+
+    [Fact]
+    public void Load_DefinesFileMissing_StillThrowsMetricDefinitionException_BeforeManifest()
+    {
+        // 顺序锁定：定义文件缺失优先于 manifest 校验（既有异常语义零回归）
+        var provider = CreateProvider(_tempDir);
+
+        var ex = Assert.Throws<MetricDefinitionException>(() =>
+            provider.Load("merchant", "PaymentLogStatView--no-such"));
+
+        Assert.Contains("不存在", ex.Message);
     }
 
     [Fact]

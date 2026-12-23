@@ -10,9 +10,15 @@ namespace TKWF.Ext.Metrics
     /// <param name="FromUtc">计算时间下界（闭区间：CalculatedAtUtc &gt;= FromUtc；null = 不限）。</param>
     /// <param name="ToUtc">计算时间上界（闭区间：CalculatedAtUtc &lt;= ToUtc；null = 不限）。</param>
     /// <param name="DimensionFilter">
-    /// JSON 维度过滤（可选，如 {"bucket":"2026-08"}）——消费方 Store 按需实现（SQL JSON 函数或内存过滤，
-    /// 对齐 Notifications <c>UserNotificationViewDataService</c> 模式）；<b>未实现时返回未按维度过滤的结果</b>
-    /// （兼容降级 P1——维度过滤为增强能力，非契约强需求）。
+    /// JSON 维度过滤（可选能力，如 <c>{"bucket":"2026-08"}</c>）。
+    /// <para><b>三态（必须区分）</b>：<c>null</c> = 不过滤（不进入过滤路径，既有调用零回归）；
+    /// <c>""</c>/空白 = <b>非法</b>（非合法 JSON 对象）→ Store 进入过滤路径先
+    /// <see cref="MetricResultFilter.Validate"/>/<see cref="MetricResultFilter.Create"/> 抛 <see cref="ArgumentException"/>；
+    /// <c>"{}"</c> = 合法空条件，匹配全部行；其他合法 JSON 对象 = 按子集语义匹配（<see cref="MetricResultFilter"/>，
+    /// 值等价对齐 <c>JsonNode.DeepEquals</c>）。</para>
+    /// <para><b>不支持时 fail-loud</b>：Store 未实现维度过滤且本值非 null 时 MUST 抛
+    /// <see cref="MetricResultFilterNotSupportedException"/>（先校验 filter 合法性，再判能力；Query/Count 一致；
+    /// 禁止返回未按维度过滤的结果）。详见 <see cref="IMetricResultStore.QueryAsync"/>。</para>
     /// </param>
     /// <param name="Skip">跳过的行数（分页偏移，默认 0）。</param>
     /// <param name="Take">

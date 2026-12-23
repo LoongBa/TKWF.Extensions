@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -27,8 +28,15 @@ namespace TKWF.Ext.Metrics
         /// <summary>
         /// 查询指标结果（分页/过滤，标准化行返回）。
         /// <para>语义：SpecKey/Name 精确匹配；FromUtc/ToUtc 计算时间闭区间；<see cref="MetricResultQuery.Take"/>
-        /// 实现方 MUST 钳制到 [1,200]（静默）；<see cref="MetricResultQuery.DimensionFilter"/> 为可选增强
-        /// （未实现时返回未按维度过滤的结果，兼容降级）。</para>
+        /// 实现方 MUST 钳制到 [1,200]（静默）；<see cref="MetricResultQuery.DimensionFilter"/> 为可选能力，
+        /// 但<b>禁止静默忽略</b>（P7 fail-closed）：</para>
+        /// <para><b>处理顺序 MUST</b>：① <c>DimensionFilter is not null</c> 时先校验 filter 合法性
+        /// （<see cref="MetricResultFilter.Validate"/>/<see cref="MetricResultFilter.Create"/>，null/空白/非法 JSON/非对象 →
+        /// <see cref="ArgumentException"/>）；② 再判定能力——本实现不支持维度过滤则抛
+        /// <see cref="MetricResultFilterNotSupportedException"/>（禁止返回未过滤结果）；③ 支持时按
+        /// <see cref="MetricResultFilter"/> 语义（JSON 对象子集匹配、<c>{}</c> 匹配全部、值等价对齐
+        /// <c>JsonNode.DeepEquals</c>）过滤后分页。即使查询条件无行/空表也必须执行 ①/②（禁止提前 return 使非法 filter 静默通过）。
+        /// <c>DimensionFilter == null</c> 表示不过滤（不进入过滤路径，既有调用零回归）。</para>
         /// </summary>
         /// <param name="query">查询条件。</param>
         /// <param name="ct">取消令牌。</param>
@@ -36,6 +44,9 @@ namespace TKWF.Ext.Metrics
 
         /// <summary>
         /// 指标结果计数（同 <see cref="QueryAsync"/> 查询条件）。
+        /// <para>过滤契约与 <see cref="QueryAsync"/> 完全一致：<c>DimensionFilter is not null</c> 时先校验合法性
+        /// （<see cref="ArgumentException"/>）再判能力（不支持 → <see cref="MetricResultFilterNotSupportedException"/>），
+        /// 即使无行也必须执行；<c>null</c> 表示不过滤。</para>
         /// </summary>
         /// <param name="query">查询条件。</param>
         /// <param name="ct">取消令牌。</param>

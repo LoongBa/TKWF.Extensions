@@ -27,13 +27,13 @@ internal static class MetricResultStoreTestHost
     }
 
     /// <summary>创建基于 SQLite 内存库的消费方 Store（DataService 懒加载经 User.Use 解析，红线合规）。</summary>
-    public static TestMetricResultStore CreateStore(IFreeSql fsql)
+    public static TestMetricResultStore CreateStore(IFreeSql fsql, bool supportsDimensionFilter = false)
     {
         var stub = new StubDomainUser();
         var services = new ServiceCollection();
         services.AddSingleton(new TestMetricResultEntityDataService(stub, new FreeSqlEntityDAC<TestMetricResultEntity>(new UnitOfWorkManager(fsql))));
         stub.ServiceProvider = services.BuildServiceProvider();
-        return new TestMetricResultStore(stub);
+        return new TestMetricResultStore(stub, supportsDimensionFilter);
     }
 
     /// <summary>创建基于 SQLite 内存库的 DataService（真实 FreeSql DAC 驱动）。</summary>

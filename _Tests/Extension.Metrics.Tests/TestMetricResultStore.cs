@@ -20,14 +20,23 @@ namespace TKWF.Ext.Metrics.Tests;
 public sealed class TestMetricResultStore : IMetricResultStore
 {
     private readonly IDomainUser _user;
+    private readonly bool _supportsDimensionFilter;
     private TestMetricResultEntityDataService? _ds;
 
     private TestMetricResultEntityDataService Ds => _ds ??= _user.Use<TestMetricResultEntityDataService>();
 
-    /// <summary>构造消费方 Store。</summary>
-    public TestMetricResultStore(IDomainUser user)
+    /// <summary>
+    /// 构造消费方 Store。
+    /// <para><paramref name="supportsDimensionFilter"/> 模拟消费方是否实现维度过滤：false（默认）→ 传
+    /// DimensionFilter 时按契约 <b>先校验 filter 合法性（ArgumentException）再抛 <see cref="MetricResultFilterNotSupportedException"/></b>；
+    /// true → 以 <see cref="MetricResultFilter"/> 在内存执行子集过滤（测试规模小，仅在测试桩使用；生产建议 SQL JSON 下推或受控内存过滤）。</para>
+    /// </summary>
+    /// <param name="user">域用户。</param>
+    /// <param name="supportsDimensionFilter">是否支持 DimensionFilter（默认 false）。</param>
+    public TestMetricResultStore(IDomainUser user, bool supportsDimensionFilter = false)
     {
         _user = user ?? throw new ArgumentNullException(nameof(user));
+        _supportsDimensionFilter = supportsDimensionFilter;
     }
 
     /// <inheritdoc />
@@ -60,9 +69,33 @@ public sealed class TestMetricResultStore : IMetricResultStore
     public async Task<IReadOnlyList<MetricResultRow>> QueryAsync(MetricResultQuery query, CancellationToken ct = default)
     {
         var (skip, take) = NormalizePage(query.Skip, query.Take);
+
+        // 契约顺序（P7）：先校验 filter 合法性（空表/空结果集/Take<=0 也不得跳过），再判能力。
+        Func<string?, bool>? matches = null;
+        if (query.DimensionFilter is not null)
+        {
+            matches = MetricResultFilter.Create(query.DimensionFilter);
+            if (!_supportsDimensionFilter)
+                throw new MetricResultFilterNotSupportedException(query.SpecKey,
+                    "测试 Store 未实现 DimensionFilter——按契约 fail-loud（禁止返回未过滤结果）");
+        }
+
         // P4：Take<0 → 0 行（NormalizePage 归零）。⚠️ FreeSql `.Take(0)` 语义为"不限制"（返回全量）而非空集——
         // 须提前短路返回空集，不能把 take=0 传给 DataService。
         if (take <= 0) return [];
+
+        if (matches is not null)
+        {
+            // 支持过滤路径（测试桩内存过滤）：先取基础条件全量（take=0 → FreeSql 不限制），过滤后再分页
+            var all = await Ds.QueryByMetricAsync(
+                query.SpecKey, query.Name, query.FromUtc, query.ToUtc, 0, 0, ct);
+            return all
+                .Select(MapToRow)
+                .Where(r => matches(r.DimensionsJson))
+                .Skip(skip)
+                .Take(take)
+                .ToList();
+        }
 
         var entities = await Ds.QueryByMetricAsync(
             query.SpecKey, query.Name, query.FromUtc, query.ToUtc, skip, take, ct);
@@ -72,8 +105,26 @@ public sealed class TestMetricResultStore : IMetricResultStore
 
     /// <inheritdoc />
     public async Task<long> CountAsync(MetricResultQuery query, CancellationToken ct = default)
-        => await Ds.CountByMetricAsync(
+    {
+        Func<string?, bool>? matches = null;
+        if (query.DimensionFilter is not null)
+        {
+            matches = MetricResultFilter.Create(query.DimensionFilter);
+            if (!_supportsDimensionFilter)
+                throw new MetricResultFilterNotSupportedException(query.SpecKey,
+                    "测试 Store 未实现 DimensionFilter——按契约 fail-loud（禁止返回未过滤计数）");
+        }
+
+        if (matches is not null)
+        {
+            var all = await Ds.QueryByMetricAsync(
+                query.SpecKey, query.Name, query.FromUtc, query.ToUtc, 0, 0, ct);
+            return all.Select(MapToRow).LongCount(r => matches(r.DimensionsJson));
+        }
+
+        return await Ds.CountByMetricAsync(
             query.SpecKey, query.Name, query.FromUtc, query.ToUtc, ct);
+    }
 
     /// <inheritdoc />
     public Task<int> CleanupExpiredAsync(int retentionDays, int batchSize = 500, CancellationToken ct = default)

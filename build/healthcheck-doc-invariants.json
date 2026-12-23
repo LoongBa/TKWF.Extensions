@@ -40,5 +40,60 @@
     "file": "Agents_TKWF_Ext.md",
     "mustContain": ["更新扩展清单", "gen-catalog\\.ps1"],
     "note": "发布新扩展或更新扩展后必须更新扩展清单（2026-12-23 用户裁定；catalog/v1 由 gen-catalog.ps1 生成）"
+  },
+  {
+    "file": "docs/AuthCenter/认证中心-使用指南.md",
+    "mustContain": ["OAuthPerMinutePerIp[^\\n]*默认\\s*\\*{0,2}10"],
+    "note": "关键默认值不变量（批 C）：OAuthPerMinutePerIp 默认 10（事实源 _Framework/AuthCenter/AuthCenterOptions.cs:30）"
+  },
+  {
+    "file": "docs/AuthCenter/认证中心-使用指南.md",
+    "mustContain": ["TicketRedeemServicePerMinutePerIp[^\\n]*默认\\s*\\*{0,2}60"],
+    "note": "关键默认值不变量（批 C）：TicketRedeemServicePerMinutePerIp 默认 60（AuthCenterOptions.cs:50）"
+  },
+  {
+    "file": "docs/AuthCenter/认证中心-使用指南.md",
+    "mustContain": ["ResetCodeValidityMinutes[^\\n]*默认\\s*\\*{0,2}30"],
+    "note": "关键默认值不变量（批 C）：ResetCodeValidityMinutes 默认 30（AuthCenterOptions.cs:172）"
+  },
+  {
+    "file": "docs/AuthCenter/认证中心-使用指南.md",
+    "mustContain": ["HistoryRetentionCount[^\\n]*默认\\s*\\*{0,2}3"],
+    "note": "关键默认值不变量（批 C）：HistoryRetentionCount 默认 3（AuthCenterOptions.cs:163）"
+  },
+  {
+    "file": "docs/AuditLogging/审计日志扩展-使用指南.md",
+    "mustContain": ["RetentionDays[^\\n]*默认\\s*\\*{0,2}90"],
+    "note": "关键默认值不变量（批 C）：RetentionDays 默认 90（_Framework/AuditLogging.Abstractions/AuditLoggingOptions.cs:30）"
+  },
+  {
+    "file": "docs/AuditLogging/审计日志扩展-使用指南.md",
+    "mustContain": ["CleanupBatchSize[^\\n]*默认\\s*\\*{0,2}500"],
+    "note": "关键默认值不变量（批 C）：CleanupBatchSize 默认 500（AuditLoggingOptions.cs:36）"
+  },
+  {
+    "file": "docs/TrustCenter/信任中心-使用指南.md",
+    "mustContain": ["SealedTicketRetentionDays[^\\n]*默认\\s*\\*{0,2}7", "AuthorizationCodeRetentionDays[^\\n]*默认\\s*\\*{0,2}7"],
+    "note": "关键默认值不变量（批 C）：SealedTicketRetentionDays / AuthorizationCodeRetentionDays 默认 7（_Framework/TrustCenter/TrustCenterOptions.cs:52/:58）"
+  },
+  {
+    "file": "docs/WeChatOperations/微信公众号运营扩展-使用指南.md",
+    "mustContain": ["PendingTimeoutMinutes[^\\n]*默认\\s*\\*{0,2}5", "IdempotencyRetentionDays[^\\n]*默认\\s*\\*{0,2}7", "DefaultSyncTimeoutSeconds[^\\n]*默认\\s*\\*{0,2}2"],
+    "note": "关键默认值不变量（批 C）：PendingTimeoutMinutes=5 / IdempotencyRetentionDays=7 / DefaultSyncTimeoutSeconds=2（_Framework/WeChatOperations/WeChatMessageGatewayOptions.cs:29/:25/:43）"
+  },
+  {
+    "file": "docs/SmsCode/SMS验证码扩展-使用指南.md",
+    "mustContain": ["FailedVerifyInvalidateThreshold[^\\n]*默认\\s*\\*{0,2}5"],
+    "note": "关键默认值不变量（批 C）：FailedVerifyInvalidateThreshold 默认 5（_Framework/SmsCode/SmsCodeOptions.cs:36）"
+  },
+  {
+    "file": "docs/Metrics/指标扩展-使用指南.md",
+    "mustContain": ["CalculateTimeout[^\\n]*默认\\s*\\*{0,2}30s"],
+    "note": "关键默认值不变量（批 C）：CalculateTimeout 默认 30s（跨仓事实源 F:\\LoongBa_Git\\_TKWF\\_Framework\\Utility\\Metrics\\MetricsEngineOptions.cs:12；升级框架需复核）"
+  },
+  {
+    "file": "docs/Metrics/指标扩展-使用指南.md",
+    "mustNotContain": ["D20 manifest 状态校验[^\\n]*为\\*\\*占位\\*\\*", "v0\\.2\\.0 未兑现、尚未实施"],
+    "note": "批 C v0.3.0 已激活 D20 manifest 状态校验：指南不得残留旧占位表述"
   }
 ]

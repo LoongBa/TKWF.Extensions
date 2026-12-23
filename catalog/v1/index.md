@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `c00b41d` · framework `4.10.187`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `a0d4db1` · framework `4.10.189`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|

@@ -1,15 +1,15 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-24.1",
-  "generatedAt": "2026-12-23T20:23:33Z",
+  "generatedAt": "2026-12-23T22:17:41Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
-    "ref": "main",
-    "commit": "c00b41df64d2e31db8365382c45eaf4b73b8853d"
+    "ref": "batch-c",
+    "commit": "a0d4db123e43bc958a7b77c26befc27ad27398fb"
   },
   "framework": {
-    "baseline": "4.10.187",
-    "cpmRaw": "4.10.187",
+    "baseline": "4.10.189",
+    "cpmRaw": "4.10.189",
     "tag": null,
     "tagNote": "本仓不含框架源码/框架 tag；框架 tag 由 framework 仓权威，本仓只记 CPM 基线"
   },

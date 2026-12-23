@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "framework": {
-      "baseline": "4.10.187",
+      "baseline": "4.10.189",
       "packages": [
         "TKWF.Domain",
         "TKWF.Utility"
@@ -110,7 +110,9 @@
     "breaking": false,
     "axes": []
   },
-  "notes": [],
+  "notes": [
+    "V0.3.0（2026-12-24，功能线，未 tag）：边界定案与正确性收口——IMetricResultStore DimensionFilter fail-loud（MetricResultFilterNotSupportedException + MetricResultFilter Validate/Create/Matches；null 不过滤零回归）；MetricsSpecFileProvider.Load 激活 D20 manifest 状态校验（复用框架 AnalyticsSpecValidator/SpecStaleException）；自定义计算器全链路验证；Funnel 时间缺失定案=显式报错（主框架计算器，已转达框架组，生效待框架版本）"
+  ],
   "assemblyRole": "core",
   "maturity": "beta",
   "categories": [

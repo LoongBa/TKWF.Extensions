@@ -1,6 +1,6 @@
 # TKWF.Extensions Catalog (llms.txt)
 
-generatedAt: 2026-12-23T20:23:33Z | commit: c00b41df64d2e31db8365382c45eaf4b73b8853d | framework: 4.10.187
+generatedAt: 2026-12-23T22:17:41Z | commit: a0d4db123e43bc958a7b77c26befc27ad27398fb | framework: 4.10.189
 总共 67 条（main 37 / abstractions 15 / platform 11 / tool 1 / retired 3）；详情见 extensions/{id}.json
 
 - Account [active/0.6.0] 账户锁定与密码重置 — 账户锁定/解锁、密码重置流程、登录历史与异常检测（消费 SecurityLog 查询）。

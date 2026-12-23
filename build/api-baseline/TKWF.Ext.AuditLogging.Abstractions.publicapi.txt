@@ -1,0 +1,206 @@
+# public-api-surface v1 package=TKWF.Ext.AuditLogging.Abstractions
+type record public sealed TKWF.Ext.AuditLogging.AuditAccessDecision (bool Allowed, string ? Reason = null)
+  method public static AuditAccessDecision Allow()
+  method public static AuditAccessDecision Deny(string ? reason = null)
+type class public sealed TKWF.Ext.AuditLogging.AuditAccessDeniedException : Exception
+  ctor public AuditAccessDeniedException(string ? reason = null)
+  property public string ErrorCode { get; }
+type class public TKWF.Ext.AuditLogging.AuditAccessPolicyOptions
+  property public bool AllowWithoutPermissions { get; set; }
+type record public sealed TKWF.Ext.AuditLogging.AuditAccessRequest (AuditOperation Operation, string ? UserId = null, string ? TenantId = null, bool IsAuthenticated = false, bool IsSystemActor = false)
+type class public static TKWF.Ext.AuditLogging.AuditActionType
+  field public const string Bound = "Bound"
+  field public const string Configured = "Configured"
+  field public const string Created = "Created"
+  field public const string Deleted = "Deleted"
+  field public const string Exported = "Exported"
+  field public const string Granted = "Granted"
+  field public const string Login = "Login"
+  field public const string Logout = "Logout"
+  field public const string Purged = "Purged"
+  field public const string Reset = "Reset"
+  field public const string Revoked = "Revoked"
+  field public const string StatusChanged = "StatusChanged"
+  field public const string Unbound = "Unbound"
+  field public const string Updated = "Updated"
+type record public sealed TKWF.Ext.AuditLogging.AuditActor (AuditActorType Type, string ? Id, string ? DisplayName = null)
+  method public static AuditActor Anonymous()
+  method public static AuditActor Job(string name, string ? displayName = null)
+  method public static AuditActor Service(string id, string ? displayName = null)
+  method public static AuditActor System(string ? id = null, string ? displayName = null)
+  method public static AuditActor User(string id, string ? displayName = null)
+enum public TKWF.Ext.AuditLogging.AuditActorType
+  enum-member #0 User = 0
+  enum-member #1 System = 1
+  enum-member #2 Job = 2
+  enum-member #3 Service = 3
+  enum-member #4 Anonymous = 4
+type record public sealed TKWF.Ext.AuditLogging.AuditCleanupCompleted (AuditFacet Facet, int RetentionDays, long DeletedCount, int Rounds, TimeSpan Elapsed)
+type class public static TKWF.Ext.AuditLogging.AuditCorrelationId
+  field public const int MaxLength = 128
+type record public sealed TKWF.Ext.AuditLogging.AuditCrossFacetResult (IReadOnlyList < AuditFacet > ParticipatingFacets, IReadOnlyList < AuditRecordView > Items, bool Truncated = false)
+type record public sealed TKWF.Ext.AuditLogging.AuditDiagnosticsSnapshot (long WriteFailures, long QueryFailures, long CleanupFailures, long EventsPublished, long EventPublishFailures)
+type class public TKWF.Ext.AuditLogging.AuditEventPublishingOptions
+  property public bool PublishEvents { get; set; }
+enum public TKWF.Ext.AuditLogging.AuditExportFormat
+  enum-member #0 Csv = 0
+  enum-member #1 JsonLines = 1
+type class public sealed TKWF.Ext.AuditLogging.AuditExportLimitExceededException : Exception
+  ctor public AuditExportLimitExceededException(AuditFacet facet, long maxRows)
+  property public AuditFacet Facet { get; }
+  property public long MaxRows { get; }
+  property public string ErrorCode { get; }
+enum public TKWF.Ext.AuditLogging.AuditFacet
+  enum-member #0 Invocation = 0
+  enum-member #1 Security = 1
+  enum-member #2 Business = 2
+type record public sealed TKWF.Ext.AuditLogging.AuditFacetPageResult (long Total, IReadOnlyList < AuditRecordView > Items)
+type record public sealed TKWF.Ext.AuditLogging.AuditFacetQuery
+  property public DateTimeOffset ? FromUtc { get; init; }
+  property public DateTimeOffset ? ToUtc { get; init; }
+  property public int Skip { get; init; }
+  property public int Take { get; init; }
+  property public long ? AfterId { get; init; }
+  property public string ? ActionType { get; init; }
+  property public string ? ActorId { get; init; }
+  property public string ? ActorType { get; init; }
+  property public string ? CorrelationId { get; init; }
+  property public string ? EventType { get; init; }
+  property public string ? Result { get; init; }
+  property public string ? TargetId { get; init; }
+  property public string ? TargetType { get; init; }
+  property public string ? TenantId { get; init; }
+type class public sealed TKWF.Ext.AuditLogging.AuditFacetUnavailableException : Exception
+  ctor public AuditFacetUnavailableException(AuditFacet facet)
+  property public AuditFacet Facet { get; }
+  property public string ErrorCode { get; }
+type class public TKWF.Ext.AuditLogging.AuditFailurePolicyOptions
+  property public bool FailOpen { get; set; }
+type record public sealed TKWF.Ext.AuditLogging.AuditLogDetailDto (long Id, string ? UserName, string ? UserId, string ServiceName, string MethodName, string ? ArgumentsJson, DateTime ExecutionTime, int DurationMs, bool Success, string ? Exception, string ? CorrelationId, DateTimeOffset CreateTime)
+type record public sealed TKWF.Ext.AuditLogging.AuditLogDimensionCount (string Dimension, long Count)
+type record public TKWF.Ext.AuditLogging.AuditLogListItemDto
+  property public DateTime ExecutionTime { get; init; }
+  property public DateTimeOffset CreateTime { get; init; }
+  property public bool Success { get; init; }
+  property public int DurationMs { get; init; }
+  property public long Id { get; init; }
+  property public string ? CorrelationId { get; init; }
+  property public string ? Exception { get; init; }
+  property public string ? UserId { get; init; }
+  property public string ? UserName { get; init; }
+  property public string MethodName { get; init; }
+  property public string ServiceName { get; init; }
+type record public TKWF.Ext.AuditLogging.AuditLogPagedResult (long Total, IReadOnlyList < AuditLogListItemDto > Items)
+type record public sealed TKWF.Ext.AuditLogging.AuditLogPersistFailed (string ? ServiceName, string ? MethodName, DateTimeOffset ExecutionTime, string ExceptionType, string ? CorrelationId)
+type record public sealed TKWF.Ext.AuditLogging.AuditLogPersisted (long Id, DateTimeOffset ExecutionTime, string ? ServiceName, string ? MethodName, bool Success, int DurationMs, string ? CorrelationId)
+type record public TKWF.Ext.AuditLogging.AuditLogQueryInput
+  property public DateTime ? EndTime { get; init; }
+  property public DateTime ? StartTime { get; init; }
+  property public bool ? Success { get; init; }
+  property public int ? MaxDurationMs { get; init; }
+  property public int ? MinDurationMs { get; init; }
+  property public int Skip { get; init; }
+  property public int Take { get; init; }
+  property public string ? CorrelationId { get; init; }
+  property public string ? MethodName { get; init; }
+  property public string ? ServiceName { get; init; }
+  property public string ? UserId { get; init; }
+  property public string ? UserName { get; init; }
+type record public sealed TKWF.Ext.AuditLogging.AuditLogStats (long Total, long Succeeded, long Failed, double AvgDurationMs, long MaxDurationMs)
+type class public TKWF.Ext.AuditLogging.AuditLoggingOptions
+  property public HashSet < string > AdditionalSensitiveFields { get; set; }
+  property public bool IsEnabled { get; set; }
+  property public bool LogAnonymous { get; set; }
+  property public bool SaveReturnValues { get; set; }
+  property public int CleanupBatchSize { get; set; }
+  property public int RetentionDays { get; set; }
+enum public TKWF.Ext.AuditLogging.AuditOperation
+  enum-member #0 QueryOwn = 0
+  enum-member #1 QueryAll = 1
+  enum-member #2 Detail = 2
+  enum-member #3 Export = 3
+  enum-member #4 Delete = 4
+  enum-member #5 Purge = 5
+type class public static TKWF.Ext.AuditLogging.AuditPermissionNames
+  field public const string Delete = "AuditLogging.Delete"
+  field public const string Detail = "AuditLogging.Detail"
+  field public const string Export = "AuditLogging.Export"
+  field public const string Purge = "AuditLogging.Purge"
+  field public const string QueryAll = "AuditLogging.QueryAll"
+type record public sealed TKWF.Ext.AuditLogging.AuditPersistFailure (AuditFacet Facet, DateTimeOffset OccurredAt, string ? ServiceName, string ? MethodName, string ? CorrelationId, string ExceptionType)
+type record public abstract TKWF.Ext.AuditLogging.AuditRecordView (AuditFacet Facet, long Id, AuditActor ? Actor, AuditTarget ? Target, string ? ActionType, string ? Summary, string ? CorrelationId, DateTimeOffset ExecutionTime)
+type record public sealed TKWF.Ext.AuditLogging.AuditTarget (string TargetType, string ? TargetId = null)
+type record public sealed TKWF.Ext.AuditLogging.BusinessAuditDetailDto (long Id, string ? TenantId, string ActorType, string ? ActorId, string ? ActorName, string TargetType, string ? TargetId, string ActionType, string ? Summary, string ? BeforeJson, string ? AfterJson, string ? AttributesJson, string ? CorrelationId, DateTimeOffset ExecutionTime, DateTimeOffset CreateTime)
+type record public sealed TKWF.Ext.AuditLogging.BusinessAuditEntry (AuditActor Actor, AuditTarget Target, string ActionType, DateTimeOffset ExecutionTime, string ? TenantId = null, string ? Summary = null, object ? Before = null, object ? After = null, string ? CorrelationId = null, IReadOnlyDictionary < string , object ? > ? Attributes = null)
+type record public sealed TKWF.Ext.AuditLogging.BusinessAuditListItemDto (long Id, string ? TenantId, string ActorType, string ? ActorId, string ? ActorName, string TargetType, string ? TargetId, string ActionType, string ? Summary, string ? CorrelationId, DateTimeOffset ExecutionTime, DateTimeOffset CreateTime)
+type record public sealed TKWF.Ext.AuditLogging.BusinessAuditPagedResult (long Total, IReadOnlyList < BusinessAuditListItemDto > Items)
+type record public sealed TKWF.Ext.AuditLogging.BusinessAuditQueryInput
+  property public DateTimeOffset ? FromUtc { get; init; }
+  property public DateTimeOffset ? ToUtc { get; init; }
+  property public int Skip { get; init; }
+  property public int Take { get; init; }
+  property public long ? AfterId { get; init; }
+  property public string ? ActionType { get; init; }
+  property public string ? ActorId { get; init; }
+  property public string ? ActorType { get; init; }
+  property public string ? CorrelationId { get; init; }
+  property public string ? TargetId { get; init; }
+  property public string ? TargetType { get; init; }
+  property public string ? TenantId { get; init; }
+type record public sealed TKWF.Ext.AuditLogging.BusinessAuditView (long Id, AuditActor ? Actor, AuditTarget ? Target, string ? ActionType, string ? Summary, string ? CorrelationId, DateTimeOffset ExecutionTime, string ? BeforeJson, string ? AfterJson, IReadOnlyDictionary < string , object ? > ? Attributes) : AuditRecordView ( AuditFacet . Business , Id , Actor , Target , ActionType , Summary , CorrelationId , ExecutionTime )
+type interface public TKWF.Ext.AuditLogging.IAuditAccessPolicy : IDomainService
+  method Task < AuditAccessDecision > EvaluateAsync(AuditAccessRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuditLogging.IAuditActorProvider
+  method AuditActor ? ResolveActor()
+type interface public TKWF.Ext.AuditLogging.IAuditDiagnostics
+  method AuditDiagnosticsSnapshot Snapshot()
+type interface public TKWF.Ext.AuditLogging.IAuditExportService : IDomainService
+  method Task < long > ExportAsync(AuditFacet facet, AuditFacetQuery query, AuditExportFormat format, Stream output, CancellationToken ct = default)
+type interface public TKWF.Ext.AuditLogging.IAuditFacetReader : IDomainService
+  method Task < AuditFacetPageResult > QueryAsync(AuditFacetQuery query, CancellationToken ct = default)
+  method Task < AuditRecordView ? > GetDetailAsync(long id, CancellationToken ct = default)
+  method Task < IReadOnlyList < AuditRecordView > > GetIncrementalAsync(long afterId, int batch, CancellationToken ct = default)
+  method Task < long > CountAsync(AuditFacetQuery query, CancellationToken ct = default)
+  property AuditFacet Facet { get; }
+type interface public TKWF.Ext.AuditLogging.IAuditFailureHook
+  method void OnPersistFailed(AuditPersistFailure failure)
+type interface public TKWF.Ext.AuditLogging.IAuditIntegrityProvider
+  method Task < bool > VerifyAsync(AuditRecordView record, string expectedHash, CancellationToken ct = default)
+  method Task < string > ComputeHashAsync(AuditRecordView record, CancellationToken ct = default)
+type interface public TKWF.Ext.AuditLogging.IAuditLogAnalyticsService : IDomainService
+  method Task < AuditCleanupCompleted > PurgeAsync(int ? retentionDays = null, int ? batchSize = null, int maxRounds = 100, CancellationToken ct = default)
+  method Task < AuditLogStats > GetStatsAsync(TimeSpan ? window = null, CancellationToken ct = default)
+  method Task < IReadOnlyList < AuditLogDimensionCount > > GetTopServicesAsync(int topN = 10, TimeSpan ? window = null, CancellationToken ct = default)
+  method Task < IReadOnlyList < AuditLogDimensionCount > > GetTopUsersAsync(int topN = 10, TimeSpan ? window = null, CancellationToken ct = default)
+  method Task < int > CleanupExpiredAsync(CancellationToken ct = default)
+type interface public TKWF.Ext.AuditLogging.IAuditLogQueryService : IDomainService
+  method Task < AuditLogPagedResult > GetListAsync(AuditLogQueryInput query, CancellationToken ct = default)
+  method Task < long > CountAsync(AuditLogQueryInput query, CancellationToken ct = default)
+type interface public TKWF.Ext.AuditLogging.IAuditMaskingPolicy
+  method object ? Mask(object ? value)
+  method string ? MaskText(string ? text)
+type interface public TKWF.Ext.AuditLogging.IAuditPrivilegedDeleteService : IDomainService
+  method Task < bool > DeleteAsync(AuditFacet facet, long id, string reason, CancellationToken ct = default)
+type interface public TKWF.Ext.AuditLogging.IAuditQueryService : IDomainService
+  method IReadOnlyList < AuditFacet > GetAvailableFacets()
+  method Task < AuditCrossFacetResult > GetByCorrelationAsync(string correlationId, CancellationToken ct = default)
+  method Task < AuditFacetPageResult > QueryAsync(AuditFacet facet, AuditFacetQuery query, CancellationToken ct = default)
+  method Task < AuditRecordView ? > GetDetailAsync(AuditFacet facet, long id, CancellationToken ct = default)
+  method Task < IReadOnlyList < AuditRecordView > > GetIncrementalAsync(AuditFacet facet, long afterId, int batch, CancellationToken ct = default)
+  method Task < long > CountAsync(AuditFacet facet, AuditFacetQuery query, CancellationToken ct = default)
+type interface public TKWF.Ext.AuditLogging.IAuditWatermarkStore
+  method Task < long > GetAsync(string name, CancellationToken ct = default)
+  method Task SetAsync(string name, long value, CancellationToken ct = default)
+type interface public TKWF.Ext.AuditLogging.IBusinessAuditQueryService : IDomainService
+  method Task < BusinessAuditDetailDto ? > GetDetailWithPayloadAsync(long id, CancellationToken ct = default)
+  method Task < BusinessAuditListItemDto ? > GetDetailAsync(long id, CancellationToken ct = default)
+  method Task < BusinessAuditPagedResult > GetListAsync(BusinessAuditQueryInput input, CancellationToken ct = default)
+  method Task < long > CountAsync(BusinessAuditQueryInput input, CancellationToken ct = default)
+type interface public TKWF.Ext.AuditLogging.IBusinessAuditWriter
+  method Task SaveAsync(BusinessAuditEntry entry, CancellationToken ct = default)
+  method Task SaveBatchAsync(IReadOnlyList < BusinessAuditEntry > entries, CancellationToken ct = default)
+  method Task SaveStrictAsync(BusinessAuditEntry entry, CancellationToken ct = default)
+type record public sealed TKWF.Ext.AuditLogging.InvocationAuditView (long Id, AuditActor ? Actor, AuditTarget ? Target, string ? ActionType, string ? Summary, string ? CorrelationId, DateTimeOffset ExecutionTime, string ? ServiceName, string ? MethodName, int DurationMs, bool Success) : AuditRecordView ( AuditFacet . Invocation , Id , Actor , Target , ActionType , Summary , CorrelationId , ExecutionTime )
+type record public sealed TKWF.Ext.AuditLogging.SecurityAuditView (long Id, AuditActor ? Actor, AuditTarget ? Target, string ? ActionType, string ? Summary, string ? CorrelationId, DateTimeOffset ExecutionTime, string EventType, string Result, string ? IpAddress, string ? UserName) : AuditRecordView ( AuditFacet . Security , Id , Actor , Target , ActionType , Summary , CorrelationId , ExecutionTime )
+type record public sealed TKWF.Ext.AuditLogging.SecurityLogPersistFailed (string EventType, DateTimeOffset ExecutionTime, string ExceptionType, string ? CorrelationId)
+type record public sealed TKWF.Ext.AuditLogging.SecurityLogPersisted (long Id, string EventType, string Result, string ? IpAddress, string ? UserName, string ? CorrelationId)

@@ -1,0 +1,20 @@
+# public-api-surface v1 package=TKWF.Ext.TrustCenter.Abstractions
+type record public sealed TKWF.Ext.TrustCenter.AuthorizationCodeConsumeResult (string UId, string TargetAppId, string ? Scope)
+type record public sealed TKWF.Ext.TrustCenter.AuthorizationCodeIssueRequest (string ChannelId, string UId, string TargetAppId, string ? Scope, string ? OpenId = null, string ? CodeVerifier = null, string ? IpAddress = null)
+type record public sealed TKWF.Ext.TrustCenter.AuthorizationCodeIssueResult (string Code, int ExpiresIn)
+type interface public TKWF.Ext.TrustCenter.IAuthorizationCodeService : IDomainService
+  method Task < AuthorizationCodeConsumeResult > ConsumeAsync(string code, string ? codeVerifier = null, string ? ipAddress = null, CancellationToken ct = default)
+  method Task < AuthorizationCodeIssueResult > IssueAsync(AuthorizationCodeIssueRequest request, CancellationToken ct = default)
+  method Task < int > CleanupExpiredAsync(int ? retentionDays = null, CancellationToken ct = default)
+type interface public TKWF.Ext.TrustCenter.ISsoClientQueryService : IDomainService
+  method Task < SsoClientInfo ? > GetInfoAsync(string appId, CancellationToken ct = default)
+  method Task < bool > IsOriginAllowedAsync(string appId, string origin, CancellationToken ct = default)
+  method Task < bool > ValidateClientCredentialAsync(string appId, string clientSecret, CancellationToken ct = default)
+type interface public TKWF.Ext.TrustCenter.IToken2Service : IDomainService
+  method Task < Token2IssueResult > IssueToken2Async(Token2IssueRequest request, CancellationToken ct = default)
+  method Task < Token2ValidationResult > ValidateToken2Async(string token, CancellationToken ct = default)
+  method string GetJwksJson()
+type record public sealed TKWF.Ext.TrustCenter.SsoClientInfo (string AppId, IReadOnlyList < string > OriginWhitelist, IReadOnlyList < string > Scopes, bool IsEnabled)
+type record public sealed TKWF.Ext.TrustCenter.Token2IssueRequest (string UId, string TargetAppId, string ? Scope)
+type record public sealed TKWF.Ext.TrustCenter.Token2IssueResult (string Token, int ExpiresIn)
+type record public sealed TKWF.Ext.TrustCenter.Token2ValidationResult (string UId, string TargetAppId, string Jti, DateTime ExpiresAtUtc, IReadOnlyDictionary < string , string > Claims)

@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "framework": {
-      "baseline": "4.10.187",
+      "baseline": "4.10.189",
       "packages": [
         "TKWF.Domain",
         "TKWF.Utility"
@@ -98,7 +98,9 @@
     "breaking": false,
     "axes": []
   },
-  "notes": [],
+  "notes": [
+    "V0.1.3（2026-12-24，功能线，未 tag）：DashboardSpecFileProvider.LoadMetricsSpec 增加 D20 manifest 状态校验（复用框架 AnalyticsSpecValidator/SpecStaleException，与 Metrics V0.3.0 同源；不引 Metrics 扩展项目，ADR50 L2 不变）"
+  ],
   "assemblyRole": "core",
   "maturity": "beta",
   "categories": [

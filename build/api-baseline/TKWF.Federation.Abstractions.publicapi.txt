@@ -1,0 +1,127 @@
+# public-api-surface v1 package=TKWF.Federation.Abstractions
+[Flags] enum public TKWF.Ext.Federation.ChannelCapabilities
+  enum-member #0 None = 0
+  enum-member #1 OAuth = 1 << 0
+  enum-member #2 Event = 1 << 1
+  enum-member #3 Follow = 1 << 2
+  enum-member #4 FollowQuery = 1 << 3
+  enum-member #5 SilentAuthorize = 1 << 4
+  enum-member #6 Menu = 1 << 5
+type class public sealed TKWF.Ext.Federation.ChannelConfig
+  property public ChannelCapabilities Capabilities { get; init; }
+  property public IReadOnlyDictionary < string , string ? > Extra { get; init; }
+  property public bool IsDefault { get; init; }
+  property public bool IsEnabled { get; init; }
+  property public string ? Alias { get; init; }
+  property public string ? AppId { get; init; }
+  property public string ? AppSecret { get; init; }
+  property public string ChannelId { get; init; }
+  property public string PlatformType { get; init; }
+type record public sealed TKWF.Ext.Federation.ChannelConfigChanged (string ? ChannelId, long DataVersion)
+type record public sealed TKWF.Ext.Federation.ChannelEvent
+  property public DateTime OccurredAt { get; init; }
+  property public DateTime ReceivedAt { get; init; }
+  property public IReadOnlyDictionary < string , string ? > Attributes { get; init; }
+  property public required string ChannelId { get; init; }
+  property public required string ChannelType { get; init; }
+  property public required string EventType { get; init; }
+  property public required string ExternalUserId { get; init; }
+  property public string ? EventKey { get; init; }
+  property public string ? MessageId { get; init; }
+  property public string ? RawPayload { get; init; }
+  property public string ? Source { get; init; }
+  property public string ? UnionId { get; init; }
+type record public sealed TKWF.Ext.Federation.ChannelEventDispatch (ChannelEvent Event, string ? UId)
+type record public sealed TKWF.Ext.Federation.ChannelEventOutcome (ChannelEventOutcomeState State, ChannelEvent ? Event)
+  method public static ChannelEventOutcome Parsed(ChannelEvent evt)
+  property public static ChannelEventOutcome NotApplicable { get; }
+  property public static ChannelEventOutcome Rejected { get; }
+enum public TKWF.Ext.Federation.ChannelEventOutcomeState
+  enum-member #0 NotApplicable = 0
+  enum-member #1 Parsed = 1
+  enum-member #2 Rejected = 2
+type record public sealed TKWF.Ext.Federation.ChannelInboundContext (IReadOnlyDictionary < string , string ? > Parameters)
+type class public static TKWF.Ext.Federation.ChannelTypeRegistry
+  field public static readonly IReadOnlyDictionary < string , IReadOnlyList < string > > LegalChannelTypes
+  method public static bool IsLegal(string provider, string channelType)
+  method public static void AssertLegal(string provider, string channelType)
+  property public static IReadOnlyCollection < string > Providers { get; }
+[AttributeUsage ( AttributeTargets . Class , AllowMultiple = false , Inherited = true )] type class public sealed TKWF.Ext.Federation.DiagnosticEventReplyHandlerAttribute : Attribute
+type record public sealed TKWF.Ext.Federation.EventReplyNewsArticle (string Title, string Description, string Url, string ? PicUrl = null)
+type record public sealed TKWF.Ext.Federation.EventReplyResult (string Content, string ContentType, IReadOnlyList < EventReplyNewsArticle > ? NewsArticles = null)
+type record public sealed TKWF.Ext.Federation.FederatedTicketPayload (string Provider, string ChannelType, string ChannelId, string ? ChannelAlias, string ExternalUserId, string ? UnionId, string ? PlatformUid, string Assurance, long Iat, long Exp, string Jti)
+  property public IReadOnlyDictionary < string , string ? > Extensions { get; init; }
+type class public static TKWF.Ext.Federation.FederatedTicketPayloadBudget
+  field public const int MaxPayloadBytes = 1024
+  field public const int SealedTicketHardLimit = 4096 - 12 - 16
+type class public static TKWF.Ext.Federation.FederatedTicketPayloadBuilder
+  field public static readonly IReadOnlyDictionary < string , string > ChannelFormFallback
+  method public static FederatedTicketPayload Build(string provider, string protocolChannelType, string channelId, string externalUserId, string ? channelForm = null, string ? channelAlias = null, string ? unionId = null, string ? platformUid = null, string assurance = "event", TimeSpan ? ttl = null, IReadOnlyDictionary < string , string ? > ? extensions = null, ResolverDelegate ? resolver = null)
+type class public static TKWF.Ext.Federation.FederatedTicketPayloadExtensions
+  field public const string IsTestKey = "is_test"
+  field public const string ProtocolTypeKey = "protocol_type"
+  field public static readonly IReadOnlyDictionary < string , string > ProtocolTypeFallback
+  method public static TKW . Framework . Domain . FederatedIdentity ToFederatedIdentity(this FederatedTicketPayload payload)
+type class public sealed TKWF.Ext.Federation.FederationLoginEntryOptions
+  property public Dictionary < string , string > ChannelBaseUrls { get; set; }
+  property public bool Enabled { get; set; }
+  property public int MaxTicketTtlSeconds { get; set; }
+  property public int TicketTtlSeconds { get; set; }
+  property public string TicketPath { get; set; }
+type record public sealed TKWF.Ext.Federation.FollowChangedEvent (string ChannelId, string ChannelType, string ExternalUserId, string ? UnionId, string ? UId, bool IsFollowing, string EventType, string ? EventKey, string ? Source, DateTime OccurredAt)
+type record public sealed TKWF.Ext.Federation.FollowDailyStatDto (DateTime Date, int NewFollows, int Unsubscribes, int NetGrowth, string ? Source)
+type record public sealed TKWF.Ext.Federation.FollowRecordResult (bool Recorded, bool StateChanged, FollowStateDto ? State)
+type record public sealed TKWF.Ext.Federation.FollowStateDto (string ChannelId, string ExternalUserId, string ? UnionId, bool IsFollowing, DateTime ? SubscribedAt, DateTime ? UnsubscribedAt, string LastEventType, string ? LastEventKey, DateTime LastEventAt)
+type record public sealed TKWF.Ext.Federation.FollowStateSnapshot (bool IsFollowing, DateTime ? SubscribedAt, DateTime ? UnsubscribedAt)
+type interface public TKWF.Ext.Federation.IChannelRegistry : IDomainService
+  method Task < ChannelConfig ? > GetAsync(string channelId, CancellationToken ct = default)
+  method Task < ChannelConfig ? > GetByAliasOrIdAsync(string key, CancellationToken ct = default)
+  method Task < ChannelConfig ? > GetDefaultAsync(CancellationToken ct = default)
+  method Task < IReadOnlyList < ChannelConfig > > GetAllAsync(CancellationToken ct = default)
+  method Task InvalidateAsync(string ? channelId = null, CancellationToken ct = default)
+type interface public TKWF.Ext.Federation.IChannelSource
+  method IReadOnlyList < ChannelConfig > GetChannels()
+  property ChannelCapabilities Capabilities { get; }
+  property int Priority { get; }
+  property string PlatformType { get; }
+type interface public TKWF.Ext.Federation.IEventOrchestrator : IDomainService
+  method Task < EventReplyResult ? > OrchestrateAsync(string channelId, string channelType, ChannelInboundContext context, CancellationToken ct = default)
+type interface public TKWF.Ext.Federation.IEventReplyHandler : IDomainService
+  method Task < EventReplyResult ? > HandleAsync(ChannelEventDispatch dispatch, CancellationToken ct = default)
+  property string ChannelType { get; }
+type interface public TKWF.Ext.Federation.IFollowChannelQuery
+  method Task < FollowStateSnapshot ? > QueryFollowStateAsync(string externalUserId, CancellationToken ct = default)
+type interface public TKWF.Ext.Federation.IFollowStateService : IDomainService
+  method Task < FollowRecordResult > RecordAsync(ChannelEvent evt, CancellationToken ct = default)
+  method Task < FollowStateDto ? > GetAsync(string channelId, string externalUserId, CancellationToken ct = default)
+  method Task < IReadOnlyList < FollowDailyStatDto > > GetDailyStatsAsync(string channelId, DateTime fromUtc, DateTime toUtc, string ? source = null, CancellationToken ct = default)
+  method Task < IReadOnlyList < FollowStateDto > > GetByExternalUserIdAsync(string externalUserId, CancellationToken ct = default)
+  method Task < int > PurgeEventsAsync(DateTime beforeUtc, int batchSize = 500, CancellationToken ct = default)
+  method Task < int > RebuildAsync(string channelId, CancellationToken ct = default)
+type interface public TKWF.Ext.Federation.ILoginEntryService : IDomainService
+  method Task < TicketIssueResult ? > IssueTicketAsync(string channelId, string channelType, string externalUserId, int ? ttlSeconds = null, string ? requestBaseUrl = null, CancellationToken ct = default, string ? uId = null)
+  method Task < string ? > BuildSilentAuthorizeUrlAsync(string channelId, string returnUrl, CancellationToken ct = default)
+  method Task < string ? > BuildTestTicketUrlAsync(string channelId, string platformId, string channelType, string externalUserId, int ? ttlSeconds = null, string ? requestBaseUrl = null, CancellationToken ct = default, string ? uId = null)
+  method Task < string ? > BuildTicketUrlAsync(string channelId, string channelType, string externalUserId, int ? ttlSeconds = null, string ? requestBaseUrl = null, CancellationToken ct = default, string ? uId = null)
+type interface public TKWF.Ext.Federation.IOperationsConfigQuery : IDomainService
+  method Task < ReplyTextConfigDto ? > GetReplyTextConfigAsync(CancellationToken ct = default)
+  method Task < TicketConfigDto ? > GetTicketConfigAsync(CancellationToken ct = default)
+  method Task < bool ? > GetUnknownChannelReplyEnabledAsync(CancellationToken ct = default)
+  method Task < string ? > GetArticleReplyUrlTemplateAsync(CancellationToken ct = default)
+type interface public TKWF.Ext.Federation.ISsoChannel : IDomainService
+  method Task < ChannelEventOutcome > HandleEventAsync(ChannelInboundContext context, CancellationToken ct = default)
+  method Task < SsoChannelAuthResult > AuthenticateAsync(SsoChannelAuthContext context, CancellationToken ct = default)
+  method Task < SsoChannelAuthorizeResult ? > BuildAuthorizeUrlAsync(SsoChannelAuthorizeContext context, CancellationToken ct = default)
+  method Task < string ? > VerifyUrlAsync(ChannelInboundContext context, CancellationToken ct = default)
+  property string ChannelId { get; }
+  property string ChannelType { get; }
+type interface public TKWF.Ext.Federation.IUserBoundChannelSource
+  method void BindDomainUser(IDomainUser user)
+type record public sealed TKWF.Ext.Federation.ReplyTextConfigDto (string ? DisabledChannelReplyTemplate, string ? DefaultReplyText, long Version)
+type record public sealed TKWF.Ext.Federation.SsoChannelAuthContext (IReadOnlyDictionary < string , string ? > Parameters)
+type record public sealed TKWF.Ext.Federation.SsoChannelAuthResult (bool Success, string ? ExternalUserId, string ? FailReason, int AuthLevel)
+type record public sealed TKWF.Ext.Federation.SsoChannelAuthorizeContext (string RedirectUri, string ? State, string ? Scope, IReadOnlyDictionary < string , string ? > Parameters)
+type record public sealed TKWF.Ext.Federation.SsoChannelAuthorizeResult (string Url, string ? State, string ? PkceVerifier, string ? PkceChallenge)
+type record public sealed TKWF.Ext.Federation.TicketConfigDto (string ? Mode, int ? TtlSeconds, long Version)
+type record public sealed TKWF.Ext.Federation.TicketIssueResult (string Ticket, string Url)
+  method public override string ToString()

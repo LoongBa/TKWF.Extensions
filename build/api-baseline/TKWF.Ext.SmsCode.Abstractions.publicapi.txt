@@ -1,0 +1,31 @@
+# public-api-surface v1 package=TKWF.Ext.SmsCode.Abstractions
+type interface public TKWF.Ext.SmsCode.ISmsCodeScopeResolver
+  method string ? GetScopePrefix()
+type interface public TKWF.Ext.SmsCode.ISmsCodeService : IDomainService
+  method Task < SmsCodeSendResult > SendCodeAsync(string scene, string subject, string deliveryTarget, string ? captchaToken, CancellationToken ct = default)
+  method Task < SmsCodeVerifyResult > VerifyCodeAsync(string scene, string subject, string code, CancellationToken ct = default)
+type interface public TKWF.Ext.SmsCode.ISmsSender
+  method Task SendAsync(SmsMessage message, CancellationToken ct = default)
+enum public TKWF.Ext.SmsCode.SmsCodeFailure
+  enum-member #0 None
+  enum-member #1 NotFound
+  enum-member #2 Expired
+  enum-member #3 Mismatch
+  enum-member #4 RateLimited
+  enum-member #5 UnknownScene
+  enum-member #6 ScopeMissing
+enum public TKWF.Ext.SmsCode.SmsCodeSendFailure
+  enum-member #0 None
+  enum-member #1 CaptchaFailed
+  enum-member #2 RateLimited
+  enum-member #3 SenderUnavailable
+  enum-member #4 UnknownScene
+  enum-member #5 ScopeMissing
+type record public sealed TKWF.Ext.SmsCode.SmsCodeSendResult (bool Sent, SmsCodeSendFailure ? Failure, int ? RetryAfterSeconds)
+type record public sealed TKWF.Ext.SmsCode.SmsCodeVerifyResult (bool Verified, SmsCodeFailure ? Failure)
+type record public sealed TKWF.Ext.SmsCode.SmsMessage (string Phone, string Content, string ? Code = null, string ? Scene = null, int ? ExpiresInMinutes = null)
+type class public static TKWF.Ext.SmsCode.SmsScenes
+  field public const string Bind = "bind"
+  field public const string Login = "login"
+  field public const string Register = "register"
+  field public const string Reset = "reset"

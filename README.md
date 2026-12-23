@@ -384,6 +384,11 @@ Tag 纪律：必须有开发方案 + 审核报告，且征得用户同意
 
 ## NuGet 发布（2026-09-15 + 2026-10-06 增量）
 
+> **⚠️ 显式版本提示（2026-12-24 核查）**：nuget.org 上 `TKWF.Ext.Permissions` / `TKWF.Ext.Navigation` 仍遗留 15 个历史主框架号 4.x 版本（`4.9.79`、`4.10.0`、`4.10.1-preview.*` 系列），无版本 `dotnet add package` 会误选 `4.10.0` 旧代码压制 0.x 独立线。**unlist 完成前必须显式指定最新版本**：
+> `dotnet add package TKWF.Ext.Permissions --version 0.9.10`
+> `dotnet add package TKWF.Ext.Navigation --version 0.1.2`
+> 精确 unlist 清单见 [`docs/NuGet发布卫生-遗留版本unlist清单-2026-12-24.md`](./docs/NuGet发布卫生-遗留版本unlist清单-2026-12-24.md)（由用户执行 unlist，扩展组无 nuget 权限）。unlist 完成后本提示可移除。
+
 - **30 包已发布 nuget.org**（`TKWF.Ext.*`，v0.1.x–v0.9.x，依赖主框架稳定包 4.10.24）——经 GitHub Actions + **Trusted Publishing**（OIDC 免 API key：`NuGet/login@v1` + nuget.org policy + `NUGET_USER` secret）自动发布，CI run 34897984278 30/30 pushed 确认。
 - **2026-10-06 增量发布**（run 37439864527 + 37445400545 全绿，`AuthCenter/v0.8.0` tag 移绿树 3038d40 触发）：**AuthCenter 0.8.0（stable）已上架** + AuthCenter.Abstractions 0.1.1-preview.0.19 / Federation 0.2.1-preview.0.12 首发 + 全部已发布扩展新 preview（`--skip-duplicate` 幂等 no-op）。
 - ✅ **`TKWF.Federation.*` 平台库（7 个）已全部发布**（run 37445400545，0.1.1-preview.0.1——WeChat/DingTalk/Oidc/Google/Microsoft/WeCom/QQ；QQ 骨架 preview 首发，协议在 N3 V0.1.0 稳定版落地后将覆盖）。⚠️ 阻塞曾因 nuget.org Trusted Publishing 策略仅覆盖 `TKWF.Ext.*` 前缀（403 Forbidden）——**用户已更新策略为 `TKW.*` + `TKWF.*` 全局前缀**，权限更新后重触发补齐。Permissions.Validation（Analyzer）`IsPackable=false` 不发布。

@@ -22,7 +22,7 @@
 | `IAuditFailureHook` / `AuditPersistFailure` | **同步**落库失败回调（恒触发、永不抛；禁带原文） |
 | `IAuditDiagnostics` / `AuditDiagnosticsSnapshot` | 诊断计数（只读快照） |
 | `IAuditAccessPolicy` / `AuditAccessRequest` / `AuditAccessDecision` / `AuditOperation` | 访问策略（**fail-closed 默认**） |
-| `AuditPermissionNames` | 审计权限键常量（`AuditLogging.Query/QueryAll/Detail/Export/Delete/Purge`） |
+| `AuditPermissionNames` | 审计权限键常量（敏感操作 5 键：`AuditLogging.QueryAll/Detail/Export/Delete/Purge`；`QueryOwn` 为认证级不设权限键；由 `AuditLoggingPermissionDefinitionContributor` 在 Permissions 侧贡献定义） |
 | `AuditCorrelationId` | CorrelationId 单源（MaxLength=128，三面同域） |
 | `AuditLogPersisted` / `AuditLogPersistFailed` / `SecurityLogPersisted` / `SecurityLogPersistFailed` / `AuditCleanupCompleted` | 本地事件载荷（最小化、无原文） |
 | `IBusinessAuditQueryService` / `BusinessAuditQueryInput` / `BusinessAuditListItemDto` / `BusinessAuditPagedResult` | 业务审计查询（v0.6 单面；统一 `IAuditQueryService` 为 v0.7 additive） |

@@ -153,6 +153,9 @@ internal sealed class StubDomainUser : IDomainUser
         return ServiceProvider.GetRequiredService<TService>();
     }
 
-    public TService GetOptionalService<TService>() where TService : class => null!;
-    public IEnumerable<TService> GetServices<TService>() where TService : notnull => [];
+    public TService GetOptionalService<TService>() where TService : class
+        => ServiceProvider?.GetService(typeof(TService)) as TService ?? null!;
+
+    public IEnumerable<TService> GetServices<TService>() where TService : notnull
+        => ServiceProvider?.GetServices(typeof(TService)).OfType<TService>() ?? [];
 }

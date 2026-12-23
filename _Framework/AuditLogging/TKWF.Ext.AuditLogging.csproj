@@ -68,6 +68,9 @@
   <!-- V0.6.0：契约包（ADR-AuditLogging-Abstractions契约包；消费方只引契约，实现引契约） -->
   <ItemGroup>
     <ProjectReference Include="..\AuditLogging.Abstractions\TKWF.Ext.AuditLogging.Abstractions.csproj" />
+    <!-- V0.10.0：Permissions 集成（默认访问策略按 IPermissionChecker 判定 + 权限定义贡献者）——
+         仅引契约包（L2 依赖倒置；Permissions 未启用时 GetOptionalService 返回 null 回退 fail-closed 配置） -->
+    <ProjectReference Include="..\Permissions.Abstractions\TKWF.Ext.Permissions.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

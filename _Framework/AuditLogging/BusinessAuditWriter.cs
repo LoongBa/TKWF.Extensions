@@ -13,7 +13,8 @@ namespace TKWF.Ext.AuditLogging
     /// 业务事实审计写入器（<b>接线型</b>，非 <c>IDomainService</c>）。
     /// <para>域帧 <c>User.Use&lt;IBusinessAuditWriter&gt;()</c>；系统帧 <c>provider.GetRequiredService&lt;IBusinessAuditWriter&gt;()</c>。</para>
     /// <para>写失败：诊断计数 + 同步失败回调（恒触发、异常隔离）+ 按 <see cref="AuditFailurePolicyOptions.FailOpen"/> 决定吞/抛。
-    /// Actor 必填（entry.Actor 非空）。</para>
+    /// Actor 显式优先；为空时经可选 <see cref="IAuditActorProvider"/> 派生（V0.10.0）；仍为空 → fail-closed 抛
+    /// <see cref="ArgumentNullException"/>。</para>
     /// </summary>
     internal sealed class BusinessAuditWriter : IBusinessAuditWriter
     {
@@ -50,8 +51,7 @@ namespace TKWF.Ext.AuditLogging
         public async Task SaveAsync(BusinessAuditEntry entry, CancellationToken ct = default)
         {
             if (entry is null) return;
-            ArgumentNullException.ThrowIfNull(entry.Actor, "审计 Actor 必填（为空会导致审计静默丢失）");
-            ArgumentNullException.ThrowIfNull(entry.Target, "审计 Target 必填");
+            entry = ResolveActorOrThrow(entry);
             ValidateTenant(entry);
 
             try
@@ -89,8 +89,7 @@ namespace TKWF.Ext.AuditLogging
         public async Task SaveStrictAsync(BusinessAuditEntry entry, CancellationToken ct = default)
         {
             if (entry is null) throw new ArgumentNullException(nameof(entry));
-            ArgumentNullException.ThrowIfNull(entry.Actor, "审计 Actor 必填（为空会导致审计静默丢失）");
-            ArgumentNullException.ThrowIfNull(entry.Target, "审计 Target 必填");
+            entry = ResolveActorOrThrow(entry);
             ValidateTenant(entry);
 
             try
@@ -107,6 +106,26 @@ namespace TKWF.Ext.AuditLogging
                     entry.Target.TargetType, entry.Target.TargetId);
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Actor 解析（V0.10.0 接线）：显式 Actor 优先（不调用 provider）；为空时经可选
+        /// <see cref="IAuditActorProvider"/> 派生（默认 <see cref="NullAuditActorProvider"/> 返回 null）；
+        /// 仍为空 → fail-closed 抛出（可操作提示）。Target 必填。
+        /// </summary>
+        private BusinessAuditEntry ResolveActorOrThrow(BusinessAuditEntry entry)
+        {
+            ArgumentNullException.ThrowIfNull(entry.Target, "审计 Target 必填");
+            if (entry.Actor is not null)
+                return entry;
+
+            var provider = _serviceProvider.GetService<IAuditActorProvider>();
+            var resolved = provider?.ResolveActor();
+            if (resolved is null)
+                throw new ArgumentNullException(nameof(entry.Actor),
+                    "审计 Actor 必填（为空会导致审计静默丢失）——请显式传入 Actor 或注册 IAuditActorProvider 派生");
+
+            return entry with { Actor = resolved };
         }
 
         private void ValidateTenant(BusinessAuditEntry entry)

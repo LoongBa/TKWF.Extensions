@@ -20,7 +20,7 @@ public class BusinessAuditWriterTests
             .UseAutoSyncStructure(true)
             .Build();
 
-    private static ServiceProvider BuildProvider(IFreeSql fsql, bool registerDataService = true)
+    private static ServiceProvider BuildProvider(IFreeSql fsql, bool registerDataService = true, Action<IServiceCollection>? configure = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton(fsql);
@@ -31,6 +31,7 @@ public class BusinessAuditWriterTests
         {
             services.AddScoped<BusinessAuditEntityDataService>();
         }
+        configure?.Invoke(services);
         return services.BuildServiceProvider();
     }
 
@@ -138,6 +139,92 @@ public class BusinessAuditWriterTests
         await Assert.ThrowsAsync<ArgumentNullException>(() => writer.SaveAsync(
             new BusinessAuditEntry(null!, new AuditTarget("merchant", "m"), AuditActionType.Created, DateTimeOffset.UtcNow),
             CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SaveAsync_NullActor_ProviderDerivesActor_Persists()
+    {
+        using var fsql = CreateInMemoryFreeSql();
+        fsql.CodeFirst.SyncStructure<BusinessAuditEntity>();
+        var provider = new StubActorProvider { Result = AuditActor.System() };
+        using var sp = BuildProvider(fsql, configure: s => s.AddSingleton<IAuditActorProvider>(provider));
+        var writer = CreateWriter(sp, new RecordingFailureHook(), new AuditDiagnostics());
+
+        await writer.SaveAsync(new BusinessAuditEntry(
+            null!, new AuditTarget("merchant", "m-provider"), AuditActionType.Created, DateTimeOffset.UtcNow,
+            CorrelationId: "corr-provider-1"), CancellationToken.None);
+
+        var saved = await CreateDataService(fsql).EntityGetAsync(x => x.CorrelationId == "corr-provider-1", CancellationToken.None);
+        Assert.NotNull(saved);
+        Assert.Equal("System", saved!.ActorType);
+        Assert.Equal(1, provider.Calls);
+    }
+
+    [Fact]
+    public async Task SaveAsync_NullActor_ProviderReturnsNull_ThrowsFailClosed()
+    {
+        using var fsql = CreateInMemoryFreeSql();
+        fsql.CodeFirst.SyncStructure<BusinessAuditEntity>();
+        var provider = new StubActorProvider { Result = null };
+        using var sp = BuildProvider(fsql, configure: s => s.AddSingleton<IAuditActorProvider>(provider));
+        var writer = CreateWriter(sp, new RecordingFailureHook(), new AuditDiagnostics());
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() => writer.SaveAsync(
+            new BusinessAuditEntry(null!, new AuditTarget("merchant", "m"), AuditActionType.Created, DateTimeOffset.UtcNow),
+            CancellationToken.None));
+        Assert.Equal(1, provider.Calls);
+    }
+
+    [Fact]
+    public async Task SaveAsync_ExplicitActor_ProviderNotCalled()
+    {
+        using var fsql = CreateInMemoryFreeSql();
+        fsql.CodeFirst.SyncStructure<BusinessAuditEntity>();
+        var provider = new StubActorProvider { Result = AuditActor.System(), ThrowOnCall = true };
+        using var sp = BuildProvider(fsql, configure: s => s.AddSingleton<IAuditActorProvider>(provider));
+        var writer = CreateWriter(sp, new RecordingFailureHook(), new AuditDiagnostics());
+
+        await writer.SaveAsync(new BusinessAuditEntry(
+            AuditActor.User("u1", "alice"), new AuditTarget("merchant", "m-explicit"), AuditActionType.Created,
+            DateTimeOffset.UtcNow, CorrelationId: "corr-provider-2"), CancellationToken.None);
+
+        var saved = await CreateDataService(fsql).EntityGetAsync(x => x.CorrelationId == "corr-provider-2", CancellationToken.None);
+        Assert.NotNull(saved);
+        Assert.Equal("User", saved!.ActorType);
+        Assert.Equal(0, provider.Calls);
+    }
+
+    [Fact]
+    public async Task SaveStrictAsync_NullActor_ProviderDerivesActor_Persists()
+    {
+        using var fsql = CreateInMemoryFreeSql();
+        fsql.CodeFirst.SyncStructure<BusinessAuditEntity>();
+        var provider = new StubActorProvider { Result = AuditActor.Job("nightly") };
+        using var sp = BuildProvider(fsql, configure: s => s.AddSingleton<IAuditActorProvider>(provider));
+        var writer = CreateWriter(sp, new RecordingFailureHook(), new AuditDiagnostics());
+
+        await writer.SaveStrictAsync(new BusinessAuditEntry(
+            null!, new AuditTarget("merchant", "m-strict"), AuditActionType.Created, DateTimeOffset.UtcNow,
+            CorrelationId: "corr-provider-3"), CancellationToken.None);
+
+        var saved = await CreateDataService(fsql).EntityGetAsync(x => x.CorrelationId == "corr-provider-3", CancellationToken.None);
+        Assert.NotNull(saved);
+        Assert.Equal("Job", saved!.ActorType);
+        Assert.Equal("job:nightly", saved.ActorId);
+    }
+
+    private sealed class StubActorProvider : IAuditActorProvider
+    {
+        public AuditActor? Result { get; init; }
+        public bool ThrowOnCall { get; init; }
+        public int Calls { get; private set; }
+
+        public AuditActor? ResolveActor()
+        {
+            Calls++;
+            if (ThrowOnCall) throw new InvalidOperationException("provider 不应在显式 Actor 时被调用");
+            return Result;
+        }
     }
 
     [Fact]

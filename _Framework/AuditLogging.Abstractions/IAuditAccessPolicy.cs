@@ -40,9 +40,11 @@ namespace TKWF.Ext.AuditLogging
 
     /// <summary>
     /// 审计访问策略（<b>fail-closed 默认</b>）。
-    /// <para>默认实现（主包）：<c>QueryOwn</c> 已认证放行；<c>QueryAll/Detail/Export/Delete/Purge</c>
-    /// 需已认证或系统帧，且仅当 <c>AuditAccessPolicyOptions.AllowWithoutPermissions=true</c> 放行（默认 false → 拒绝）。
-    /// 策略独立于 Permissions 扩展生效（Permissions 未启用时仍 fail-closed）。</para>
+    /// <para>默认实现（主包）：<c>QueryOwn</c> 已认证/系统帧放行（本域读取，不按权限判定）；
+    /// <c>QueryAll/Detail/Export/Delete/Purge</c> 需已认证，且：① <c>IPermissionChecker</c> 可用（Permissions 启用）→
+    /// 按 <see cref="AuditPermissionNames"/> 对应权限判定；② 未启用 Permissions → 仅当
+    /// <c>AuditAccessPolicyOptions.AllowWithoutPermissions=true</c> 放行（默认 false → 拒绝）。
+    /// 系统帧无用户身份——仅 <c>AllowWithoutPermissions=true</c> 放行（默认拒绝）。</para>
     /// </summary>
     public interface IAuditAccessPolicy : IDomainService
     {

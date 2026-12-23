@@ -60,6 +60,9 @@
 - **正面**：合规可选项就绪；IP/UA 覆盖手写端点；两者正交、默认可关。
 - **负面/缓解**：完整性启用需链迁移（历史记录无 hash → 从启用点起算，文档化）；Web 包需消费方装配（未装配时 IP/UA 仍需消费方自行填充）。
 
+- `IAuditIntegrityProvider`（默认 `DefaultAuditIntegrityProvider`，SHA-256 单条哈希，**非哈希链**）——v0.7.0 已实现并注册（`AuditLoggingExtensionInitializer.cs`）；接口语义以 `IAuditIntegrityProvider.cs` XML doc 为准；本 ADR「哈希链/IntegrityHash 列」描述为早期方案草案，实际交付按单条记录哈希（不改写实体），不作为未完成项。
+- 权限/Permissions 与 ActorProvider 接线已于 V0.10.0 收口（见 README V0.10.0 段与使用指南）。
+
 ## 变更记录
 
 | 日期 | 变更 |

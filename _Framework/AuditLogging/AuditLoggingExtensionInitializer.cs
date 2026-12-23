@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.Interception.Auditing;
@@ -28,6 +29,7 @@ namespace TKWF.Ext.AuditLogging
     /// </list>
     /// </summary>
     [TKWFExtension("AuditLogging")]
+    [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.Permissions.Abstractions.IPermissionChecker), MinVersion = "0.2.1")]
     public class AuditLoggingExtensionInitializer<TUserInfo> : ExtensionInitializer<TUserInfo>
         where TUserInfo : class, IUserInfo, new()
     {

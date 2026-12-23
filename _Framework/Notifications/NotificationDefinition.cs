@@ -46,6 +46,23 @@ public sealed class NotificationDefinition
         Severity = severity;
     }
 
+    /// <summary>显示名参数（V0.8.0——`DisplayNameKey` 带 `{0}`/`{1}` 占位符时按序格式化；null/空 = 无参数）。</summary>
+    public IReadOnlyList<string>? DisplayNameArgs { get; private set; }
+
+    /// <summary>设置显示名本地化参数（V0.8.0 Fluent API）——须已设置 <see cref="DisplayNameKey"/>；
+    /// 参数按序填 `{0}`/`{1}` 占位符（与 <c>IFrameworkLocalizer[key, args]</c> 契约一致）。</summary>
+    public NotificationDefinition WithDisplayNameArgs(params string[] args)
+    {
+        if (DisplayNameKey is null)
+            throw new System.ArgumentException("WithDisplayNameArgs 须先设置 DisplayNameKey（DisplayNameKey 为 null 时无 key 可解析）", nameof(args));
+        if (args is null || args.Length == 0)
+            throw new System.ArgumentException("DisplayNameArgs 至少需要一个参数；无参数请勿调用 WithDisplayNameArgs", nameof(args));
+        if (args.Any(a => a is null))
+            throw new System.ArgumentException("DisplayNameArgs 不能包含 null 元素（允许空串占位）", nameof(args));
+        DisplayNameArgs = args.ToArray();
+        return this;
+    }
+
     /// <summary>通知名（稳定唯一）。</summary>
     public string Name { get; }
 

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Interfaces;
+using TKW.Framework.Localization;
 using TKWF.Ext.Notifications.DTOs;
 
 namespace TKWF.Ext.Notifications;
@@ -40,7 +41,16 @@ public partial class UserNotificationViewQueryService(IDomainUser user)
         var views = name is null
             ? await ViewDataService.GetPagedAsync(userId, page, pageSize, ct)
             : await ViewDataService.GetPagedByNameAsync(userId, page, pageSize, name, ct);
-        return views.Select(UserNotificationViewDto.FromEntity).ToList();
+        // V0.8.0 D5 定案：按读者当前 culture 经 IFrameworkLocalizer 解析（key + args 快照）；
+        // 未注册/未命中/译文空串/args 损坏/格式异常 → 回退发布快照 DisplayName（单源判定见 Resolver）。
+        var localizer = User.GetOptionalService<IFrameworkLocalizer>();
+        return views.Select(v =>
+        {
+            var dto = UserNotificationViewDto.FromEntity(v);
+            var resolved = NotificationDisplayNameResolver.ResolveForRead(
+                v.DisplayName, v.DisplayNameKey, v.DisplayNameArgsJson, localizer);
+            return dto with { DisplayName = resolved };
+        }).ToList();
     }
 
     /// <summary>解析当前用户 id（<see cref="IDomainUser.UserId"/> string → long）。</summary>

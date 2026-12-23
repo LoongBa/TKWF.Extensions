@@ -15,15 +15,15 @@ namespace TKWF.Ext.Notifications;
 /// <see cref="DomainReadOnlyDataServiceBase{TEntity, TDto}"/>（2 参数版，与扩展现有 DataService 一致）。
 /// 注入 <see cref="IEntityReadOnlyDAC{TEntity}"/>（只读契约）——绝不用 IEntityDAC（FreeSqlEntityDAC 静态守卫）。
 /// 不标 <c>[GenerateController(FromDataService = true)]</c>：GetListAsync 是收件箱门面内部能力，
-/// REST 经 INotificationInboxService 门面 + UserNotificationViewQueryService（V0.5.0 直接暴露）消费；
-/// GraphQL 经 ExposeGraphqlQuery 由 SG1b 自动生成 resolver。
-/// V0.5.0：public（UserNotificationViewQueryService 公开 ctor 依赖——CS0051 修复 + 消费方可直接注入只读查询面）。</para>
+/// REST 经 INotificationInboxService 门面 + UserNotificationViewQueryService（V0.5.0 直接暴露）消费。</para>
+/// <para>V0.5.0：public（UserNotificationViewQueryService 公开 ctor 依赖——CS0051 修复 + 消费方可直接注入只读查询面）。
+/// V0.8.0：`ExposeGraphqlQuery = false`（敏感视图显式关闭——仅门面/仅本人 REST 消费，不生成 GraphQL resolver）。</para>
 /// </summary>
 public partial class UserNotificationViewDataService(IDomainUser user, IEntityReadOnlyDAC<UserNotificationView> dac)
     : DomainReadOnlyDataServiceBase<UserNotificationView, UserNotificationViewDto>(user, dac, hasSoftDelete: false)
 {
     /// <summary>单查询跨表：按 UserId + 通知名分页（JOIN UserNotification → Notification 下推 DB，替代两步查询）。
-    /// 顺带返回通知名/严重级别/显示名（GraphQL 路径可用）。</summary>
+    /// 顺带返回通知名/严重级别/显示名/本地化 key+参数（读时解析）。</summary>
     public async Task<List<UserNotificationView>> GetPagedByNameAsync(
         long userId, int page, int pageSize, string name, CancellationToken ct = default)
     {

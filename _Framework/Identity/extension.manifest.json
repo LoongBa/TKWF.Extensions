@@ -56,5 +56,7 @@
   "docs": {
     "guide": "docs/Identity/身份管理扩展-使用指南.md"
   },
-  "notes": []
+  "notes": [
+    "V0.7.0：UserRoleView 显式 ExposeGraphqlQuery=false（敏感视图关闭 GraphQL 直读，经 IUserManager 门面 + 仅本人 REST /identity/user-roles 暴露）"
+  ]
 }

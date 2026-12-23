@@ -41,6 +41,9 @@
     "extensions": [
       {
         "id": "AuditLogging.Abstractions"
+      },
+      {
+        "id": "Permissions.Abstractions"
       }
     ],
     "thirdParty": [
@@ -59,9 +62,9 @@
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.9.1-preview.3",
-    "aheadOfLatestTag": 3,
-    "date": "2026-12-23"
+    "version": "0.9.1-preview.4",
+    "aheadOfLatestTag": 4,
+    "date": "2026-12-24"
   },
   "releases": [
     {
@@ -135,7 +138,9 @@
     "breaking": false,
     "axes": []
   },
-  "notes": [],
+  "notes": [
+    "V0.10.0：审计敏感操作接入 Permissions（AuditLogging.QueryAll/Detail/Export/Delete/Purge 权限定义贡献者；IPermissionChecker 权威判定）与 IAuditActorProvider 接线（空 Actor 派生/fail-closed）"
+  ],
   "assemblyRole": "core",
   "maturity": "beta",
   "categories": [

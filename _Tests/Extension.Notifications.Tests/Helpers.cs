@@ -3,6 +3,7 @@ using System.Threading;
 using FreeSql;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
@@ -75,12 +76,11 @@ internal sealed class NotificationTestHost : IDisposable
         fsql.CodeFirst.SyncStructure<NotificationSubscriptionEntity>();
         fsql.CodeFirst.SyncStructure<NotificationPreferenceEntity>();   // V0.3.0：偏好表
         // V0.2.0 VEntity：建真实视图（SQLite 方言，来自 UserNotificationView.ViewSqlSQLite）——不跑宿主 SyncViewsAsync
-        fsql.Ado.ExecuteNonQuery(
-            @"CREATE VIEW IF NOT EXISTS ""TKWFV_UserNotificationView"" AS
-SELECT un.""Id"", un.""UserId"", un.""NotificationId"", un.""State"", un.""ReadTime"", un.""CreateTime"",
-       n.""Name"", n.""Severity"", n.""DisplayName""
-FROM ""TKWF_UserNotification"" un
-INNER JOIN ""TKWF_Notification"" n ON un.""NotificationId"" = n.""Id""");
+        // V0.2.0 VEntity：建真实视图（SQLite 方言，直接读取实体 ViewSqlSQLite 单源——防手工副本漂移）
+        var viewSql = typeof(UserNotificationView)
+            .GetCustomAttributes(typeof(DomainGenerateCodeAttribute), false)
+            .Cast<DomainGenerateCodeAttribute>().Single().ViewSqlSQLite;
+        fsql.Ado.ExecuteNonQuery(viewSql);
     }
 
     /// <summary>
@@ -262,8 +262,10 @@ internal class StubDomainUser : IDomainUser
         return _provider.GetRequiredService<TService>();
     }
 
-    public TService GetOptionalService<TService>() where TService : class => null!;
-    public IEnumerable<TService> GetServices<TService>() where TService : notnull => [];
+    public TService GetOptionalService<TService>() where TService : class
+        => _provider?.GetService<TService>()!;
+    public IEnumerable<TService> GetServices<TService>() where TService : notnull
+        => _provider?.GetServices<TService>() ?? [];
 }
 
 /// <summary>认证用户桩——具 userId 的 IDomainUser（V0.5.0 仅本人测试用）。</summary>

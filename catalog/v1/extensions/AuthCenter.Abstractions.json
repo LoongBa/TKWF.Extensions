@@ -20,7 +20,11 @@
         "TKWF.Domain"
       ]
     },
-    "extensions": [],
+    "extensions": [
+      {
+        "id": "Permissions.Abstractions"
+      }
+    ],
     "thirdParty": []
   },
   "released": {

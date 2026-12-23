@@ -20,7 +20,7 @@ SELECT ur.""UserId"", r.""Id"", r.""Name"", r.""DisplayName"", r.""IsSystemRole"
        NULL AS ""CreateTime"", NULL AS ""UpdateTime""
 FROM ""TKWF_IdentityUserRole"" ur
 INNER JOIN ""TKWF_IdentityRole"" r ON ur.""RoleId"" = r.""Id""",
-        ExposeGraphqlQuery = true,
+        ExposeGraphqlQuery = false,   // ⚠️ V0.6.0 敏感视图显式关闭（含用户角色归属 UserId/角色名）——经 IUserManager 门面 + 仅本人 REST 端点暴露
         DefaultPageSize = 50)]
     public partial class UserRoleView
     {

@@ -136,7 +136,9 @@
     "breaking": false,
     "axes": []
   },
-  "notes": [],
+  "notes": [
+    "V0.8.0：UserNotificationView 显式 ExposeGraphqlQuery=false（收件箱私密面经门面/仅本人 REST）；D5 本地化读取模型定案（NotificationEntity 存 DisplayNameKey/DisplayNameArgsJson，读时按读者 culture 经 IFrameworkLocalizer 解析，发布快照兜底；生产需 DDL 加列/加宽 + 重建视图）"
+  ],
   "assemblyRole": "core",
   "maturity": "beta",
   "categories": [

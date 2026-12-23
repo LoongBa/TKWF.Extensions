@@ -152,7 +152,9 @@
       "contract"
     ]
   },
-  "notes": [],
+  "notes": [
+    "V0.12.0：4 个非 wire 方法撤出 catalog 契约面（IMenuInternalService/IReplyRuleInternalService 非 catalog C# 接口 + 类方法 [GenerateIgnore]）；DeleteReplyRuleAsync 保留（REST 真实消费）；wire 38 端点不变"
+  ],
   "assemblyRole": "core",
   "maturity": "beta",
   "categories": [

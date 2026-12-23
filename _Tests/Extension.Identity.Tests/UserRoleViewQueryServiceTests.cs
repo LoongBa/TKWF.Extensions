@@ -76,6 +76,17 @@ public class UserRoleViewQueryServiceTests
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => svc.GetMyRolesAsync(CancellationToken.None));
     }
 
+    // ── V0.6.0：敏感视图显式关闭 GraphQL 直读（防 IDOR）──
+
+    [Fact]
+    public void UserRoleView_ExposeGraphqlQuery_IsExplicitlyFalse()
+    {
+        var attr = typeof(UserRoleView).GetCustomAttributes(typeof(TKW.Framework.CodeGeneration.DomainGenerateCodeAttribute), false)
+            .Cast<TKW.Framework.CodeGeneration.DomainGenerateCodeAttribute>().Single();
+        Assert.False(attr.ExposeGraphqlQuery);
+        Assert.True(attr.IsView);
+    }
+
     // ── N3：门面链路零改动回归——GetUserRolesAsync 仍返回 RoleEntity ──
 
     [Fact]

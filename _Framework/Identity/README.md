@@ -1,6 +1,6 @@
 # TKWF.Ext.Identity 身份管理扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.6.0（功能线：Store 红线清理——删 `UserStore`/`RoleStore`，用户/角色方法并入 `UserManager`）／已发布 `Identity/v0.5.3`（V0.5.3 历史：用户与角色管理 + VEntity 跨表 JOIN + 能力完善 + REST 直接暴露 + 领域自治根治 ADR90 + **Development 启动崩溃修复 V0.5.1——`InitializeAsync` 的 `BeginSystemScopeAsync(sp)` 传 root 不建子 scope → 改不传参，同 AuthCenter V0.5.4 defect 复制链**；v0.5.2 = Settings 配置分层配套（删 SettingsOptions.IsEnabled 死字段，跨扩展合计入账）；v0.5.3 = Federation F8 docs 配套） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.7.0（功能线：V0.6.0 Store 红线清理——删 `UserStore`/`RoleStore`，用户/角色方法并入 `UserManager`；**V0.7.0：`UserRoleView` 敏感视图 `ExposeGraphqlQuery=false` 显式关闭 GraphQL 直读**）／已发布 `Identity/v0.5.3`（V0.5.3 历史：用户与角色管理 + VEntity 跨表 JOIN + 能力完善 + REST 直接暴露 + 领域自治根治 ADR90 + **Development 启动崩溃修复 V0.5.1——`InitializeAsync` 的 `BeginSystemScopeAsync(sp)` 传 root 不建子 scope → 改不传参，同 AuthCenter V0.5.4 defect 复制链**；v0.5.2 = Settings 配置分层配套（删 SettingsOptions.IsEnabled 死字段，跨扩展合计入账）；v0.5.3 = Federation F8 docs 配套） | **框架**: .NET 10
 
 **核心约束**: 用户/角色持久化、PasswordHasher 凭据验证、FreeSql 存储、读降级/写传播异常语义、SG1 声明式实体
 
@@ -233,7 +233,11 @@ V0.5.0 起 `IUserManager` 为 AddConstructibleService 注册（V0.6.0 起为唯�
 - **暴露面复核（Oracle 条件 2）**：`IUserManager`/`UserManager` 未标 `[GenerateController]`、不在 `GeneratedControllerCatalog`（仅 `IdentityAuthService` + `UserRoleViewQueryService` 生成端点）；`[TKWFExtensionCapability]` 只产 `CapabilityCatalog.g.cs` 元数据——**12 方法折入后用户 CRUD 未被意外暴露**，无需 `ExcludeMethods`/`[GenerateIgnore]`
 - 测试：原 Store 用例并入 `UserManagerTests`；生产路径统一 `User.Use<IUserManager>()`；删除 Store 具体类型 throw-factory 断言
 
-### V0.7.0（规划）
+### V0.7.0（已实施：UserRoleView 敏感视图关闭 GraphQL）
+- `UserRoleView` 显式 `ExposeGraphqlQuery = false`（敏感视图关闭 GraphQL 直读；数据经 `IUserManager` 门面 + 仅本人 REST `GET /api/identity/user-roles` 暴露）；负向测试 `UserRoleView_ExposeGraphqlQuery_IsExplicitlyFalse` 锁定；xCodeGen 生成物重生成入库。
+- 详见 `docs/适配通知/v0.7.0-Identity-UserRoleView敏感视图关闭-适配通知.md` / `docs/Identity/v0.7.0-UserRoleView敏感视图关闭-审核报告.md`。
+
+### 后续规划（未排期）
 - **`IAccountPasswordManager` 适配器对接 Account V0.2.0 通知渠道**（重置码邮件）
 - 与 Permissions 深度集成（逐用户权限门控）
 - 多租户用户隔离

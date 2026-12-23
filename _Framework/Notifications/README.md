@@ -1,6 +1,6 @@
 # TKWF.Ext.Notifications 通知中心扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.7.0（V0.6.3 及以前为历史线 V0.1.0~V0.6.2——V0.6.1 V4.10.55 多实现集合守卫工厂，ADR92/T3 闭环（InboxNotifier TryAddEnumerableConstructible + 继承 DomainServiceBase）；V0.6.2 v4.10.66 表名前缀批次 + V5 能力/依赖声明补全；V0.6.3 端点契约合规化 B0/B1-c；V0.7.0 Store 红线清理 6 项正名） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.8.0（2026-12-24——收件箱敏感视图 GraphQL 关闭 + D5 本地化存储/读取模型定案：`NotificationEntity.DisplayNameKey/DisplayNameArgsJson` 落库 + 读时按读者 culture 解析 + 发布快照兜底；沿革：V0.6.3 及以前历史线 V0.1.0~V0.6.2；V0.7.0 Store 红线清理 6 项正名） | **框架**: .NET 10
 
 **核心约束**: 三层数据模型（Notification 发布态 → UserNotification 收件箱行 → NotificationSubscription 订阅）、事件驱动通知（D15 事件总线高层组合）、多通道路由（v0.2.0 已实施：定义 UseChannels 声明 + Email 通道 best-effort）、用户偏好路由 + 逐用户权限门控（v0.3.0 已实施）、SignalR 实时推送通道（v0.4.0 独立包 `TKWF.Ext.Notifications.SignalR`，服务端非 UI）、REST 直接暴露（v0.5.0 已实施：VEntity DTO 一等公民）、SG1 声明式实体、**领域自治根治（V0.6.0：门面 `AddConstructibleService` + `User.Use<接口>()`）**
 
@@ -207,8 +207,8 @@ TKWF.Ext.Notifications.SignalR（v0.4.0 独立包——按需引入，不引则�
 - **name 可空（语义对齐）**：null = 查全部收件箱（对齐门面 `INotificationInboxService.GetListAsync` 无 name 语义，REST 面 ≥ 门面面）；两路径均走 VEntity 视图（`UserNotificationViewDataService` 增 `GetPagedAsync`）——JOIN 携带列不再丢弃（REST 面 > 门面面）
 - **仅本人防护（防 IDOR）**：userId 从 `IDomainUser` 解析（服务端上下文），不信任客户端传参；用户上下文无效 → `UnauthorizedAccessException`；管理员全量查询另设 `[RequirePermission]` 守卫端点（留待管理需求）
 - **门面链路零改动**：`INotificationInboxService.GetListAsync` 仍返回 `UserNotificationEntity`；`UserNotificationViewDataService` public 化（公开 ctor 依赖 + 只读查询面可注入）
-- **收件箱私密性回溯审查注记**：`ExposeGraphqlQuery` 是否收敛/加 OwnerFilter 归框架候选（F4/F11）触发时统一处理（方案 03 §九）
-- **生产部署**：`TKWFV_UserNotificationView` 视图 ViewSql 沿用 V0.2.0（生产 DBA 手动建视图）
+- **收件箱私密性（V0.8.0 已收口）**：`UserNotificationView` 显式 `ExposeGraphqlQuery = false`（敏感视图不裸暴露 GraphQL，数据经 `INotificationInboxService` 门面 + 仅本人 REST `GET /notifications/inbox`）；详见 ADR-Notifications-敏感视图经门面暴露策略
+- **生产部署（V0.8.0 更新）**：`TKWF_Notification` 新增 `DisplayNameKey`/`DisplayNameArgsJson` 列 + `DisplayName` 加宽 `[MaxLength(-1)]` + `TKWFV_UserNotificationView` 视图拒绝重生成（含新列投影）——生产 DBA 手工执行 DDL/重建视图（完整 SQL 与部署顺序见使用指南 §七）；**SQLite 视图 `CREATE VIEW IF NOT EXISTS` 不会补列，须 `DROP VIEW` 后重建**；存量行两列 NULL 读侧回退快照
 - **通知本地化（V0.5.0）**：`NotificationDefinition.DisplayNameKey` 可选本地化 key（约定 `Notifications/Definition_{Name}`）+ 严重级别 `GetDisplayName`——对接主框架 ADR31 i18n（v0.1.0 承诺落地），详见使用指南 §六
 
 ### V0.5.1（已实施：ADR88 契约补标——手写门面接口补标 `IDomainService`，DI005 归零）
@@ -227,11 +227,17 @@ TKWF.Ext.Notifications.SignalR（v0.4.0 独立包——按需引入，不引则�
 ### V0.6.2（已实施：v4.10.66 表名前缀批次 + V5 能力/依赖声明补全——实体/视图/索引统一 `TKWF_`/`TKWFV_`/`TKWFIX_` 前缀）
 ### V0.6.3（已实施：端点契约合规化 B0/B1-c——`[ApiExpose]` RestRoute 去绝对前缀改相对路径 + `ExtensionModule` 补全消除 EXTMODULE001）
 
+### V0.8.0（2026-12-24）——收件箱私密面关闭 + D5 本地化读取模型定案
+- **敏感视图 GraphQL 关闭**：`UserNotificationView.ExposeGraphqlQuery = false`（显式；敏感列 UserId/State/ReadTime/Name/DisplayName），数据访问统一经 `INotificationInboxService` 门面 + 仅本人 REST `GET /notifications/inbox`（`UserNotificationViewQueryService`，userId 取 `IDomainUser` 不信任客户端）；负向测试断言特性 false + 门面仅本人回归。
+- **D5 定案（读者 culture 解析模型）**：`NotificationDefinition` 新增 `DisplayNameArgs`/`WithDisplayNameArgs(...)`；`NotificationEntity` 新增可空 `DisplayNameKey`（≤256）/`DisplayNameArgsJson`（`[MaxLength(-1)]`），`DisplayName` 快照列加宽 `[MaxLength(-1)]`；`NotificationPublisher` 落 key/args + 发布时快照（发布上下文 culture 解析，失败回退原文）；`UserNotificationView` 视图投影 `DisplayNameKey`/`DisplayNameArgsJson`；读侧 `UserNotificationViewQueryService` 按读者当前 culture 经 `IFrameworkLocalizer` 解析（args 格式化），失败（未注册/未命中/空串/args JSON 损坏/FormatException）回退发布快照；解析判定单源 `NotificationDisplayNameResolver`（发布/读共用）；后台 job（非 HTTP）发布快照为默认 culture，读者读取按自身 culture 解析。
+- **迁移（生产 DBA）**：见使用指南 §七（`TKWF_Notification` 加 2 列 + `DisplayName` 加宽 + 重建视图 `TKWFV_UserNotificationView`）；开发环境 `UseAutoSyncStructure`/SyncViewsAsync 自动。
+- **xCodeGen**：NotificationEntity/UserNotificationView 生成物重生成入库（`DisplayNameKey/ArgsJson` DTO/条件）；测试 Notifications 84 + SignalR 14 全绿。
+- **ADR**：`ADR-Notifications-敏感视图经门面暴露策略`、`ADR-Notifications-本地化读取模型-key-args-与读者culture解析`。
+
 ### 远期 / 评估
-- 通知本地化（`ILocalizableString`，对接 D16/ADR31）
 - 通知模板渲染（复用 Emailing V0.2.0 TextTemplates / PrintTemplates）
 - 短信通道
 - 批量派发优化（RecipientBatchSize 落地）
 - 已读状态多端联动广播（`IHubContext<NotificationsHub>` 在已读 API 中复用推送已读事件——扩展点，非 v0.4.0 交付）
 
-**文档信息**: V0.6.3 | 2026-10-04 | 关联：v0.1.0-Notifications-通知中心-开发方案.md、ADR-Notifications-事件驱动接线模式.md、ADR-Notifications-数据模型三层选型.md、ADR-Notifications-v0.3.0-用户偏好路由与权限门控.md、v0.4.0-Notifications-SignalR通道-开发方案.md、ADR-Notifications-SignalR通道-拆包与接线设计.md（主框架私有）、docs/框架实战教学/03-倒推优化-Identity与Notifications-VEntity直接暴露升级-开发方案.md（公开）、V4.10.53 ADR90 领域自治根治（主框架私有）
+**文档信息**: V0.8.0 | 2026-12-24 | 关联：v0.1.0-Notifications-通知中心-开发方案.md、ADR-Notifications-事件驱动接线模式.md、ADR-Notifications-数据模型三层选型.md、ADR-Notifications-v0.3.0-用户偏好路由与权限门控.md、v0.4.0-Notifications-SignalR通道-开发方案.md、ADR-Notifications-SignalR通道-拆包与接线设计.md（主框架私有）、docs/框架实战教学/03-倒推优化-Identity与Notifications-VEntity直接暴露升级-开发方案.md（公开）、V4.10.53 ADR90 领域自治根治（主框架私有）

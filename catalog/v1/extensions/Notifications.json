@@ -60,8 +60,8 @@
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.8.0-preview.1",
-    "aheadOfLatestTag": 1,
+    "version": "0.8.0-preview.2",
+    "aheadOfLatestTag": 2,
     "date": "2026-12-24"
   },
   "releases": [

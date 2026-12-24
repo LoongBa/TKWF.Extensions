@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `205f51c` · framework `4.10.191`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `08f07b0` · framework `4.10.191`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -42,7 +42,7 @@
 | HealthCheck | main | active | 0.3.0 | net10 内置 HealthChecks + /health 端点 + 内置 DB 探针；Web 装配钩子。 |
 | Identity | main | active | 0.7.0 | 用户/角色/用户角色分配 + PasswordHasher 凭据验证 + VEntity 用户角色视图。 |
 | Metrics | main | active | 0.3.0 | 规格文档驱动复合指标计算（复购率/留存/同期群/漏斗/时段桶/比率）+ 指标结果持久化契约。 |
-| MFA | main | active | 0.4.2 | TOTP（RFC6238 自研）、短信验证码与微信口令（wechat_code，门控默认关）三方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。 |
+| MFA | main | active | 0.4.3 | TOTP（RFC6238 自研）、短信验证码与微信口令（wechat_code，门控默认关）三方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。 |
 | Navigation | main | active | 0.1.2 | 菜单数据模型 / 贡献机制 / 权限过滤（从主框架迁出）。 |
 | Navigation.Abstractions | abstractions | active | 0.1.0 |  |
 | Notifications | main | active | 0.8.0 | 站内通知收件箱+订阅+事件驱动通知+多通道（Email/SignalR）+ 用户偏好路由与逐用户权限门控。 |

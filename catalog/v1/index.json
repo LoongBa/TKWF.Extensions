@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-24.1",
-  "generatedAt": "2026-12-24T05:52:01Z",
+  "generatedAt": "2026-12-24T10:31:37Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "205f51c89880d0c4d70ff734b9c1d2993b39459c"
+    "commit": "08f07b02b541239ee1039c8e5803fbeef71cd721"
   },
   "framework": {
     "baseline": "4.10.191",
@@ -600,7 +600,7 @@
         "security"
       ],
       "released": {
-        "version": "0.4.2"
+        "version": "0.4.3"
       },
       "detail": "extensions/MFA.json"
     },

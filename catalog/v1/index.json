@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-24.1",
-  "generatedAt": "2026-12-24T03:57:25Z",
+  "generatedAt": "2026-12-24T04:21:53Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "eb422dae015f763bf2c267420489bd71e73088aa"
+    "commit": "e7742168450e5016719901ae1011aa07b03546d4"
   },
   "framework": {
     "baseline": "4.10.191",
@@ -493,7 +493,7 @@
       "kind": "platform",
       "status": "active",
       "released": {
-        "version": "0.18.0"
+        "version": "0.19.0"
       },
       "detail": "extensions/Federation.WeChat.json"
     },
@@ -600,7 +600,7 @@
         "security"
       ],
       "released": {
-        "version": "0.3.0"
+        "version": "0.4.0"
       },
       "detail": "extensions/MFA.json"
     },

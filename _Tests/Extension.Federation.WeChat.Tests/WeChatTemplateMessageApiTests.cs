@@ -569,4 +569,23 @@ public class WeChatTemplateMessageApiTests
         Assert.Equal(JsonValueKind.Object, doc.RootElement.GetProperty("data").ValueKind);
         Assert.Empty(doc.RootElement.GetProperty("data").EnumerateObject());
     }
+
+    // ── 20. ToString 遮蔽 Data 值（模板字段可能含口令/验证码） ──
+
+    [Fact]
+    public void WeChatTemplateMessage_ToString_MasksDataValues()
+    {
+        var message = new WeChatTemplateMessage(
+            "oa_openid_1",
+            "tpl_mfa_code",
+            new Dictionary<string, string> { ["code"] = "123456" },
+            "https://example.test/mfa");
+
+        var text = message.ToString();
+
+        Assert.DoesNotContain("123456", text);
+        Assert.Contains("code", text);
+        Assert.Contains("tpl_mfa_code", text);
+        Assert.Contains("https://example.test/mfa", text);
+    }
 }

@@ -19,7 +19,7 @@ using TKW.Framework.Domain.xCodeGen;
 using TKWF.Ext.MFA;
 
 namespace TKWF.Ext.MFA.DTOs;
-/// <summary>MFA 绑定实体——用户×方法绑定记录（启用 = 有已激活记录）。  <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；保留 BCL <c>[Table("TKWF_MfaSecret")]</c>；  列映射用 FreeSql <c>[Column]</c>（全限定）。</para>  <para>双方法一实体（Oracle Q5 裁决）：TOTP 场景 <c>SecretEncrypted</c>（AES-GCM 密文——DataService 边界加解密，  对齐 <c>PlatformCredentialKeyStore</c> 先例）；SMS 场景 <c>Phone</c>（绑手机）；另一列 null（列可空）。</para>  <para>绑定生命周期（ADR-MFA-挑战票据与验证模型 + Oracle C3）：<c>EnrollAsync</c> 写入（IsConfirmed=false +  EnrollTokenHash + EnrollExpireAt）→ <c>ConfirmEnrollAsync</c> 校验一次码后翻转 IsConfirmed + 清空 enrollToken；  激活后 <c>SecretEncrypted</c>/<c>Phone</c> 不可改（CanUpdate=false——解绑重绑走 Disable+Enroll，ADR 定案）。</para>  <para>索引：<c>UX_MfaSecret_User_Method</c>（UserId+Method 联合唯一——每用户每方法一条绑定）。</para></summary>
+/// <summary>MFA 绑定实体——用户×方法绑定记录（启用 = 有已激活记录）。  <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；保留 BCL <c>[Table("TKWF_MfaSecret")]</c>；  列映射用 FreeSql <c>[Column]</c>（全限定）。</para>  <para>三方法一实体（Oracle Q5 裁决；v0.4.0 增 wechat_code）：TOTP 场景 <c>SecretEncrypted</c>（AES-GCM 密文——DataService 边界加解密，  对齐 <c>PlatformCredentialKeyStore</c> 先例）；SMS 场景 <c>Phone</c>（绑手机）；微信口令场景 <c>Phone</c>/<c>SecretEncrypted</c> 均 null（openid 归消费方 sender 解析）；其余列 null（列可空）。</para>  <para>绑定生命周期（ADR-MFA-挑战票据与验证模型 + Oracle C3）：<c>EnrollAsync</c> 写入（IsConfirmed=false +  EnrollTokenHash + EnrollExpireAt）→ <c>ConfirmEnrollAsync</c> 校验一次码后翻转 IsConfirmed + 清空 enrollToken；  激活后 <c>SecretEncrypted</c>/<c>Phone</c> 不可改（CanUpdate=false——解绑重绑走 Disable+Enroll，ADR 定案）。</para>  <para>索引：<c>UX_MfaSecret_User_Method</c>（UserId+Method 联合唯一——每用户每方法一条绑定）。</para></summary>
 public partial record MfaSecretEntityDto : IDomainDto<MfaSecretEntity>
 {
     [System.Text.Json.Serialization.JsonIgnore]
@@ -30,7 +30,7 @@ public partial record MfaSecretEntityDto : IDomainDto<MfaSecretEntity>
     public long Id { get; init; }
     /// <summary> 归属用户 Id（字符串——不限定数值型，对齐 MFA 独立于用户模型的设计；与 Method 联合唯一）。 </summary>
     public required string UserId { get; init; }
-    /// <summary> MFA 方法（"totp" / "sms"）。 </summary>
+    /// <summary> MFA 方法（"totp" / "sms" / "wechat_code"）。 </summary>
     public required string Method { get; init; }
     /// <summary> SMS 绑手机号（仅 SMS 场景；写入后不可变 CanUpdate=false——解绑重绑走 Disable+Enroll）。 </summary>
     public string? Phone { get; init; }

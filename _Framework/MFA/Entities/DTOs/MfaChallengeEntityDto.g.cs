@@ -30,7 +30,7 @@ public partial record MfaChallengeEntityDto : IDomainDto<MfaChallengeEntity>
     public long Id { get; init; }
     /// <summary> 归属用户 Id。 </summary>
     public required string UserId { get; init; }
-    /// <summary> MFA 方法（"totp" / "sms"）。 </summary>
+    /// <summary> MFA 方法（"totp" / "sms" / "wechat_code"）。 </summary>
     public required string Method { get; init; }
     /// <summary> 挑战过期时间（TTL 5min——过期后验证拒绝）。 </summary>
     public DateTime ExpireAt { get; init; }

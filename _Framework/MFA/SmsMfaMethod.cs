@@ -107,7 +107,7 @@ internal sealed class SmsMfaMethod : DomainServiceBase, IMfaMethod
         var tokenHash = Sha256Hex(enrollToken);
         if (pending.EnrollTokenHash is null
             || pending.EnrollExpireAt is null
-            || pending.EnrollExpireAt < now
+            || MfaUtcNormalizer.NormalizeToUtc(pending.EnrollExpireAt.Value) < now
             || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(tokenHash), Encoding.UTF8.GetBytes(pending.EnrollTokenHash)))
             return new MfaVerifyResult(false, 0, "EnrollToken 无效或已过期");
 

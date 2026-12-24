@@ -52,7 +52,7 @@
 
 - **非微信平台**（QQ/Alipay/OIDC/Google/Microsoft）：无公众号菜单/运营 API 面——不适用。
 - **微信永久素材上传**（add_material 拿 media_id）：阶段一人工维护 JSON 无此需求——列二期可选评估，不进入本 ADR 范围。
-- **群发/模板消息/客服消息**：运营扩展未来按需自实现或再评估 Senparc——不影响本 ADR 的 poco 分层（协议细节隔离于平台库 internal）。
+- **群发/模板消息/客服消息**：运营扩展未来按需自实现或再评估 Senparc——不影响本 ADR 的 poco 分层（协议细节隔离于平台库 internal）。**注记（2026-12-24，V0.19.0）**：其中**模板消息**已移出本边界，改由 `ADR-Federation.WeChat-模板消息出站API.md` 承接（`SendTemplateMessageAsync`）；**群发/客服消息仍在边界外**。
 
 ---
 

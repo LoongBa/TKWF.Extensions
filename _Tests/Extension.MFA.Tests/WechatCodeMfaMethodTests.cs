@@ -662,7 +662,7 @@ public class WechatCodeMfaMethodTests
             _ => DateTime.SpecifyKind(utcPivot, DateTimeKind.Unspecified),
         };
 
-        var normalized = WechatCodeMfaMethod.NormalizeUtc(input);
+        var normalized = MfaUtcNormalizer.NormalizeToUtc(input);
 
         Assert.Equal(DateTimeKind.Utc, normalized.Kind);
         Assert.Equal(utcPivot, normalized);

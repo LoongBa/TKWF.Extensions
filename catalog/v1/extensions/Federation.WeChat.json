@@ -62,9 +62,13 @@
       "frameworkBaseline": "4.10.191",
       "breaking": false,
       "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
+        "required": true,
+        "axes": [
+          "contract",
+          "config",
+          "runtime"
+        ],
+        "doc": "docs/适配通知/v0.4.0-MFA-微信口令通道-适配通知.md",
         "summary": null
       }
     },
@@ -122,9 +126,13 @@
     }
   ],
   "latestAdaptation": {
-    "required": "unknown",
+    "required": true,
     "breaking": false,
-    "axes": []
+    "axes": [
+      "contract",
+      "config",
+      "runtime"
+    ]
   },
   "notes": [],
   "maturity": "beta",

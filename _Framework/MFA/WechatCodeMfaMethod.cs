@@ -96,7 +96,7 @@ internal sealed class WechatCodeMfaMethod : DomainServiceBase, IMfaMethod
         var tokenHash = Sha256Hex(enrollToken);
         if (pending.EnrollTokenHash is null
             || pending.EnrollExpireAt is null
-            || NormalizeUtc(pending.EnrollExpireAt.Value) < now
+            || MfaUtcNormalizer.NormalizeToUtc(pending.EnrollExpireAt.Value) < now
             || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(tokenHash), Encoding.UTF8.GetBytes(pending.EnrollTokenHash)))
             return new MfaVerifyResult(false, 0, "EnrollToken 无效或已过期");
 
@@ -173,7 +173,7 @@ internal sealed class WechatCodeMfaMethod : DomainServiceBase, IMfaMethod
         {
             // 归一为 UTC 再算剩余秒（Unspecified 视为 UTC——对齐框架 UtcKindNormalizer；生产 SQLite G7 handler /
             // PG / SQL Server / 测试宿主 DateTimeKind=Utc 读回语义一致）
-            var expireAt = NormalizeUtc(activeChallenges.Min(c => c.ExpireAt));
+            var expireAt = MfaUtcNormalizer.NormalizeToUtc(activeChallenges.Min(c => c.ExpireAt));
             var waitSeconds = Math.Max(1, (int)Math.Ceiling((expireAt - now).TotalSeconds));
             throw new InvalidOperationException($"微信口令已发送——请 {waitSeconds} 秒后重试");
         }
@@ -250,16 +250,6 @@ internal sealed class WechatCodeMfaMethod : DomainServiceBase, IMfaMethod
     /// <summary>SHA256 hex（小写）——码/令牌落库单向散列。</summary>
     private static string Sha256Hex(string value)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
-
-    /// <summary>归一为 UTC（对齐框架 UtcKindNormalizer 契约）：Utc 原样 / Local 转 UTC（保时刻）/ Unspecified 视为 UTC
-    /// （生产 PG / SQL Server 读回无偏移钟面即 UTC；SQLite 经框架 G7 TypeHandler 与测试宿主 <c>DateTimeKind=Utc</c> 读回 Kind=Utc）。</summary>
-    internal static DateTime NormalizeUtc(DateTime value)
-        => value.Kind switch
-        {
-            DateTimeKind.Utc => value,
-            DateTimeKind.Local => value.ToUniversalTime(),
-            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc),
-        };
 
     /// <summary>加密安全随机 hex（小写）——EnrollToken 明文（SHA256 落库）。</summary>
     private static string RandomToken(int bytes)

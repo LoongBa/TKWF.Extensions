@@ -153,7 +153,7 @@ external_uid 选取策略：
 ## 八、架构决策记录
 
 - 平台网关立项依据：`docs/Federation/平台网关-总规划.md`（近中远 M4 中期 P1——国内平台 B 端与微信生态互操作）
-- M4 开发方案：`docs/Federation/M4-企业微信平台网关-开发方案.md`（Oracle PASS WITH CONDITIONS——**P0×1 external_uid 双策略定案** + P1×6：ReceiveId 校验实现细节 / gettoken 缓存键 / 双授权流 URL 模板 / user_ticket 数据流闭环 / snsapi scope 机制 / URL 验证 echostr；P2×6 同步落实）
+- M4 开发方案：`docs/Federation/v0.1.0-M4-企业微信平台网关-开发方案.md`（Oracle PASS WITH CONDITIONS——**P0×1 external_uid 双策略定案** + P1×6：ReceiveId 校验实现细节 / gettoken 缓存键 / 双授权流 URL 模板 / user_ticket 数据流闭环 / snsapi scope 机制 / URL 验证 echostr；P2×6 同步落实）
 - 归层模型 ADR：`docs/AuthCenter/ADR/ADR-AuthCenter-归层与命名.md`（`TKWF.Federation.{平台}` = 大使馆/平台网关库）
 - 微信适配先例：`docs/Federation.WeChat/微信公众平台连接器-使用指南.md`（同家族形态 + 本库增量：双授权流 / 双策略 external_uid / ReceiveId 校验）
 
@@ -168,6 +168,6 @@ external_uid 选取策略：
 | V0.3.0（2026-10-11） | 多通道联邦：`WeComChannelSource` 投影（WeComOptions.Channels → ChannelConfig——CorpId/CorpSecret/AgentId/**IsThirdParty**/**EnableSensitiveInfo**/Token/EncodingAESKey/**DefaultScope** 进 Extra 平台字段）+ ChannelConfig 选区 + FromChannel 重建 |
 | V0.4.0（2026-10-18） | 契约收口：csproj 改引 `Federation.Abstractions`（7 平台库联动改引契约包，依赖拓扑切 Abstractions） |
 | V0.4.1（2026-10-21） | I2 契约迁移联动（Federation I2 复查修复发布） |
-| V0.4.2（2026-11-09，功能线） | **I2-2 契约跟进（C 档——WC-1/WC-2 同批，方案 `docs/Federation/DingTalkWeCom-I2-2契约跟进-开发方案.md` Oracle PASS WITH CONDITIONS 闭环）**：`WeComEventChannel` 补 `HandleEventAsync`（验签→解密→Event/ChangeType 归一（change_contact 复合保留子类型）→`wecom.` 前缀 Attributes + OccurredAt UTC + RawPayload 明文 XML；**subscribe/unsubscribe 原文透传不翻关注状态（P1-3）**——编排链 uid 映射/handler 双桶可达）+ `VerifyUrlAsync`（echostr 握手**委托 `VerifyAndDecryptEcho`**——验签 + AES 解密回显明文，失败归一 null，装配层 400 语义）；`WeComChannelSource.Capabilities` = `Event\|OAuth`（不声明 Follow）；测试 58 用例全绿 |
+| V0.4.2（2026-11-09，功能线） | **I2-2 契约跟进（C 档——WC-1/WC-2 同批，方案 `docs/Federation/v0.2.0-DingTalkWeCom-I2-2契约跟进-开发方案.md` Oracle PASS WITH CONDITIONS 闭环）**：`WeComEventChannel` 补 `HandleEventAsync`（验签→解密→Event/ChangeType 归一（change_contact 复合保留子类型）→`wecom.` 前缀 Attributes + OccurredAt UTC + RawPayload 明文 XML；**subscribe/unsubscribe 原文透传不翻关注状态（P1-3）**——编排链 uid 映射/handler 双桶可达）+ `VerifyUrlAsync`（echostr 握手**委托 `VerifyAndDecryptEcho`**——验签 + AES 解密回显明文，失败归一 null，装配层 400 语义）；`WeComChannelSource.Capabilities` = `Event\|OAuth`（不声明 Follow）；测试 58 用例全绿 |
 
 <!-- EOF -->

@@ -138,7 +138,7 @@ Federation 扩展按 channel 类型路由：`dingtalk_oauth` → 302 钉钉 auth
 ## 八、架构决策记录
 
 - 平台网关立项依据：`docs/Federation/平台网关-总规划.md`（近中远 M3 中期 P1——国内平台 B 端代表）
-- M3 开发方案：`docs/Federation/M3-钉钉平台网关-开发方案.md`（Oracle PASS WITH CONDITIONS——P1×6：receiveId/corpId 校验 / 1200ms 边界 / redirect_uri 删除 / userid 两步流 / EnterpriseCredentials 删除改复用 OAuth 凭证 / 解密明文格式 JSON；P2×8 同步落实）
+- M3 开发方案：`docs/Federation/v0.1.0-M3-钉钉平台网关-开发方案.md`（Oracle PASS WITH CONDITIONS——P1×6：receiveId/corpId 校验 / 1200ms 边界 / redirect_uri 删除 / userid 两步流 / EnterpriseCredentials 删除改复用 OAuth 凭证 / 解密明文格式 JSON；P2×8 同步落实）
 - 归层模型 ADR：`docs/AuthCenter/ADR/ADR-AuthCenter-归层与命名.md`（`TKWF.Federation.{平台}` = 大使馆/平台网关库）
 - 微信适配先例：`docs/Federation.WeChat/微信公众平台连接器-使用指南.md`（本库为同构双通道形态 + 钉钉增量三道闸门）
 
@@ -153,6 +153,6 @@ Federation 扩展按 channel 类型路由：`dingtalk_oauth` → 302 钉钉 auth
 | V0.3.0（2026-10-11） | 多通道联邦：`DingTalkChannelSource` 投影（DingTalkOptions.Channels → ChannelConfig）+ ChannelConfig 选区 + FromChannel 重建 |
 | V0.4.0（2026-10-18） | 契约收口：csproj 改引 `Federation.Abstractions`（7 平台库联动改引契约包，依赖拓扑切 Abstractions） |
 | V0.4.1（2026-10-21） | I2 契约迁移联动（Federation I2 复查修复发布） |
-| V0.4.2（2026-11-09，功能线） | **I2-2 契约跟进（C 档——DT-1/WC-1 同批，方案 `docs/Federation/DingTalkWeCom-I2-2契约跟进-开发方案.md` Oracle PASS WITH CONDITIONS 闭环）**：`DingTalkEventChannel` 补 `HandleEventAsync`（验签→解密→事件归一→`dingtalk.` 前缀 Attributes + OccurredAt UTC + RawPayload 明文 JSON——编排链 uid 映射/handler 双桶可达）+ `VerifyUrlAsync`（**加密 JSON 应答信封**——复用 `EncryptMsg` + `ComputeSignature` 四字段，非明文 success，P0-2）；`AuthenticateAsync` 密文参数 <c>encrypt</c> 主/<c>msg_encrypt</c> 别名双键双位（P0-1）+ 无 FromUserId（check_url/组织事件）**放行 success(null）**（P1-2）；`DingTalkChannelSource.Capabilities` = `Event\|OAuth`（不声明 Follow）；测试 42 用例全绿 |
+| V0.4.2（2026-11-09，功能线） | **I2-2 契约跟进（C 档——DT-1/WC-1 同批，方案 `docs/Federation/v0.2.0-DingTalkWeCom-I2-2契约跟进-开发方案.md` Oracle PASS WITH CONDITIONS 闭环）**：`DingTalkEventChannel` 补 `HandleEventAsync`（验签→解密→事件归一→`dingtalk.` 前缀 Attributes + OccurredAt UTC + RawPayload 明文 JSON——编排链 uid 映射/handler 双桶可达）+ `VerifyUrlAsync`（**加密 JSON 应答信封**——复用 `EncryptMsg` + `ComputeSignature` 四字段，非明文 success，P0-2）；`AuthenticateAsync` 密文参数 <c>encrypt</c> 主/<c>msg_encrypt</c> 别名双键双位（P0-1）+ 无 FromUserId（check_url/组织事件）**放行 success(null）**（P1-2）；`DingTalkChannelSource.Capabilities` = `Event\|OAuth`（不声明 Follow）；测试 42 用例全绿 |
 
 <!-- EOF -->

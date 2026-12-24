@@ -705,7 +705,7 @@ public sealed class FederationWebExtensionTests
         Assert.Null(FederationEndpointHost.Bridge.LastCallbackChannelId);      // 守卫拦截不触达门面
     }
 
-    // ═══════════════════ OAuth 回调装配层注入（QQ-1/AL-1 P0 + Oidc 同源——oauth回调装配层修复-开发方案 §4） ═══════════════════
+    // ═══════════════════ OAuth 回调装配层注入（QQ-1/AL-1 P0 + Oidc 同源——v0.1.1-oauth回调装配层修复-开发方案 §4） ═══════════════════
 
     /// <summary>(用例 1) QQ 回调全链路注入：GET {prefix}/qq/oauth/qq-main/callback（query 含 code/state/伪造 redirect_uri）
     /// → 装配层服务端可信注入 redirect_uri = 当前请求完整 URL（覆盖伪造 query 值——防伪造回调域，B1 闭环）；

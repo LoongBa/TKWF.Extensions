@@ -3,8 +3,8 @@
 > **状态**：⏸ 已废止 / superseded（2026-11-27；被「管理 UI 按能力域拆两面」新设计取代，见下方原注）
 
 > ⚠️ **已 superseded（2026-11-27）**：本通知基于「单一 UI 扩展混装平台/租户页集」的旧方案，已被管理 UI **按能力域拆两面**的新设计取代。**新实施一律以下列文档为准**：
-> - 运营面（单通道商户端）：`docs/WeChatOperations/管理UI-运营面-开发方案.md`
-> - 通道治理面（多通道平台端）：`docs/WeChatChannels/管理UI-通道治理面-开发方案.md`
+> - 运营面（单通道商户端）：`docs/WeChatOperations/v0.1.0-管理UI-运营面-开发方案.md`
+> - 通道治理面（多通道平台端）：`docs/WeChatChannels/v0.1.0-管理UI-通道治理面-开发方案.md`
 > - 边界裁定：`docs/WeChatOperations/ADR/ADR-WeChatOperations-管理UI单双通道扩展边界.md`
 > - **DMP 实施任务书（交 DMP-Lite）**：`docs/WeChatOperations/转达-DMP-Lite-管理UI双面实施任务书.md`
 >
@@ -19,7 +19,7 @@
 
 > **来源**: TKWF 扩展组
 > **日期**: 2026-11-06
-> **关联**: `docs/WeChatOperations/微信公众号运营GUI-拆分方案.md`（Oracle2 PASS WITH CONDITIONS C1-C6 闭环）；`docs/WeChatChannels/微信通道底座扩展拆分-开发方案.md`（2026-11-05 已发布）；`docs/扩展模块通用指南.md` §四之三（UI 装配分工模式）
+> **关联**: `docs/WeChatOperations/微信公众号运营GUI-拆分方案.md`（Oracle2 PASS WITH CONDITIONS C1-C6 闭环）；`docs/WeChatChannels/v0.1.1-微信通道底座扩展拆分-开发方案.md`（2026-11-05 已发布）；`docs/扩展模块通用指南.md` §四之三（UI 装配分工模式）
 > **性质**: **开发任务书 + 消费方适配通知**——微信域 GUI 装配实现归 DMP-Lite（Merchant.AdminUI / Platform.Web），本篇交付边界契约、页面清单、分工规则与验收条件
 > **分工裁定（2026-11-06 用户）**: 扩展模块的**业务装配 / UI 装配的设计方案与模式由框架组/扩展模块组设计**（不限于联邦/微信，常态规则）——**实现/拆分在 DMP-Lite 项目的 Merchant.AdminUI / Platform.Web 完成**，验证后回归扩展项目
 
@@ -119,7 +119,7 @@
 
 - GUI 拆分方案全文：`docs/WeChatOperations/微信公众号运营GUI-拆分方案.md`（边界契约/页面清单/回收验收/skill 计划——实施以该文为准）
 - UI 装配分工模式（常态规则）：`docs/扩展模块通用指南.md` §四之三
-- WeChatChannels 拆分（2026-11-05 已发布）：`docs/WeChatChannels/微信通道底座扩展拆分-开发方案.md`
+- WeChatChannels 拆分（2026-11-05 已发布）：`docs/WeChatChannels/v0.1.1-微信通道底座扩展拆分-开发方案.md`
 
 ---
 

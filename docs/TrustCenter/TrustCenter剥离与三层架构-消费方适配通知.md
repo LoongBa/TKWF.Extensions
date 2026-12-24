@@ -2,7 +2,7 @@
 
 > **发出方**: TKWF 扩展模块组｜**日期**: 2026-10-10｜**状态**: ✅ 本地全量部署已完成（`F:\TKWF_FRAMEWORK_PATH\build\refs\` 含 `TKWF.Ext.TrustCenter.dll` 等最新 DLL）——可通知适配
 > **收件方**: DMP-Lite 等引用 `TKWF.Ext.Federation` / `TKWF.Ext.AuthCenter` / `TKWF.Federation.{平台}` 的消费方项目组
-> **关联**: 开发方案 `docs/TrustCenter/TrustCenter剥离与三层架构-开发方案.md`（Oracle8 双评审闭环）· 变更记录（2026-10-10）· 转告 `docs/TrustCenter/转告-SymmetricKeyProviderKeys申请并入TrustCenter键.md`
+> **关联**: 开发方案 `docs/TrustCenter/v0.1.0-TrustCenter剥离与三层架构-开发方案.md`（Oracle8 双评审闭环）· 变更记录（2026-10-10）· 转告 `docs/TrustCenter/转告-SymmetricKeyProviderKeys申请并入TrustCenter键.md`
 > **裁定**: **迁移不兼容性适配，通知各方适配即可**（用户 2026-10-10）——无过渡层、无兼容 shim
 
 ---

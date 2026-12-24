@@ -4,7 +4,7 @@ namespace TKWF.Federation.WeChat;
 
 /// <summary>
 /// 微信自定义菜单查询结果（<c>cgi-bin/get_current_selfmenu_info</c> 返回——结构化 poco，供展示/回填编辑器）。
-/// <para>菜单 JSON 处理策略（方案 docs/WeChatOperations/微信公众号运营扩展-开发方案.md §3.2.1）：
+/// <para>菜单 JSON 处理策略（方案 docs/WeChatOperations/v0.1.0-微信公众号运营扩展-开发方案.md §3.2.1）：
 /// <b>提交 = raw JSON 透传</b>（<see cref="WeChatApiClient.CreateMenuAsync"/> 收 string——编辑器自由形态），
 /// <b>返回 = 结构化 poco</b>（本类型族——展示/回填编辑器）。两类结构命名区分（提交 string / 返回 poco），消除混淆。</para>
 /// <para><see cref="IsMenuOpen"/>：菜单是否开启（微信官方 1=开启 / 0=未开启）；<see cref="SelfMenuInfo"/>：

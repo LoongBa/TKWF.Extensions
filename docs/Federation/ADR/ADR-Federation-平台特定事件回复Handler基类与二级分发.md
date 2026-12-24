@@ -2,7 +2,7 @@
 
 > **版本**：v0.1（随开发方案评审——Oracle PASS WITH CONDITIONS 后实施落地）
 > **状态**：已实施（2026-10-17——WechatEventReplyHandlerBase / WechatTemplateEventReplyHandler / WechatProbeEventReplyHandler / WeChatEventChannel 编排放权 / TestEventReplyHandler 删除）
-> **关联**：开发方案 `docs/Federation/Wechat事件回复Handler基类与二级分发-开发方案.md`（Oracle PASS WITH CONDITIONS——P0×2 + P1×4 + P2×7 全部吸收）；本 ADR **废弃** `ADR-Federation-事件回复handler基类与内置测试设施.md`（其 EventReplyHandlerBase/TestEventReplyHandler 决策被本 ADR 演进）；ADR-Federation-外部身份联邦与密封票据适配（E1-E3 事件链底座）；TrustCenter.Abstractions（`ISsoChannel`/`SsoChannelEventContext`/`EventReplyResult`/`EventReplyNewsArticle`）
+> **关联**：开发方案 `docs/Federation/v0.4.0-Wechat事件回复Handler基类与二级分发-开发方案.md`（Oracle PASS WITH CONDITIONS——P0×2 + P1×4 + P2×7 全部吸收）；本 ADR **废弃** `ADR-Federation-事件回复handler基类与内置测试设施.md`（其 EventReplyHandlerBase/TestEventReplyHandler 决策被本 ADR 演进）；ADR-Federation-外部身份联邦与密封票据适配（E1-E3 事件链底座）；TrustCenter.Abstractions（`ISsoChannel`/`SsoChannelEventContext`/`EventReplyResult`/`EventReplyNewsArticle`）
 > **日期**：2026-10-17
 
 ---

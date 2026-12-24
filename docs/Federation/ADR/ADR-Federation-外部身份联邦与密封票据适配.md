@@ -2,7 +2,7 @@
 
 > **版本**：v0.1（草案，随开发方案评审）
 > **状态**：草案（Oracle 两轮评审 APPROVE WITH CONDITIONS——D1-D5 + E1-E3；本 ADR 记 E1-E3 扩展级决策）
-> **关联**：框架 ADR107（外部身份联邦与会话身份绑定守卫——D1-D5 Core 决策，本 ADR 上游）；开发方案 `docs/Federation/外部身份联邦与会话绑定守卫-开发方案.md`（v0.2）；联邦互联指南 `docs/Federation/联邦互联-使用指南.md`；信任中心指南 `docs/TrustCenter/信任中心-使用指南.md`
+> **关联**：框架 ADR107（外部身份联邦与会话身份绑定守卫——D1-D5 Core 决策，本 ADR 上游）；开发方案 `docs/Federation/v0.2.0-外部身份联邦与会话绑定守卫-开发方案.md`（v0.2）；联邦互联指南 `docs/Federation/联邦互联-使用指南.md`；信任中心指南 `docs/TrustCenter/信任中心-使用指南.md`
 > **日期**：2026-10-13
 
 ---

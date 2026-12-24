@@ -2,7 +2,7 @@
 
 > **版本**：V0.1.0（目标）
 > **状态**：📋 提议（随 v0.1.0 开发方案，Oracle 评审 bg_025c18fc 定案）
-> **关联**：`docs/MFA/MFA多因素认证-开发方案.md`（Oracle PASS WITH CONDITIONS，Q1/Q5 裁决）、对标清单 §2.2（`TKWF.Ext.MFA`）、Account v0.1.0 方案（「验证码渠道归消费方」裁定）、`ADR-扩展数据访问红线.md`、ADR48 D7（L2 门控）
+> **关联**：`docs/MFA/v0.1.0-MFA多因素认证-开发方案.md`（Oracle PASS WITH CONDITIONS，Q1/Q5 裁决）、对标清单 §2.2（`TKWF.Ext.MFA`）、Account v0.1.0 方案（「验证码渠道归消费方」裁定）、`ADR-扩展数据访问红线.md`、ADR48 D7（L2 门控）
 > **关键字**：MFA、独立扩展、零依赖、消费方编排、IMfaSmsSender、Abstractions、IAccountLockoutPolicy
 >
 > **后续注记（2026-12-24，v0.4.0）**：本 ADR 的零依赖边界继续生效并扩展至微信口令通道——`wechat_code` 投递经消费方端口 `IMfaWeChatCodeSender : IDomainService` 注入（无默认实现，TryAdd/AddConstructibleService 语义；未装配 → `MfaMockForbiddenException` 503 语义），MFA 不引 AuthCenter/Federation/Federation.WeChat。端口经 `User.Use<IMfaWeChatCodeSender>()` 解析（区别于 `IMfaSmsSender` 的 `IServiceProvider` 形态），详见 `ADR-MFA-微信口令通道.md`。

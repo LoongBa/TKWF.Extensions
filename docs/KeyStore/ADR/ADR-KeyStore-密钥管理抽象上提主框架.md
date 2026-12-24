@@ -94,7 +94,7 @@
 - 转达：主框架 `docs/03_扩展模块/转达/转达-E4密钥管理抽象-触发成熟-请扩展组立项.md`（2026-10-05）
 - 转告回复：主框架 `docs/03_扩展模块/转达/转告回复-E4密钥管理抽象-已立项-请框架组配套实施.md`（2026-10-06）
 - 转达（发布）：主框架 `docs/03_扩展模块/转达/转达-v4.10.61-E4密钥管理配套发布-请扩展组CPM升级.md`（2026-10-06）
-- 开发方案：`docs/KeyStore/E4密钥管理抽象-开发方案.md`（Oracle PASS WITH CONDITIONS，6×P1 + 4×P2 修订闭环——bg_af4c585d）
+- 开发方案：`docs/KeyStore/v0.2.0-E4密钥管理抽象-开发方案.md`（Oracle PASS WITH CONDITIONS，6×P1 + 4×P2 修订闭环——bg_af4c585d）
 - 框架侧：ADR96-E4密钥管理抽象上提主框架与keyedDI首次引入.md（主框架）+ `Core/KeyManagement/` + `Domain/KeyManagement/` + `Utility/Caching/DevKeyCache.cs`
 - 被替代：`docs/AuthCenter/ADR/ADR-Authentication-DevRsaKeyCache.md`（「可复用模式」注记标注废弃引用本 ADR——E4 已抽象化落地）
 

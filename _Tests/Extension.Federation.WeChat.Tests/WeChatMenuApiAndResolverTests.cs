@@ -8,7 +8,7 @@ using Xunit;
 namespace TKWF.Federation.WeChat.Tests;
 
 /// <summary>
-/// 平台库 V0.4.1 菜单出站 API + 凭证解析可插拔契约测试（方案 docs/WeChatOperations/微信公众号运营扩展-开发方案.md §3.2）。
+/// 平台库 V0.4.1 菜单出站 API + 凭证解析可插拔契约测试（方案 docs/WeChatOperations/v0.1.0-微信公众号运营扩展-开发方案.md §3.2）。
 /// <para>覆盖：① 菜单 3 API 出站 URL/方法/JSON 透传/错误码断言（Stub handler 路由——见
 /// <see cref="WeChatTestHost.CreateStubHandler"/> 菜单路径）；② <see cref="OptionsWeChatCredentialResolver"/>
 /// 正负（Channels 有/无匹配 AppId）；③ 自定义 resolver 注入生效（凭证来源可插拔——DB 实现由扩展注册的契约面）。</para>

@@ -2,7 +2,7 @@
 
 > **库**: `TKWF.Federation.QQ`（QQ 互联连接器——平台网关库/大使馆）| **版本**: V0.4.1 | **框架**: .NET 10
 > **定位**: 认证中心**对外（上游）**接 QQ IdP 的出站网关——OAuth **跳转授权**（身份获取，`qq_oauth`）；作为 **RP/OAuth Client** 消费 QQ，把 `(channel_id, openid) → uid` 归一认证中心 Federation token2。**SSO 是认证中心对下游的能力，不是本库的协议**（归层命名说明见 §六）
-> **关联文档**: 技术规范见 `_Framework/Federation.QQ/README.md`；N3 开发方案 `docs/Federation/N3-QQ平台网关-开发方案.md`（Oracle PASS WITH CONDITIONS，P1 五项）；N1 平台网关通用模板 `docs/Federation/平台网关模板-开发指南.md`
+> **关联文档**: 技术规范见 `_Framework/Federation.QQ/README.md`；N3 开发方案 `docs/Federation/v0.1.0-N3-QQ平台网关-开发方案.md`（Oracle PASS WITH CONDITIONS，P1 五项）；N1 平台网关通用模板 `docs/Federation/平台网关模板-开发指南.md`
 
 > ✅ **实施进度（2026-10-06）**：V0.1.0 全部落地（N3 T2-T6）——`QqApiClient` 出站（code→access_token→/me→openid 一次性链 + redirect_uri 一致性 + fmt=json + JSONP 剥壳 + 用户级 token 不缓存）+ `QqOauthChannel`（qq_oauth）+ `AddQqFederationChannels()` 注册方法 + 测试 16 用例全绿。文档即完成态。（注：preview 0.1.1-preview.0.1 为 N1 骨架版，`AuthenticateAsync` 抛 `NotImplementedException`——本 V0.1.0 稳定版已实现。）
 

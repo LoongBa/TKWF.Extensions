@@ -1,6 +1,6 @@
 # ADR-Federation-引擎边界扩展与OIDC原语归并
 
-> **状态**: 活跃 ｜ **日期**: 2026-10-06 ｜ **关联方案**: `docs/Federation/OIDC原语归并Utility引擎-开发方案.md`（Oracle PASS WITH CONDITIONS）｜ **关联裁定**: 转达 `转达-Utility.OAuthClient引擎归属-请框架组裁定.md`（§七"四职责不扩"）+ 主框架 `v4.10.60-OAuthClient引擎-开发方案.md`（三处 YAGNI）
+> **状态**: 活跃 ｜ **日期**: 2026-10-06 ｜ **关联方案**: `docs/Federation/v0.1.1-OIDC原语归并Utility引擎-开发方案.md`（Oracle PASS WITH CONDITIONS）｜ **关联裁定**: 转达 `转达-Utility.OAuthClient引擎归属-请框架组裁定.md`（§七"四职责不扩"）+ 主框架 `v4.10.60-OAuthClient引擎-开发方案.md`（三处 YAGNI）
 
 ---
 

@@ -6,7 +6,7 @@ using TKW.Framework.CodeGeneration;
 namespace TKWF.Ext.Federation
 {
     /// <summary>
-    /// 通道注册表实体（多通道联邦 Phase 2——DB 动态权威层，方案 docs/Federation/多通道联邦-开发方案.md §3.3）。
+    /// 通道注册表实体（多通道联邦 Phase 2——DB 动态权威层，方案 docs/Federation/v0.1.0-多通道联邦-开发方案.md §3.3）。
     /// <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>（不指定 UserType——ADR42 D4，供任意装配实例）。</para>
     /// <para>凭证模型（方案 §3.1 前瞻核心）：公共列（<see cref="ChannelId"/>/<see cref="PlatformType"/>/<see cref="AppId"/>+
     /// <see cref="AppSecretEncrypted"/>）+ 扩展 JSON 密文列（<see cref="ExtraJsonEncrypted"/>——平台特定负载 AES-GCM

@@ -15,7 +15,7 @@ namespace TKWF.Federation.{Namespace};
 /// <see cref="{Platform}ApiClient.GetExternalUserIdAsync"/> code 换 external_uid → 返回
 /// <see cref="SsoChannelAuthResult"/>（ExternalUserId=external_uid），归一 <c>(channel_id, external_uid) → uid</c>
 /// （编排层/装配层）。</para>
-/// <para><b>多通道联邦（v0.3.0，方案 docs/Federation/多通道联邦-开发方案.md）</b>：通道 ctor 收
+/// <para><b>多通道联邦（v0.3.0，方案 docs/Federation/v0.1.0-多通道联邦-开发方案.md）</b>：通道 ctor 收
 /// <see cref="ChannelConfig"/>（工厂经 <see cref="ISsoChannelFactory"/> 预取传入——POCO 非域服务，
 /// 规避 DI004 与 DomainHost 依赖；Oracle M1/M8 意图保持——凭证在 AuthenticateAsync 使用）。
 /// <paramref name="channel"/> 为 null = 集合模板实例（<see cref="SsoChannelFactory"/> 类型索引用，不直接认证）。</para>

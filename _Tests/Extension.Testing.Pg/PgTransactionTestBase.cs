@@ -12,7 +12,7 @@ namespace TKWF.Ext.Testing.Pg;
 /// <summary>
 /// PG 物理事务测试宿主基类（A 级——扩展侧双模式 Fixture <see cref="PgTestFixture"/> +
 /// <see cref="ExtPgRequiredAttribute"/>：env-first 本机 PG / Docker 容器 fallback；
-/// 见 <c>docs/PG测试容器物理事务验证-开发方案.md</c>）。
+/// 见 <c>docs/v0.1.0-PG测试容器物理事务验证-开发方案.md</c>）。
 ///
 /// <para><b>目的</b>：在真实 PostgreSQL（Testcontainers 容器）上验证 <see cref="FreeSqlTransactionManager"/>
 /// 的物理 Commit/Rollback 闭环——补齐 SQLite + Noop 事务测试的覆盖缺口（<c>docs/测试约定-SQLite物理事务与Noop限制.md</c> §三）。</para>

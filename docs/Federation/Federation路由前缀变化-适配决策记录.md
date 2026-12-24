@@ -1,7 +1,7 @@
 # Federation 端点路由前缀变化（/feberation → /api/feberation）——适配决策记录
 
 > 日期：2026-10-25 ｜ 状态：已实施（扩展 v0.12.0 / DMP v0.9.20）→ **v4.10.85 空串语义更新（推荐路径恢复 /feberation）**
-> 关联：方案 docs/端点契约化与路径所有权-开发方案.md §9.18/9.19（+ §9 空串语义 v4.10.85）；提交 3512167（测试常量 /feberation→/api/feberation）；框架提交 ff1377c9（F8 前缀空串语义）
+> 关联：方案 docs/v1.2.0-端点契约化与路径所有权-开发方案.md §9.18/9.19（+ §9 空串语义 v4.10.85）；提交 3512167（测试常量 /feberation→/api/feberation）；框架提交 ff1377c9（F8 前缀空串语义）
 
 ## 问题
 框架 B1-c 端点契约化把 Web 扩展端点组路径改为 `TKWF:Api:RestBasePath`（缺省 /api）+ `[assembly: ExtensionModule]` 模块前缀。Federation 旧默认 `/feberation`（无 /api）→ 新组路径 `/api/feberation`——**破坏性路径变化**，方案文档"消费方零迁移"表述对 Federation 不成立。

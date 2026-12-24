@@ -14,7 +14,7 @@ using TKW.Framework.Domain.KeyManagement;
 namespace TKWF.Ext.Federation;
 
 /// <summary>
-/// 通道注册表服务门面（多通道联邦 v0.3.0 Phase 2——DB 动态权威层写入契约，方案 docs/Federation/多通道联邦-开发方案.md §3.3）。
+/// 通道注册表服务门面（多通道联邦 v0.3.0 Phase 2——DB 动态权威层写入契约，方案 docs/Federation/v0.1.0-多通道联邦-开发方案.md §3.3）。
 /// <para>**管理端点不建**（无 [GenerateController]——管理门户不在本扩展模块范围，用户裁定）；服务层方法保留
 /// （供静态→DB seed 与消费方自建管理端点经 <c>User.Use&lt;ISsoChannelRegistryService&gt;()</c> 帧内消费）。</para>
     /// <para>写入语义：<see cref="RegisterAsync"/> 创建加密行（ChannelId 冲突抛 <see cref="DomainException"/> CONFLICT——

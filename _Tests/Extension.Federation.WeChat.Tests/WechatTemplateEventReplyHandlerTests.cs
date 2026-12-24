@@ -11,7 +11,7 @@ namespace TKWF.Federation.WeChat.Tests;
 
 /// <summary>
 /// <see cref="WechatTemplateEventReplyHandler"/>（模板驱动 handler——方案
-/// docs/Federation/Wechat事件回复Handler基类与二级分发-开发方案.md §3.3/§六）测试。
+/// docs/Federation/v0.4.0-Wechat事件回复Handler基类与二级分发-开发方案.md §3.3/§六）测试。
 /// <para>消费方<b>显式注册</b>形态（Oracle P0-1——<c>TryAddEnumerableConstructible&lt;IEventReplyHandler,
 /// WechatTemplateEventReplyHandler&gt;</c>）+ Fake <see cref="IChannelRegistry"/> 覆盖（channel_id →
 /// ChannelConfig.Extra["news_reply"] 模板 JSON——基类 <c>ResolveChannelAsync</c>

@@ -4,7 +4,7 @@
 > **接收方**：主框架（TKW.Framework——Core/KeyManagement）
 > **日期**：2026-11-05
 > **状态**：✅ 已闭环（2026-12-22 复核：框架 v4.10.104 已并入 `SymmetricKeyProviderKeys.WeChatChannels`；扩展侧代码已切用框架常量——`WeChatChannelsExtensionInitializer`/`WeChatChannelRegistrySource`）
-> **关联**：`docs/授权面/转达-SymmetricKeyProviderKeys申请并入AuthSurface键-C11第4扩展.md`（第 4 扩展先例）、`docs/TrustCenter/转告-SymmetricKeyProviderKeys申请并入TrustCenter键.md`（第 5 扩展先例）、`docs/WeChatChannels/微信通道底座扩展拆分-开发方案.md`（§5.1a / §四 S3）
+> **关联**：`docs/授权面/转达-SymmetricKeyProviderKeys申请并入AuthSurface键-C11第4扩展.md`（第 4 扩展先例）、`docs/TrustCenter/转告-SymmetricKeyProviderKeys申请并入TrustCenter键.md`（第 5 扩展先例）、`docs/WeChatChannels/v0.1.1-微信通道底座扩展拆分-开发方案.md`（§5.1a / §四 S3）
 
 ## 背景
 

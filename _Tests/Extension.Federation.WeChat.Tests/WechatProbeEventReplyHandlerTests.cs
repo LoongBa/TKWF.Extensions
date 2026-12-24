@@ -13,7 +13,7 @@ namespace TKWF.Federation.WeChat.Tests;
 
 /// <summary>
 /// <see cref="WechatProbeEventReplyHandler"/>（诊断探针 handler——方案
-/// docs/Federation/Wechat事件回复Handler基类与二级分发-开发方案.md §3.3/§六）测试。
+/// docs/Federation/v0.4.0-Wechat事件回复Handler基类与二级分发-开发方案.md §3.3/§六）测试。
 /// <para>探针<b>无条件注册</b>（<see cref="WeChatFederationServiceCollectionExtensions.AddWeChatFederationChannels"/>
 /// 内 TryAddEnumerableConstructible）+ <see cref="IOptions{O}"/> 惰性判断 <see cref="WechatEventReplyOptions"/>
 /// （Oracle P1-3）：开关<b>关</b>（默认 false，P1-1 fail-safe）→ 全分支 null（不回复不干预）；

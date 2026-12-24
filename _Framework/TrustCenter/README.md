@@ -169,7 +169,7 @@ public class AppSessionService(DomainUser<MyUserInfo> user)
 
 ## 六、架构决策记录
 
-- 剥离与三层架构开发方案：`docs/TrustCenter/TrustCenter剥离与三层架构-开发方案.md`（Oracle 初评 PASS WITH CONDITIONS + 批判性复评附条件通过——5 项条件全部吸收后可实施）
+- 剥离与三层架构开发方案：`docs/TrustCenter/v0.1.0-TrustCenter剥离与三层架构-开发方案.md`（Oracle 初评 PASS WITH CONDITIONS + 批判性复评附条件通过——5 项条件全部吸收后可实施）
 - 既有 ADR：`ADR-AuthCenter-归层与命名`（四层归层模型，本方案在三层化演进）；`ADR-SSO-模块立项与契约归属`（令牌契约与密钥管理基础）
 - 转告：`docs/TrustCenter/转告-SymmetricKeyProviderKeys申请并入TrustCenter键.md`（C11 第 5 扩展，等框架组并入后统一发布）
 

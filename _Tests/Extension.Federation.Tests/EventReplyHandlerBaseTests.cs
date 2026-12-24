@@ -28,7 +28,7 @@ namespace TKWF.Ext.Federation.Tests;
 /// <para>覆盖：① 模板方法——子类返回载荷 → 签密封票据 + 图文链接（URL 含 /{platformId}/test/{channelId}/{ticket}）；
 /// ② null 透传——子类返回 null → HandleAsync null；③ 反查失败——事件 channel_id 不在 registry → 不回复；
 /// ④ W2——ReplyContext 携带 ChannelConfig（Extra 可读，零 registry 查询）；⑤ 无 channel_id → null。
-/// （TestEventReplyHandler 已随 2026-10-17 方案 docs/Federation/Wechat事件回复Handler基类与二级分发-开发方案.md
+/// （TestEventReplyHandler 已随 2026-10-17 方案 docs/Federation/v0.4.0-Wechat事件回复Handler基类与二级分发-开发方案.md
 /// 删除——能力迁移平台库 WechatTemplateEventReplyHandler/WechatProbeEventReplyHandler，其测试见
 /// _Tests/Extension.Federation.WeChat.Tests；本测试类保留 EventReplyHandlerBase 基类签票→图文能力用例。）</para>
 /// </summary>

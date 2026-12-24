@@ -1,8 +1,8 @@
 # ADR-Federation-渠道事件信封与关注关系域
 
 > **版本**：v0.1（随开发方案评审定稿）
-> **状态**：草案（随 `docs/Federation/I2-渠道关注关系域-开发方案.md` v0.5.1 评审；Oracle3 `APPROVE WITH CONDITIONS`（P0-1/P1-1/P1-2/P1-3/P2-2），条件已全部吸收于方案，本 ADR 记定型决策）
-> **关联**：开发方案 `docs/Federation/I2-渠道关注关系域-开发方案.md`（v0.5.1，权威源）；Iteration 1 开发方案 `docs/AuthCenter/v0.11.0-认证关系模型与冻结解绑-开发方案.md`（`FreezeAsync`/`ReleaseFreezeAsync` + `IExternalIdentityService`，代码 `6ab7857`）；ADR-Federation-平台特定事件回复Handler基类与二级分发（事件链既有决策，本 ADR 在其上收口 `SsoChannelEventContext`/`HandleEventAsync`）；框架 `ISealedTicketService<T>`（`TKW.Framework.Domain.Ticket`）/ `ILocalEventBus`（`TKW.Framework.Domain.Events`，oracle6 C1 入口校正）
+> **状态**：草案（随 `docs/Federation/v0.5.0-I2-渠道关注关系域-开发方案.md` v0.5.1 评审；Oracle3 `APPROVE WITH CONDITIONS`（P0-1/P1-1/P1-2/P1-3/P2-2），条件已全部吸收于方案，本 ADR 记定型决策）
+> **关联**：开发方案 `docs/Federation/v0.5.0-I2-渠道关注关系域-开发方案.md`（v0.5.1，权威源）；Iteration 1 开发方案 `docs/AuthCenter/v0.11.0-认证关系模型与冻结解绑-开发方案.md`（`FreezeAsync`/`ReleaseFreezeAsync` + `IExternalIdentityService`，代码 `6ab7857`）；ADR-Federation-平台特定事件回复Handler基类与二级分发（事件链既有决策，本 ADR 在其上收口 `SsoChannelEventContext`/`HandleEventAsync`）；框架 `ISealedTicketService<T>`（`TKW.Framework.Domain.Ticket`）/ `ILocalEventBus`（`TKW.Framework.Domain.Events`，oracle6 C1 入口校正）
 > **日期**：2026-10-20
 
 ---
@@ -185,6 +185,6 @@
 
 | 日期 | 变更 |
 |------|------|
-| 2026-10-20 | 初稿（随 `I2-渠道关注关系域-开发方案.md` v0.5.1 评审定稿；Oracle3 `APPROVE WITH CONDITIONS` 条件 P0-1/P1-1/P1-2/P1-3/P2-2 已全部吸收于方案，本 ADR 记录定型决策） |
+| 2026-10-20 | 初稿（随 `v0.5.0-I2-渠道关注关系域-开发方案.md` v0.5.1 评审定稿；Oracle3 `APPROVE WITH CONDITIONS` 条件 P0-1/P1-1/P1-2/P1-3/P2-2 已全部吸收于方案，本 ADR 记录定型决策） |
 
 <!-- EOF -->

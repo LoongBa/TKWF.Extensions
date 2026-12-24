@@ -14,7 +14,7 @@ using TKWF.Ext.Federation;
 namespace TKWF.Federation.WeChat;
 
 /// <summary>
-/// 微信事件回复 handler 平台基类（方案 docs/Federation/Wechat事件回复Handler基类与二级分发-开发方案.md §3.2）。
+/// 微信事件回复 handler 平台基类（方案 docs/Federation/v0.4.0-Wechat事件回复Handler基类与二级分发-开发方案.md §3.2）。
 /// <para>⚠️ <b>不继承</b> <c>EventReplyHandlerBase</c>（Oracle P1-1——两个基类<b>并列</b>：
 /// 主包签票基类 vs 平台二级分发基类，职责分离）。</para>
 /// <para><b>HandleAsync 模板方法</b>：① <see cref="WechatEventContext.Parse"/> 解析

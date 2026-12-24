@@ -3,7 +3,7 @@
 > **来源**：TKWF 扩展模块组 ｜ **日期**：2026-11-27 ｜ **性质**：开发任务书 + 拆分回仓契约
 > **命名定案**：`TKWF.Ext.WeChatOperations.UI.BlazorAntDesign` / `TKWF.Ext.WeChatChannels.UI.BlazorAntDesign`（`.UI`=表现层 + `.BlazorAntDesign`=Blazor RCL + AntDesign）
 > **边界裁定**：`docs/WeChatOperations/ADR/ADR-WeChatOperations-管理UI单双通道扩展边界.md`（能力域为轴，非通道数）
-> **配套方案**：`docs/WeChatOperations/管理UI-运营面-开发方案.md`（运营面）+ `docs/WeChatChannels/管理UI-通道治理面-开发方案.md`（通道治理面）
+> **配套方案**：`docs/WeChatOperations/v0.1.0-管理UI-运营面-开发方案.md`（运营面）+ `docs/WeChatChannels/v0.1.0-管理UI-通道治理面-开发方案.md`（通道治理面）
 > **取代**：`转达-微信公众号运营GUI-拆分方案-消费方适配通知.md`（已 superseded）
 > **分工（2026-11-06 用户裁定，常态规则）**：装配**模式**设计归框架组/扩展组（本篇 + 两份方案）；UI **实现**归 DMP-Lite；DMP 实证稳定后**拆回本仓库**为两个 `.UI.BlazorAntDesign` 扩展包。
 

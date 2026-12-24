@@ -31,7 +31,7 @@
 | 扩展通用接入/启用/接线（消费方视角、公共内容单一事实源）？ | `docs/扩展模块通用指南.md` |
 | 某个扩展怎么用？ | `_Framework/{扩展名}/README.md`（技术规范）；`docs/{扩展名}/`（使用指南） |
 | 消费方接入认证方式（选型/密码/短信/外部 IdP/MFA 组合）？ | `docs/AuthCenter/消费方认证方式接入-使用指南.md`（决策总纲）——细分再指向 `认证中心-使用指南.md`（平台能力）/ `H5应用登录对接-使用指南.md`（四通道+IdentitySession）/ `docs/MFA/`（第二因素）/ `docs/SmsCode/`（短信+CAPTCHA） |
-| 有哪些扩展/选哪个扩展/检查新版本/升级适配？ | **机器可读目录 `catalog/v1/`**（`index.json`/`extensions/{id}.json`/`llms.txt`，由 `build/gen-catalog.ps1` 生成）+ 一行命令 `build/tkwf-ext.ps1 list\|search\|show\|check\|plan` + skill `tkwf-extensions-catalog`；设计见 `docs/扩展目录与适配清单-开发方案.md` |
+| 有哪些扩展/选哪个扩展/检查新版本/升级适配？ | **机器可读目录 `catalog/v1/`**（`index.json`/`extensions/{id}.json`/`llms.txt`，由 `build/gen-catalog.ps1` 生成）+ 一行命令 `build/tkwf-ext.ps1 list\|search\|show\|check\|plan` + skill `tkwf-extensions-catalog`；设计见 `docs/v0.5.0-扩展目录与适配清单-开发方案.md` |
 | 架构决策记录（为什么选 X 不选 Y）？ | `docs/{扩展名}/ADR/`（新，公开）；主框架私有 `../_TKWF/docs/03_扩展模块/{扩展名}/ADR/`（历史） |
 | 文档模板？ | `docs/模板/` |
 | 讨论中未定稿？ | `docs/草稿/` |

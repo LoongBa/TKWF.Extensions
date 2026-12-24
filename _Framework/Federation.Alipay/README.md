@@ -140,7 +140,7 @@ Federation 扩展按 channel 类型路由：`alipay_oauth` → 装配层构造�
 ## 八、架构决策记录
 
 - 归层模型 ADR：`docs/AuthCenter/ADR/ADR-AuthCenter-归层与命名.md`（Oracle PASS WITH CONDITIONS——四层归层模型，`TKWF.Federation.{平台}` = 大使馆/平台网关库）
-- N4 开发方案：`docs/Federation/N4-支付宝平台网关-开发方案.md`（v1.1.0——Oracle PASS WITH CONDITIONS：P1 五项 + P2 三项落实；同步多通道联邦 v0.3.0 模板：ChannelConfig 并 Options 同文件 + AlipayChannelSource 组件 8.5 + ctor 收 ChannelConfig? + 回调路由 /sso/oauth/{channelId}/callback + T3.5）
+- N4 开发方案：`docs/Federation/v0.1.0-N4-支付宝平台网关-开发方案.md`（v1.1.0——Oracle PASS WITH CONDITIONS：P1 五项 + P2 三项落实；同步多通道联邦 v0.3.0 模板：ChannelConfig 并 Options 同文件 + AlipayChannelSource 组件 8.5 + ctor 收 ChannelConfig? + 回调路由 /sso/oauth/{channelId}/callback + T3.5）
 - N1 平台网关通用模板：`docs/Federation/平台网关模板-开发指南.md`（权威固化——8 组件 + 出站-only 精简形态 + 复制清单）
 - 协议事实核实：librarian 官方文档（gateway.do RSA2 双向签名 / auth_code 时效 / auth_token 顶层字段 / 同步响应自实现验签 / sub_code 优先）
 

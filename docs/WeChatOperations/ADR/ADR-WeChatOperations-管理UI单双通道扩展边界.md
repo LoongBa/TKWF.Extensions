@@ -2,7 +2,7 @@
 
 > **版本**：v0.1
 > **状态**：已评审通过（Oracle PASS WITH CONDITIONS 2026-11-27，C-1~C-6 + CR-1~CR-4 已闭环；配套两份方案同步定稿）
-> **关联**：本 ADR 配套两份开发方案——`docs/WeChatOperations/管理UI-运营面-开发方案.md`（WeChatOperations.UI.BlazorAntDesign 单通道商户面）+ `docs/WeChatChannels/管理UI-通道治理面-开发方案.md`（WeChatChannels.UI.BlazorAntDesign 多通道平台面）；取代混装方案 `docs/WeChatOperations/微信公众号运营GUI-拆分方案.md`（标注 superseded，零内容删除）；关键前置否决理由 `docs/WeChatChannels/微信通道底座扩展拆分-开发方案.md` §二候选 A（单模块 + Mode 配置被否决）；常态分工规则 `docs/扩展模块通用指南.md` §四之三
+> **关联**：本 ADR 配套两份开发方案——`docs/WeChatOperations/v0.1.0-管理UI-运营面-开发方案.md`（WeChatOperations.UI.BlazorAntDesign 单通道商户面）+ `docs/WeChatChannels/v0.1.0-管理UI-通道治理面-开发方案.md`（WeChatChannels.UI.BlazorAntDesign 多通道平台面）；取代混装方案 `docs/WeChatOperations/微信公众号运营GUI-拆分方案.md`（标注 superseded，零内容删除）；关键前置否决理由 `docs/WeChatChannels/v0.1.1-微信通道底座扩展拆分-开发方案.md` §二候选 A（单模块 + Mode 配置被否决）；常态分工规则 `docs/扩展模块通用指南.md` §四之三
 > **Oracle 评审**：oracle5（2026-11-27 架构设计裁定 D1–D7）——"UI 边界轴 = 能力域（通道治理 vs 运营操作），非通道数；通道数是运营面 UI 内变体；两个 UI 扩展 = '装配即模式' 在 UI 层的正向应用，与被否决的 Mode 方案不同"
 > **日期**：2026-11-27
 
@@ -28,7 +28,7 @@
 
 ### 现有方案的不足
 
-- **方案 A（单 UI 包 + 单/多通道 Mode 开关）**：复辟已被后端否决的"单模块 + Mode 配置"——`docs/WeChatChannels/微信通道底座扩展拆分-开发方案.md:24-35` 明示否决理由：平台被迫打包运营全链、权限共键无法隔离、违背"装配即模式"哲学。UI 层同样会把 `WeChatChannels.Query/Manage` 与 `WeChatOperations.Query/Manage` 两套权限域塞进一个包。
+- **方案 A（单 UI 包 + 单/多通道 Mode 开关）**：复辟已被后端否决的"单模块 + Mode 配置"——`docs/WeChatChannels/v0.1.1-微信通道底座扩展拆分-开发方案.md:24-35` 明示否决理由：平台被迫打包运营全链、权限共键无法隔离、违背"装配即模式"哲学。UI 层同样会把 `WeChatChannels.Query/Manage` 与 `WeChatOperations.Query/Manage` 两套权限域塞进一个包。
 - **方案 B（按通道数切两个 UI 包，运营面只服务单通道）**：语义错误——后端单/多通道无模式开关，是运行时数据形态（活跃通道计数 + B 守卫 `_Framework/Federation/FederationWebExtension.cs:599-618`：`active.Count>1` 且无通道段 → `CHANNEL_REQUIRED`；`==1` → 降级绑定）；运营面本就同时服务单/多通道，按通道数切会造出"商户 2 通道需第三个 UI 包"的死结。
 - **方案 C（继续维护混装单方案）**：缺陷 3 原样保留——双域页面/权限面耦合，两消费方接入形态无法独立演进。
 
@@ -53,7 +53,7 @@
 3. **与 Mode 否决和解**：两 UI 扩展 = "装配即模式"在 UI 层的正向应用——模式 = 消费方白名单选了哪个 UI 扩展，零运行时开关、零打包污染；与被否决的"单模块 + Mode"（运行时标志 + 能力混装 + 权限共键）有本质区别，不是复辟。
 4. **页面清单按域隔离（真正不同）**：运营面排除通道 CRUD/凭据/能力开关（通道状态用运营面自带 status 端点承载，不碰 `/api/wechat-channels/*`，避免给商户授 `WeChatChannels.Query`）；治理面排除全部运营页。详见两份开发方案。
 5. **通道上下文放 UI 本地轻量状态**：selected channel id 按三段路径所有权拼进调用，不建扩展级 scope 契约服务——绑定语义唯一权威在后端 B 守卫，UI 侧再造服务即双源真相（对齐"表现层不镜像领域配置"红线）。
-6. **UI 选择 ≠ 后端白名单集合**（最关键解耦）：UI 选择 = 消费方唯一决策；后端白名单集合由域依赖拓扑决定——运营域硬依赖通道基座，漏声明 `WeChatChannelsExtensionInitializer<>` → keyed provider 缺失 → `MessageGatewayService` 首解析运行时抛（`docs/WeChatChannels/微信通道底座扩展拆分-开发方案.md:123` O4）。商户端即使只接运营 UI，后端仍须双白名单。
+6. **UI 选择 ≠ 后端白名单集合**（最关键解耦）：UI 选择 = 消费方唯一决策；后端白名单集合由域依赖拓扑决定——运营域硬依赖通道基座，漏声明 `WeChatChannelsExtensionInitializer<>` → keyed provider 缺失 → `MessageGatewayService` 首解析运行时抛（`docs/WeChatChannels/v0.1.1-微信通道底座扩展拆分-开发方案.md:123` O4）。商户端即使只接运营 UI，后端仍须双白名单。
 7. **页面契约 Phase 1 冻结**：路由前缀/权限键/REST 消费面在 R2 阶段即定稿，`IPageContributor` 落地后迁移 = 纯接线（零破坏），遵守 R2 增长上限（落地后新页面必须声明式贡献）。
 
 ---

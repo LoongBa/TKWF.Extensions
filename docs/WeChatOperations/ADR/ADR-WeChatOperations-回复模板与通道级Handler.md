@@ -2,7 +2,7 @@
 
 > **版本**：v0.2（Oracle 评审 PASS WITH CONDITIONS 意见吸收——P0×1 选项 A + 新需求全消息类型回复/订阅统计）
 > **状态**：草稿（Oracle 评审已完成，P0 已吸收——待实施）
-> **关联**：开发方案 `docs/WeChatOperations/微信公众号运营扩展-开发方案.md`（业务扩展 §3.3）；`ADR-Federation.WeChat-菜单出站API与凭证解析可插拔.md`（平台库增强——template 多图文升级 D4）；`ADR-Federation-平台特定事件回复Handler基类与二级分发.md`（事件回复底座——`WechatEventReplyHandlerBase` 二级分发分支全集）
+> **关联**：开发方案 `docs/WeChatOperations/v0.1.0-微信公众号运营扩展-开发方案.md`（业务扩展 §3.3）；`ADR-Federation.WeChat-菜单出站API与凭证解析可插拔.md`（平台库增强——template 多图文升级 D4）；`ADR-Federation-平台特定事件回复Handler基类与二级分发.md`（事件回复底座——`WechatEventReplyHandlerBase` 二级分发分支全集）
 > **Oracle 评审**：PASS WITH CONDITIONS（2026-10-17）——P0×1（handler 桶位/优先级 → 选项 A 内部组合 template 兜底）+ P1×7 已吸收
 > **日期**：2026-10-17
 

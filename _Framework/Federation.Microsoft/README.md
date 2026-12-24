@@ -82,10 +82,10 @@ builder.Services.AddMicrosoftFederationChannels(o =>
 
 ## 四、架构决策记录
 
-- M2 开发方案：`docs/Federation/M2-Google与Microsoft平台网关-开发方案.md`（Oracle PASS WITH CONDITIONS——P1×7 落实）
-- 国外平台总规划：`docs/Federation/平台网关总体规划-国外平台-开发方案.md`（§三第一批 + §四矩阵 + §五基座）
-- M1 基座：`docs/Federation/M1-通用OIDC通道基座-开发方案.md` + `_Framework/Federation.Oidc/README.md`
-- 锚点定案：`docs/Federation/N2-联盟锚点映射策略-开发方案.md`（§3.3 pairwise channel_id 复合编码）
+- M2 开发方案：`docs/Federation/v0.1.0-M2-Google与Microsoft平台网关-开发方案.md`（Oracle PASS WITH CONDITIONS——P1×7 落实）
+- 国外平台总规划：`docs/Federation/v0.1.0-平台网关总体规划-国外平台-开发方案.md`（§三第一批 + §四矩阵 + §五基座）
+- M1 基座：`docs/Federation/v0.1.0-M1-通用OIDC通道基座-开发方案.md` + `_Framework/Federation.Oidc/README.md`
+- 锚点定案：`docs/Federation/v0.1.1-N2-联盟锚点映射策略-开发方案.md`（§3.3 pairwise channel_id 复合编码）
 
 ## 五、版本记录
 

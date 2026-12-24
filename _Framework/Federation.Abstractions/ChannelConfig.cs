@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace TKWF.Ext.Federation;
 
 /// <summary>
-/// 通道配置统一模型（多通道联邦 v0.3.0——公共列 + 扩展字典，见 docs/Federation/多通道联邦-开发方案.md §3.1）。
+/// 通道配置统一模型（多通道联邦 v0.3.0——公共列 + 扩展字典，见 docs/Federation/v0.1.0-多通道联邦-开发方案.md §3.1）。
 /// <para><b>公共列</b>（各平台 ChannelConfig 的公共核——WeChat/QQ/DingTalk/WeCom/OIDC 系实证归一）：
 /// <see cref="ChannelId"/>（选区键）/ <see cref="PlatformType"/>（平台族字符串：wechat/qq/dingtalk/wecom/oidc/google/microsoft——
 /// 开放注册表不枚举，支付宝 = 新字符串零 DDL）/ <see cref="AppId"/>（OAuth 握手应用标识）/ <see cref="AppSecret"/>

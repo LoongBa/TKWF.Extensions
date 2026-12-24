@@ -2,7 +2,7 @@
 
 > **版本**：V0.1.0（目标）
 > **状态**：📋 提议（随 v0.1.0 开发方案，Oracle 评审 bg_025c18fc 定案）
-> **关联**：`docs/MFA/MFA多因素认证-开发方案.md`（Oracle PASS WITH CONDITIONS，C6/P9/P11）、`PlatformCredentialEntityDataService` AES-GCM 先例、Authentication 手写 RS256 JWT 先例、Calendar RRULE/Tagging 算法自研先例
+> **关联**：`docs/MFA/v0.1.0-MFA多因素认证-开发方案.md`（Oracle PASS WITH CONDITIONS，C6/P9/P11）、`PlatformCredentialEntityDataService` AES-GCM 先例、Authentication 手写 RS256 JWT 先例、Calendar RRULE/Tagging 算法自研先例
 > **关键字**：MFA、TOTP、RFC 6238、自研、Otp.NET、AES-GCM、SecretEncryptionKeyPath、fail-fast
 
 ---

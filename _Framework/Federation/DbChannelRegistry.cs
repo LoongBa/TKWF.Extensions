@@ -14,7 +14,7 @@ using TKW.Framework.Domain.KeyManagement;
 namespace TKWF.Ext.Federation;
 
 /// <summary>
-/// DB 通道注册表实现（多通道联邦 v0.3.0 Phase 2——DB 动态权威层，方案 docs/Federation/多通道联邦-开发方案.md §3.2/3.3）。
+/// DB 通道注册表实现（多通道联邦 v0.3.0 Phase 2——DB 动态权威层，方案 docs/Federation/v0.1.0-多通道联邦-开发方案.md §3.2/3.3）。
 /// <para>**只读 DB，纯净无回退依赖**——来源 = <see cref="SsoChannelRegistryEntity"/>（SG1 实体 + DataService）；
 /// 不依赖 <see cref="StaticChannelRegistry"/>（跨实现解耦归 <see cref="CompositeChannelRegistry"/> 组合单点）。
 /// <see cref="GetAllAsync"/> 枚举全部 DB 行，<see cref="GetAsync"/> 按 ChannelId 精确定位（唯一 UX 索引），

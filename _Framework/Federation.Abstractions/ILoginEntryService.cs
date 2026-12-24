@@ -6,7 +6,7 @@ using TKW.Framework.Domain.Interfaces;
 namespace TKWF.Ext.Federation;
 
 /// <summary>
-/// 免登入口门面（I2-8 微信免登闭环 {ticket} 缺口——方案 docs/Federation/I2-渠道关注关系域-开发方案.md §3.8）。
+/// 免登入口门面（I2-8 微信免登闭环 {ticket} 缺口——方案 docs/Federation/v0.5.0-I2-渠道关注关系域-开发方案.md §3.8）。
 /// <para>建立在框架既有签票原语 <c>ISealedTicketService&lt;FederatedIdentity&gt;</c> 之上
 /// （主框架 TKW.Framework.Domain.Ticket——与主包事件回复签票基类同一个签票原语，不引入第二套票据实现，R4）。
 /// 两条免登能力均 fail-closed（未启用/未配置/失败 → null + Warning——不阻断事件回复）。</para>

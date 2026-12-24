@@ -115,9 +115,9 @@ public class MyDomainInitializer : DomainHostInitializerBase<MyUserInfo> { ... }
 ## 四、架构决策记录
 
 - 平台网关立项依据：`docs/Federation/平台网关立项依据-近中远.md`（M1 中期）
-- 国外平台总规划：`docs/Federation/平台网关总体规划-国外平台-开发方案.md`（§五 OidcChannelBase 形态 + §八复核结论）
-- M1 开发方案：`docs/Federation/M1-通用OIDC通道基座-开发方案.md`（Oracle PASS WITH CONDITIONS——P0×1 + P1×7 落实）
-- 锚点定案：`docs/Federation/N2-联盟锚点映射策略-开发方案.md`（pairwise channel_id 复合编码 §3.3）
+- 国外平台总规划：`docs/Federation/v0.1.0-平台网关总体规划-国外平台-开发方案.md`（§五 OidcChannelBase 形态 + §八复核结论）
+- M1 开发方案：`docs/Federation/v0.1.0-M1-通用OIDC通道基座-开发方案.md`（Oracle PASS WITH CONDITIONS——P0×1 + P1×7 落实）
+- 锚点定案：`docs/Federation/v0.1.1-N2-联盟锚点映射策略-开发方案.md`（pairwise channel_id 复合编码 §3.3）
 - 联邦互联归层：`docs/AuthCenter/ADR/ADR-AuthCenter-归层与命名.md`（§五.8 协议面扩展余地）
 
 ## 五、版本记录

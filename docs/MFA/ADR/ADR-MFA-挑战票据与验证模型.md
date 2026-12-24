@@ -2,7 +2,7 @@
 
 > **版本**：V0.1.0（目标）
 > **状态**：📋 提议（随 v0.1.0 开发方案，Oracle 评审 bg_025c18fc 定案）
-> **关联**：`docs/MFA/MFA多因素认证-开发方案.md`（Oracle PASS WITH CONDITIONS，C3/C4）、`OAuthTicketEntity` 一次性票据先例、`ADR-扩展数据访问红线.md`
+> **关联**：`docs/MFA/v0.1.0-MFA多因素认证-开发方案.md`（Oracle PASS WITH CONDITIONS，C3/C4）、`OAuthTicketEntity` 一次性票据先例、`ADR-扩展数据访问红线.md`
 > **关键字**：MFA、挑战票据、MfaChallengeEntity、单次消费、TTL、无状态验证、装饰器管道
 
 ---

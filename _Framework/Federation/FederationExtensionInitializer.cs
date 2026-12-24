@@ -70,7 +70,7 @@ namespace TKWF.Ext.Federation;
                 return new FileSymmetricKeyProvider(o.SecretEncryptionKeyPath, o.IsProduction, sp.GetService<ILogger<FileSymmetricKeyProvider>>());
             });
 
-        // ── 多通道联邦（v0.3.0，方案 docs/Federation/多通道联邦-开发方案.md §3.2/3.4；D03 1.7 改造）──
+        // ── 多通道联邦（v0.3.0，方案 docs/Federation/v0.1.0-多通道联邦-开发方案.md §3.2/3.4；D03 1.7 改造）──
         // 通道注册表门面：Composite = 组合 + 缓存单点（按 IChannelSource.Priority 降序选区 + IMemoryCache 三键
         // + 三机制失效——D03 §4.2.3，方案 §8.4：替代硬编码「DB 命中优先 → 静态回退」）
         services.TryAddSingleton<IMemoryCache, MemoryCache>();
@@ -126,7 +126,7 @@ namespace TKWF.Ext.Federation;
         // 事件回复领域 Options（TestTicketEndpointBaseUrl/RoutePrefix——EventReplyHandlerBase 签密封票据
         // 图文链接拼接用；测试端点是 Federation 主包编排面能力，此处 AddOptions 兜底默认值——守卫工厂
         // ActivatorUtilities 解析 IOptions 需可解析，对齐上方 AuthCenter 先例）。
-        // 内置测试 handler 注册已删除（方案 docs/Federation/Wechat事件回复Handler基类与二级分发-开发方案.md §3.6
+        // 内置测试 handler 注册已删除（方案 docs/Federation/v0.4.0-Wechat事件回复Handler基类与二级分发-开发方案.md §3.6
         // ——能力迁平台层 Template/Probe：WechatProbeEventReplyHandler 平台库无条件注册 + IOptions 门控
         // 惰性判断，WechatTemplateEventReplyHandler 消费方显式注册；用户裁定 2026-10-17 不保留过渡）。
         services.AddOptions<FederationEventReplyOptions>();

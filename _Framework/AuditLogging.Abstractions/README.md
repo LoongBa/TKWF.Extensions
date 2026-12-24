@@ -44,4 +44,4 @@ AuditLogging（实现）              SecurityLog（实现）
         └──────── 消费方（只引 Abstractions）────────┘
 ```
 
-完整设计与评审见 `docs/AuditLogging/审计三面分层与业务审计-开发方案.md` 与 `docs/AuditLogging/ADR/`。
+完整设计与评审见 `docs/AuditLogging/v0.6.0-审计三面分层与业务审计-开发方案.md` 与 `docs/AuditLogging/ADR/`。

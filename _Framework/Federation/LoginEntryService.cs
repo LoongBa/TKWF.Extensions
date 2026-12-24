@@ -12,7 +12,7 @@ using TKW.Framework.Domain.Ticket;
 namespace TKWF.Ext.Federation;
 
 /// <summary>
-/// 免登入口门面实现（I2-8——方案 docs/Federation/I2-渠道关注关系域-开发方案.md §3.8；D03 1.3——签票载荷切换
+/// 免登入口门面实现（I2-8——方案 docs/Federation/v0.5.0-I2-渠道关注关系域-开发方案.md §3.8；D03 1.3——签票载荷切换
 /// <c>ISealedTicketService&lt;FederatedIdentity&gt;</c> → <c>ISealedTicketService&lt;FederatedTicketPayload&gt;</c>）。
 /// <para>单一签票原语 + 单一 URL 组装点（R4 + 需求 B 裸票注入）：签票经 <see cref="ISealedTicketService&lt;FederatedTicketPayload&gt;"/>
 /// （主框架原语——与 <see cref="EventReplyHandlerBase"/> 同一个签票原语，不引入第二套票据实现）；

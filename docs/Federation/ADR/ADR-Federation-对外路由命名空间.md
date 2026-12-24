@@ -1,6 +1,6 @@
 # ADR-Federation-对外路由命名空间
 
-> **日期**: 2026-10-11｜**状态**: 已批准（Oracle 评审 PASS WITH CONDITIONS，条件 1-5 全部吸收）｜**关联**: 开发方案 `docs/Federation/对外路由命名空间-开发方案.md` · 多通道联邦方案 `docs/Federation/多通道联邦-开发方案.md`（§3.2 默认通道语义，本 ADR 收紧）· ADR-Federation-子应用委托授权URL构造契约化
+> **日期**: 2026-10-11｜**状态**: 已批准（Oracle 评审 PASS WITH CONDITIONS，条件 1-5 全部吸收）｜**关联**: 开发方案 `docs/Federation/v0.7.0-对外路由命名空间-开发方案.md` · 多通道联邦方案 `docs/Federation/v0.1.0-多通道联邦-开发方案.md`（§3.2 默认通道语义，本 ADR 收紧）· ADR-Federation-子应用委托授权URL构造契约化
 
 ---
 

@@ -1,6 +1,6 @@
 # ADR-Federation-子应用委托授权URL构造契约化
 
-> **日期**: 2026-10-11｜**状态**: 已批准（Oracle 评审 PASS WITH CONDITIONS 条件 2）｜**关联**: 开发方案 `docs/Federation/子应用消费方接入-开发方案.md`（决策 2）
+> **日期**: 2026-10-11｜**状态**: 已批准（Oracle 评审 PASS WITH CONDITIONS 条件 2）｜**关联**: 开发方案 `docs/Federation/v0.7.0-子应用消费方接入-开发方案.md`（决策 2）
 
 ---
 

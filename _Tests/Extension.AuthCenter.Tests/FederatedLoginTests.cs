@@ -17,7 +17,7 @@ using TKWF.Ext.Testing.Shared;
 namespace TKWF.Ext.AuthCenter.Tests;
 
 /// <summary>
-/// E1（外部身份联邦与会话绑定守卫-开发方案 §五 E1 + ADR-Federation E1）：AuthCenter
+/// E1（v0.2.0-外部身份联邦与会话绑定守卫-开发方案 §五 E1 + ADR-Federation E1）：AuthCenter
 /// <see cref="AuthenticationUserHelperBase{TUserInfo}.OnLoginByFederatedAsync"/> 钩子 override 测试——
 /// FederatedIdentity → <see cref="IAuthAccountQueryService.GetByUIdAsync"/> → 账号存在/启用/冻结检查 →
 /// <see cref="IAuthorizationMapper{TUserInfo}"/> 角色映射（合成 <see cref="TokenValidationResult"/>）→

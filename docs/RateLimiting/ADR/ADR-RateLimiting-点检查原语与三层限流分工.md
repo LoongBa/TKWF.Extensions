@@ -2,7 +2,7 @@
 
 > **状态**：已批准（Oracle7 复审：APPROVE WITH REMAINING CONDITIONS (2)——RC1/RC2 已并入）
 > **日期**：2026-10-07
-> **关联**：ADR52（Utility 收纳准则"三不"）· ADR-RateLimiting-扩展边界与Web层接线 · D10D（V4.9.26 退役 IRateLimiter）· ADR89（UpdateWhereAsync 条件原子更新）· MFA README（跨实例 DB 频控候选）· 开发方案 `docs/RateLimiting/IRateLimitCheck抽象与三层限流分工-开发方案.md`（v0.3.0）
+> **关联**：ADR52（Utility 收纳准则"三不"）· ADR-RateLimiting-扩展边界与Web层接线 · D10D（V4.9.26 退役 IRateLimiter）· ADR89（UpdateWhereAsync 条件原子更新）· MFA README（跨实例 DB 频控候选）· 开发方案 `docs/RateLimiting/v0.3.0-IRateLimitCheck抽象与三层限流分工-开发方案.md`（v0.3.0）
 
 ---
 
@@ -89,7 +89,7 @@
 
 ## 七、关联文档
 
-- 开发方案：`docs/RateLimiting/IRateLimitCheck抽象与三层限流分工-开发方案.md`（v0.3.0）
+- 开发方案：`docs/RateLimiting/v0.3.0-IRateLimitCheck抽象与三层限流分工-开发方案.md`（v0.3.0）
 - ADR52（Utility 收纳准则）、ADR-RateLimiting-扩展边界与Web层接线、D10D、ADR89（UpdateWhereAsync）、ADR90（领域自治）、ADR92（多实现集合守卫工厂）
 
 ## 变更记录

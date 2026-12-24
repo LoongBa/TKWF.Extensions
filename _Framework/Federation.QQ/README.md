@@ -136,7 +136,7 @@ QQ **无入站回调**（无事件推送）——P5 一票否决**不适用**（
 ## 八、架构决策记录
 
 - 归层模型 ADR：`docs/AuthCenter/ADR/ADR-AuthCenter-归层与命名.md`（Oracle PASS WITH CONDITIONS——四层归层模型，`TKWF.Federation.{平台}` = 大使馆/平台网关库）
-- N3 开发方案：`docs/Federation/N3-QQ平台网关-开发方案.md`（Oracle PASS WITH CONDITIONS——P1 五项落实：凭证字段 P1-1 / unionid 语义 P1-2 / state 层次 P1-3 / redirect_uri 一致性 P1-4 / 用户级 token 不缓存 P1-5）
+- N3 开发方案：`docs/Federation/v0.1.0-N3-QQ平台网关-开发方案.md`（Oracle PASS WITH CONDITIONS——P1 五项落实：凭证字段 P1-1 / unionid 语义 P1-2 / state 层次 P1-3 / redirect_uri 一致性 P1-4 / 用户级 token 不缓存 P1-5）
 - N1 平台网关通用模板：`docs/Federation/平台网关模板-开发指南.md`（权威固化——8 组件 + 出站-only 精简形态 + 复制清单）
 
 ## 九、版本记录

@@ -2,7 +2,7 @@
 
 > **版本**：v0.2
 > **状态**：**已通过 Oracle5 评审（PASS WITH CONDITIONS，E1–E10 已闭环）**；待实施
-> **关联**：`docs/AuditLogging/审计三面分层与业务审计-开发方案.md` §四/§八；《设计原则手册》P9（依赖新增须 ADR）/P13（分层单向）；`设计原则/扩展模块.md`（Abstractions 依赖倒置 ADR48 D7）；先例 `SecurityLog.Abstractions`、`Federation.Abstractions`、`Permissions.Abstractions`
+> **关联**：`docs/AuditLogging/v0.6.0-审计三面分层与业务审计-开发方案.md` §四/§八；《设计原则手册》P9（依赖新增须 ADR）/P13（分层单向）；`设计原则/扩展模块.md`（Abstractions 依赖倒置 ADR48 D7）；先例 `SecurityLog.Abstractions`、`Federation.Abstractions`、`Permissions.Abstractions`
 > **日期**：2026-11-27
 
 ---

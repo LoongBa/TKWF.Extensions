@@ -2,7 +2,7 @@
 
 > **版本**：v1.0（定稿）
 > **状态**：已定稿（2026-10-30，D03 第 1 部分实施开发方案 Obs4 登记；框架组转达待办）
-> **关联**：D03 §16.5 设计缺陷 4（T3 payload 密钥与 SsoClient credential 共钥）；开发方案 `docs/Federation/D03-联邦微信侧-第1部分实施-开发方案.md` §5.4；主框架 `SymmetricKeyProviderKeys`（v4.10.70 并入）
+> **关联**：D03 §16.5 设计缺陷 4（T3 payload 密钥与 SsoClient credential 共钥）；开发方案 `docs/Federation/v0.3.0-D03-联邦微信侧-第1部分实施-开发方案.md` §5.4；主框架 `SymmetricKeyProviderKeys`（v4.10.70 并入）
 > **日期**：2026-10-30
 
 ---

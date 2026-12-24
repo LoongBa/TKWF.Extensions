@@ -212,6 +212,6 @@
 | 2026-10-20 | 草案（Oracle or4 评审 PASS WITH CONDITIONS 后重写：P0×4/P1×6 全采纳；删全部投影列；多原因冻结；解绑六步） |
 | 2026-10-20 | **关键调整（用户确认 + 事实核实）**：D6 `IExternalIdentityLinkService` 重命名 → **`ISsoChannelMapService`+`ISsoAccountLinkService` 合并为 `IExternalIdentityService`**（凭据签名不外泄；编码规则留在接缝）；D1 去「链接键」层 + **D2b 锚点消除**（`FederationAnchorOpenId`/`SsoAccountAnchor`/`ISsoAccountLinkService` 生产零调用；联盟锚点 = 特殊服务号通道的联邦因素 → 不建锚表，unionid = 虚拟通道因素）；送 oracle6 复审（进行中） |
 | `UserProfile.Email` 升级为凭据 | 📋 独立评估 |
-| 渠道关注关系域（Follow） | 📋 Iteration 2 草稿（`docs/Federation/I2-渠道关注关系域-开发方案.md`，未评审） |
+| 渠道关注关系域（Follow） | 📋 Iteration 2 草稿（`docs/Federation/v0.5.0-I2-渠道关注关系域-开发方案.md`，未评审） |
 
 > 若后续推翻任一决策，**不删除本 ADR**，在对应决策下标注「已废弃」并引用新 ADR。

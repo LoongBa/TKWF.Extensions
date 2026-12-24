@@ -10,7 +10,7 @@ using TKWF.Ext.Federation;
 namespace TKWF.Federation.WeChat;
 
 /// <summary>
-/// 诊断探针 handler（方案 docs/Federation/Wechat事件回复Handler基类与二级分发-开发方案.md §3.3——
+/// 诊断探针 handler（方案 docs/Federation/v0.4.0-Wechat事件回复Handler基类与二级分发-开发方案.md §3.3——
 /// 无条件注册 <c>TryAddEnumerableConstructible</c> + <see cref="IOptions{TOptions}"/> 惰性判断
 /// <see cref="WechatEventReplyOptions.ProbeEventReplyHandlerEnabled"/>（Oracle P1-3）。
 /// <para>开关<b>关</b>（默认 false，P1-1 fail-safe）：全分支返回 null（不回复不干预，业务 handler 正常流转）；

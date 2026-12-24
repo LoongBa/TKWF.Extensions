@@ -1,8 +1,8 @@
 # ADR-Federation-免登裸票注入与落地URL生成
 
 > **版本**：v0.1（随开发方案 v0.5 审核闭环定稿）
-> **状态**：已定（`docs/Federation/免登裸票注入与落地URL生成-开发方案.md` v0.5——Oracle6 `PASS WITH CONDITIONS`（C1/C2/C3）条件全闭环；code-reviewer 迭代级审核附条件通过，M1 + m1~m11 整改闭环）
-> **关联**：开发方案 `docs/Federation/免登裸票注入与落地URL生成-开发方案.md`；ADR-Federation-渠道事件信封与关注关系域（`{ticket}` 免登链路前置）；框架 `ISealedTicketService<T>`（`TKW.Framework.Domain.Ticket`）；`TKWF.Federation.Abstractions`（契约包）/ `TKWF.Ext.Federation`（实现）/ `TKWF.Federation.WeChat`（占位符消费）
+> **状态**：已定（`docs/Federation/v0.3.0-免登裸票注入与落地URL生成-开发方案.md` v0.5——Oracle6 `PASS WITH CONDITIONS`（C1/C2/C3）条件全闭环；code-reviewer 迭代级审核附条件通过，M1 + m1~m11 整改闭环）
+> **关联**：开发方案 `docs/Federation/v0.3.0-免登裸票注入与落地URL生成-开发方案.md`；ADR-Federation-渠道事件信封与关注关系域（`{ticket}` 免登链路前置）；框架 `ISealedTicketService<T>`（`TKW.Framework.Domain.Ticket`）；`TKWF.Federation.Abstractions`（契约包）/ `TKWF.Ext.Federation`（实现）/ `TKWF.Federation.WeChat`（占位符消费）
 > **日期**：2026-11-05
 
 ---

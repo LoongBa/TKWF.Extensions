@@ -20,7 +20,7 @@ public class FederationEndpointOptions
     /// {platformId}/oauth[/{channelId}]/callback · {platformId}/event[/{channelId}] + 信任/委托面 4 端点：
     /// jwks · authorize/start · trust/issue · identity/claim 挂此前缀下；<c>/feberation</c> 对齐中文名「联邦互联」，
     /// 二级段语义分流——平台族（wechat/dingtalk/...）vs 端点名（jwks/authorize/...），见
-    /// <c>docs/Federation/对外路由命名空间-开发方案.md</c>）。</summary>
+    /// <c>docs/Federation/v0.7.0-对外路由命名空间-开发方案.md</c>）。</summary>
     public string RoutePrefix { get; set; } = "/feberation";
 
     /// <summary>登录编排端点开关（POST {prefix}/{platformId}/login · POST {prefix}/{platformId}/login/{channelId}——匿名游客帧）。</summary>

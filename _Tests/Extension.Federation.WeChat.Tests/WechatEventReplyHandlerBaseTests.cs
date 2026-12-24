@@ -12,7 +12,7 @@ namespace TKWF.Federation.WeChat.Tests;
 
 /// <summary>
 /// <see cref="WechatEventReplyHandlerBase"/>（平台基类——二级分发 + 协议门控 + 图文工具 + Parse）测试。
-/// <para>方案 docs/Federation/Wechat事件回复Handler基类与二级分发-开发方案.md §3.2/§六——G1/G2/G3/G6 覆盖。</para>
+/// <para>方案 docs/Federation/v0.4.0-Wechat事件回复Handler基类与二级分发-开发方案.md §3.2/§六——G1/G2/G3/G6 覆盖。</para>
 /// <para>生产路径宿主（<see cref="WeChatChannelTestHost"/> + <c>BindTestScope()</c>
 /// + <c>User.Use&lt;T&gt;()</c> 工厂，对齐 EventReplyHandlerBaseTests 形态）+ 文件内探针子类
 /// <see cref="DispatchProbeHandler"/>（记录 Invoked 分支 + LastCtx 强类型上下文 + 可配置 Payload）。</para>

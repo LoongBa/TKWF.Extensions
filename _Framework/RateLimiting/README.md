@@ -131,4 +131,4 @@ TKWF_RateLimitCounter(id BIGINT PK, key VARCHAR(256) UNIQUE,   -- TKWFIX_RateLim
                       create_time DATETIME, update_time DATETIME)
 ```
 
-**文档信息**: V0.1.0 | 2026-09-09 | V0.3.0 | 2026-10-07 | 关联：ADR-RateLimiting-扩展边界与Web层接线.md、ADR-RateLimiting-点检查原语与三层限流分工.md、IRateLimitCheck抽象与三层限流分工-开发方案.md（v0.3.0）、D10D 限流架构（主框架）、[限流扩展-使用指南](../../docs/RateLimiting/限流扩展-使用指南.md)
+**文档信息**: V0.1.0 | 2026-09-09 | V0.3.0 | 2026-10-07 | 关联：ADR-RateLimiting-扩展边界与Web层接线.md、ADR-RateLimiting-点检查原语与三层限流分工.md、v0.3.0-IRateLimitCheck抽象与三层限流分工-开发方案.md（v0.3.0）、D10D 限流架构（主框架）、[限流扩展-使用指南](../../docs/RateLimiting/限流扩展-使用指南.md)

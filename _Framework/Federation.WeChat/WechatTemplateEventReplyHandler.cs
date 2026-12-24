@@ -14,7 +14,7 @@ using TKWF.Ext.Federation;
 namespace TKWF.Federation.WeChat;
 
 /// <summary>
-/// 模板驱动 handler（方案 docs/Federation/Wechat事件回复Handler基类与二级分发-开发方案.md §3.3——
+/// 模板驱动 handler（方案 docs/Federation/v0.4.0-Wechat事件回复Handler基类与二级分发-开发方案.md §3.3——
 /// 消费方<b>显式注册</b>，Oracle P0-1：平台库不默认注册 handler 实例防过度设计）。
 /// <para>覆盖 <see cref="WechatEventReplyHandlerBase.OnDefaultAsync"/>——<b>模板解析链 4 级</b>：
 /// ① <c>Channel.Extra["news_reply"]</c>（per-channel：静态投影 / DB 动态权威层）→

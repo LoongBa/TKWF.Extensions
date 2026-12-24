@@ -910,7 +910,11 @@ function Invoke-HKC2 {
     }
 
     # 开发方案命名（历史文档多，仅作 INFO 提示，不逐条）
-    $badPlans = @($script:AllDocsMd | Where-Object { $_.Name -like '*开发方案*.md' -and $_.Name -notmatch '^v\d+\.\d+\.\d+-' })
+    $badPlans = @($script:AllDocsMd | Where-Object {
+        $_.Name -like '*开发方案*.md' -and $_.Name -notmatch '^v\d+\.\d+\.\d+-' -and
+        $_.FullName -notmatch '[/\\]模板[/\\]' -and
+        (Read-Text $_.FullName) -notmatch '(?m)^>\s*[^\n]*(🚫\s*历史方案|本方案已被|已归档|归档于|退役收尾|完整删除)'
+    })
     if ($badPlans.Count -gt 0) {
         Add-Finding 'HK-C2' 'INFO' '开发方案缺版本前缀（历史文档可豁免）' "(docs)" ("$($badPlans.Count) 个；新方案统一 vX.Y.Z-*-开发方案.md") '仅新方案强制，旧文档渐进迁移'
     }

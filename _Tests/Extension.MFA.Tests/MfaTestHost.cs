@@ -69,10 +69,7 @@ internal static class MfaTestSupport
 /// CurrentAopUser = 真实 DomainUser）；DataService 经基类 <c>User.Use&lt;XxxDataService&gt;()</c> NoAop 直建
 /// （IEntityDAC 从 DI 解析——与 Settings/Account 生产路径宿主同模式）。</para>
 /// <para><b>IMfaMethod 实现（Totp/Sms/WechatCode）</b>经 <c>TryAddEnumerableConstructible</c> 注册（V4.10.55 ADR92）——
-/// 集合版守卫工厂经 CurrentAopUser 供给 ctor <see cref="IDomainUser"/>；测试宿主仍注册可配置
-/// <see cref="StubDomainUser"/>（IDomainUser 单例）供 <see cref="BuildIsolatedMfaService"/> 直构路径
-/// 与帧外解析兜底使用；其 <c>Use&lt;T&gt;()</c> 按生产 NoAop 路径等价
-/// （<c>ActivatorUtilities.CreateInstance(provider, typeof(T), this)</c>，IEntityDAC 从 DI 解析）。</para>
+/// 集合版守卫工厂经 CurrentAopUser 供给 ctor <see cref="IDomainUser"/>；<see cref="StubDomainUser"/> 仅由 <see cref="BuildIsolatedMfaService"/> 直构注入（**不注册进主 DI**——P12 字面合规）。
 /// <para>每用例独立 <see cref="Create"/> 得到全新 SQLite 内存库（用例隔离）。
 /// <c>configure</c> 回调在初始化器之后执行。</para>
 /// </summary>
@@ -197,10 +194,8 @@ internal sealed class MfaTestHost : IDisposable
         services.AddSingleton<IOptions<MfaOptions>>(Options.Create(options ?? new MfaOptions()));
 
         // IMfaMethod 实现（Totp/Sms/WechatCode）经 TryAddEnumerableConstructible 守卫工厂注册（V4.10.55 ADR92——
-        // 帧内枚举时经 CurrentAopUser 供给 ctor IDomainUser）；stub 供 BuildIsolatedMfaService 直构路径
-        // 与帧外解析兜底使用（门面 MfaService 经守卫工厂走真实 DomainUser，不触此桩）
-        var stubUser = new StubDomainUser();
-        services.AddSingleton<IDomainUser>(sp => { stubUser.ServiceProvider = sp; return stubUser; });
+        // 帧内枚举时经 CurrentAopUser 供给 ctor IDomainUser）；不在主 DI 注册 IDomainUser（P12 字面合规），
+        // StubDomainUser 仅由 BuildIsolatedMfaService 直构注入。
 
         // 扩展初始化器注册 IMfaService（AddConstructibleService——V4.10.53 领域自治）+ 三 IMfaMethod（TryAddEnumerableConstructible——Oracle C5）
         new MFAExtensionInitializer<MfaUserInfo>().ConfigureServices(services);

@@ -52,5 +52,7 @@
   "docs": {
     "guide": "docs/WeChatChannels/微信通道底座-使用指南.md"
   },
-  "notes": []
+  "notes": [
+    "V0.1.2：治理面 3 端点（GetByChannelIdAsync/GetAsync/DeleteChannelAsync）补 REST 暴露并显式关 GraphQL；新增 IChannelUsageGuard 在用守卫 SPI + DeleteChannelAsync 门禁（CHANNEL_IN_USE）"
+  ]
 }

@@ -23,7 +23,7 @@
 ## 二、安装与接线
 
 ```xml
-<PackageReference Include="TKWF.Ext.WeChatChannels" Version="0.1.1" />
+<PackageReference Include="TKWF.Ext.WeChatChannels" Version="0.1.2" />
 ```
 
 ```csharp

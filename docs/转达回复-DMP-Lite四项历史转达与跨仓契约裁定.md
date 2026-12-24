@@ -31,7 +31,7 @@
 | **E3**（ops 写路径通道校验） | **用户确认方案 A（维持现状，ops 写路径不加通道硬校验）**，登记为已知边界；由 E1 目录端点权威 `IsEnabled` 加固 | 通道存在/启用治理权归 WeChatChannels；方案 B 会引入跨扩展写态校验 + `CHANNEL_NOT_FOUND/DISABLED` 破坏性语义（P5/P7）。E1 目录端点提供权威 `IsEnabled` 列表后，UI 陈旧信号判断进一步加固，无需 ops 写路径硬校验 |
 | **E4**（`DeleteChannelAsync` XML 文档漂移） | **确认属实，本轮已修** | `_Framework/WeChatChannels.Abstractions/IChannelConfigService.cs` 与 `_Framework/WeChatChannels/README.md` 已改为「服务端 `IChannelUsageGuard` 门禁，`CHANNEL_IN_USE`，`Reason` 面向终端用户，日志类/菜单版本放行；消费方无需 UI 侧计数预检」 |
 | **E5/E6**（DMP 文档纠偏 / 治理面栈命名） | DMP 已自行处理，扩展侧无动作 | — |
-| **E7**（`WeChatChannels.Abstractions` 三端点 + 守卫发布锁） | **✅ 已按用户同意补打 tag 并本地部署**（2026-12-25） | `WeChatChannels/v0.1.2` + `WeChatChannels.Abstractions/v0.1.2`（5 REST 端点 + `IChannelUsageGuard` + `WeChatOperationsChannelUsageGuard`），`build-ext-deployment.ps1 -Cleanup` 刷新 refs + 清单重生成；DMP 可锁定 `0.1.2` |
+| **E7**（`WeChatChannels.Abstractions` 三端点 + 守卫发布锁） | **✅ 已按用户同意补打 tag 并本地部署**（2026-12-25） | `WeChatChannels/v0.1.2` + `WeChatChannels.Abstractions/v0.1.2`（3 REST 端点 + `IChannelUsageGuard` + `WeChatOperationsChannelUsageGuard`）已推送；`build-ext-deployment.ps1 -Cleanup` 刷新 refs（66 扩展 DLL + `extensions/refs` 101 + `refs-manifest.json` 显示 `WeChatChannels 0.1.2`）；`versions.json` + `catalog/v1` 重生成（`-Check` 零漂移）；适配通知 `docs/适配通知/v0.1.2-WeChatChannels-治理面端点与在用守卫-适配通知.md`；测试 `Extension.WeChatChannels.Tests` **27** + `Extension.WeChatOperations.Tests` **268** 全绿；DMP 可锁定 `0.1.2` |
 | **E8**（守卫覆盖 Federation/TrustCenter） | **用户确认继续 P2 后续排期** | `IChannelUsageGuard` 已是多实现 SPI，待 Federation（FollowEvent/FollowState 等）与 TrustCenter（AuthorizationCode）各自实现；当前文档 best-effort 口径不变，非本批阻断 |
 | **E9**（`ISsoChannelRegistryService` 清理） | **用户裁定：断代式升级，不支持兼容性过渡、不允许 `[Obsolete]`** | `ISsoChannelRegistryService` / `DbChannelRegistry` / `SsoChannelRegistryEntity` 系在 Federation 破坏性迭代中**整批移除**（而非弃用保留）；微信通道 DB 权威归 `WeChatChannels`（Priority=100）；DMP `ChannelSeedCommand` seed 迁 WeChatChannels（P7）须与扩展移除同批切换；本轮已将代码/README 口径从「弃用/历史兼容」改为「断代移除」 |
 
@@ -45,7 +45,13 @@
 
 ---
 
-## 五、用户裁定闭环（2026-12-25）
+## 五、E1/E8/E9 新会话交接（用户裁定 2026-12-25）
+
+- **交接范围**：E1（ops 通道目录端点 `GET /api/wechat-ops/channels` + status 去掉对 `WeChatChannels.Query` 的传递依赖）、E3（方案 A 维持，仅由 E1 目录端点权威 `IsEnabled` 加固，不新增写校验）、E8（Federation/TrustCenter 各自实现 `IChannelUsageGuard`，P2）、E9（`ISsoChannelRegistryService` / `DbChannelRegistry` / `SsoChannelRegistryEntity` 系断代式整批移除，禁 `[Obsolete]`、无兼容过渡；DMP `ChannelSeedCommand` 同步迁 WeChatChannels）。
+- **拆分/合并与批次由新会话决定**：可合成一个 UI 契约治理批次（E1+E3 强相关），E9 建议独立破坏性批次（Federation 契约包/主包 + 测试宿主 + DMP 同步）。
+- **约束**：E1 改动触及 `WeChatChannels.Abstractions` + `WeChatOperations` 契约面，须独立开发方案 + Oracle 评审；E9 移除会破坏 `Federation` 主包/`Federation.Tests` 测试宿主与消费方 seed，须明确适配通知与批次版本；任何 tag 须先征得用户同意。
+
+## 六、用户裁定闭环（2026-12-25）
 
 - ✅ **E7 补 tag**：用户已同意创建并推送 `WeChatChannels/v0.1.2` + `WeChatChannels.Abstractions/v0.1.2`，随后本地全量部署 + 清单重生成。
 - ✅ **E1 / E3**：E1 排期确认（下一新会话立项迭代实现）；E3 确认方案 A（ops 写路径不加通道硬校验，由 E1 目录端点权威 `IsEnabled` 加固）。

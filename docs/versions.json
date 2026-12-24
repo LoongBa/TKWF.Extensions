@@ -320,14 +320,14 @@
       "created": "2026-10-01"
     },
     "WeChatChannels": {
-      "version": "0.1.1",
-      "tag": "WeChatChannels/v0.1.1",
-      "created": "2026-11-05"
+      "version": "0.1.2",
+      "tag": "WeChatChannels/v0.1.2",
+      "created": "2026-12-25"
     },
     "WeChatChannels.Abstractions": {
-      "version": "0.1.1",
-      "tag": "WeChatChannels.Abstractions/v0.1.1",
-      "created": "2026-11-05"
+      "version": "0.1.2",
+      "tag": "WeChatChannels.Abstractions/v0.1.2",
+      "created": "2026-12-25"
     },
     "WeChatOperations": {
       "version": "0.12.0",

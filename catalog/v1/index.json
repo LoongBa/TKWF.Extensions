@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-25.1",
-  "generatedAt": "2026-12-24T16:15:01Z",
+  "generatedAt": "2026-12-24T17:04:19Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "005d7b56275d27e75331477d5f7f5e318e87aa1e"
+    "commit": "2cc5675a89c2aa787066d8acc86c1fac98980b47"
   },
   "framework": {
     "baseline": "4.10.194",
@@ -942,7 +942,7 @@
         "integration"
       ],
       "released": {
-        "version": "0.1.1"
+        "version": "0.1.2"
       },
       "detail": "extensions/WeChatChannels.json"
     },
@@ -952,7 +952,7 @@
       "kind": "abstractions",
       "status": "active",
       "released": {
-        "version": "0.1.1"
+        "version": "0.1.2"
       },
       "detail": "extensions/WeChatChannels.Abstractions.json"
     },

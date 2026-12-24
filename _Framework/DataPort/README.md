@@ -1,6 +1,6 @@
 # TKWF.Ext.DataPort 数据导入导出扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.1.5（DP-04 幂等重设计 + DP-05 锁死治理） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.2.0（数据形状定案 + 反射临时路径收口） | **框架**: .NET 10
 
 **核心约束**: 三层架构（核心运行库 + MiniExcel Provider + 扩展模块带持久化）、批次切分算法在核心、FileHash 幂等检查（R3）、消费方自管业务数据持久化（R2）、SG1 声明式实体、领域服务门面继承 DomainServiceBase（IDomainUser 永不注册 DI）
 
@@ -29,7 +29,8 @@
 - **批次切分语义（核心）**：Provider 流式返回行 → Service 累积每 `BatchSize` 行触发一次 `onBatch`（含 batchIndex + startRowIndex）；末批余数显式 flush（空文件 → 0 批 0 回调）；批次回调异常 → `BatchFailure` 收集 + `StopOnBatchFailure` 终止/继续；`ImportResult.SuccessCount` = 验证通过数（独立于批次持久化，Oracle C3）。
 - **模板方法模式（R2'）**：`ImportAdapterBase<T>` 基类——不同导入各一派生类（如 `PaymentImportAdapter : ImportAdapterBase<PaymentLog>`），便于管理与维护；改善 ExcelTools 静态工具类 + 接口混职责问题。
 - **幂等检查（R3）**：`FileHash`（SHA256）唯一索引——同文件二次导入 → Processing/Succeeded 返回已有批次（拒绝）；Failed 批次 → 重置为 Processing 允许重导。`BatchNo` 为消费方回滚钩子入口。
-- **幂等语义（V0.1.5 DP-04 批次级重放）**：PartiallySucceeded 重导 = **仅重放"失败 ∪ 未尝试尾部"批次**（definition 模式 onBatch 过滤——跳过已成功批次回调，消费方零重复写、零数据丢失）；Failed 保持全量重导。重放判据 = `FailedBatchIndexes`（JSON 数组）+ `MaxAttemptedBatchIndex`（统一覆盖 continue/早停/Terminate：尾部纳入重放防丢失、前缀跳过零重复写）；`BatchSize` 首跑落库 + 重放一致性校验（不一致拒绝，防索引错位）；三列均 null 的旧记录按全量重导（升级零破坏）。框架 `BuildImportDefinition` 仍 internal → 本地反射提取接入 definition 模式（P0-1 方案 B 降级，脆弱性已披露，见代码注释；框架公开后移除反射改直调）。
+- **幂等语义（V0.1.5 DP-04 批次级重放）**：PartiallySucceeded 重导 = **仅重放"失败 ∪ 未尝试尾部"批次**（definition 模式 onBatch 过滤——跳过已成功批次回调，消费方零重复写、零数据丢失）；Failed 保持全量重导。重放判据 = `FailedBatchIndexes`（JSON 数组）+ `MaxAttemptedBatchIndex`（统一覆盖 continue/早停/Terminate：尾部纳入重放防丢失、前缀跳过零重复写）；`BatchSize` 首跑落库 + 重放一致性校验（不一致拒绝，防索引错位）；三列均 null 的旧记录按全量重导（升级零破坏）。**v0.2.0**：框架 v4.10.189 起 `ImportAdapterBase<T>.BuildImportDefinition()` 已 public——源代码**编译期直调**接入 definition 模式（反射提取与降级分支已删除，零反射）。
+- **CreatedBy 写入（V0.2.0）**：新建记录时快照当前用户上下文——`User.IsAuthenticated == true` → `User.UserId`（去首尾空白）；未认证帧（含游客 `guest`，即使携带 UserId）→ `null`；System 帧经框架 System 身份默认 `"system"`（消费方自定义系统身份如实记录）；去空白后为空 → `null`；超过列宽 128 字符 → **fail-loud 抛 `ArgumentException`**（记录不落库，不静默截断）。重放 / Failed 重导复用既有记录，**保留首次创建人**（不覆盖）。
 - **状态跟踪**：Processing → Succeeded / Failed / PartiallySucceeded（`BatchFailures.Count > 0`），错误摘要取前 5 个批次失败消息拼接。
 - **Processing 超时治理（V0.1.5 DP-05）**：进程崩溃 → 记录冻结 Processing → 同文件永远无法再导入（无解锁路径）。新增 `IStaleImportRecoveryService` 门面（CAS 重置超时 Processing → Failed + "stale recovery" 标记）+ **导入心跳**（onBatch 内周期条件 touch `UpdateTime`，仅 Processing 态）+ Initializer **启动扫描**兜底（进程崩溃 → 下次启动即治愈）+ 文档周期调度接线示例（对齐 BackgroundJobs `IJobHistoryCleanupService` 先例）；选项 `ProcessingTimeoutMinutes`（默认 60，0 禁用）/`HeartbeatIntervalMinutes`（默认 1）。
 - **异常语义**：核心导入失败统一抛 **`DataImportException`**（核心运行库导出的导入异常类型——含批量失败明细）；消费方可捕获该异常并据 `BatchNo` 回滚（§三.5）。
@@ -105,7 +106,7 @@ public class PaymentImporter : DomainServiceBase
 
 `IImportService.ImportAsync(filePath, definition, onBatch)`——不需要派生适配器即可用；`onBatch` 为批次写库回调 (batchIndex, startRowIndex, batch, ct)。
 
-> **V0.1.5（DP-04 重放过滤）**：`DataImportTaskService` 内部统一走 definition 模式 onBatch 回调（经反射提取消费方 adapter 的 `BuildImportDefinition`——含既有 SheetName/OnValidate/OnConvert，`OnBatchWrite` 为 public virtual 由 onBatch 闭包按重放判据调度）；重放时仅调用失败/未尝试批次的 `OnBatchWrite`（已成功批次跳过 = 消费方零重复写）；`OnValidate`/`OnConvert` 对所有行全量执行。
+> **V0.1.5（DP-04 重放过滤）/ V0.2.0（反射收口）**：`DataImportTaskService` 内部统一走 definition 模式 onBatch 回调——**v0.2.0 起编译期直调** `adapter.BuildImportDefinition()`（框架 v4.10.189 起 public；含既有 SheetName/OnValidate/OnConvert，`OnBatchWrite` 为 public virtual 由 onBatch 闭包按重放判据调度；零反射、无降级分支）；重放时仅调用失败/未尝试批次的 `OnBatchWrite`（已成功批次跳过 = 消费方零重复写）；`OnValidate`/`OnConvert` 对所有行全量执行。
 
 ### 4. 导出
 
@@ -189,7 +190,7 @@ var record = await taskService.GetRecordByBatchNoAsync(batchNo);   // 回滚入�
 | StartTime | DATETIME | 开始时间（UTC） |
 | EndTime | DATETIME? | 结束时间（UTC） |
 | ErrorSummary | NVARCHAR(2048)? | 错误摘要（前 5 个批次失败消息） |
-| CreatedBy | NVARCHAR(128)? | 创建人（审计字段，v0.1.0 预留） |
+| CreatedBy | NVARCHAR(128)? | 创建人（**V0.2.0 起写入**：首次创建时记录当前认证用户 ID，未认证/游客帧 null，System 帧为系统身份如 `"system"`；去首尾空白；超 128 字符 fail-loud 抛 `ArgumentException`；重放/重导保留首次创建人） |
 | CreateTime | DATETIME | 创建时间 |
 | UpdateTime | DATETIME | 更新时间 |
 | FailedBatchIndexes | NVARCHAR(512)? | **V0.1.5** 失败批次索引集合（JSON 数字数组字符串，如 `"[0,2]"`；PartiallySucceeded 时落库，重导判定重放集合；null = 旧记录按全量重导） |
@@ -199,6 +200,13 @@ var record = await taskService.GetRecordByBatchNoAsync(batchNo);   // 回滚入�
 **索引**：`TKWFIX_Dir_Filehash`（FileHash 唯一）+ `TKWFIX_Dir_Batchno`（BatchNo 唯一）+ `TKWFIX_Dir_Status_Updatetime`（**V0.1.5** Status+UpdateTime，超时恢复扫描）。
 
 ## 六、架构演进路线 (Architecture Roadmap)
+
+### V0.2.0（数据形状定案 + 反射临时路径收口，2026-12-24 迭代）
+- **反射收口**：框架 v4.10.189 起 `BuildImportDefinition()` public → `DataImportTaskService.ExecuteCoreImportAsync` 编译期直调；删除 `TryBuildImportDefinition` 反射方法、`System.Reflection` 依赖与反射失败降级分支/LogWarning（反射不作发布终态）
+- **`CreatedBy` 链路写入**：新建记录时按当前用户上下文快照写入（认证 uid / 未认证 null / System 系统身份），超 128 字符 fail-loud；重放/重导保留首次创建人（无 schema 变更）
+- **断点续传 / 导出能力边界（框架回执裁定维持边界）**：行级续传依赖框架核心运行库流式切分改造（`IImportProvider.ReadAsync` 无游标/偏移；`ImportBatchOptions` 无 resume 字段）——本版不实现；当前 Progress 能力 = 批次级幂等重放（V0.1.5）+ Processing 超时恢复（DP-05）。多 sheet / 导出模板 / `IAsyncEnumerable<T>` 异步流式导出依赖框架核心 `Utility.DataPort` 契约与 MiniExcel Provider 改造（已转达框架评估维持边界；未来可复用 MiniExcel 2.0.1 的 `SaveAsByTemplateAsync`/`QueryRangeAsync` 原语）；扩展侧不重造核心运行库。CSV（CsvHelper）维持 🚧 边界（用户裁定暂缓，不立项）
+- 测试 43 用例全绿（既有 33 + 新 10：匿名/认证/未认证带 UserId/System 身份（默认与自定义）/超长 fail-loud/128 边界/局部空白 trim/PartiallySucceeded 与 Failed 重放保留首次创建人/反射移除元数据断言）
+- 文档同步：README + 使用指南 + 审核报告（`docs/DataPort/v0.2.0-*-审核报告.md`）
 
 ### V0.1.5（DP-04 幂等重设计 + DP-05 超时治理，2026-11-09 迭代）
 - **DP-04 批次级幂等**：PartiallySucceeded 重导语义改为**失败批次重放**——新增 `FailedBatchIndexes`/`BatchSize`/`MaxAttemptedBatchIndex` 三结构化列 + definition 模式 onBatch 重放过滤（`ReplayFilter` 统一判据：失败 ∪ 未尝试尾部纳集；continue 模式零重复写、早停模式零丢失）；Failed 全量重导不变、Succeeded/Processing 拒绝不变；重放 BatchSize 一致性校验（拒绝防索引错位）；FailedBatchIndexes 解析失败降级全量（LogWarning）；旧记录（三列 null）全量重导（升级零破坏）。框架 `BuildImportDefinition` internal → 本地反射提取接入（P0-1 方案 B 降级，脆弱性披露于代码注释；框架公开后移除反射）
@@ -218,14 +226,13 @@ var record = await taskService.GetRecordByBatchNoAsync(batchNo);   // 回滚入�
 - 消费方集成模式（R2/R2'）：adapter 模板方法 + 消费方自管业务持久化 + BatchNo 回滚钩子
 - slnx/CPM 接线 + 全量回归
 
-### V0.2.0（候选，能力完善）
-- 断点续传/失败重试调度（可接 BackgroundJobs）
-- 导出模板/多 sheet 导出/`IAsyncEnumerable<T>` 异步流式导出
-- CsvHelper Provider（复杂 CSV 场景按需评估）
-- `CreatedBy` 链路写入（接消费方当前用户上下文）
+### V0.3.0+（候选/边界，待框架核心能力）
+- 断点续传/失败重试调度（行级游标依赖框架核心运行库流式切分改造——已转达评估，维持边界；失败批次重放已由 V0.1.5 提供）
+- 导出模板/多 sheet 导出/`IAsyncEnumerable<T>` 异步流式导出（依赖框架 `Utility.DataPort` 契约/Provider 改造——已转达评估，维持边界）
+- CSV（CsvHelper）——**🚧 维持边界**（用户裁定暂缓，不立项）
 
 ### 远期 / 评估
 - `.xls`/`.xlsb` 旧格式读取（体现 ExcelTools 桥接评估）
 - Excel 模板渲染/样式/公式（与 `TKWF.Ext.Reporting` 边界对齐）
 
-**文档信息**: V0.1.0 | 2026-09-06 | 关联：ADR-DataPort-读写引擎选型与分层架构.md（主框架私有）、v0.1.0-DataPort-数据导入导出-开发方案.md（主框架私有）；**V0.1.4 整改注记**（2026-10-04）：领域自治根治（ADR90——正确路线）——门面 AddConstructibleService + 接线型保留框架服务，详见 §三 自动注册表与 §六 V0.1.4；**V0.1.5 迭代注记**（2026-11-09）：DP-04 幂等重设计（失败批次重放） + DP-05 超时治理（恢复门面 + 心跳 + 启动扫描），详见 §二.2/§三.5/§五/§六 V0.1.5 与 `docs/DataPort/幂等与锁死治理-开发方案.md`
+**文档信息**: V0.1.0 | 2026-09-06 | 关联：ADR-DataPort-读写引擎选型与分层架构.md（主框架私有）、v0.1.0-DataPort-数据导入导出-开发方案.md（主框架私有）；**V0.1.4 整改注记**（2026-10-04）：领域自治根治（ADR90——正确路线）——门面 AddConstructibleService + 接线型保留框架服务，详见 §三 自动注册表与 §六 V0.1.4；**V0.1.5 迭代注记**（2026-11-09）：DP-04 幂等重设计（失败批次重放） + DP-05 超时治理（恢复门面 + 心跳 + 启动扫描），详见 §二.2/§三.5/§五/§六 V0.1.5 与 `docs/DataPort/幂等与锁死治理-开发方案.md`；**V0.2.0 迭代注记**（2026-12-24）：反射收口（直调 `BuildImportDefinition`）+ `CreatedBy` 写入 + 续传/导出边界定案，详见 `docs/DataPort/v0.2.0-DataPort-数据形状定案与反射收口-开发方案.md`

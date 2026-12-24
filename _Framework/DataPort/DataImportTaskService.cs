@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
@@ -29,15 +28,16 @@ namespace TKWF.Ext.DataPort
     /// ctor 保留 <see cref="IImportService"/>（框架核心运行库接线型，守卫工厂 ActivatorUtilities 从 DI 解析）。</para>
     /// <para>V0.1.5（DP-04/DP-05）：PartiallySucceeded 幂等语义 = 失败批次重放（definition 模式 onBatch 过滤——仅重放
     /// "失败 ∪ 未尝试尾部"批次，消费方已成功批次零重复写）；Processing 超时治理（心跳 + CAS 恢复门面，见
-    /// <see cref="IStaleImportRecoveryService"/>）。<b>P0-1 机制落地形态（方案 B 反射降级）</b>：框架
-    /// <c>BuildImportDefinition()</c> 仍为 internal（转达框架组公开中）——本地经反射提取 internal 定义接入
-    /// definition 模式 onBatch 重载（核心零改动）；反射失败 → 警告并安全降级全量重导（输入同文件不丢数据，
-    /// 仅失去重放过滤语义）。反射脆弱性已披露：核心运行库内部实现（字段/签名）演进可能破坏反射提取，仅作应急通道、
-    /// 不作为长期方案（后续框架公开后移除反射改直调）。</para>
+    /// <see cref="IStaleImportRecoveryService"/>）。<b>v0.2.0</b>：框架 v4.10.189 起
+    /// <c>ImportAdapterBase&lt;T&gt;.BuildImportDefinition()</c> 已 public——统一直调接入 definition 模式 onBatch 重载
+    /// （反射提取与降级路径已删除；P1 编译期直调）。</para>
     /// </summary>
     [DiContractIgnore]
     internal sealed class DataImportTaskService : DomainServiceBase, IDataImportTaskService
     {
+        /// <summary>CreatedBy 列宽（对齐 DataImportRecordEntity.CreatedBy [MaxLength(128)]）。</summary>
+        private const int CreatedByMaxLength = 128;
+
         private readonly IImportService _importService;
         private DataImportRecordEntityDataService? _dataService;
         private readonly DataPortOptions _options;
@@ -99,6 +99,9 @@ namespace TKWF.Ext.DataPort
             }
 
             // 3. 新记录：创建 Processing 状态（BatchSize 首跑落库——重放一致性校验依据，P0-2 ①）
+            // CreatedBy：当前认证用户 ID 单源快照（未认证帧/游客 → null；System 帧经框架身份默认 "system"，
+            // 消费方自定义系统身份如实记录）；超长在落库前 fail-loud（不静默截断身份）
+            var createdBy = ResolveCreatedBy();
             var batchNo = Guid.NewGuid().ToString("N");
             DataImportRecordEntity? record;
             try
@@ -111,6 +114,7 @@ namespace TKWF.Ext.DataPort
                     ProviderName = adapter.GetType().Name,
                     Status = "Processing",
                     StartTime = DateTime.UtcNow,
+                    CreatedBy = createdBy,
                     CreateTime = DateTime.UtcNow,
                     UpdateTime = DateTime.UtcNow,
                     BatchSize = effectiveBatchOptions.BatchSize
@@ -207,9 +211,8 @@ namespace TKWF.Ext.DataPort
 
         /// <summary>
         /// 统一核心执行路径（DP-04 §3.3 ④）——definition 模式 onBatch 回调内完成 "重放过滤 + 心跳 + 已尝试上限跟踪" 三职责。
-        /// <para><b>P0-1 方案 B（反射降级）</b>：框架 <c>BuildImportDefinition</c> 仍 internal（未公开，已转达框架组）——本地
-        /// 经反射提取 internal 定义接入 public definition 重载；反射提取失败 → LogWarning + 安全降级全量重导
-        /// （adapter 模板方法模式，无重放过滤/心跳/已尝试跟踪——输入同文件不丢数据，仅失去批次级幂等保住语义）。</para>
+        /// <para>v0.2.0：直接调用框架公开方法 <c>adapter.BuildImportDefinition()</c>（v4.10.189 起 public——含消费方
+        /// SheetName/OnValidate/OnConvert）；零反射、无降级分支。</para>
         /// </summary>
         private async Task<ImportResult> ExecuteCoreImportAsync<T>(
             string filePath,
@@ -220,18 +223,7 @@ namespace TKWF.Ext.DataPort
             int? priorMaxAttemptedBatchIndex,           // 既有 MaxAttemptedBatchIndex（重放/全量路径取 max 防低估首跑覆盖，P0-2 ②）
             CancellationToken ct) where T : new()
         {
-            var definition = TryBuildImportDefinition(adapter);
-
-            if (definition is null)
-            {
-                // ⚠️ P0-1 降级（方案 B 安全降级全量重导）：反射提取内部 definition 失败，退化到框架既有 adapter 模板方法
-                // 重载（其内部自身已封装 BuildImportDefinition 调用）——语义与 V0.1.4 全量重导完全一致（含掉线后状态更新）。
-                // 声明：框架 `BuildImportDefinition` 仍 internal（refs 4.10.117 实证）→ 反射提取为应急降级（脆弱性已披露，见方案 §3.3 ①）。
-                _logger.LogWarning("DataPort: 反射提取 BuildImportDefinition 失败，降级 adapter 模板方法全量重导");
-                var degraded = await _importService.ImportAsync(filePath, adapter, batchOptions, ct);
-                await PersistResultStateAsync(recordId, degraded, priorMaxAttemptedBatchIndex, maxAttempted: null, ct);
-                return degraded;
-            }
+            var definition = adapter.BuildImportDefinition();
 
             var maxAttempted = -1;                              // 已尝试最大批次索引（onBatch 跟踪）
             var lastHeartbeat = DateTime.UtcNow;
@@ -298,22 +290,19 @@ namespace TKWF.Ext.DataPort
         }
 
         /// <summary>
-        /// ⚠️ P0-1 降级：反射提取框架 internal <c>BuildImportDefinition</c>（方案 §3.3 ① 转达框架组公开的应急通道）。
-        /// 成功 → 返回含消费方 SheetName/OnValidate/OnConvert 的 <see cref="ImportDefinition{T}"/>；失败 → null（调用方降级全量重导）。
+        /// 解析 CreatedBy（当前认证用户 ID 单源快照）：未认证（含游客）→ null；认证/System 帧 → <c>User.UserId</c>
+        /// 去空白；超 <see cref="CreatedByMaxLength"/> fail-loud（落库前抛 <see cref="ArgumentException"/>，不静默截断）。
         /// </summary>
-        internal static ImportDefinition<T>? TryBuildImportDefinition<T>(ImportAdapterBase<T> adapter) where T : new()
+        private string? ResolveCreatedBy()
         {
-            try
-            {
-                var method = typeof(ImportAdapterBase<T>).GetMethod(
-                    "BuildImportDefinition",
-                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                return method?.Invoke(adapter, null) as ImportDefinition<T>;
-            }
-            catch (Exception)
-            {
-                return null;
-            }
+            if (!User.IsAuthenticated) return null;
+            var uid = User.UserId?.Trim();
+            if (string.IsNullOrEmpty(uid)) return null;
+            if (uid.Length > CreatedByMaxLength)
+                throw new ArgumentException(
+                    $"CreatedBy 超长（{uid.Length} > {CreatedByMaxLength}）——当前用户 id 超出 TKWF_DataImportRecord.CreatedBy 列宽",
+                    nameof(User));
+            return uid;
         }
 
         /// <summary>

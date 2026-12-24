@@ -75,7 +75,7 @@ namespace TKWF.Ext.DataPort
         [MaxLength(2048)]
         public string? ErrorSummary { get; set; }
 
-        /// <summary>创建人（CreatedUser.UserGuid，Oracle m6：CreatedBy 审计字段）。</summary>
+        /// <summary>创建人（当前认证用户 ID——IDomainUser.UserId 快照；未认证帧/游客 null；System 帧默认 "system"；首次创建人，重放/重导保留不覆盖；≤128）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 13)]
         [MaxLength(128)]
         public string? CreatedBy { get; set; }

@@ -19,8 +19,11 @@ public interface IMfaSmsSender
 /// <summary>短信消息。</summary>
 public sealed record MfaSmsMessage(string Phone, string Content);
 
-/// <summary>MFA 短信渠道未装配异常（503 语义——生产环境必须实现 <see cref="IMfaSmsSender"/>）。</summary>
+/// <summary>
+/// MFA 验证码渠道未装配异常（503 语义——生产环境必须实现 <see cref="IMfaSmsSender"/> 或
+/// <see cref="IMfaWeChatCodeSender"/>）。<see cref="Exception.InnerException"/> 可保留解析守卫原始诊断。
+/// </summary>
 public sealed class MfaMockForbiddenException : InvalidOperationException
 {
-    public MfaMockForbiddenException(string message) : base(message) { }
+    public MfaMockForbiddenException(string message, Exception? innerException = null) : base(message, innerException) { }
 }

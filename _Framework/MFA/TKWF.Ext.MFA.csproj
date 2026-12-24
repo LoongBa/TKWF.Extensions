@@ -16,7 +16,7 @@
     <IsPackable>true</IsPackable>
     <MinVerTagPrefix>MFA/v</MinVerTagPrefix>
     <PackageId>TKWF.Ext.MFA</PackageId>
-    <Description>TKWF 扩展：多因素认证（TOTP RFC 6238 自研 + 短信验证码双方法；绑定/解绑 + 挑战-验证流 + 尝试频控 + 恢复码；独立扩展零依赖——消费方登录流编排）</Description>
+    <Description>TKWF 扩展：多因素认证（TOTP RFC 6238 自研 + 短信验证码 + 微信口令 wechat_code 三方法；绑定/解绑 + 挑战-验证流 + 尝试频控 + 恢复码；独立扩展零依赖——消费方登录流编排）</Description>
   </PropertyGroup>
 
   <ItemGroup>

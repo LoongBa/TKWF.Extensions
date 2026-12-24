@@ -21,13 +21,15 @@ public interface IMfaService : IDomainService
     /// <summary>用户是否已启用 MFA（任一方法已激活）。</summary>
     Task<bool> IsMfaEnabledAsync(string userId, CancellationToken ct = default);
 
-    /// <summary>用户已启用的方法列表（含未启用方法信息——供前端展示可绑定方法）。</summary>
+    /// <summary>用户已启用的方法列表（含未启用方法信息——供前端展示可绑定方法）。
+    /// <c>wechat_code</c> 受 <c>TKWF:Mfa:WeChatCode:Enabled</c> 门控（默认 false）：关闭时不出现在列表。</summary>
     Task<IReadOnlyList<MfaMethodInfo>> GetEnabledMethodsAsync(string userId, CancellationToken ct = default);
 
-    /// <summary>发起绑定——TOTP：生成 secret（返回 ProvisioningUri 供 QR）；SMS：存绑手机。返回 EnrollToken（待激活句柄）。</summary>
+    /// <summary>发起绑定——TOTP：生成 secret（返回 ProvisioningUri 供 QR）；SMS：存绑手机；微信口令（<c>wechat_code</c>）：忽略 Phone，
+    /// 经消费方 <see cref="IMfaWeChatCodeSender"/> 下发确认口令（需门控开启）。返回 EnrollToken（待激活句柄）。</summary>
     Task<MfaEnrollResult> EnrollAsync(string userId, string method, MfaEnrollContext context, CancellationToken ct = default);
 
-    /// <summary>确认绑定——校验 EnrollToken（单次消费 + TTL）+ 一次码（TOTP 时窗 / SMS 发码）→ 激活（IsConfirmed=true）。
+    /// <summary>确认绑定——校验 EnrollToken（单次消费 + TTL）+ 一次码（TOTP 时窗 / SMS 发码 / 微信口令落库口令）→ 激活（IsConfirmed=true）。
     /// 激活成功**首次生成恢复码**并一次性明文返回（消费方提示用户保存；丢失后经 <see cref="GenerateRecoveryCodesAsync"/> 再生成）。</summary>
     Task<IReadOnlyList<string>> ConfirmEnrollAsync(string userId, string method, string enrollToken, string code, CancellationToken ct = default);
 
@@ -36,10 +38,12 @@ public interface IMfaService : IDomainService
 
     // ── 挑战-验证 ──
 
-    /// <summary>发起挑战——TOTP：建票据句柄（无码落库）；SMS：生成码 SHA256 落库 + 经 <see cref="IMfaSmsSender"/> 发送。</summary>
+    /// <summary>发起挑战——TOTP：建票据句柄（无码落库）；SMS：生成码 SHA256 落库 + 经 <see cref="IMfaSmsSender"/> 发送；
+    /// 微信口令（<c>wechat_code</c>）：生成 6 位口令 SHA256 落库 + 经 <see cref="IMfaWeChatCodeSender"/> 发送（需门控开启）。</summary>
     Task<MfaChallengeResult> RequestChallengeAsync(string userId, string method, MfaChallengeContext? context = null, CancellationToken ct = default);
 
-    /// <summary>验证挑战——TOTP：RFC 6238 时窗校验（±1 容差）；SMS：比对落库码（单次消费）。失败统一 false（防枚举）。</summary>
+    /// <summary>验证挑战——TOTP：RFC 6238 时窗校验（±1 容差）；SMS：比对落库码（单次消费）；微信口令（<c>wechat_code</c>）：
+    /// 比对落库口令（单次消费，需门控开启——未启用拒绝且不消耗验证频控）。失败统一 false（防枚举）。</summary>
     Task<bool> VerifyChallengeAsync(string userId, string method, string challengeId, string code, CancellationToken ct = default);
 
     // ── 恢复码 ──

@@ -14,7 +14,7 @@ namespace TKWF.Ext.MFA.Tests;
 /// <summary>
 /// MFAExtensionInitializer 接线测试——[TKWFExtension("MFA")] 特性声明、DI 注册完整
 /// （IMfaService AddConstructibleService 守卫工厂 + 实现类 throw-factory + 域外解析抛、
-/// 双 IMfaMethod TryAddEnumerable——Oracle C5 防 SMS 静默丢失、Options 绑定）、白名单声明（V4.9.85 ADR47）。
+/// 三 IMfaMethod TryAddEnumerable——Oracle C5 防 SMS 静默丢失、Options 绑定）、白名单声明（V4.9.85 ADR47）。
 /// <para>V4.10.53（领域自治根治）：注册形态由 TryAddScoped 改为 <c>AddConstructibleService</c>——
 /// 消费方统一经 <c>User.Use&lt;IMfaService&gt;()</c> 解析（AOP 路径先设 CurrentAopUser 再 GetRequiredService）。</para>
 /// </summary>
@@ -77,16 +77,17 @@ public class MfaInitializerTests
     }
 
     [Fact]
-    public void ConfigureServices_Registers_TwoMfaMethods_TryAddEnumerableConstructible()
+    public void ConfigureServices_Registers_ThreeMfaMethods_TryAddEnumerableConstructible()
     {
         var services = new ServiceCollection();
         new MFAExtensionInitializer<MfaUserInfo>().ConfigureServices(services);
 
-        // 双 IMfaMethod 实现（V4.10.55 ADR92：TryAddEnumerableConstructible——集合版守卫工厂，
-        // 工厂委托形态：ImplementationType=null + ImplementationFactory 非空；Oracle C5 防 SMS 静默丢失）
+        // 三 IMfaMethod 实现（V4.10.55 ADR92：TryAddEnumerableConstructible——集合版守卫工厂，
+        // 工厂委托形态：ImplementationType=null + ImplementationFactory 非空；Oracle C5 防 SMS 静默丢失；
+        // v0.4.0 增 WechatCodeMfaMethod——集合守卫工厂同型）
         var descriptors = services.Where(d => d.ServiceType == typeof(IMfaMethod)).ToList();
 
-        Assert.Equal(2, descriptors.Count);
+        Assert.Equal(3, descriptors.Count);
         Assert.All(descriptors, d => Assert.Null(d.ImplementationType));
         Assert.All(descriptors, d => Assert.NotNull(d.ImplementationFactory));
         Assert.All(descriptors, d => Assert.Equal(ServiceLifetime.Scoped, d.Lifetime));
@@ -99,11 +100,11 @@ public class MfaInitializerTests
         services.AddScoped<IMfaMethod>(_ => throw new NotSupportedException("consumer marker"));
         new MFAExtensionInitializer<MfaUserInfo>().ConfigureServices(services);
 
-        // TryAddEnumerableConstructible 不覆盖不同实现——消费方自定义方法 + 内置双方法共存
+        // TryAddEnumerableConstructible 不覆盖不同实现——消费方自定义方法 + 内置三方法共存
         // （实现类 throw-factory + 集合守卫工厂均以工厂委托形态；消费方 marker 亦工厂委托）
         var descriptors = services.Where(d => d.ServiceType == typeof(IMfaMethod)).ToList();
 
-        Assert.Equal(3, descriptors.Count);
+        Assert.Equal(4, descriptors.Count);
         Assert.All(descriptors, d => Assert.NotNull(d.ImplementationFactory));
     }
 
@@ -156,7 +157,7 @@ public class MfaInitializerTests
     }
 
     [Fact]
-    public async Task Host_Di_Resolves_MfaService_WithTwoMethods_And_DefaultOptions()
+    public async Task Host_Di_Resolves_MfaService_WithTwoListedMethods_GateClosed_And_DefaultOptions()
     {
         using var host = MfaTestHost.Create();
 
@@ -164,11 +165,11 @@ public class MfaInitializerTests
         // MfaService ctor 注入 IEnumerable<IMfaMethod> 在 Use 帧内枚举（TryAddEnumerableConstructible 守卫工厂供给）
         Assert.NotNull(host.Mfa);
 
-        // 集合在 MfaService 构造时已帧内枚举——经 GetEnabledMethodsAsync 验证 2 方法注册序（C5 防 SMS 静默丢失）
+        // 集合在 MfaService 构造时已帧内枚举——经 GetEnabledMethodsAsync 验证默认门控关闭下列出 2 方法（C5 防 SMS 静默丢失）
         var enabledMethods = await host.Mfa.GetEnabledMethodsAsync("probe-user", ct: TestContext.Current.CancellationToken);
         Assert.Equal(new[] { "totp", "sms" }, enabledMethods.Select(m => m.Method).ToArray());
 
-        // Options 默认值（方案 §四决策 7 全表）
+        // Options 默认值（方案 §四决策 7 全表 + v0.4.0 WeChatCode 门控默认 false）
         var options = host.GetRequiredService<IOptions<MfaOptions>>().Value;
         Assert.Equal(300, options.ChallengeTtlSeconds);
         Assert.Equal(30, options.TotpTimeStepSeconds);
@@ -178,6 +179,8 @@ public class MfaInitializerTests
         Assert.Equal(5, options.VerifyAttemptWindowMinutes);
         Assert.Equal(5, options.SmsMaxPerHour);
         Assert.Equal(8, options.RecoveryCodeCount);
+        Assert.False(options.WeChatCode.Enabled);
+        Assert.Equal(5, options.WeChatCode.MaxPerHour);
     }
 
     [Fact]
@@ -188,6 +191,16 @@ public class MfaInitializerTests
         // 测试宿主默认注册记录型 IMfaSmsSender——SMS 方法惰性解析不抛 MfaMockForbiddenException
         var sender = host.GetRequiredService<IMfaSmsSender>();
         Assert.IsType<RecordingMfaSmsSender>(sender);
+    }
+
+    [Fact]
+    public void Host_Registers_RecordingWeChatCodeSender_ByDefault()
+    {
+        using var host = MfaTestHost.Create();
+
+        // 测试宿主默认注册记录型 IMfaWeChatCodeSender——微信口令方法 User.Use<IMfaWeChatCodeSender>() 可解析
+        var sender = host.GetRequiredService<IMfaWeChatCodeSender>();
+        Assert.IsType<RecordingMfaWeChatCodeSender>(sender);
     }
 
     [Fact]

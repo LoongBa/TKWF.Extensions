@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-24.1",
-  "generatedAt": "2026-12-24T01:36:28Z",
+  "generatedAt": "2026-12-24T03:57:25Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "f9f57f2f3d0dea5aea18bce0a514bb842d1f44ee"
+    "commit": "eb422dae015f763bf2c267420489bd71e73088aa"
   },
   "framework": {
     "baseline": "4.10.191",
@@ -188,7 +188,7 @@
         "identity"
       ],
       "released": {
-        "version": "0.4.0"
+        "version": "0.5.0"
       },
       "detail": "extensions/AuthSurface.json"
     },
@@ -349,7 +349,7 @@
         "integration"
       ],
       "released": {
-        "version": "0.1.5"
+        "version": "0.2.0"
       },
       "detail": "extensions/DataPort.json"
     },
@@ -395,7 +395,7 @@
         "infrastructure"
       ],
       "released": {
-        "version": "0.4.6"
+        "version": "0.5.0"
       },
       "detail": "extensions/FeatureManagement.json"
     },
@@ -594,7 +594,7 @@
       "status": "active",
       "maturity": "beta",
       "title": "多因素认证",
-      "summary": "TOTP（RFC6238 自研）与短信验证码双方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GC",
+      "summary": "TOTP（RFC6238 自研）、短信验证码与微信口令（wechat_code，门控默认关）三方法的绑定/解绑 + 挑战",
       "categories": [
         "authentication",
         "security"

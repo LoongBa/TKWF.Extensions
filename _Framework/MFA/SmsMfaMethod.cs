@@ -219,7 +219,15 @@ internal sealed class SmsMfaMethod : DomainServiceBase, IMfaMethod
         catch
         {
             // 发送失败——清理孤儿挑战行（码未发出，挑战无意义；阻塞重发至 TTL 属体验缺陷，Oracle7 C1）
-            await Challenges.DeleteAsync(created.Id, ct);
+            // 清理用 CancellationToken.None：取消/超时场景下清理仍可靠执行；清理自身异常被吞，原始异常优先
+            try
+            {
+                await Challenges.DeleteAsync(created.Id, CancellationToken.None);
+            }
+            catch
+            {
+                // 清理失败不覆盖原异常（挑战行残留至 TTL 过期自然失效）
+            }
             throw; // 异常自然传播（消费方可感知失败并重试）
         }
         return created;

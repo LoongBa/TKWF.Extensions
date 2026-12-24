@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `f9f57f2` · framework `4.10.191`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `eb422da` · framework `4.10.191`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -13,7 +13,7 @@
 | AuditLogging.Web | main | active | 0.1.0 | 业务审计受控 REST 读面（列表安全 DTO + 受控详情），opt-in。 |
 | AuthCenter | main | active | 0.21.0 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌。 |
 | AuthCenter.Abstractions | abstractions | active | 0.5.0 |  |
-| AuthSurface | main | active | 0.4.0 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。 |
+| AuthSurface | main | active | 0.5.0 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。 |
 | BackgroundJobs | main | active | 0.4.1 | 执行历史与业务结果追踪 + 历史清理任务。 |
 | BackgroundJobs.Quartz | main | active | 0.1.1 | Quartz AdoJobStore 一键封装（12 表自动建表/集群配置）。 |
 | BlobStoring | main | active | 0.3.1 | 二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。 |
@@ -23,10 +23,10 @@
 | Captcha.Abstractions | abstractions | active | 0.1.0 |  |
 | Dashboard | main | active | 0.1.3 | Metrics 展示层：JSON 描述符 + Widget 数据查询，不引入图表库。 |
 | DataDictionary | main | active | 0.3.0 | 数据字典集中管理（定义 + 项 + 按编码查询），VEntity 读模型联邦。 |
-| DataPort | main | active | 0.1.5 | 数据导入导出三层架构（核心运行库 + MiniExcel Provider + SG1 持久化），FileHash 幂等，批次重放；CreatedBy 按当前用户写入。 |
+| DataPort | main | active | 0.2.0 | 数据导入导出三层架构（核心运行库 + MiniExcel Provider + SG1 持久化），FileHash 幂等，批次重放；CreatedBy 按当前用户写入。 |
 | Emailing | main | active | 0.3.0 | SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。 |
 | Emailing.Abstractions | abstractions | active | 0.1.1 |  |
-| FeatureManagement | main | active | 0.4.6 | 特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API（写侧 AllowedProviders fail-closed 校验）。 |
+| FeatureManagement | main | active | 0.5.0 | 特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API（写侧 AllowedProviders fail-closed 校验）。 |
 | Federation | main | active | 0.19.0 | 认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。 |
 | Federation.Abstractions | abstractions | active | 0.7.0 |  |
 | Federation.Alipay | platform | active | 0.3.1 | 支付宝开放平台连接器：RSA2 双向签名 + oauth token/user info + 通知验签（出站换取链）。 |
@@ -35,14 +35,14 @@
 | Federation.Microsoft | platform | active | 0.3.1 | Microsoft 平台 OIDC 通道（pairwise 复合编码 + tenant 端点模板 + iss 正则白名单）。 |
 | Federation.Oidc | platform | active | 0.3.1 | 通用 OIDC 通道基座：OidcChannelBase + 薄委托 Utility.OAuthClient + 自托管 IdP 直配。 |
 | Federation.QQ | platform | active | 0.4.1 | QQ 互联连接器（出站-only 精简形态）：code→access_token→/me→openid 一次性链，用户级 token 不缓存。 |
-| Federation.WeChat | platform | active | 0.18.0 | 微信公众号连接器：oauth/event 双通道 + 事件回复 handler 三件套 + 菜单出站 API + 凭证解析可插拔。 |
+| Federation.WeChat | platform | active | 0.18.0 | 微信公众号连接器：oauth/event 双通道 + 事件回复 handler 三件套 + 菜单与模板消息出站 API + 凭证解析可插拔。 |
 | Federation.WeChat.MessageGateway | platform | active | 0.1.1 | 微信消息网关核心判定（路由规则/幂等键/转发决策降级链/熔断），纯逻辑零持久化零 DI。 |
 | Federation.WeCom | platform | active | 0.4.2 | 企业微信网关库：双授权流 + 通讯录回调三道闸门（ReceiveId 校验 + echostr）+ external_uid 双策略。 |
 | FileManagement | main | active | 0.4.1 | 目录树 + 文件元数据 SHA256/去重 + 版本化 + 配额（用户级）+ 上传 10 步安全链。 |
 | HealthCheck | main | active | 0.3.0 | net10 内置 HealthChecks + /health 端点 + 内置 DB 探针；Web 装配钩子。 |
 | Identity | main | active | 0.7.0 | 用户/角色/用户角色分配 + PasswordHasher 凭据验证 + VEntity 用户角色视图。 |
 | Metrics | main | active | 0.3.0 | 规格文档驱动复合指标计算（复购率/留存/同期群/漏斗/时段桶/比率）+ 指标结果持久化契约。 |
-| MFA | main | active | 0.3.0 | TOTP（RFC6238 自研）与短信验证码双方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。 |
+| MFA | main | active | 0.3.0 | TOTP（RFC6238 自研）、短信验证码与微信口令（wechat_code，门控默认关）三方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。 |
 | Navigation | main | active | 0.1.2 | 菜单数据模型 / 贡献机制 / 权限过滤（从主框架迁出）。 |
 | Navigation.Abstractions | abstractions | active | 0.1.0 |  |
 | Notifications | main | active | 0.8.0 | 站内通知收件箱+订阅+事件驱动通知+多通道（Email/SignalR）+ 用户偏好路由与逐用户权限门控。 |

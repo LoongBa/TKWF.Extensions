@@ -5,15 +5,15 @@ using TKW.Framework.Domain.Interfaces;
 namespace TKWF.Ext.MFA;
 
 /// <summary>
-/// MFA 方法策略契约——TOTP/SMS 双实现（TryAddEnumerable 多注册，消费方可自定义扩展新方法）。
+/// MFA 方法策略契约——TOTP/SMS/微信口令（wechat_code）内置实现（TryAddEnumerable 多注册，消费方可自定义扩展新方法）。
 /// <para>统一契约（ADR-MFA-挑战票据与验证模型）：<see cref="RequestChallengeAsync"/> → <see cref="VerifyChallengeAsync"/>
-/// ——TOTP 无状态验证（challengeId 为流程句柄）、SMS 落库验证（challengeId 定位码）；<see cref="EnrollAsync"/> →
+/// ——TOTP 无状态验证（challengeId 为流程句柄）、SMS/微信口令落库验证（challengeId 定位码）；<see cref="EnrollAsync"/> →
 /// <see cref="ConfirmEnrollAsync"/> 绑定待激活。</para>
 /// <para>⚠️ 多实现必须 <c>TryAddEnumerable</c> 注册（TryAddScoped 同 ServiceType 仅注册首个——Oracle C5）。</para>
 /// </summary>
 public interface IMfaMethod : IDomainService
 {
-    /// <summary>方法标识（"totp" / "sms"——服务层按名分派）。</summary>
+    /// <summary>方法标识（"totp" / "sms" / "wechat_code"——服务层按名分派）。</summary>
     string Method { get; }
 
     /// <summary>发起挑战——返回挑战句柄（null = 方法不支持当前上下文）。</summary>

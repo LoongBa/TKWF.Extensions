@@ -7,7 +7,7 @@
   "title": {
     "zh": "多因素认证"
   },
-  "summary": "TOTP（RFC6238 自研）与短信验证码双方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。",
+  "summary": "TOTP（RFC6238 自研）、短信验证码与微信口令（wechat_code，门控默认关）三方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。",
   "integration": {
     "form": "self-contained",
     "packages": [
@@ -138,11 +138,14 @@
   "keywords": [
     "MFA",
     "TOTP",
-    "二次验证",
+    "短信验证码",
+    "微信口令",
+    "wechat_code",
     "恢复码"
   ],
   "chooseWhen": [
-    "需要第二因素（TOTP/短信）"
+    "需要第二因素（TOTP/短信/微信口令）",
+    "公众号已绑定用户需要无短信的第二因素通道"
   ],
   "notFor": [
     "只需密码登录 → AuthCenter"
@@ -162,6 +165,17 @@
       "summary": "一次性票据挑战流。",
       "surface": [
         "domain-service"
+      ]
+    },
+    {
+      "id": "wechat-code",
+      "title": "微信口令通道",
+      "summary": "公众号模板消息 6 位一次性口令（wechat_code，门控 TKWF:Mfa:WeChatCode:Enabled 默认关；消费方 IMfaWeChatCodeSender 注入）。",
+      "surface": [
+        "domain-service"
+      ],
+      "entryPoints": [
+        "IMfaWeChatCodeSender"
       ]
     }
   ],

@@ -1,8 +1,10 @@
 # TKWF.Federation.WeChat 微信公众平台连接器技术规范
 
-**状态**: 平台网关库 (Platform Gateway Library——大使馆/纯库) | **版本**: V0.18.0（**2026-11-05 发布**——需求 B `{ticket_value}` 裸票占位符 + `{ticket}` 完整 URL 双形态并存同票 + 基址三级全空产相对路径；含 V0.17.1 sub_button 双形状归一 + Type 可空；含 V0.17.0 D03 阶段 3/4 事件投影适配 / V0.16.1 图文模板 `{text}` 占位符动态化 / V0.6.0 I2 事件语义归一（V0.6.0~V0.9.0 发布链），V0.10~V0.16 为测试反馈增强 + 图文模板链） | **框架**: .NET 10 | **依赖**: `TKWF.Federation.Abstractions`（**I2-1 契约归属——实现其 `ISsoChannel`/`IFollowChannelQuery` 契约**，Oracle P1-1 单向依赖）+ `TKWF.Domain` + `Microsoft.Extensions.Http`（`IHttpClientFactory`）
+**状态**: 平台网关库 (Platform Gateway Library——大使馆/纯库) | **版本**: V0.19.0（**2026-12-24**——模板消息出站 API `SendTemplateMessageAsync` + `WeChatTemplateMessage`：token 内聚型、40001/42001 清缓存重试一次、502/503 错误分层、两种出站形态并存；含 V0.18.0 需求 B `{ticket_value}` 裸票占位符 + `{ticket}` 完整 URL 双形态并存同票 + 基址三级全空产相对路径 / V0.17.1 sub_button 双形状归一 + Type 可空 / V0.17.0 D03 阶段 3/4 事件投影适配 / V0.16.1 图文模板 `{text}` 占位符动态化 / V0.6.0 I2 事件语义归一（V0.6.0~V0.9.0 发布链），V0.10~V0.16 为测试反馈增强 + 图文模板链） | **框架**: .NET 10 | **依赖**: `TKWF.Federation.Abstractions`（**I2-1 契约归属——实现其 `ISsoChannel`/`IFollowChannelQuery` 契约**，Oracle P1-1 单向依赖）+ `TKWF.Domain` + `Microsoft.Extensions.Http`（`IHttpClientFactory`）
 
 **核心约束**: 无 Initializer 无 `[TKWFExtension]`（**纯库判据**——AGENTS §8：`TKWF.Ext.*`=扩展（有装配/持久化）/ `TKWF.*`=库（纯逻辑））/ **零持久化零 Store**（tkwf-extension 铁律——纯内存态 access_token 缓存）/ **双向**（OAuth 身份获取 + 事件推送验签）/ **凭证自持**（`WeChatOptions`——Oracle P2-4，不复用 Authentication `IPlatformCredentialService`）/ **信任根一票否决**（事件推送 `msg_signature` + AES 验签——漏验 = 可伪造任意 openid = 体系崩溃）/ **不引 AspNetCore**（Oracle 评审点 5——库纯逻辑 + HttpClient，入站端点归 Federation 扩展/消费方装配层，库只提供验签逻辑类）
+
+> ✅ **实施进度（2026-12-24）**：V0.19.0 **全部落地**（方案 `docs/Federation.WeChat/v0.19.0-模板消息出站API-开发方案.md` Oracle R1/R2 两轮 PASS WITH CONDITIONS 全部闭环 + `ADR-Federation.WeChat-模板消息出站API.md`）——`WeChatApiClient.SendTemplateMessageAsync(string appId, WeChatTemplateMessage message, CancellationToken ct = default)` + 公共载荷 `WeChatTemplateMessage(ToUserOpenId, TemplateId, Data, Url?)`：`POST cgi-bin/message/template/send`，**token 内聚型**（内部取 token/L1 缓存/并发锁）；`errcode=40001/42001` 清缓存重取 token **重试一次**（重试期 token 获取失败 → 502 且无第三次模板请求）；上游微信/协议/网络/HTTP 非 2xx → `UpstreamServiceException("wechat:template", …)`（502 语义，`UpstreamStatusCode`=errcode 或 HTTP 状态码）；本地凭证未配置（`ResolveAsync` 返回 null，含 token 获取失败路径复查）→ `ServiceNotConfiguredException("wechat:template", …)`（503 语义）；参数预检（appId/message/ToUserOpenId/TemplateId/Data/键值非空）零 HTTP；异常消息不含 token/AppSecret/上游 URL；既有 7 个公开方法零改动；测试 **WeChat.Tests 179 用例全绿**（含模板消息 23 项）。（历史：V0.18.0 需求 B `{ticket_value}` 裸票占位符 + 基址相对路径语义——`ReplacePlaceholders` 6 参重载双占位符并存同票、`ResolveTicketAsync` 返回 `TicketIssueResult?` 双值、基址三级全空产相对路径、裸票零日志，测试 141 全绿）
 
 > ✅ **实施进度（2026-10-05）**：V0.1.0 **全部落地**——`WeChatApiClient` 出站客户端 + `WeChatOptions`/`WeChatChannelConfig` 配置 + `WeChatUserInfo` 响应裁剪（T3）+ **`WeChatOauthChannel`（wechat_oauth）/ `WeChatEventChannel`（wechat_event）+ `WeChatEventCrypto` / `AddWeChatFederationChannels()` 注册方法**（T4-T6）+ 测试 18 用例全绿（生产路径 + 信任根正负路径）。组件清单全部 ✅ 已实现。
 
@@ -110,9 +112,10 @@ Federation 扩展按 channel 类型路由：`wechat_oauth` → 302 微信 author
 
 | 组件 | 形态 | 方向 | 状态 |
 |------|------|------|------|
-| `WeChatApiClient` | 出站 API 客户端——`GetAccessTokenAsync`（`cgi-bin/token` **L1 缓存 + SemaphoreSlim 并发锁 + 提前 5 分钟过期刷新**）/ `GetOpenIdAsync`（`sns/oauth2/access_token` **code→openid**，一次性 code 不缓存）/ `GetUserInfoAsync`（`sns/userinfo` 响应裁剪，snsapi_base 场景降级 null） | 出站（对微信 API） | ✅ 已实现（T3） |
+| `WeChatApiClient` | 出站 API 客户端——`GetAccessTokenAsync`（`cgi-bin/token` **L1 缓存 + SemaphoreSlim 并发锁 + 提前 5 分钟过期刷新**）/ `GetOpenIdAsync`（`sns/oauth2/access_token` **code→openid**，一次性 code 不缓存）/ `GetUserInfoAsync`（`sns/userinfo` 响应裁剪，snsapi_base 场景降级 null）/ **`SendTemplateMessageAsync`（V0.19.0 模板消息出站——token 内聚型，40001/42001 清缓存重试一次，502/503 分层，见 §六）** | 出站（对微信 API） | ✅ 已实现（T3 / V0.19.0） |
 | `WeChatOptions` + `WeChatChannelConfig` | `TKWF:Federation:WeChat` 节——`Channels` 列表按公众号区分（ChannelId/AppId/AppSecret/Token/EncodingAESKey）；**V0.7.0 增 `NewsReplyTemplate`**（per-channel 静态图文模板 `NewsReplyTemplateV2`，可空 = 走全局 `DefaultNewsReplyTemplate`——经 `WeChatChannelSource` 投影进 `Channel.Extra["news_reply"]`，与 DB 动态权威层同一解析面）；凭证自持 | 配置 | ✅ 已实现（T3 / V0.7.0） |
 | `WeChatUserInfo` | `sns/userinfo` 响应裁剪 record（OpenId/Nickname/Avatar/UnionId，对齐 Authentication 既有语义） | DTO | ✅ 已实现（T3） |
+| `WeChatTemplateMessage` | 模板消息载荷 record（V0.19.0——`ToUserOpenId`/`TemplateId`/`Data`（`IReadOnlyDictionary<string,string>`，键→`{"value":...}`）/`Url?` 为 null/空白时省略 url 字段）；`miniprogram`/`color` 未建模（已知边界） | DTO | ✅ 已实现（V0.19.0） |
 | `WeChatOauthChannel` | `ISsoChannel`（`ChannelType="wechat_oauth"`）——authorize 构造 + 回调 code→openid，OAuth 身份获取 | 对外（上游 IdP 适配） | ✅ 已实现（T4） |
 | `WeChatEventChannel` + `WeChatEventCrypto` | `ISsoChannel`（`ChannelType="wechat_event"`）+ **`IFollowChannelQuery`（I2-7——`GET /cgi-bin/user/info` 反查 `subscribe` 字段）**——事件推送验签（`msg_signature` + AES 解密）+ URL 验证握手 `VerifyUrlAsync`（微信后台服务器配置验证契约——GET 双模式判定：安全模式 4 参验签 + AES 解密回显 / 明文模式 3 参验签原样回显）+ `FromUserName`→openid + **产 `ChannelEvent`（I2-7：EventType 归一 + `wechat.` 前缀 Attributes + `OccurredAt`=CreateTime→UTC + `RawPayload` 承载明文 XML）** | 对外（上游 IdP 适配） | ✅ 已实现（T5 / I2-7） |
 | `WeChatChannelSource` | `IChannelSource` 投影（`WeChatOptions.Channels` → `ChannelConfig`）+ **`Capabilities` 声明（I2-7——`Event|Follow|FollowQuery|Menu`，认证服务号另加 `SilentAuthorize`；未声明则关注域 fail-closed 静默不记录）** | 装配 | ✅ 已实现（I2-7） |
@@ -130,7 +133,7 @@ Federation 扩展按 channel 类型路由：`wechat_oauth` → 302 微信 author
 | `wechat_event`（形态 B/未认证号） | 公众号事件推送入站 | 微信推送事件 → 接收端点（**验 `msg_signature` + AES 解密**；`FromUserName` = openid）→ **`WeChatEventChannel.HandleEventAsync`（V0.2.0 编排放权；V0.6.0 I2-7 产 `ChannelEventOutcome.Parsed(ChannelEvent)`——EventType 归一 + `RawPayload` 承载明文 XML，`WechatEventContext.FromChannelEvent` 重建上下文）**：验签解密成功 → 产出 `ChannelEvent`（"平台只产事实"——编排器 `EventOrchestrator` 双桶迭代：W3 绑定桶优先 → ChannelType 桶回退，微信可达 G4/G5；**记录在后 R3**）→ handler（`WechatEventReplyHandlerBase` 派生）**组装被动回复 XML 信封**（text/news 多图文——G6 信封上移平台基类）；无回复 → 端点 200 空回复兜底（5 秒超时）；异常（解密失败/格式非法）→ 返回空哨兵 `Rejected`（与"无平台回复"区分，编排短路不记录不回复——Oracle P2-3） |
 
 - **联盟锚点配合**（T5）：`snsapi_base` 联盟服务号场景 → `FederationAnchorOpenId`（经 Abstractions `ISsoAccountLinkService.SetFederationAnchorAsync`）；商户 openid2 → `ISsoChannelMapService.LinkAsync` → `PlatformAccountMap`；反查直认经既有契约。
-- **`WeChatAuthenticationProvider` 不迁移**：既有 = 认证中心**内部认证方式**（短信/微信 → token1 签发）；本库 channel = **联邦 IdP 适配**（外部身份源 → token2 联邦流）——两会话永不交叉（见 §七）。
+- **`WeChatAuthenticationProvider` 不迁移**：既有 = 认证中心**内部认证方式**（短信/微信 → token1 签发）；本库 channel = **联邦 IdP 适配**（外部身份源 → token2 联邦流）——两会话永不交叉（见 §八）。
 
 ## 五、信任根（事件推送验签——一票否决）
 
@@ -140,15 +143,45 @@ Federation 扩展按 channel 类型路由：`wechat_oauth` → 302 微信 author
 - 正向：合法 `msg_signature` + AES 密文通过；负向：篡改样本拒（信任根自动化测试正负路径——T5 验收 W3）；
 - 各号后端为信任边界——独立密钥部署，须独立安全加固（书面声明）。
 
-## 六、安全边界
+## 六、模板消息出站 API（V0.19.0）
+
+```csharp
+var client = /* 经 IHttpClientFactory + IWeChatCredentialResolver 装配的 WeChatApiClient（既有接线） */;
+
+await client.SendTemplateMessageAsync("wx-app-id", new WeChatTemplateMessage(
+    ToUserOpenId: "oa_openid",
+    TemplateId: "tpl_mfa_code",
+    Data: new Dictionary<string, string>
+    {
+        ["code"] = "123456",
+        ["expiresInMinutes"] = "5",
+    },
+    Url: "https://example.com/mfa"), ct);
+```
+
+- **签名**：`SendTemplateMessageAsync(string appId, WeChatTemplateMessage message, CancellationToken ct = default)`；载荷 `WeChatTemplateMessage(string ToUserOpenId, string TemplateId, IReadOnlyDictionary<string, string> Data, string? Url = null)`；请求体 `{"touser","template_id","url"?,"data":{"key":{"value":"..."}}}`（`Url` 为 null/空白省略）。
+- **两种出站形态并存**（ADR D10）：既有菜单三件套 `CreateMenuAsync(accessToken, menuJson)` 等为**调用方显式传 token 型**（保持原形态零改动）；`SendTemplateMessageAsync` 为**token 内聚型**（客户端内取 token/L1 缓存/并发锁/失效重试）——**新增出站 API 一律采用内聚型**，勿照抄菜单形态。
+- **错误语义分层**：
+  | 场景 | 异常 | 语义 |
+  |------|------|------|
+  | 本地凭证未配置（`IWeChatCredentialResolver.ResolveAsync(appId)` 返回 null，含 token 获取失败路径复查） | `ServiceNotConfiguredException("wechat:template", …)` | 503 |
+  | 上游微信 errcode 非 0 / 协议异常（非 JSON、缺 errcode、errcode 非整数）/ 网络/超时 / HTTP 非 2xx | `UpstreamServiceException("wechat:template", …)` | 502（`UpstreamStatusCode`=微信 errcode 或 HTTP 状态码；协议/网络为 null） |
+  | 参数预检失败（appId/ToUserOpenId/TemplateId/Data/键值空） | `ArgumentException` | 零 HTTP 调用 |
+  | 调用方取消 | `OperationCanceledException` | 原样传播 |
+- **失效重试**：`errcode=40001/42001` → 清 token 缓存 + 重取 token + **重试一次**；重试仍 40001/42001 → 再清缓存后 `UpstreamServiceException`（502）；重试返回其它 errcode → 保留刚重取的新 token 直接 502；重试期 token 获取失败 → 502，模板请求上限 2 次（无第三次）。**已知边界**：`40014 invalid access_token` 不重试（与既有方法一致，缓存至提前 5 分钟刷新兜底）。
+- **脱敏**：异常消息不含 access_token / AppSecret / 上游 URL。
+- **零持久化/凭证自持不变**：纯内存 token 缓存 + `IWeChatCredentialResolver` 凭证链，不引第三方 SDK（旧 ADR D1 保持）；模板 ID 与字段映射由调用方领域层负责。
+
+## 七、安全边界
 
 - **数据访问红线合规**：零持久化零 Store（tkwf-extension 铁律）——纯内存态 `ConcurrentDictionary` access_token 缓存；channel 业务参数经 Options 注入不占 ctor `IDomainUser` 槽；`WeChatApiClient` 直构（非 `IDomainService`），HttpClient 经 `IHttpClientFactory`（DI 生命周期托管，避免 HttpClient 悬挂 socket）。
 - **凭证自持**（Oracle P2-4）：AppSecret/Token/EncodingAESKey 从 `WeChatOptions.Channels` 按 AppId 精确匹配解析——**不经** Authentication `IPlatformCredentialService`；生产 AES-GCM 密文或装配注入，永不明文进配置库。
 - **信任根一票否决**：事件推送验签（`msg_signature` + AES 解密）漏验 = 伪造任意 openid（见 §五）。
 - **不引 AspNetCore**（Oracle 评审点 5）：库纯逻辑 + HttpClient（`Microsoft.Extensions.Http`）——入站端点归 Federation 扩展/消费方装配层，库只提供验签逻辑类（验签逻辑收 `byte[]`/`Stream`，端点映射在外）。
 - **访问令牌时效**：access_token L1 缓存提前 5 分钟过期刷新（对齐 Authentication 语义），防 stampede（SemaphoreSlim 并发锁 + 双检）。
+- **模板消息出站（V0.19.0）**：纯内存 token 缓存 + `IWeChatCredentialResolver` 凭证链（凭证自持不变）；零持久化零 Store；异常消息脱敏（不含 token/AppSecret/上游 URL）；40001/42001 清缓存重试一次（模板请求上限 2 次）。
 
-## 七、与既有微信资产边界（三问注记）
+## 八、与既有微信资产边界（三问注记）
 
 | 资产 | 归属 | 定位 |
 |------|------|------|
@@ -159,18 +192,21 @@ Federation 扩展按 channel 类型路由：`wechat_oauth` → 302 微信 author
 - **两会话永不交叉**：装配实例按需选装（认证中心实例用联邦流；单应用业务系统用内部 Provider）——凭证各自持有、流程各自走、产物不同（token1 vs token2）；微信场景双轨并存是**边界声明**，非重复建设。
 - **命名区分**：内部 Provider（`WeChatAuthenticationProvider`）vs 联邦 Channel（`WeChatOauthChannel`/`WeChatEventChannel`）——Provider 在认证内核，Channel 在联邦库。
 
-## 八、架构决策记录
+## 九、架构决策记录
 
 - 归层模型 ADR：`docs/AuthCenter/ADR/ADR-AuthCenter-归层与命名.md`（Oracle PASS WITH CONDITIONS——四层归层模型，`TKWF.Federation.{平台}` = 大使馆/平台网关库）
 - 归层实施开发方案：`docs/AuthCenter/v0.1.0-AuthCenter归层实施-开发方案.md`（Oracle PASS WITH CONDITIONS——T3-T7 拆解；Oracle P1-1 库引扩展单向依赖 / 评审点 5 不引 AspNetCore）
 - 微信适配历史方案：`docs/SSO/v0.1.0-SSO.WeChat-微信公众平台适配-开发方案.md`（Oracle PASS WITH CONDITIONS——扩展形态已被归层修订为库形态，正文保留历史原貌 + 归层修订注记）
 - 需求设计文档：`_TCloud/docs/协作/记录/20261005-01-认证中心设计方案.md`（v4，将归档）
 - 既有 ADR（已废弃）：`ADR-SSO-模块立项与契约归属`（选项 A 独立模块——标注已废弃 + 引用归层 ADR）
+- 模板消息出站 ADR（V0.19.0）：`docs/Federation.WeChat/ADR/ADR-Federation.WeChat-模板消息出站API.md`（三问 + D1–D10：token 内聚型 / 502·503 分层 / 40001·42001 重试一次 / 两种出站形态并存；收窄旧菜单 ADR「模板消息延后」边界）
+- 菜单出站与凭证解析 ADR：`docs/Federation.WeChat/ADR/ADR-Federation.WeChat-菜单出站API与凭证解析可插拔.md`（V0.4.1，仍有效）
 
-## 九、版本记录
+## 十、版本记录
 
 | 版本 | 内容 |
 |------|------|
+| V0.19.0（2026-12-24） | **模板消息出站 API（方案 `docs/Federation.WeChat/v0.19.0-模板消息出站API-开发方案.md` Oracle R1/R2 两轮 PASS WITH CONDITIONS 闭环 + `ADR-Federation.WeChat-模板消息出站API.md`）**：`WeChatApiClient.SendTemplateMessageAsync(string appId, WeChatTemplateMessage message, CancellationToken ct = default)` + `WeChatTemplateMessage(ToUserOpenId, TemplateId, Data, Url?)`——token 内聚型（内部取 token/L1 缓存/并发锁）；`errcode=40001/42001` 清缓存重取 token 重试一次（重试期 token 失败 → 502 且无第三次模板请求）；上游微信/协议/网络/HTTP 非 2xx → `UpstreamServiceException("wechat:template", …)`（502）；本地凭证未配置（含 token 获取失败路径复查）→ `ServiceNotConfiguredException("wechat:template", …)`（503）；参数预检零 HTTP；异常脱敏不含 token/AppSecret/上游 URL；既有 7 个公开方法零改动；两种出站形态并存（菜单显式传 token 型 vs 模板 token 内聚型）；测试 **179 用例全绿**（含模板消息 23 项） |
 | V0.18.0（2026-11-05 发布） | **需求 B：`{ticket_value}` 裸票占位符 + 基址相对路径语义**——① `WechatEventReplyHandlerBase.ReplacePlaceholders` 6 参重载：`{ticket}`（完整 URL）与 `{ticket_value}`（裸票）**并存同票**（一次回复只签一次票）；② `ResolveTicketAsync` 返回 `TicketIssueResult?`（**破坏性**：返回类型由 `string?` 变更——消费方自定义模板 handler 需适配；存量 `{ticket}` 模板零改动）；③ 基址三级全空时 `{ticket}` 产本站点**相对路径**（与 `ILoginEntryService.BuildTicketUrlAsync` 同语义，非 null）；④ 裸票零日志（`IssueTicketAsync` 任何模式不输出含票日志）；测试 **141** 用例全绿 |
 | V0.17.1（2026-11-04，已发布） | **sub_button 形状修复（DMP-Lite v0.10.4 转达闭环）**——`WeChatMenuButton.SubButton` 反序列化双形状归一（`get_current_selfmenu_info` 对象 `{"list":[...]}` + `menu/get` 数组；属性级 `WeChatSubButtonListConverter` 经 `JsonDocument.ParseValue` 递归——规避 STJ VerifyRead 记账冲突；`null`/`{}`/`list:null` 归一无子菜单，非预期 token 抛 JsonException fail-closed）+ `Type` 可空性修正（官方父按钮无 type）；Write 恒数组（快照存储形状不变）；测试 **WeChat.Tests 134 用例全绿**（127→134：+7 形状/归一/递归/异常用例）；配套 ADR-Federation.WeChat-菜单发布确认语义（WeChatOperations PublishAsync best-effort 落库） |
 | V0.17.0（2026-10-30，已发布） | **D03 阶段 3/4：事件投影适配（1.2/1.3 载荷切换）**——`WeChatEventChannel` 产 `ChannelEvent`（承载平台无关语义事件 + `RawPayload` 明文 XML）与 Federation `EventOrchestrator` 编排链对齐；`WechatEventReplyHandlerBase` handler 链切换 `PayloadJson` 载荷形态（`WechatEventContext.FromChannelEvent` 重建，`OnXxxAsync` 签名零改动）；事件回复 handler 产 `WechatReplyPayload` 经 `PayloadJson` 序列化回编排层（RawXml 优先级保持）；测试 **WeChat.Tests 127 用例全绿**（受影响面 L1 定向：契约/载荷形态变更后全量通过，含既有 v0.16.x 用例零回归）；不破坏既有 v0.16.x 消费方（`{text}` 占位符 / 免登 URL uid 透传 / dev URL 日志出口保持） |

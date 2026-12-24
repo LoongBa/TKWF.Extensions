@@ -214,6 +214,60 @@ public class SmsMfaMethodTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => host.Mfa.RequestChallengeAsync(userId, "sms", ct: TestContext.Current.CancellationToken));
         Assert.Empty(await host.Challenges.GetActiveByUserMethodAsync(userId, "sms", ct: TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public async Task SendSmsFailure_CancellationPropagates_AndCleansOrphanChallenge()
+    {
+        // R2-P1 回归：发送取消/失败 → 异常原样传播 + 孤儿挑战行清理（清理用 CancellationToken.None 可靠执行）→ 可立即重试
+        var sender = new CancellingMfaSmsSender();
+        using var host = MfaTestHost.CreateWithSmsSender(sender);
+        var ct = TestContext.Current.CancellationToken;
+        var userId = NewUserId();
+
+        var enroll = await host.Mfa.EnrollAsync(userId, "sms", new MfaEnrollContext(Phone: "13900000010"), ct: ct);
+        var enrollCode = ExtractSmsCode(sender.Messages[0].Content);
+        await host.Mfa.ConfirmEnrollAsync(userId, "sms", enroll.EnrollToken, enrollCode, ct: ct);
+
+        using var cts = new CancellationTokenSource();
+        sender.CancelTarget = cts;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => host.Mfa.RequestChallengeAsync(userId, "sms", ct: cts.Token));
+
+        // 取消场景下清理仍可靠执行 → 无孤儿挑战阻塞重发
+        Assert.Empty(await host.Challenges.GetActiveByUserMethodAsync(userId, "sms", ct));
+
+        // 渠道恢复 → 立即重发成功
+        var challenge = await host.Mfa.RequestChallengeAsync(userId, "sms", ct: ct);
+        var code = ExtractSmsCode(sender.Messages[^1].Content);
+        Assert.True(await host.Mfa.VerifyChallengeAsync(userId, "sms", challenge.ChallengeId, code, ct: ct));
+    }
+}
+
+/// <summary>
+/// 可切换取消的 SMS Fake——<see cref="CancelTarget"/> 非 null 时取消该 CTS 并抛
+/// <see cref="OperationCanceledException"/>（R2-P1 取消清理回归）。
+/// </summary>
+internal sealed class CancellingMfaSmsSender : IMfaSmsSender
+{
+    private readonly List<MfaSmsMessage> _messages = new();
+
+    public CancellationTokenSource? CancelTarget { get; set; }
+
+    public IReadOnlyList<MfaSmsMessage> Messages => _messages;
+
+    public Task SendAsync(MfaSmsMessage message, CancellationToken ct = default)
+    {
+        if (CancelTarget is not null)
+        {
+            var cts = CancelTarget;
+            CancelTarget = null;
+            cts.Cancel();
+            throw new OperationCanceledException(cts.Token);
+        }
+
+        _messages.Add(message);
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>

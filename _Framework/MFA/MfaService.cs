@@ -24,8 +24,8 @@ namespace TKWF.Ext.MFA;
 /// 已启用用户 <see cref="EnrollAsync"/> 统一响应（空 EnrollToken）。</para>
 /// <para>尝试频控归本服务（per-user×method 窗口——Oracle C4：恢复码验证同窗口原语；V4.10.67 起经 DI 注入
 /// <see cref="IRateLimitCheck"/> 点检查原语，key 规范 <c>{policy}:{partitionBy}:{subject}</c>——Initializer fallback
-/// <c>MemoryRateLimitCheck</c>（未启用 RateLimiting 扩展时频控"始终在"）；发送侧频控（SmsMaxPerHour）
-/// 归 <see cref="SmsMfaMethod"/>。异常自然传播（唯一约束/业务异常）。</para>
+/// <c>MemoryRateLimitCheck</c>（未启用 RateLimiting 扩展时频控"始终在"）；发送侧频控（SmsMaxPerHour /
+/// WeChatCode.MaxPerHour）归 <see cref="SmsMfaMethod"/> / <see cref="WechatCodeMfaMethod"/>。异常自然传播（唯一约束/业务异常）。</para>
 /// <para>V4.10.53（领域自治根治，ADR90 正确路线）：继承 <see cref="DomainServiceBase"/>——经基类 <c>User</c>
 /// 获取用户上下文（IDomainUser 永不注册 DI——D01 领域自治，构造注入 IDomainUser 生产解析必失败）；
 /// DataService 经 <c>User.Use&lt;XxxDataService&gt;()</c> NoAop 懒加载（DI004 零豁免）。注册形态由
@@ -82,6 +82,11 @@ internal sealed class MfaService : DomainServiceBase, IMfaService
         var result = new List<MfaMethodInfo>();
         foreach (var method in _methods)
         {
+            // 门控（单一权威——先判门控再查库，默认关闭时不做无意义查询）：wechat_code 未启用则不出现在列表
+            if (string.Equals(method.Method, WechatCodeMfaMethod.MethodName, StringComparison.OrdinalIgnoreCase)
+                && !_options.Value.WeChatCode.Enabled)
+                continue;
+
             var secret = await Secrets.GetActiveSecretAsync(userId, method.Method, ct);
             result.Add(new MfaMethodInfo(method.Method, secret is not null, GetDisplayName(method.Method)));
         }
@@ -129,7 +134,8 @@ internal sealed class MfaService : DomainServiceBase, IMfaService
     /// <inheritdoc />
     public async Task DisableAsync(string userId, string method, CancellationToken ct = default)
     {
-        var m = GetMethod(method);
+        // 门控例外：通道事后关闭仍允许解绑（降低安全面、不暴露第二因素——避免已有绑定无法经 API 解除）
+        var m = GetMethod(method, allowWhenDisabled: true);
 
         // ① 删绑定（含 pending/active 统一物理删除）
         var secrets = await Secrets.GetByUserAsync(userId, ct);
@@ -169,11 +175,16 @@ internal sealed class MfaService : DomainServiceBase, IMfaService
     {
         var opt = _options.Value;
 
-        // 先频控（per-user×method 滑动窗口——Oracle C4：成功/失败均计入，每次验证都计；超限抛异常含剩余等待）
+        // 先定位方法（含门控）再频控——未启用/未注册方法被拒绝且不消耗验证频控窗口
+        var m = GetMethod(method);
+
+        // 再频控（per-user×method 滑动窗口——Oracle C4：成功/失败均计入，每次验证都计；超限抛异常含剩余等待）
         // key 规范（方案 §五决策点3：{policy}:{partitionBy}:{subject}——policy=mfa:verify, partitionBy=user, subject={userId}:{method}；
         // V4.10.67 IRateLimitCheck 迁移：DI 注入 IEntityDAC 之外的框架 Utility 契约，Initializer TryAddSingleton fallback MemoryRateLimitCheck——
         // 消费方显式注册 SqlCountRateLimitCheck 时静默替换（首注册胜出）；未启用 RateLimiting 扩展时频控"始终在"，安全不降级）
-        var verifyKey = $"mfa:verify:user:{userId}:{method}";
+        // key 用 GetMethod 返回的规范方法名 m.Method（与 OrdinalIgnoreCase 定位一致）——防调用方传大小写变体
+        // （如 "WeChat_Code"）命中不同频控窗口绕过尝试上限
+        var verifyKey = $"mfa:verify:user:{userId}:{m.Method}";
         var verifyWindow = TimeSpan.FromMinutes(opt.VerifyAttemptWindowMinutes);
         if (!_rateLimit.TryAcquire(verifyKey, opt.MaxVerifyAttemptsPerWindow, verifyWindow, out _))
         {
@@ -181,8 +192,7 @@ internal sealed class MfaService : DomainServiceBase, IMfaService
             throw new InvalidOperationException($"MFA 验证尝试过于频繁——请 {Math.Max(1, (int)retryAfter.TotalSeconds)} 秒后重试");
         }
 
-        // 找方法 → 方法验证（失败统一 false 不抛——防枚举；FailReason 内部日志承载）
-        var m = GetMethod(method);
+        // 方法验证（失败统一 false 不抛——防枚举；FailReason 内部日志承载）
         var result = await m.VerifyChallengeAsync(new MfaUser(userId), challengeId, code, ct);
         if (!result.Success)
             _logger.LogWarning("MFA 挑战验证失败（统一 false 防枚举）——UserId={UserId} Method={Method} FailReason={FailReason}",
@@ -253,10 +263,21 @@ internal sealed class MfaService : DomainServiceBase, IMfaService
 
     // ── 私有助手 ──
 
-    /// <summary>按方法标识定位 IMfaMethod（TryAddEnumerable 多注册；未注册 → ArgumentException）。</summary>
-    private IMfaMethod GetMethod(string method)
-        => _methods.FirstOrDefault(m => string.Equals(m.Method, method, StringComparison.OrdinalIgnoreCase))
-           ?? throw new ArgumentException($"未注册的 MFA 方法：{method}", nameof(method));
+    /// <summary>按方法标识定位 IMfaMethod（TryAddEnumerable 多注册；未注册 → ArgumentException）。
+    /// <para>微信口令通道门控：<c>TKWF:Mfa:WeChatCode:Enabled=false</c> 时拒绝（<paramref name="allowWhenDisabled"/>=true 供
+    /// DisableAsync 事后解绑例外）。⚠️ 演进注释：当前为方法名特判（仅 1 个受门控方法）——若出现第二个受门控方法应提取通用门控机制。</para></summary>
+    private IMfaMethod GetMethod(string method, bool allowWhenDisabled = false)
+    {
+        var m = _methods.FirstOrDefault(x => string.Equals(x.Method, method, StringComparison.OrdinalIgnoreCase))
+                ?? throw new ArgumentException($"未注册的 MFA 方法：{method}", nameof(method));
+
+        if (!allowWhenDisabled
+            && string.Equals(m.Method, WechatCodeMfaMethod.MethodName, StringComparison.OrdinalIgnoreCase)
+            && !_options.Value.WeChatCode.Enabled)
+            throw new InvalidOperationException("微信口令 MFA 通道未启用（TKWF:Mfa:WeChatCode:Enabled=false）");
+
+        return m;
+    }
 
     /// <summary>方法显示名（前端展示）。</summary>
     private static string GetDisplayName(string method)
@@ -264,6 +285,7 @@ internal sealed class MfaService : DomainServiceBase, IMfaService
         {
             TotpMfaMethod.MethodName => "TOTP 验证器",
             SmsMfaMethod.MethodName => "短信验证码",
+            WechatCodeMfaMethod.MethodName => "微信口令",
             _ => method,
         };
 

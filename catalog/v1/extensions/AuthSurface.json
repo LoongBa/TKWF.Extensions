@@ -46,30 +46,44 @@
     "adr": []
   },
   "released": {
-    "version": "0.4.0",
-    "tag": "AuthSurface/v0.4.0",
-    "date": "2026-12-01",
+    "version": "0.5.0",
+    "tag": "AuthSurface/v0.5.0",
+    "date": "2026-12-24",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.4.0-preview.2",
-    "aheadOfLatestTag": 2,
+    "version": "0.5.0",
+    "aheadOfLatestTag": 0,
     "date": "2026-12-24"
   },
   "releases": [
     {
-      "version": "0.4.0",
-      "tag": "AuthSurface/v0.4.0",
-      "date": "2026-12-01",
-      "frameworkBaseline": "4.10.156",
+      "version": "0.5.0",
+      "tag": "AuthSurface/v0.5.0",
+      "date": "2026-12-24",
+      "frameworkBaseline": "4.10.191",
       "breaking": false,
       "adaptation": {
         "required": true,
         "axes": [
           "contract",
+          "sg",
           "data"
         ],
-        "doc": "docs/适配通知/v0.4.0-AuthSurface与AuthCenter-真门面三项能力缺口-适配通知.md",
+        "doc": "docs/适配通知/v0.5.0-AuthSurface-候选收口-适配通知.md",
+        "summary": null
+      }
+    },
+    {
+      "version": "0.4.0",
+      "tag": "AuthSurface/v0.4.0",
+      "date": "2026-12-01",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
         "summary": null
       }
     },
@@ -111,19 +125,6 @@
         "doc": null,
         "summary": null
       }
-    },
-    {
-      "version": "0.2.0",
-      "tag": "AuthSurface/v0.2.0",
-      "date": "2026-10-10",
-      "frameworkBaseline": null,
-      "breaking": false,
-      "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
-        "summary": null
-      }
     }
   ],
   "latestAdaptation": {
@@ -131,6 +132,7 @@
     "breaking": false,
     "axes": [
       "contract",
+      "sg",
       "data"
     ]
   },

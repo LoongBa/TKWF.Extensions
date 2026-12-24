@@ -7,7 +7,7 @@
   "title": {
     "zh": "微信公众平台连接器"
   },
-  "summary": "微信公众号连接器：oauth/event 双通道 + 事件回复 handler 三件套 + 菜单出站 API + 凭证解析可插拔。",
+  "summary": "微信公众号连接器：oauth/event 双通道 + 事件回复 handler 三件套 + 菜单与模板消息出站 API + 凭证解析可插拔。",
   "integration": {
     "form": "platform",
     "packages": [
@@ -40,7 +40,7 @@
   },
   "docs": {
     "readme": "_Framework/Federation.WeChat/README.md",
-    "guide": null,
+    "guide": "docs/Federation.WeChat/微信公众平台连接器-使用指南.md",
     "adr": []
   },
   "released": {
@@ -137,10 +137,12 @@
     "公众号",
     "oauth",
     "事件",
-    "菜单"
+    "菜单",
+    "模板消息"
   ],
   "chooseWhen": [
-    "需要公众号 OAuth 登录与事件接收"
+    "需要公众号 OAuth 登录与事件接收",
+    "需要公众号模板消息出站（如 MFA 微信口令投递）"
   ],
   "notFor": [
     "需要企业微信 → Federation.WeCom"
@@ -156,6 +158,17 @@
       "entryPoints": [
         "WeChatOauthChannel",
         "WeChatEventChannel"
+      ]
+    },
+    {
+      "id": "template",
+      "title": "模板消息出站",
+      "summary": "SendTemplateMessageAsync（token 内聚型、40001/42001 清缓存重试一次、502/503 分层）。",
+      "surface": [
+        "platform"
+      ],
+      "entryPoints": [
+        "WeChatApiClient.SendTemplateMessageAsync"
       ]
     }
   ],

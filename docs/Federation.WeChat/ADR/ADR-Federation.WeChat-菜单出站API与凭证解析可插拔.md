@@ -5,6 +5,8 @@
 > **关联**：开发方案 `docs/WeChatOperations/微信公众号运营扩展-开发方案.md`（平台库增强 §3.2）；`ADR-Federation-平台特定事件回复Handler基类与二级分发.md`（事件回复底座，既有）；`docs/AuthCenter/ADR/ADR-AuthCenter-归层与命名.md`（四层归层——`TKWF.Federation.{平台}` = 大使馆/纯库）
 > **Oracle 评审**：PASS WITH CONDITIONS（2026-10-17）——P1×2（DI 注册缺省非 ctor fallback / CompositeChannelRegistry 聚合机制）已吸收
 > **日期**：2026-10-17
+>
+> **后续注记（2026-12-24，V0.19.0）**：本 ADR「模板消息延后（不在本次范围）」的边界已由 `ADR-Federation.WeChat-模板消息出站API.md` **收窄**——模板消息出站 API（`SendTemplateMessageAsync`）已作为独立迭代 V0.19.0 落地（token 内聚型，复用本 ADR 的 `IWeChatCredentialResolver` 可插拔凭证与 token L1 缓存）；本 ADR 其余决策（菜单三 API、不引 Senparc、凭证解析可插拔）保持有效。**两种出站形态并存**：菜单三 API 为调用方显式传 token 型（保持原形态），模板消息为 token 内聚型（新增出站一律内聚型）。
 
 ---
 

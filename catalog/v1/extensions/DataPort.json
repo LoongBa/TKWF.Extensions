@@ -47,22 +47,35 @@
     "adr": []
   },
   "released": {
-    "version": "0.1.5",
-    "tag": "DataPort/v0.1.5",
-    "date": "2026-11-09",
+    "version": "0.2.0",
+    "tag": "DataPort/v0.2.0",
+    "date": "2026-12-24",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.1.5-preview.3",
-    "aheadOfLatestTag": 3,
-    "date": "2026-12-23"
+    "version": "0.2.0",
+    "aheadOfLatestTag": 0,
+    "date": "2026-12-24"
   },
   "releases": [
+    {
+      "version": "0.2.0",
+      "tag": "DataPort/v0.2.0",
+      "date": "2026-12-24",
+      "frameworkBaseline": "4.10.191",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
     {
       "version": "0.1.5",
       "tag": "DataPort/v0.1.5",
       "date": "2026-11-09",
-      "frameworkBaseline": "4.10.116",
+      "frameworkBaseline": null,
       "breaking": false,
       "adaptation": {
         "required": "unknown",
@@ -101,19 +114,6 @@
       "version": "0.1.2",
       "tag": "DataPort/v0.1.2",
       "date": "2026-09-15",
-      "frameworkBaseline": null,
-      "breaking": false,
-      "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
-        "summary": null
-      }
-    },
-    {
-      "version": "0.1.1",
-      "tag": "DataPort/v0.1.1",
-      "date": "2026-09-11",
       "frameworkBaseline": null,
       "breaking": false,
       "adaptation": {

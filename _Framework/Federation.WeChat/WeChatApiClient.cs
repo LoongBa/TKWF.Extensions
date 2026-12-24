@@ -1,11 +1,16 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using TKW.Framework.Domain.Exceptions;
 
 namespace TKWF.Federation.WeChat;
 
@@ -23,6 +28,11 @@ namespace TKWF.Federation.WeChat;
 /// <c>CreateMenuAsync</c>（<c>cgi-bin/menu/create</c> POST 全量覆盖——raw JSON 透传，仅验证合法 JSON 对象 +
 /// button 非空）/ <c>GetCurrentSelfMenuInfoAsync</c>（<c>cgi-bin/get_current_selfmenu_info</c> 结构化 poco 返回）/
 /// <c>DeleteMenuAsync</c>（<c>cgi-bin/menu/delete</c>）。</para>
+/// <para>⑤ <b>模板消息出站（V0.19.0——token 内聚型）</b>：<c>SendTemplateMessageAsync</c>
+/// （<c>cgi-bin/message/template/send</c> POST；客户端内取 token/缓存/凭证解析；<c>errcode=40001/42001</c>
+/// 清缓存重试一次；失败 502 <see cref="UpstreamServiceException"/> / 本地凭证未配置 503
+/// <see cref="ServiceNotConfiguredException"/>）。<b>两种出站形态并存</b>：既有方法（菜单/用户信息等）为
+/// 「调用方显式传 accessToken 型」，本方法为「token 内聚型」——新增出站 API 一律采用内聚型。</para>
 /// <para>HttpClient 经 **typed client** 注入（<c>AddHttpClient&lt;WeChatApiClient&gt;</c>——ctor 收
 /// <see cref="HttpClient"/> + <see cref="IWeChatCredentialResolver"/> + ILogger，对齐 Microsoft.Extensions.Http
 /// 惯例；Oracle 评审点 5：库纯逻辑 + HttpClient，不引 AspNetCore，入站端点归装配层）。</para>
@@ -31,6 +41,7 @@ namespace TKWF.Federation.WeChat;
 public sealed class WeChatApiClient
 {
     private const string ApiBase = "https://api.weixin.qq.com";
+    private const string TemplateUpstreamName = "wechat:template";
     private static readonly TimeSpan TokenEarlyRefresh = TimeSpan.FromMinutes(5);
 
     private readonly HttpClient _httpClient;
@@ -252,6 +263,234 @@ public sealed class WeChatApiClient
     }
 
     /// <summary>
+    /// 发送公众号模板消息（<c>cgi-bin/message/template/send</c> POST——token 内聚型出站 API，V0.19.0）。
+    /// <para>客户端内取 access_token（L1 缓存 + 并发锁 + 凭证解析），<c>errcode=40001/42001</c>（token 被提前失效）
+    /// 清该 <paramref name="appId"/> 缓存键并重试一次（模板请求总次数上限 1 或 2，无第三次）。</para>
+    /// <para>错误语义分层：本地凭证未配置（<see cref="IWeChatCredentialResolver.ResolveAsync"/> 未命中）→
+    /// <see cref="ServiceNotConfiguredException"/>（503，<c>ServiceName="wechat:template"</c>）；已配置但 token 端点失败/
+    /// 模板接口 errcode≠0/HTTP 非 2xx/网络超时/协议异常 → <see cref="UpstreamServiceException"/>（502，
+    /// <c>UpstreamName="wechat:template"</c>，<c>UpstreamStatusCode</c> 为 errcode 或 HTTP 状态码）；调用方取消 →
+    /// <see cref="OperationCanceledException"/> 原样传播。</para>
+    /// <para>安全约束：异常消息不含 access_token / AppSecret / 请求 URL（含 query token）与响应体；日志不含 token/AppSecret/请求 URL，
+    /// 仅允许经脱敏截断（遮蔽 token/secret 参数值与模板 value）的响应片段；不记录模板 Data 值。</para>
+    /// </summary>
+    public async Task SendTemplateMessageAsync(
+        string appId,
+        WeChatTemplateMessage message,
+        CancellationToken ct = default)
+    {
+        // ① 参数预检（无 HTTP 调用）
+        ArgumentException.ThrowIfNullOrWhiteSpace(appId);
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentException.ThrowIfNullOrWhiteSpace(message.ToUserOpenId, nameof(message.ToUserOpenId));
+        ArgumentException.ThrowIfNullOrWhiteSpace(message.TemplateId, nameof(message.TemplateId));
+        if (message.Data is null)
+            throw new ArgumentNullException(nameof(message.Data), "模板消息 data 不能为 null");
+        foreach (var kv in message.Data)
+        {
+            if (string.IsNullOrWhiteSpace(kv.Key))
+                throw new ArgumentException("模板消息 data 键不能为空白", nameof(message.Data));
+            if (kv.Value is null)
+                throw new ArgumentException($"模板消息 data 值不能为 null：key={kv.Key}", nameof(message.Data));
+        }
+
+        // ② token 获取（内聚型）
+        var token = await GetTemplateTokenAsync(appId, ct);
+
+        // ③ 首次发送
+        var (errCode, errMsg) = await SendTemplateCoreAsync(appId, token, message, ct);
+        if (errCode == 0)
+            return;
+        if (errCode != 40001 && errCode != 42001)
+            throw BuildTemplateUpstreamException(errCode, errMsg);
+
+        // ④ 失效重试（仅一次）：清该 appId 缓存键 → 重取 token → 再发一次（无第三次）
+        _tokenCache.TryRemove(appId, out _);
+        _logger.LogWarning(
+            "微信模板消息 access_token 失效（appId={AppId}, errcode={ErrCode}）——清缓存并重试一次",
+            appId, errCode);
+
+        var token2 = await GetTemplateTokenAsync(appId, ct);
+        var (errCode2, errMsg2) = await SendTemplateCoreAsync(appId, token2, message, ct);
+        if (errCode2 == 0)
+            return;
+        if (errCode2 == 40001 || errCode2 == 42001)
+            _tokenCache.TryRemove(appId, out _);
+        throw BuildTemplateUpstreamException(errCode2, errMsg2);
+    }
+
+    /// <summary>模板消息 token 获取 + 失败归因（未配置 → 503 <see cref="ServiceNotConfiguredException"/>；
+    /// 已配置但 token 端点失败 → 502 <see cref="UpstreamServiceException"/>；调用方取消原样传播）。</summary>
+    private async Task<string> GetTemplateTokenAsync(string appId, CancellationToken ct)
+    {
+        try
+        {
+            return await GetAccessTokenAsync(appId, "mp", ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            // 失败路径复查凭证解析器（权威判据：返回 null = 未配置；仅失败路径，happy path 零开销）
+            bool isConfigured;
+            try
+            {
+                isConfigured = await _resolver.ResolveAsync(appId, CancellationToken.None) is not null;
+            }
+            catch (Exception)
+            {
+                // 复查自身抛异常——无法确认未配置，按上游/未知失败处理（502）
+                // 异常消息仅含 appId（不嵌入 ex.Message——防上游响应/请求 URL 透出 token/secret）；原始异常保留为 InnerException
+                throw new UpstreamServiceException(
+                    TemplateUpstreamName,
+                    $"微信 access_token 获取失败（appId={appId}；凭证解析器复查异常）",
+                    upstreamStatusCode: null,
+                    innerException: ex);
+            }
+
+            if (!isConfigured)
+                throw new ServiceNotConfiguredException(
+                    TemplateUpstreamName,
+                    $"微信凭证未配置：appId={appId}（模板消息出站需要 IWeChatCredentialResolver 命中）",
+                    innerException: ex);
+
+            throw new UpstreamServiceException(
+                TemplateUpstreamName,
+                $"微信 access_token 获取失败（appId={appId}）",
+                upstreamStatusCode: null,
+                innerException: ex);
+        }
+    }
+
+    /// <summary>模板消息单次发送（构造请求 + HTTP 非 2xx / 网络 / 协议异常落型 + 解析 errcode）。</summary>
+    private async Task<(int ErrCode, string ErrMsg)> SendTemplateCoreAsync(
+        string appId,
+        string accessToken,
+        WeChatTemplateMessage message,
+        CancellationToken ct)
+    {
+        var request = new TemplateSendRequest(
+            message.ToUserOpenId,
+            message.TemplateId,
+            string.IsNullOrWhiteSpace(message.Url) ? null : message.Url,
+            message.Data.ToDictionary(kv => kv.Key, kv => new TemplateDataValue(kv.Value)));
+        var url = $"{ApiBase}/cgi-bin/message/template/send?access_token={Uri.EscapeDataString(accessToken)}";
+
+        string json;
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(request), Encoding.UTF8, "application/json"),
+            };
+            using var resp = await _httpClient.SendAsync(req, ct);
+            var body = await resp.Content.ReadAsStringAsync(ct);
+            if (!resp.IsSuccessStatusCode)
+            {
+                // 异常消息仅含 HTTP 状态码（不嵌入响应体——反向代理错误页可能回显含 access_token 的请求 URL）；
+                // 脱敏后的截断片段仅进日志
+                _logger.LogWarning(
+                    "微信模板消息发送失败：HTTP {StatusCode}（appId={AppId}，响应片段={Snippet}）",
+                    (int)resp.StatusCode, appId, ToSafeLogSnippet(body));
+                throw new UpstreamServiceException(
+                    TemplateUpstreamName,
+                    $"微信模板消息发送失败：HTTP {(int)resp.StatusCode}",
+                    upstreamStatusCode: (int)resp.StatusCode);
+            }
+            json = body;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (UpstreamServiceException)
+        {
+            throw;
+        }
+        catch (TaskCanceledException ex)
+        {
+            // HttpClient.Timeout（非调用方取消）→ 上游超时
+            throw new UpstreamServiceException(
+                TemplateUpstreamName, "微信模板消息发送超时", upstreamStatusCode: null, innerException: ex);
+        }
+        catch (HttpRequestException ex)
+        {
+            // 异常消息仅含 appId（不嵌入 ex.Message——防请求 URL 细节透出）；原始异常保留为 InnerException
+            throw new UpstreamServiceException(
+                TemplateUpstreamName, $"微信模板消息发送网络异常（appId={appId}）", upstreamStatusCode: null, innerException: ex);
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("errcode", out var err)
+                || err.ValueKind != JsonValueKind.Number
+                || !err.TryGetInt32(out var errCode))
+            {
+                // 异常消息不含原始响应体（防回显 token/URL）；脱敏截断片段仅进日志
+                _logger.LogWarning(
+                    "微信模板消息响应协议异常：缺少合法 errcode（appId={AppId}，响应片段={Snippet}）",
+                    appId, ToSafeLogSnippet(json));
+                throw new UpstreamServiceException(
+                    TemplateUpstreamName,
+                    "微信模板消息响应协议异常：缺少合法 errcode",
+                    upstreamStatusCode: null);
+            }
+
+            var errMsg = root.TryGetProperty("errmsg", out var msg) && msg.ValueKind == JsonValueKind.String
+                ? msg.GetString() ?? string.Empty
+                : string.Empty;
+            if (errCode == 0)
+                _logger.LogDebug(
+                    "微信模板消息发送成功（appId={AppId}, msgid={MsgId}）",
+                    appId,
+                    root.TryGetProperty("msgid", out var mid) ? mid.ToString() : "-");
+            return (errCode, errMsg);
+        }
+        catch (JsonException ex)
+        {
+            throw new UpstreamServiceException(
+                TemplateUpstreamName, "微信模板消息响应不是合法 JSON", upstreamStatusCode: null, innerException: ex);
+        }
+    }
+
+    /// <summary>模板消息上游失败落型（消息含 errcode/errmsg，不含 token/URL）。</summary>
+    private static UpstreamServiceException BuildTemplateUpstreamException(int errCode, string errMsg)
+        => new(
+            TemplateUpstreamName,
+            $"微信模板消息发送失败：errcode={errCode} errmsg={errMsg}",
+            upstreamStatusCode: errCode);
+
+    private const int MaxLogSnippetLength = 200;
+
+    // 覆盖 key=value / key: value、可选引号（JSON `"access_token": "x"`）、URL 编码 `%3D`
+    private static readonly Regex SensitiveParamRegex = new(
+        @"(?i)\b(access_token|secret|appsecret|app_secret)""?\s*(?:%3D|[:=])\s*""?[^&\s""'<>]+",
+        RegexOptions.Compiled);
+
+    // 模板 data 值回显（如代理记录请求体 `"value":"123456"`）→ 遮蔽
+    private static readonly Regex TemplateValueRegex = new(
+        @"""(?i:value)""\s*:\s*""[^""]*""",
+        RegexOptions.Compiled);
+
+    /// <summary>日志用响应片段脱敏：截断至 200 字符（不拆代理对）+ 遮蔽 access_token/secret 等参数值（含引号/JSON/URL 编码形态）
+    /// 与模板 `value` 值。仅用于日志，异常消息不嵌入响应体。</summary>
+    private static string ToSafeLogSnippet(string? body)
+    {
+        if (string.IsNullOrEmpty(body))
+            return string.Empty;
+        var cut = Math.Min(body.Length, MaxLogSnippetLength);
+        if (cut < body.Length && char.IsHighSurrogate(body[cut - 1]))
+            cut--;
+        var snippet = SensitiveParamRegex.Replace(body[..cut], "$1=***");
+        return TemplateValueRegex.Replace(snippet, "\"value\":\"***\"");
+    }
+
+    /// <summary>
     /// 凭证解析——经 <see cref="IWeChatCredentialResolver"/>（V0.4.1 可插拔契约；缺省
     /// <see cref="OptionsWeChatCredentialResolver"/> 读 <see cref="WeChatOptions.Channels"/> 按 AppId 精确匹配——
     /// Oracle P2-4 凭证自持，不经 Authentication；未命中 → 抛凭证未配置异常（现状 <c>ResolveCredential</c> 语义迁移）。
@@ -264,4 +503,12 @@ public sealed class WeChatApiClient
     }
 
     private sealed record CachedToken(string AccessToken, DateTime ExpiresAtUtc);
+
+    private sealed record TemplateDataValue([property: JsonPropertyName("value")] string Value);
+
+    private sealed record TemplateSendRequest(
+        [property: JsonPropertyName("touser")] string ToUser,
+        [property: JsonPropertyName("template_id")] string TemplateId,
+        [property: JsonPropertyName("url"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Url,
+        [property: JsonPropertyName("data")] IReadOnlyDictionary<string, TemplateDataValue> Data);
 }

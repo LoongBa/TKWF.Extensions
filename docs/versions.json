@@ -70,9 +70,9 @@
       "created": "2026-10-05"
     },
     "AuthSurface": {
-      "version": "0.4.0",
-      "tag": "AuthSurface/v0.4.0",
-      "created": "2026-12-01"
+      "version": "0.5.0",
+      "tag": "AuthSurface/v0.5.0",
+      "created": "2026-12-24"
     },
     "BackgroundJobs": {
       "version": "0.4.1",
@@ -120,9 +120,9 @@
       "created": "2026-10-04"
     },
     "DataPort": {
-      "version": "0.1.5",
-      "tag": "DataPort/v0.1.5",
-      "created": "2026-11-09"
+      "version": "0.2.0",
+      "tag": "DataPort/v0.2.0",
+      "created": "2026-12-24"
     },
     "Emailing": {
       "version": "0.3.0",
@@ -135,9 +135,9 @@
       "created": "2026-09-15"
     },
     "FeatureManagement": {
-      "version": "0.4.6",
-      "tag": "FeatureManagement/v0.4.6",
-      "created": "2026-10-25"
+      "version": "0.5.0",
+      "tag": "FeatureManagement/v0.5.0",
+      "created": "2026-12-24"
     },
     "Federation": {
       "version": "0.19.0",

@@ -24,10 +24,13 @@ namespace TKWF.Ext.MFA.Tests;
 /// </summary>
 internal static class MfaTestSupport
 {
-    /// <summary>创建使用 SQLite 内存库的 IFreeSql 实例（自动同步表结构）。</summary>
+    /// <summary>创建使用 SQLite 内存库的 IFreeSql 实例（自动同步表结构）。
+    /// <para>⚠️ <c>DateTimeKind=Utc</c>（对齐 WeChatOperations/SmsCode/WeChatChannels 测试宿主先例）：
+    /// System.Data.SQLite 默认对 Kind=Utc 的 DateTime 转本地墙钟存储、读回 Kind=Unspecified——与生产框架
+    /// G7 TypeHandler（UTC 往返）及 PG/SQL Server 读回语义不一致。统一 UTC 存储语义消除 Kind/偏移错位。</para></summary>
     public static IFreeSql CreateInMemoryFreeSql()
         => new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
+            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:;DateTimeKind=Utc")
             .UseAutoSyncStructure(true)
             .Build();
 
@@ -38,12 +41,13 @@ internal static class MfaTestSupport
     /// 用于并发测试（并发挑战单次消费——:memory: 单连接池在 CI 高负载下多线程争用 ObjectPool.Get()
     /// 可能超时 10s，见 FreeSql discussions/1081）。</para>
     /// <param name="dbPath">输出：库文件路径（调用方负责删除清理）。</param>
+    /// <para>连接串同带 <c>DateTimeKind=Utc</c>（与内存模式一致）。</para>
     /// </summary>
     public static IFreeSql CreateFileFreeSql(out string dbPath)
     {
         dbPath = Path.Combine(Path.GetTempPath(), "tkfw-mfa-db-" + Guid.NewGuid().ToString("N") + ".db");
         return new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath}")
+            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath};DateTimeKind=Utc")
             .UseAutoSyncStructure(true)
             .Build();
     }
@@ -64,7 +68,7 @@ internal static class MfaTestSupport
 /// （设 CurrentAopUser → GetRequiredService → AddConstructibleService 守卫工厂 → ActivatorUtilities 直建，
 /// CurrentAopUser = 真实 DomainUser）；DataService 经基类 <c>User.Use&lt;XxxDataService&gt;()</c> NoAop 直建
 /// （IEntityDAC 从 DI 解析——与 Settings/Account 生产路径宿主同模式）。</para>
-/// <para><b>IMfaMethod 实现（Totp/Sms）</b>经 <c>TryAddEnumerableConstructible</c> 注册（V4.10.55 ADR92）——
+/// <para><b>IMfaMethod 实现（Totp/Sms/WechatCode）</b>经 <c>TryAddEnumerableConstructible</c> 注册（V4.10.55 ADR92）——
 /// 集合版守卫工厂经 CurrentAopUser 供给 ctor <see cref="IDomainUser"/>；测试宿主仍注册可配置
 /// <see cref="StubDomainUser"/>（IDomainUser 单例）供 <see cref="BuildIsolatedMfaService"/> 直构路径
 /// 与帧外解析兜底使用；其 <c>Use&lt;T&gt;()</c> 按生产 NoAop 路径等价
@@ -89,6 +93,10 @@ internal sealed class MfaTestHost : IDisposable
     /// <summary>记录型 SMS 发送 Fake（捕获 <see cref="MfaSmsMessage"/>——测试提取验证码）。</summary>
     public RecordingMfaSmsSender SmsSender => GetRequiredService<IMfaSmsSender>() as RecordingMfaSmsSender
         ?? throw new InvalidOperationException("IMfaSmsSender 未注册为 RecordingMfaSmsSender——测试宿主必须注册记录型 Fake");
+
+    /// <summary>记录型微信口令发送 Fake（捕获 <see cref="MfaWeChatCodeMessage"/>——测试提取 6 位口令）。</summary>
+    public RecordingMfaWeChatCodeSender WeChatCodeSender => GetRequiredService<IMfaWeChatCodeSender>() as RecordingMfaWeChatCodeSender
+        ?? throw new InvalidOperationException("IMfaWeChatCodeSender 未注册为 RecordingMfaWeChatCodeSender——测试宿主默认注册记录型 Fake");
 
     public MfaSecretEntityDataService Secrets => _user.Use<MfaSecretEntityDataService>();
 
@@ -129,6 +137,20 @@ internal sealed class MfaTestHost : IDisposable
     }
 
     /// <summary>
+    /// 自定义微信口令渠道宿主——以指定 <see cref="IMfaWeChatCodeSender"/> 替换记录型 Recording Fake
+    /// （发送失败/取消清理孤儿挑战行用例注入抛异常/可切换 Fake）。
+    /// </summary>
+    public static MfaTestHost CreateWithWeChatCodeSender(
+        IMfaWeChatCodeSender sender,
+        MfaOptions? options = null,
+        Action<IServiceCollection>? configure = null)
+    {
+        if (sender is null) throw new ArgumentNullException(nameof(sender));
+        var fsql = MfaTestSupport.CreateInMemoryFreeSql();
+        return BuildHost(fsql, dbPath: null, options, configure, weChatCodeSender: sender);
+    }
+
+    /// <summary>
     /// 文件模式 SQLite 宿主场（供并发测试用）——与 <see cref="Create"/> 相同注册，
     /// 但用文件模式库（多连接共享，FreeSql ObjectPool 正常出借，避免 :memory: 单连接池
     /// 在 CI 高负载并发下 ObjectPool.Get() 超时 10s——FreeSql discussions/1081）。
@@ -149,7 +171,8 @@ internal sealed class MfaTestHost : IDisposable
         string? dbPath,
         MfaOptions? options,
         Action<IServiceCollection>? configure,
-        IMfaSmsSender? smsSender = null)
+        IMfaSmsSender? smsSender = null,
+        IMfaWeChatCodeSender? weChatCodeSender = null)
     {
         MfaTestSupport.SyncStructure(fsql);
 
@@ -173,13 +196,13 @@ internal sealed class MfaTestHost : IDisposable
         // 初始化器经 AddOptions/Option 绑定注册的默认配置对已存在 IOptions 实例不生效，测试以显式 options 为准）
         services.AddSingleton<IOptions<MfaOptions>>(Options.Create(options ?? new MfaOptions()));
 
-        // IMfaMethod 实现（Totp/Sms）经 TryAddEnumerableConstructible 守卫工厂注册（V4.10.55 ADR92——
+        // IMfaMethod 实现（Totp/Sms/WechatCode）经 TryAddEnumerableConstructible 守卫工厂注册（V4.10.55 ADR92——
         // 帧内枚举时经 CurrentAopUser 供给 ctor IDomainUser）；stub 供 BuildIsolatedMfaService 直构路径
         // 与帧外解析兜底使用（门面 MfaService 经守卫工厂走真实 DomainUser，不触此桩）
         var stubUser = new StubDomainUser();
         services.AddSingleton<IDomainUser>(sp => { stubUser.ServiceProvider = sp; return stubUser; });
 
-        // 扩展初始化器注册 IMfaService（AddConstructibleService——V4.10.53 领域自治）+ 双 IMfaMethod（TryAddEnumerable——Oracle C5）
+        // 扩展初始化器注册 IMfaService（AddConstructibleService——V4.10.53 领域自治）+ 三 IMfaMethod（TryAddEnumerableConstructible——Oracle C5）
         new MFAExtensionInitializer<MfaUserInfo>().ConfigureServices(services);
 
         // 记录型 SMS 发送 Fake（TryAddScoped——SMS 方法经 IServiceProvider 惰性解析 IMfaSmsSender，
@@ -189,6 +212,13 @@ internal sealed class MfaTestHost : IDisposable
             services.AddScoped(_ => smsSender);
         else
             services.TryAddScoped<IMfaSmsSender, RecordingMfaSmsSender>();
+
+        // 记录型微信口令发送 Fake（IMfaWeChatCodeSender : IDomainService 经 User.Use<T>() 解析——
+        // 未装配会抛 MfaMockForbiddenException 503；必须真实注册进容器）
+        if (weChatCodeSender is not null)
+            services.AddScoped(_ => weChatCodeSender);
+        else
+            services.TryAddScoped<IMfaWeChatCodeSender, RecordingMfaWeChatCodeSender>();
 
         configure?.Invoke(services);
 
@@ -228,6 +258,7 @@ internal sealed class MfaTestHost : IDisposable
         [
             new TotpMfaMethod(stub, keys, opt),
             new SmsMfaMethod(stub, opt, stub.ServiceProvider!, rateLimit),
+            new WechatCodeMfaMethod(stub, opt, rateLimit),
         ];
         return new MfaService(stub, methods, opt, rateLimit, NullLogger<MfaService>.Instance);
     }
@@ -271,6 +302,40 @@ internal sealed class RecordingMfaSmsSender : IMfaSmsSender
 
     public Task SendAsync(MfaSmsMessage message, CancellationToken ct = default)
     {
+        lock (_gate) _messages.Add(message);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// 记录型微信口令发送 Fake——捕获 <see cref="MfaWeChatCodeMessage"/>（测试提取 6 位口令断言）。
+/// <para><see cref="Failure"/> 非 null 时 SendAsync 抛出该异常（发送失败/未绑定/上游异常/取消清理用例）；
+/// 仅成功发送计入 <see cref="Messages"/>。</para>
+/// </summary>
+internal sealed class RecordingMfaWeChatCodeSender : IMfaWeChatCodeSender
+{
+    private readonly object _gate = new();
+    private readonly List<MfaWeChatCodeMessage> _messages = new();
+
+    /// <summary>可切换的发送失败异常（非 null 时 SendAsync 抛出）。</summary>
+    public Exception? Failure { get; set; }
+
+    /// <summary>已发送消息（按发送顺序）。</summary>
+    public IReadOnlyList<MfaWeChatCodeMessage> Messages
+    {
+        get { lock (_gate) return _messages.ToArray(); }
+    }
+
+    /// <summary>发送总次数（成功发送才计数）。</summary>
+    public int SendCount
+    {
+        get { lock (_gate) return _messages.Count; }
+    }
+
+    public Task SendAsync(MfaWeChatCodeMessage message, CancellationToken ct = default)
+    {
+        if (Failure is not null)
+            return Task.FromException(Failure);
         lock (_gate) _messages.Add(message);
         return Task.CompletedTask;
     }

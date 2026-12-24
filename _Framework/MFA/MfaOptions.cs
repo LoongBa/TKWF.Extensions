@@ -39,4 +39,17 @@ public class MfaOptions
 
     /// <summary>生产环境门（true = 密钥缺失 fail-fast 拒启动；false = 开发生成临时密钥 + Warning）。</summary>
     public bool IsProduction { get; set; }
+
+    /// <summary>微信口令通道配置（TKWF:Mfa:WeChatCode）。</summary>
+    public MfaWeChatCodeOptions WeChatCode { get; set; } = new();
+}
+
+/// <summary>微信口令 MFA 通道配置（TKWF:Mfa:WeChatCode 节——领域决策，无表现层开关；P13）。</summary>
+public class MfaWeChatCodeOptions
+{
+    /// <summary>微信口令通道总开关（默认 false fail-closed——关闭时 GetEnabledMethodsAsync 不列出 wechat_code，直调 Enroll/ConfirmEnroll/RequestChallenge/VerifyChallenge 拒绝）。</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>每用户每小时发送上限（默认 5——IRateLimitCheck key mfa:wechat_code:user:{userId}）。</summary>
+    public int MaxPerHour { get; set; } = 5;
 }

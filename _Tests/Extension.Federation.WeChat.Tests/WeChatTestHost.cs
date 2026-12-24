@@ -139,6 +139,10 @@ internal static class WeChatTestHost
             {
                 json = $"{{\"subscribe\":1,\"openid\":\"{_openId}\",\"subscribe_time\":1730000000}}";
             }
+            else if (path.EndsWith("/cgi-bin/message/template/send", StringComparison.Ordinal))
+            {
+                json = "{\"errcode\":0,\"errmsg\":\"ok\",\"msgid\":1}";
+            }
             else
             {
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));

@@ -11,8 +11,9 @@ namespace TKWF.Ext.MFA;
 /// MFA 绑定实体——用户×方法绑定记录（启用 = 有已激活记录）。
 /// <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；保留 BCL <c>[Table("TKWF_MfaSecret")]</c>；
 /// 列映射用 FreeSql <c>[Column]</c>（全限定）。</para>
-/// <para>双方法一实体（Oracle Q5 裁决）：TOTP 场景 <c>SecretEncrypted</c>（AES-GCM 密文——DataService 边界加解密，
-/// 对齐 <c>PlatformCredentialKeyStore</c> 先例）；SMS 场景 <c>Phone</c>（绑手机）；另一列 null（列可空）。</para>
+/// <para>三方法一实体（Oracle Q5 裁决；v0.4.0 增 wechat_code）：TOTP 场景 <c>SecretEncrypted</c>（AES-GCM 密文——DataService 边界加解密，
+/// 对齐 <c>PlatformCredentialKeyStore</c> 先例）；SMS 场景 <c>Phone</c>（绑手机）；微信口令场景 <c>Phone</c>/<c>SecretEncrypted</c> 均 null
+/// （openid 归消费方 sender 解析）；其余列 null（列可空）。</para>
 /// <para>绑定生命周期（ADR-MFA-挑战票据与验证模型 + Oracle C3）：<c>EnrollAsync</c> 写入（IsConfirmed=false +
 /// EnrollTokenHash + EnrollExpireAt）→ <c>ConfirmEnrollAsync</c> 校验一次码后翻转 IsConfirmed + 清空 enrollToken；
 /// 激活后 <c>SecretEncrypted</c>/<c>Phone</c> 不可改（CanUpdate=false——解绑重绑走 Disable+Enroll，ADR 定案）。</para>
@@ -33,7 +34,7 @@ public partial class MfaSecretEntity
     [MaxLength(128)]
     public string UserId { get; set; } = "";
 
-    /// <summary>MFA 方法（"totp" / "sms"）。</summary>
+    /// <summary>MFA 方法（"totp" / "sms" / "wechat_code"）。</summary>
     [FreeSql.DataAnnotations.Column(Position = 3)]
     [MaxLength(20)]
     public string Method { get; set; } = "";

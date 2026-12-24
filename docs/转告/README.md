@@ -11,12 +11,7 @@
 
 ## 转达索引（扩展仓发起 → 框架仓 `docs/03_扩展模块/转达/`；闭环后按纪律归档）
 
-| 日期 | 转达 | 状态 | 关联方案 |
-|------|------|------|----------|
-| 2026-12-24 | `转达-公开BuildImportDefinition-请框架组实施.md` | ✅ 已闭环归档（框架 v4.10.189 `175979a8`：`BuildImportDefinition` 改为 `public`；扩展侧 lockstep 后删反射直调） | `docs/DataPort/v0.2.0-DataPort-数据形状定案与反射收口-开发方案.md` §2.1 |
-| 2026-12-24 | `转达-DataPort核心运行库流式续传与导出能力评估-请框架组评估.md` | ✅ 已闭环归档（框架 v4.10.189：四项维持边界、本轮不实施；未来窗口建议不早于 v4.10.190，需用户排期） | `docs/DataPort/v0.2.0-DataPort-数据形状定案与反射收口-开发方案.md` §2.3/§2.4 |
-| 2026-12-24 | `转达-ExposeGraphqlQuery默认fail-open敏感视图-请框架组评估.md` | ✅ 已闭环归档（框架 v4.10.189/ADR166：查询暴露默认 fail-closed，8 个扩展 VEntity 已显式 false 零改动） | `docs/Notifications/v0.7.0-私密面与本地化存储模型定案-开发方案.md` §Oracle C7（Notifications v0.8.0 / Identity v0.7.0） |
-| 2026-12-24 | `转达-Metrics-Funnel时间缺失与AnalyticsSpecValidator未知status-请框架组实施.md` | ✅ 已闭环归档（框架 v4.10.191：Funnel 时间缺失显式抛 `MetricDefinitionException` + `ValidateSpecStatus` status 白名单仅 `active|deprecated` 与 `manifest.specKey` Ordinal 一致性；扩展侧已 CPM lockstep + 翻转测试锚点 + 补 Funnel 断言） | `docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md` §3.2/§3.3 |
+> 当前**无活跃转达**。2026-12-24 四项转达（BuildImportDefinition、DataPort 流式续传评估、ExposeGraphqlQuery fail-open、Metrics Funnel/SpecValidator）与 v4.10.193 T2/T3 两项转达均已在框架侧闭环归档；历史索引见框架仓 `../_TKWF/docs/03_扩展模块/历史归档/README.md`，对应闭环证据见各迭代审核报告与 `docs/适配通知/v4.10.189-适配通知.md`、`v4.10.191-适配通知.md`、`v4.10.193-适配通知.md`。
 
 ## 规则
 

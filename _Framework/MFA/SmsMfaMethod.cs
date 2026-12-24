@@ -193,7 +193,9 @@ internal sealed class SmsMfaMethod : DomainServiceBase, IMfaMethod
         //    key 规范（方案 §五决策点3：{policy}:{partitionBy}:{subject}——policy=mfa:sms, partitionBy=user, subject={userId}）
         var limiterKey = $"mfa:sms:user:{userId}";
         var hourWindow = TimeSpan.FromHours(1);
-        if (!_rateLimit.TryAcquire(limiterKey, opt.SmsMaxPerHour, hourWindow, out _))
+        // <=0 按 1 处理（与 WechatCode 同口径——配置 0/负数不得演化为「首次即拒绝」的误导文案）
+        var maxPerHour = Math.Max(1, opt.SmsMaxPerHour);
+        if (!_rateLimit.TryAcquire(limiterKey, maxPerHour, hourWindow, out _))
         {
             var retryAfter = _rateLimit.GetRetryAfter(limiterKey, hourWindow);
             throw new InvalidOperationException($"短信发送过于频繁——请 {Math.Max(1, (int)retryAfter.TotalSeconds)} 秒后重试");

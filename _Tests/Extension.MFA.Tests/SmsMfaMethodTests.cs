@@ -241,6 +241,21 @@ public class SmsMfaMethodTests
         var code = ExtractSmsCode(sender.Messages[^1].Content);
         Assert.True(await host.Mfa.VerifyChallengeAsync(userId, "sms", challenge.ChallengeId, code, ct: ct));
     }
+
+    // ── SmsMaxPerHour <= 0 按 1 处理（与 WechatCode 同口径） ──
+
+    [Fact]
+    public async Task SmsMaxPerHourZero_ClampedTo1_FirstSendAllowed()
+    {
+        // 未夹取时 TryAcquire(0) 首次即拒绝 → Enroll 抛「过于频繁」；夹取后首条放行
+        using var host = MfaTestHost.Create(options: new MfaOptions { SmsMaxPerHour = 0 });
+        var userId = NewUserId();
+
+        var enroll = await host.Mfa.EnrollAsync(userId, "sms", new MfaEnrollContext(Phone: "13900000011"), ct: TestContext.Current.CancellationToken);
+
+        Assert.False(string.IsNullOrWhiteSpace(enroll.EnrollToken));
+        Assert.Equal(1, host.SmsSender.SendCount);
+    }
 }
 
 /// <summary>

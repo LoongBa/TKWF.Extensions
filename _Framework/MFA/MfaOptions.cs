@@ -25,7 +25,7 @@ public class MfaOptions
     /// <summary>验证尝试频控窗口（分钟，默认 5 分钟）。</summary>
     public int VerifyAttemptWindowMinutes { get; set; } = 5;
 
-    /// <summary>短信发码每用户小时上限（默认 5 条——⚠️ 多实例部署内存窗口不跨实例，须外部限流器或单实例，Oracle C8）。</summary>
+    /// <summary>短信发码每用户小时上限（默认 5 条；&lt;=0 时按 1 处理——⚠️ 多实例部署内存窗口不跨实例，须外部限流器或单实例，Oracle C8）。</summary>
     public int SmsMaxPerHour { get; set; } = 5;
 
     /// <summary>恢复码数量（默认 8——Google/ABP 10 码同量级；格式 8 位字母数字去易混淆字符）。</summary>

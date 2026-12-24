@@ -263,7 +263,7 @@ services.TryAddScoped<IMetricResultStore, SalesMetricResultStore>();
 - **自定义计算器全链路验证**：真实 DI（消费方预注册包装 `IMetricCalculatorFactory` + `MetricsExtensionInitializer` TryAdd 不覆盖）+ 生产宿主 `InitializeDiContainer`（`ConfigureExtensions` 先于扩展 `ConfigureServices`）+ 后注册 last-wins。
 - **Funnel 时间缺失行为定案（转达框架）**：定案 = 提供 `timeField` 且参与事件时间 null/不可解析 → 抛 `MetricDefinitionException`（事件收集处；不静默排除/排序）；计算器在主框架 `FunnelConversionCalculator`，扩展组不改主框架 → 已落框架转达（与 `AnalyticsSpecValidator` 未知 status 收紧合并）；**生效待框架组实施/版本**（当前 v4.10.188 仍为置前排序）；测试待框架回执后补。
 - **Dashboard 同源门控**（同批 Dashboard v0.1.3，已 tag `Dashboard/v0.1.3`、本地已部署）：`DashboardSpecFileProvider.LoadMetricsSpec` 复用同 validator/异常（不引 Metrics 扩展项目）。
-- 测试：Metrics 122 + Dashboard 30 全绿（含新增 filter/manifest/全链路测试）；`MetricDefinitionLoaderTests` 行结束健壮性修复。
+- 测试：Metrics 125 + Dashboard 33 全绿（含新增 filter/manifest/全链路测试；合并后全量 L2 3170 通过 / 4 既有跳过 / 0 失败）；`MetricDefinitionLoaderTests` 行结束健壮性修复。
 
 ### V0.2.1+（候选，V0.3.0 已勾销/边界）
 

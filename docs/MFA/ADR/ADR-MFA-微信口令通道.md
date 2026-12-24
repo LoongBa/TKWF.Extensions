@@ -77,16 +77,16 @@
 
 ## 验收（开发方案 §四 摘要）
 
-- [ ] `WechatCodeMfaMethod` 落地：6 位 CSPRNG 口令、SHA256 落库（明文不落库）、TTL 复用、`MarkConsumedIfActiveAsync` 单次消费、并发验证恰一成功
-- [ ] 绑定流 `Enroll → ConfirmEnroll → Disable` 与挑战流 `RequestChallenge → VerifyChallenge` 全流程通过；恢复码返回与 Disable 级联保持既有语义
-- [ ] 发送守卫：TTL 内重发拒绝（文案「微信口令已发送——请 N 秒后重试」，旧码不作废、不覆盖）；小时上限（key `mfa:wechat_code:user:{uid}`，文案含「过于频繁」「N 秒后重试」）；验证频控 key 独立
-- [ ] 失败分级：sender 未注册（`DomainGuardException`）/构造失败（原始异常）→ `MfaMockForbiddenException`（inner 保留原始异常）+ 孤儿挑战清理；未绑定 → `MfaWeChatNotBoundException` 传播 + 清理；上游失败 → `UpstreamServiceException` 传播 + 清理；未配置 → `ServiceNotConfiguredException` 传播 + 清理；取消 → `OperationCanceledException` 传播且孤儿挑战仍被清理（清理用 `CancellationToken.None`）
-- [ ] `AddConstructibleService<IMfaWeChatCodeSender, 实现>()` 生产装配形态经 `User.Use<T>()` 协同解析通过；普通 `TryAddScoped` 形态同样通过
-- [ ] 门控：默认 `Enabled=false` 时 `GetEnabledMethodsAsync` 不含 `wechat_code`、直调 Enroll/ConfirmEnroll/Request/Verify 被拒、Disable 仍允许、Verify 拒绝不消耗频控；开启后显示「微信口令」且 `IsEnabled` 随绑定变化；`totp`/`sms` 零行为变化；`IsMfaEnabledAsync` 口径不变
-- [ ] `SmsProviderKind=None` / 无 `IMfaSmsSender` 场景下 `wechat_code` 全流程独立可用
-- [ ] 新 ADR + 旧 ADR 追加注记 + README/使用指南/manifest 同步；无实体变更（xCodeGen 零重生成）
-- [ ] slnx 构建 0 错误 + `Extension.MFA.Tests` 全绿（新增 19 + 既有回归）
-- [ ] tag `MFA/v0.4.0`（经用户同意）+ 本地 refs 刷新；`gen-catalog.ps1 -Check` 零漂移；审核报告适配状态行
+- [x] `WechatCodeMfaMethod` 落地：6 位 CSPRNG 口令、SHA256 落库（明文不落库）、TTL 复用、`MarkConsumedIfActiveAsync` 单次消费、并发验证恰一成功
+- [x] 绑定流 `Enroll → ConfirmEnroll → Disable` 与挑战流 `RequestChallenge → VerifyChallenge` 全流程通过；恢复码返回与 Disable 级联保持既有语义
+- [x] 发送守卫：TTL 内重发拒绝（文案「微信口令已发送——请 N 秒后重试」，旧码不作废、不覆盖）；小时上限（key `mfa:wechat_code:user:{uid}`，文案含「过于频繁」「N 秒后重试」）；验证频控 key 独立
+- [x] 失败分级：sender 未注册（`DomainGuardException`）/构造失败（原始异常）→ `MfaMockForbiddenException`（inner 保留原始异常）+ 孤儿挑战清理；未绑定 → `MfaWeChatNotBoundException` 传播 + 清理；上游失败 → `UpstreamServiceException` 传播 + 清理；未配置 → `ServiceNotConfiguredException` 传播 + 清理；取消 → `OperationCanceledException` 传播且孤儿挑战仍被清理（清理用 `CancellationToken.None`）
+- [x] `AddConstructibleService<IMfaWeChatCodeSender, 实现>()` 生产装配形态经 `User.Use<T>()` 协同解析通过；普通 `TryAddScoped` 形态同样通过
+- [x] 门控：默认 `Enabled=false` 时 `GetEnabledMethodsAsync` 不含 `wechat_code`、直调 Enroll/ConfirmEnroll/Request/Verify 被拒、Disable 仍允许、Verify 拒绝不消耗频控；开启后显示「微信口令」且 `IsEnabled` 随绑定变化；`totp`/`sms` 零行为变化；`IsMfaEnabledAsync` 口径不变
+- [x] `SmsProviderKind=None` / 无 `IMfaSmsSender` 场景下 `wechat_code` 全流程独立可用
+- [x] 新 ADR + 旧 ADR 追加注记 + README/使用指南/manifest 同步；无实体变更（xCodeGen 零重生成）
+- [x] slnx 构建 0 错误 + `Extension.MFA.Tests` 全绿（微信口令 25 项 + SMS 取消清理回归 1 项 + 既有回归；总计 103）
+- [x] tag `MFA/v0.4.0`（经用户同意）+ 本地 refs 刷新；`gen-catalog.ps1 -Check` 零漂移；审核报告适配状态行
 
 ---
 

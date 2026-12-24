@@ -77,17 +77,17 @@
 
 ## 验收（开发方案 §四 摘要）
 
-- [ ] `WeChatTemplateMessage` record 落地（`Data` 序列化为 `{key:{value}}`；`Url` 空白省略）——请求体 JSON 语义断言通过
-- [ ] `SendTemplateMessageAsync` 正常路径：POST `cgi-bin/message/template/send?access_token=...`，token 经既有 `GetAccessTokenAsync` 缓存；参数预检（无 HTTP 调用）
-- [ ] `errcode=40001/42001` → 清对应 appId token 缓存并重试一次成功；两次仍失败 → `UpstreamServiceException`（`UpstreamName="wechat:template"`，`UpstreamStatusCode` = 微信 errcode），请求恰 2 次
-- [ ] 其它 `errcode≠0` 不重试 → `UpstreamServiceException`（含 errcode/errmsg，不含 token/URL）
-- [ ] 网络异常 / HttpClient 超时 / 非 JSON / 缺 errcode / HTTP 非 2xx → `UpstreamServiceException`（HTTP 非 2xx 时 `UpstreamStatusCode`=HTTP 状态码）；调用方取消 → `OperationCanceledException`
-- [ ] token 获取失败分层：本地凭证未配置（`ResolveAsync` 返回 null）→ `ServiceNotConfiguredException`（503）；已配置但 token 端点 errcode/网络/超时 → `UpstreamServiceException`（502，inner 原异常）；重试期 token 获取失败 → 502 且模板请求恰 1 次（无第三次）
-- [ ] 两种出站形态并存已在 README/ADR 显式记录（内聚型 vs 显式传 token 型）
-- [ ] 异常消息与日志不含 access_token / AppSecret / Data 明文值
-- [ ] 新 ADR 落地 + 旧 ADR 边界收窄注记（旧 ADR 不删）+ README/使用指南/manifest 同步
-- [ ] slnx 构建 0 错误 + `Extension.Federation.WeChat.Tests` 全绿（新增 + 既有回归）
-- [ ] tag `Federation.WeChat/v0.19.0`（经用户同意）+ 本地 refs 刷新；`gen-catalog.ps1 -Check` 零漂移；审核报告适配状态行
+- [x] `WeChatTemplateMessage` record 落地（`Data` 序列化为 `{key:{value}}`；`Url` 空白省略）——请求体 JSON 语义断言通过
+- [x] `SendTemplateMessageAsync` 正常路径：POST `cgi-bin/message/template/send?access_token=...`，token 经既有 `GetAccessTokenAsync` 缓存；参数预检（无 HTTP 调用）
+- [x] `errcode=40001/42001` → 清对应 appId token 缓存并重试一次成功；两次仍失败 → `UpstreamServiceException`（`UpstreamName="wechat:template"`，`UpstreamStatusCode` = 微信 errcode），请求恰 2 次
+- [x] 其它 `errcode≠0` 不重试 → `UpstreamServiceException`（含 errcode/errmsg，不含 token/URL）
+- [x] 网络异常 / HttpClient 超时 / 非 JSON / 缺 errcode / HTTP 非 2xx → `UpstreamServiceException`（HTTP 非 2xx 时 `UpstreamStatusCode`=HTTP 状态码）；调用方取消 → `OperationCanceledException`
+- [x] token 获取失败分层：本地凭证未配置（`ResolveAsync` 返回 null）→ `ServiceNotConfiguredException`（503）；已配置但 token 端点 errcode/网络/超时 → `UpstreamServiceException`（502，inner 原异常）；重试期 token 获取失败 → 502 且模板请求恰 1 次（无第三次）
+- [x] 两种出站形态并存已在 README/ADR 显式记录（内聚型 vs 显式传 token 型）
+- [x] 异常消息不含 access_token / AppSecret / 请求 URL / 响应体 / Data 明文值；响应片段仅脱敏截断后进日志
+- [x] 新 ADR 落地 + 旧 ADR 边界收窄注记（旧 ADR 不删）+ README/使用指南/manifest 同步
+- [x] slnx 构建 0 错误 + `Extension.Federation.WeChat.Tests` 全绿（模板消息 23 项 + 既有回归；总计 179）
+- [x] tag `Federation.WeChat/v0.19.0`（经用户同意）+ 本地 refs 刷新；`gen-catalog.ps1 -Check` 零漂移；审核报告适配状态行
 
 ---
 

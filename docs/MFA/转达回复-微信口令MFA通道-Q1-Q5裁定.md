@@ -3,6 +3,8 @@
 > **日期**：2026-12-24 ｜ **提交方**：TKWF.Extensions（扩展模块组）
 > **回执对象**：DMP-Lite `docs/02-迭代开发/V0.x/微信口令MFA通道-转扩展组.md`
 > **结论**：**Q1–Q5 全部裁定**——归属 `TKWF.Ext.MFA`（复用 `IMfaService` 新增 `Method="wechat_code"`）、投递经 `Federation.WeChat` 模板消息出站 + MFA 消费方端口 `IMfaWeChatCodeSender`；**当前尚未实施**，按纪律先落公开开发方案 + Oracle 两轮评审，再实施 `Federation.WeChat v0.19.0` 与 `MFA v0.4.0`。
+>
+> **✅ 状态更新（2026-12-24 收尾）**：Q1–Q5 已全部落地——`docs/MFA/v0.4.0-微信口令MFA通道-开发方案.md`、`docs/Federation.WeChat/v0.19.0-模板消息出站API-开发方案.md` 经 Oracle R1/R2 PASS WITH CONDITIONS 闭环；生产代码/测试/审核/文档完成；tag `MFA/v0.4.0` + `Federation.WeChat/v0.19.0` 已打并推送、本地 refs 全量刷新（在线 NuGet 未发布）；DMP 侧按 `docs/适配通知/v0.4.0-MFA-微信口令通道-适配通知.md` 自查适配接入。
 > **扩展侧零新建协议/零新建表**；DMP 侧只做 sender 桥接 + 模板配置 + UI 接线。
 
 ---

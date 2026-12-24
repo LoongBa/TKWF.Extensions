@@ -44,6 +44,7 @@ public sealed record CodeBatchStatsDto(
 /// <param name="ExpiredCount">过期统计（Status==0 且 expire_at_utc≤now 码行计数——时间派生）。</param>
 /// <param name="RevokedCount">已吊销统计（Status==3 码行计数）。</param>
 /// <param name="RedeemRate">兑换率（RedeemedCount/GeneratedCount，GeneratedCount=0 为 0——A-6 口径）。</param>
+/// <param name="HasPayload">批次是否携带 payload 模板（v0.5.0——由 <c>PayloadTemplateEncrypted</c> 非空（非 null/空串）派生；列表展示无需解密）。</param>
 public sealed record CodeBatchDto(
     long Id,
     string BatchNo,
@@ -64,7 +65,8 @@ public sealed record CodeBatchDto(
     int PendingCount,
     int ExpiredCount,
     int RevokedCount,
-    double RedeemRate);
+    double RedeemRate,
+    bool HasPayload = false);
 
 /// <summary>
 /// 创建批次请求（v0.3.0 T-0）——通用校验：Name/ProductName/TargetAppId 非空、Quantity∈[1,MaxBatchQuantity(默认5000)]、
@@ -79,6 +81,8 @@ public sealed record CodeBatchDto(
 /// <param name="Quantity">计划数量（1..Options.MaxBatchQuantity 默认 5000）。</param>
 /// <param name="Test">测试批次标记（拒兑策略归消费方兑换编排）。</param>
 /// <param name="CreatedBy">创建人（≤64，透传不做身份校验）。</param>
+/// <param name="PayloadTemplate">批次模板 payload 明文（v0.5.0——统一应用到本批所有生成码；≤<see cref="RedemptionPayloadLimits.MaxChars"/> 字符；
+/// 加密落 <c>PayloadTemplateEncrypted</c> 明文不落库不落日志；空白视为无模板）。</param>
 public sealed record CreateCodeBatchRequest(
     string Name,
     string ProductName,
@@ -88,7 +92,8 @@ public sealed record CreateCodeBatchRequest(
     string? Channel = null,
     int Quantity = 1,
     bool Test = false,
-    string? CreatedBy = null);
+    string? CreatedBy = null,
+    string? PayloadTemplate = null);
 
 /// <summary>
 /// 批次列表过滤（T-2）——状态/渠道/创建时间范围/名称模糊/Test 标记。

@@ -77,4 +77,12 @@ public partial class CodeBatchEntity
 
     [FreeSql.DataAnnotations.Column(Position = 16)]
     public DateTime UpdateTime { get; set; } = DateTime.UtcNow;
+
+    /// <summary>
+    /// 批次模板 payload 密文（v0.5.0——批次创建时传入统一 payload 模板，AES-GCM 单段密文，keyed <c>ISymmetricKeyProvider</c> AuthSurface 键；
+    /// 明文不落库不落日志）；null 或空串 = 无模板。<c>CodeBatchDto.HasPayload</c> 由非空派生（不设物理冗余列）。
+    /// 生成时解密一次并为每张码独立 nonce 重新加密写入码行 <c>PayloadEncrypted</c>（明文不经生成回调/不入日志）。
+    /// </summary>
+    [FreeSql.DataAnnotations.Column(Position = 17, IsNullable = true, StringLength = 4000)]
+    public string? PayloadTemplateEncrypted { get; set; }
 }

@@ -6,11 +6,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Interfaces;
+using TKW.Framework.Domain.KeyManagement;
 using TKW.Framework.Domain.Transactions;
 
 namespace TKWF.Ext.AuthSurface;
@@ -64,6 +66,7 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
 {
     private readonly AuthSurfaceOptions _options;
     private readonly ITransactionManager _transactionManager;
+    private readonly ISymmetricKeyProvider _keys;
     private readonly ILogger<CodeBatchService> _logger;
 
     private CodeBatchEntityDataService? _batchDataService;
@@ -78,10 +81,12 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
         IDomainUser user,
         IOptions<AuthSurfaceOptions> options,
         ITransactionManager transactionManager,
+        [FromKeyedServices(SymmetricKeyProviderKeys.AuthSurface)] ISymmetricKeyProvider keys,
         ILogger<CodeBatchService> logger) : base(user)
     {
         _options = options?.Value ?? new AuthSurfaceOptions();
         _transactionManager = transactionManager ?? throw new ArgumentNullException(nameof(transactionManager));
+        _keys = keys ?? throw new ArgumentNullException(nameof(keys));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -107,6 +112,7 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
             throw new ArgumentException("ValidityDays 须 >0（自然日模板；null=无 grant 语义）", nameof(request.ValidityDays));
         if (request.CreatedBy is { Length: > 64 })
             throw new ArgumentException("创建人超长——上限 64 字符", nameof(request.CreatedBy));
+        RedemptionPayloadLimits.Validate(request.PayloadTemplate, nameof(request.PayloadTemplate));
 
         // BatchNo = B{yyyyMMdd}{4 位随机大写字母数字}（CSPRNG，无模偏差需拒绝重试；同日唯一约束撞（23505）→ 重试再生成，有限 3 次——A-3）
         var now = DateTime.UtcNow;
@@ -129,6 +135,7 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
                 Status = 0,                       // DRAFT
                 Test = request.Test,
                 CreatedBy = string.IsNullOrWhiteSpace(request.CreatedBy) ? null : request.CreatedBy.Trim(),
+                PayloadTemplateEncrypted = string.IsNullOrWhiteSpace(request.PayloadTemplate) ? null : _keys.Encrypt(request.PayloadTemplate),
                 CreateTime = now,
                 UpdateTime = now,
             };
@@ -155,6 +162,11 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
             var head = await BatchDataService.GetByIdAsync(batchId, ct)
                 ?? throw new AuthenticationException(BatchErrorCodes.BatchNotFound);
 
+            // v0.5.0 批次模板 payload：先解密（损坏/密钥不匹配 → CryptographicException fail-loud，未改状态）；循环内逐码独立 nonce 重加密
+            var templatePlain = string.IsNullOrEmpty(head.PayloadTemplateEncrypted)
+                ? null
+                : _keys.Decrypt(head.PayloadTemplateEncrypted);
+
             // CAS 抢占 DRAFT→GENERATING（谓词 status==0 且 GeneratedCount==0——败者=已生成/生成中/已吊销 → 不可编辑）
             if (!await BatchDataService.CasClaimGeneratingAsync(batchId, ct))
                 throw new AuthenticationException(BatchErrorCodes.BatchNotEditable);
@@ -173,6 +185,7 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
                     TargetAppId = head.TargetAppId,
                     Status = 0,                              // Available
                     ExpireAtUtc = head.ExpireAtUtc,          // 继承头有效期
+                    PayloadEncrypted = templatePlain is null ? null : _keys.Encrypt(templatePlain),   // 模板继承（每码独立 nonce）
                     BatchId = batchId,
                     CreateTime = now,
                     UpdateTime = now,
@@ -359,7 +372,8 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
             PendingCount: s.PendingCount,
             ExpiredCount: s.ExpiredCount,
             RevokedCount: s.RevokedCount,
-            RedeemRate: b.GeneratedCount > 0 ? (double)s.RedeemedCount / b.GeneratedCount : 0);
+            RedeemRate: b.GeneratedCount > 0 ? (double)s.RedeemedCount / b.GeneratedCount : 0,
+            HasPayload: !string.IsNullOrEmpty(b.PayloadTemplateEncrypted));
 
     /// <summary>组合多个谓词（AND）——共享单一参数、AndAlso 拼接（避免 Expression.Invoke——FreeSql 表达式翻译兼容性）。</summary>
     private static System.Linq.Expressions.Expression<Func<CodeBatchEntity, bool>> CombineAnd(

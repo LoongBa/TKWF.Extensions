@@ -17,12 +17,13 @@ namespace TKWF.Ext.AuthSurface.Tests;
 /// </summary>
 internal static class AuthSurfaceTestHost
 {
-    /// <summary>AuthSurface 实体（IEntityDAC 读写注册——v0.3.0 + CodeBatchEntity 批次头）。</summary>
+    /// <summary>AuthSurface 实体（IEntityDAC 读写注册——v0.3.0 + CodeBatchEntity 批次头 + v0.5.0 尝试日志）。</summary>
     private static readonly Type[] SurfaceEntityTypes =
     [
         typeof(RedemptionCodeEntity),
         typeof(AuthAppEntity),
         typeof(CodeBatchEntity),
+        typeof(RedemptionAttemptEntity),
     ];
 
     /// <summary>AuthCenter 跨扩展实体（vm 视图 JOIN 基表 + 测试造数——身份锚 / 应用授权底座）。</summary>
@@ -63,6 +64,7 @@ internal static class AuthSurfaceTestHost
         fsql.CodeFirst.SyncStructure<RedemptionCodeEntity>();
         fsql.CodeFirst.SyncStructure<AuthAppEntity>();
         fsql.CodeFirst.SyncStructure<CodeBatchEntity>();
+        fsql.CodeFirst.SyncStructure<RedemptionAttemptEntity>();
         // AuthCenter 表（跨扩展——vm 视图 JOIN 基表；V0.9.0 表名 TKWF_AuthAccount/TKWF_AuthGrant，ADR100）
         fsql.CodeFirst.SyncStructure<AuthAccountEntity>();
         fsql.CodeFirst.SyncStructure<AuthGrantEntity>();

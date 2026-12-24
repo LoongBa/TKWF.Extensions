@@ -9,6 +9,7 @@ using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.KeyManagement;
+using TKW.Framework.Domain.Transactions;
 using TKW.Framework.Utility.RateLimitChecks;
 
 namespace TKWF.Ext.AuthSurface;
@@ -26,7 +27,7 @@ public interface IRedemptionCommandService : IDomainService
     /// <b>绝对 UTC 瞬间</b>覆盖（<c>ExpireAtUtc = expireAtUtc ?? (validity 映射)</c>）；两者同传互斥校验抛 <see cref="ArgumentException"/>。</para>
     /// <para>v0.2.0 核验场景：<paramref name="payload"/> 为<b>核验业务信息明文</b>（如购买人信息/权益明细 JSON——运营侧传入），
     /// 门面经 keyed <see cref="ISymmetricKeyProvider"/> AES-GCM 加密落 <c>PayloadEncrypted</c>——<b>明文不落库</b>；
-    /// null = 无附加信息（兼容 v0.1.0 调用）。<b>payload 长度上限 2800 字符</b>（密文列 VARCHAR(4000) 容量保障），超限抛 <see cref="ArgumentException"/>。</para>
+    /// null = 无附加信息（兼容 v0.1.0 调用）。<b>payload 容量上限 ≤2800 字符且 UTF-8 字节数 ≤2800</b>（密文列 VARCHAR(4000) 容量保障；<see cref="RedemptionPayloadLimits"/>），超限抛 <see cref="ArgumentException"/>。</para>
     /// <para>运营侧调用（装配层管理员上下文；v0.2.0 批次管理端/权限控制）。</para>
     /// </summary>
     Task<string> CreateCodeAsync(string productName, string targetAppId, TimeSpan? validity = null, CancellationToken ct = default, string? payload = null, DateTime? expireAtUtc = null);
@@ -53,12 +54,10 @@ public interface IRedemptionCommandService : IDomainService
 [DiContractIgnore]
 internal sealed class RedemptionCommandService : DomainServiceBase, IRedemptionCommandService
 {
-    /// <summary>payload 最大长度（字符）——密文列 VARCHAR(4000) 容量保障（ASCII 2800 字符 + nonce/tag 全密文 base64 约 3740 ≤ 4000）。</summary>
-    private const int MaxPayloadChars = 2800;
-
     private readonly AuthSurfaceOptions _options;
     private readonly IRateLimitCheck _rateLimitCheck;
     private readonly ISymmetricKeyProvider _keys;
+    private readonly ITransactionManager _transactionManager;
     private readonly ILogger<RedemptionCommandService> _logger;
 
     private RedemptionCodeEntityDataService? _codeDataService;
@@ -67,16 +66,21 @@ internal sealed class RedemptionCommandService : DomainServiceBase, IRedemptionC
     private CodeBatchEntityDataService? _batchDataService;
     private CodeBatchEntityDataService BatchDataService => _batchDataService ??= User.Use<CodeBatchEntityDataService>();
 
+    private RedemptionAttemptEntityDataService? _attemptDataService;
+    private RedemptionAttemptEntityDataService AttemptDataService => _attemptDataService ??= User.Use<RedemptionAttemptEntityDataService>();
+
     public RedemptionCommandService(
         IDomainUser user,
         IOptions<AuthSurfaceOptions> options,
         IRateLimitCheck rateLimitCheck,
         [FromKeyedServices(SymmetricKeyProviderKeys.AuthSurface)] ISymmetricKeyProvider keys,
+        ITransactionManager transactionManager,
         ILogger<RedemptionCommandService> logger) : base(user)
     {
         _options = options?.Value ?? new AuthSurfaceOptions();
         _rateLimitCheck = rateLimitCheck ?? throw new ArgumentNullException(nameof(rateLimitCheck));
         _keys = keys ?? throw new ArgumentNullException(nameof(keys));
+        _transactionManager = transactionManager ?? throw new ArgumentNullException(nameof(transactionManager));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -90,9 +94,8 @@ internal sealed class RedemptionCommandService : DomainServiceBase, IRedemptionC
         if (validity is not null && expireAtUtc is not null)
             throw new ArgumentException("validity（相对时长）与 expireAtUtc（绝对 UTC）互斥——同传二义", nameof(expireAtUtc));
 
-        // payload 上限 2800 字符——密文列 VARCHAR(4000) 容量保障（ASCII 2800 字符 → base64(nonce‖cipher‖tag) 约 3740 ≤ 4000）
-        if (payload is { Length: > MaxPayloadChars })
-            throw new ArgumentException($"兑换码附加信息 payload 超长——上限 {MaxPayloadChars} 字符", nameof(payload));
+        // payload 容量上限（单源 RedemptionPayloadLimits：≤2800 字符且 UTF-8 字节数 ≤2800——密文列 VARCHAR(4000) 容量保障）
+        RedemptionPayloadLimits.Validate(payload, nameof(payload));
 
         var code = RedemptionCodeGenerator.Generate();
         var now = DateTime.UtcNow;
@@ -124,16 +127,19 @@ internal sealed class RedemptionCommandService : DomainServiceBase, IRedemptionC
         var maxAttempts = _options.RedemptionAttemptMaxAttempts;
 
         // 频控前置（只读拦截——GetRemaining 不计数，防有效兑换误计；窗口满 → 所有尝试被拒直到滑出，对齐 MFA 频控语义）
+        // v0.5.0：频控拒绝不落尝试日志行（避免拒绝路径成为无界写入放大面）
         if (_rateLimitCheck.GetRemaining(key, maxAttempts, window) <= 0)
             throw new AuthenticationException(RedemptionErrorCodes.TooManyAttempts);
 
         var hash = RedemptionCodeGenerator.Hash(codeInput);
+        var hashPrefix = RedemptionCodeGenerator.HashPrefix(codeInput);
         var code = await CodeDataService.GetByCodeHashAsync(hash, ct);
 
         // 无效码——TryAcquire 计入一次失败（防批量枚举爆破）；成功兑换不计数（不污染窗口）
         if (code is null)
         {
             _rateLimitCheck.TryAcquire(key, maxAttempts, window, out _);
+            await LogFailedAttemptAsync(userId, hashPrefix, null, RedemptionAttemptResults.CodeInvalid, ct);
             throw new AuthenticationException(RedemptionErrorCodes.CodeInvalid);
         }
 
@@ -141,30 +147,54 @@ internal sealed class RedemptionCommandService : DomainServiceBase, IRedemptionC
         if (code.Status == 1)
         {
             _rateLimitCheck.TryAcquire(key, maxAttempts, window, out _);
+            await LogFailedAttemptAsync(userId, hashPrefix, code.Id, RedemptionAttemptResults.CodeUsed, ct);
             throw new AuthenticationException(RedemptionErrorCodes.CodeUsed);
         }
         if (code.Status == 3)
         {
             _rateLimitCheck.TryAcquire(key, maxAttempts, window, out _);
+            await LogFailedAttemptAsync(userId, hashPrefix, code.Id, RedemptionAttemptResults.RedemptionCodeRevoked, ct);
             throw new AuthenticationException(RedemptionErrorCodes.RedemptionCodeRevoked);
         }
         if (code.Status == 2 || code.ExpireAtUtc is { } exp && exp <= DateTime.UtcNow)
         {
             if (code.Status != 2) await CodeDataService.MarkExpiredAsync(code.Id, ct);
             _rateLimitCheck.TryAcquire(key, maxAttempts, window, out _);
+            await LogFailedAttemptAsync(userId, hashPrefix, code.Id, RedemptionAttemptResults.CodeExpired, ct);
             throw new AuthenticationException(RedemptionErrorCodes.CodeExpired);
         }
 
-        // CAS 原子兑换（谓词含 Status=0 且未过期——过期/并发天然拒绝）
+        // CAS 原子兑换（谓词含 Status=0 且未过期——过期/并发天然拒绝）+ 尝试日志同事务（v0.5.0：成功改状态必须留审计，
+        // 失败回滚码状态；失败分支日志为观测设施——写失败保留原业务错误码 + Error 日志）
         var redeemedAt = DateTime.UtcNow;
-        var ok = await CodeDataService.RedeemCodeAsync(code.Id, userId, redeemedAt, ct);
+        bool ok;
+        using (var scope = await _transactionManager.BeginAsync(ct: ct))
+        {
+            ok = await CodeDataService.RedeemCodeAsync(code.Id, userId, redeemedAt, ct);
+            if (ok)
+            {
+                await AttemptDataService.AppendAsync(new RedemptionAttemptEntity
+                {
+                    UserId = userId,
+                    CodeHashPrefix = hashPrefix,
+                    CodeId = code.Id,
+                    Result = RedemptionAttemptResults.Redeemed,
+                    AttemptedAtUtc = redeemedAt,
+                }, ct);
+                await scope.CommitAsync(ct);
+            }
+        }
         if (!ok)
         {
             // CAS 败者——重查判定（并发双兑/刚过期/刚吊销；v0.3.0 T-3 三分：Used / Revoked / Expired）
             var fresh = await CodeDataService.GetByCodeHashAsync(hash, ct);
             _rateLimitCheck.TryAcquire(key, maxAttempts, window, out _);
-            throw fresh is { Status: 1 } ? new AuthenticationException(RedemptionErrorCodes.CodeUsed)
-                : fresh is { Status: 3 } ? new AuthenticationException(RedemptionErrorCodes.RedemptionCodeRevoked)
+            var result = fresh is { Status: 1 } ? RedemptionAttemptResults.CodeUsed
+                : fresh is { Status: 3 } ? RedemptionAttemptResults.RedemptionCodeRevoked
+                : RedemptionAttemptResults.CodeExpired;
+            await LogFailedAttemptAsync(userId, hashPrefix, fresh?.Id, result, ct);
+            throw result == RedemptionAttemptResults.CodeUsed ? new AuthenticationException(RedemptionErrorCodes.CodeUsed)
+                : result == RedemptionAttemptResults.RedemptionCodeRevoked ? new AuthenticationException(RedemptionErrorCodes.RedemptionCodeRevoked)
                 : new AuthenticationException(RedemptionErrorCodes.CodeExpired);
         }
 
@@ -186,6 +216,30 @@ internal sealed class RedemptionCommandService : DomainServiceBase, IRedemptionC
             Payload: DecryptPayload(code),     // 核验业务信息明文取回（库中仅存密文——人工/自动核验）
             BatchNo: batchNo,
             ValidityDays: validityDays);
+    }
+
+    /// <summary>
+    /// 失败路径尝试日志写入（v0.5.0）：观测设施失败不掩盖原始业务错误码——写失败记 Error 日志后返回，
+    /// 调用方继续抛原 <see cref="AuthenticationException"/>；成功路径日志在 CAS 所在事务内原子提交。
+    /// </summary>
+    private async Task LogFailedAttemptAsync(
+        string userId, string codeHashPrefix, long? codeId, string result, CancellationToken ct)
+    {
+        try
+        {
+            await AttemptDataService.AppendAsync(new RedemptionAttemptEntity
+            {
+                UserId = userId,
+                CodeHashPrefix = codeHashPrefix,
+                CodeId = codeId,
+                Result = result,
+                AttemptedAtUtc = DateTime.UtcNow,
+            }, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "兑换尝试日志写入失败（保留原业务错误）| Result={Result} | UserId={UserId}", result, userId);
+        }
     }
 
     /// <summary>

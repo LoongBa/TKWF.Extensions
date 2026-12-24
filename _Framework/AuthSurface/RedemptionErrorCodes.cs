@@ -21,3 +21,25 @@ public static class RedemptionErrorCodes
     /// <summary>兑换尝试频控超限（窗口内无效码尝试超上限）。</summary>
     public const string TooManyAttempts = "REDEMPTION_TOO_MANY_ATTEMPTS";
 }
+
+/// <summary>
+/// 兑换尝试日志结果常量（v0.5.0）——与 <see cref="RedemptionErrorCodes"/> 同源（失败态直接取错误码字面量，成功态 <see cref="Redeemed"/>），
+/// 禁止另立第二套结果词汇。频控拒绝（<see cref="RedemptionErrorCodes.TooManyAttempts"/>）不落日志行（防拒绝路径写入放大）。
+/// </summary>
+public static class RedemptionAttemptResults
+{
+    /// <summary>兑换成功（Status 翻转 Redeemed）。</summary>
+    public const string Redeemed = "REDEEMED";
+
+    /// <summary>无效兑换码（对齐 <see cref="RedemptionErrorCodes.CodeInvalid"/>）。</summary>
+    public const string CodeInvalid = RedemptionErrorCodes.CodeInvalid;
+
+    /// <summary>已兑换（对齐 <see cref="RedemptionErrorCodes.CodeUsed"/>）。</summary>
+    public const string CodeUsed = RedemptionErrorCodes.CodeUsed;
+
+    /// <summary>已过期（对齐 <see cref="RedemptionErrorCodes.CodeExpired"/>）。</summary>
+    public const string CodeExpired = RedemptionErrorCodes.CodeExpired;
+
+    /// <summary>已吊销（对齐 <see cref="RedemptionErrorCodes.RedemptionCodeRevoked"/>）。</summary>
+    public const string RedemptionCodeRevoked = RedemptionErrorCodes.RedemptionCodeRevoked;
+}

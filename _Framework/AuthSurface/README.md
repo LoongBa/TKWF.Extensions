@@ -1,6 +1,6 @@
 # TKWF.Ext.AuthSurface
 
-> TKWF 扩展：**授权面**——口令兑换体系（code/redemption/grant/batch + 批次管理端 v0.3.0）+ 我的应用聚合 + 授权快照候选。**V0.4.0（2026-12-01）**：兑换历史视图投影批次列 `BatchNo`/`ValidityDays`（LEFT JOIN `TKWF_CodeBatch`）+ `GetRedemptionStatsAsync(fromUtc,toUtc,ct)` 时间窗统计（半开区间、SQL COUNT 下推）；非破坏性加性迭代，生产视图须先 re-run ViewSql 再换 DLL。
+> TKWF 扩展：**授权面**——口令兑换体系（code/redemption/grant/batch + 批次管理端 v0.3.0）+ 我的应用聚合。**V0.5.0（2026-12-24）**：v0.4.0 剩余候选收口——批次模板 payload（`PayloadTemplateEncrypted` 列 + `HasPayload` 派生）、兑换尝试日志持久化（`TKWF_RedemptionAttempt` + `IRedemptionAttemptLogService`）、频控分布式接入文档 + DI 覆盖测试、边界关闭（授权快照/verify、原生管理端点、CSV、匿名兑换、Redis）。**V0.4.0（2026-12-01）**：兑换历史视图投影批次列 `BatchNo`/`ValidityDays` + `GetRedemptionStatsAsync` 时间窗统计；生产视图须先 re-run ViewSql 再换 DLL。
 > **数据属主** = 兑换/授权记录（非账号）——行级身份引用一律 `AuthAccount.UId`（前置裁定 P4 白名单）。
 > **✅ UserCenter 退役（2026-10-08）**：UserCenter 独立扩展已完整删除——兑换/应用查询唯一通道 = 本扩展自有门面（跨扩展 VEntity `TKWFV_UserRedemptionHistory`/`TKWFV_UserApps`）；DTO（`RedemptionRecordDto`/`UserAppDto`）归本扩展主包（`Contracts/AuthSurfaceDtos.cs`）。原"P2 FREEZE（不实现 UserCenter Source 契约）"已随 UserCenter 删除完结——无契约可 Freeze。
 > **分发形态：自包含型**（框架 A6 裁定，v4.10.122；G17A §7.8 / G17B §10.2）——零跨扩展契约消费，DTO 归主包 `Contracts/`；终端应用**单包引用**。本扩展**不存在也未创建** `*.Abstractions` 契约包（非分发缺口）；升格契约型须待真实跨扩展消费方出现后再抽契约包，禁止先建空 Abstractions。**2026-12-23 复核 EduPlatform T-21 / F-06 确认维持本裁定**（不补契约包；消费方单包引用 + `User.Use<门面>()`，无需 stand-in；裁定见 `docs/授权面/ADR/ADR-AuthSurface-分发形态自包含型.md`）。
@@ -10,9 +10,9 @@
 | 项 | 说明 |
 |----|------|
 | 包名 | `TKWF.Ext.AuthSurface` |
-| 版本 | V0.1.0（独立起点——2026-10-07 立项，Oracle4 评审 PASS WITH CONDITIONS）+ **v0.2.0（兑换码附加信息——核验场景，2026-10-10 已发布）** + **v0.1.1（UserCenter 退役——DTO 归主包）** + **v0.2.1（软禁用——视图 IsEnabled 投影 + NULL 视同启用，已发布 tag）** + **V0.3.0（批次管理端 + 码侧契约——T-0~T-8：`CodeBatch` 批次域 / BatchId 列 / Revoked 状态 / expireAt 参数 / 按明文读码 / 分页 / payload 解密；AuthCenter `RecordGrantAsync` 泛化协同；已含于 v0.3.1 发布）** + **v0.3.1（批次查询性能整改——分组统计 `GroupByAsync` 单查询 + 明细分页 SQL 下推；CPM lockstep 4.10.121（框架 GroupByAsync 整键排序 NRE 修复响应）；2026-11-17 已发布）** |
+| 版本 | V0.1.0（独立起点）+ **v0.2.0（兑换码附加信息）** + **v0.1.1（UserCenter 退役）** + **v0.2.1（软禁用）** + **V0.3.0/V0.3.1（批次管理端 + 码侧契约 + SQL 下推整改，tag `AuthSurface/v0.3.1`）** + **V0.4.0（视图批次列投影 + 时间窗兑换统计，tag `AuthSurface/v0.4.0`）** + **V0.5.0（候选收口：批次模板 payload / 尝试日志持久化 / 频控文档与 DI 测试 / 边界关闭，2026-12-24）** |
 | 依赖 | `TKWF.Domain`（CPM）+ `TKWF.Utility`（v4.10.67 `IRateLimitCheck` 点检查原语——兑换频控）+ `TKWF.CodeGeneration`（SG1 纯 Analyzer）+ FreeSql——**DTO 归本扩展主包**（`Contracts/AuthSurfaceDtos.cs`：`RedemptionRecordDto`/`UserAppDto`，零跨扩展契约依赖） |
-| 数据 | 表 `TKWF_RedemptionCode` + `TKWF_AuthApp`（本扩展）；视图 `TKWFV_UserRedemptionHistory`/`TKWFV_UserApps`（跨扩展 JOIN AuthCenter `TKWF_AuthAccount`/`TKWF_AuthGrant`——视图归本扩展，P3） |
+| 数据 | 表 `TKWF_RedemptionCode` + `TKWF_CodeBatch` + `TKWF_AuthApp` + **`TKWF_RedemptionAttempt`（V0.5.0）**；视图 `TKWFV_UserRedemptionHistory`/`TKWFV_UserApps`（跨扩展 JOIN AuthCenter `TKWF_AuthAccount`/`TKWF_AuthGrant`——视图归本扩展，P3） |
 | 边界 | **零扩展间实现依赖**（ViewSql 字符串跨扩展引用 AuthCenter 表名，无代码引用——L2 零 TKWF0022） |
 
 ## 架构分层
@@ -20,14 +20,16 @@
 ```
 IRedemptionCommandService / RedemptionCommandService    # 兑换写入门面（创建码/兑换——CAS 原子 + 频控）
 IRedemptionQueryService / RedemptionQueryService        # 兑换历史查询门面（P2 FREEZE 自有门面）+ V0.3.0 读码/payload/分页
-ICodeBatchService / CodeBatchService                    # V0.3.0 批次管理门面（创建/生成回调/删除/列表统计/明细/整批与单码吊销）
+ICodeBatchService / CodeBatchService                    # V0.3.0 批次管理门面（创建/生成回调/删除/列表统计/明细/整批与单码吊销；V0.5.0 模板 payload）
+IRedemptionAttemptLogService / RedemptionAttemptLogService  # V0.5.0 尝试日志门面（审计分页查询 + 保留期清理）
 IUserAppsQueryService / UserAppsQueryService            # 我的应用查询门面（跨扩展视图读模型）
 IAuthAppService / AuthAppService                        # 应用目录管理门面（"我的应用" AppName 来源）
 ├── RedemptionCodeEntityDataService                     # SG1 DataService（生成/查询/CAS 原子兑换/惰性过期/吊销）
 ├── CodeBatchEntityDataService                          # V0.3.0 SG1 DataService（批次 CAS 抢占/落定/回滚/删除）
 ├── AuthAppEntityDataService                            # SG1 DataService（目录 AppId 唯一）
 ├── UserRedemptionHistoryViewDataService                # VEntity 只读 DataService（跨扩展视图）
-└── UserAppsViewDataService                             # VEntity 只读 DataService（跨扩展视图）
+├── UserAppsViewDataService                             # VEntity 只读 DataService（跨扩展视图）
+└── RedemptionAttemptEntityDataService                  # V0.5.0 SG1 DataService（尝试日志追加/分页/按时间窗批删）
 
 IRateLimitCheck（v4.10.67 点检查原语——MemoryRateLimitCheck fallback）  # 兑换尝试频控（防无效码爆破）
 RedemptionCodeGenerator                               # 兑换码生成器（CSPRNG + 脱敏 + SHA256 哈希——明文不落库）
@@ -55,6 +57,9 @@ RedemptionErrorCodes / BatchErrorCodes                # 兑换/批次业务错�
 | `ICodeBatchService.CreateBatchAsync(request)` | 创建批次（DRAFT）；通用校验（Name/ProductName/TargetAppId 非空、Quantity 1..`MaxBatchQuantity`、ExpireAtUtc 晚于 now、Channel≤100、ValidityDays>0）；BatchNo=`B{yyyyMMdd}{4 随机}`（`RandomNumberGenerator.GetInt32` 无偏，唯一冲突重试 ≤3 次） |
 | `ICodeBatchService.GenerateBatchAsync(batchId, onPlainCode, ct)` | **生成即导出（回调主方案）**：CAS 抢占 DRAFT→GENERATING（谓词 `Status==0 && GeneratedCount==0`，败者 `BATCH_NOT_EDITABLE`）→ 逐码生成并经 `onPlainCode(明文, ct)` 一次性回调（门面不缓存/不落库/不落日志）→ 全量成功落 GENERATED + GeneratedCount + ExportedAtUtc；**回调异常/ct 取消 → 整体回滚 DRAFT**（已流出明文作废）；**同事务 CAS** ⇒ 进程崩溃 DB 回滚自然回 DRAFT 可重试 |
 | `ICodeBatchService.DeleteBatchAsync(batchId)` | 仅 DRAFT 物理删除（DRAFT 无码）；非 DRAFT → `BATCH_NOT_EDITABLE`；不存在 → `BATCH_NOT_FOUND` |
+| `ICodeBatchService.CreateBatchAsync` 的 `PayloadTemplate`（V0.5.0） | 创建批次可带统一 payload 模板（≤2800 字符且 UTF-8 字节数 ≤2800，超限 `ArgumentException`；空白视为无模板）——经 keyed `ISymmetricKeyProvider`（AuthSurface 键）AES-GCM 加密落 `CodeBatchEntity.PayloadTemplateEncrypted`（VARCHAR(4000) NULL，Position 17）；**明文不落库/不落日志**。`CodeBatchDto.HasPayload` 由 `PayloadTemplateEncrypted` 非空派生（无 DB 列）。生成时解密模板一次、逐码独立 nonce 加密写入 `RedemptionCodeEntity.PayloadEncrypted`；解密失败 fail-loud 回滚 DRAFT |
+| `IRedemptionAttemptLogService.GetAttemptsAsync(filter, page, pageSize, ct)`（V0.5.0） | 尝试日志审计分页（filter：UserId/CodeId/Result/CodeHashPrefix/FromUtc/ToUtc；pageSize 截断 ≤100；倒序；`CodeHashPrefix` = 输入码 SHA256 前 16 位小写 hex——**不落明文/完整哈希**） |
+| `IRedemptionAttemptLogService.PurgeExpiredAttemptsAsync(ct)`（V0.5.0） | 按 `RedemptionAttemptRetentionDays`（默认 90；≤0 禁用返回 0）分批删除过期日志（每批 500 条 id 批删循环）；扩展不内建调度器，消费方周期调度 |
 | `ICodeBatchService.GetBatchesAsync(filter, page, pageSize)` | 批次列表 + **每批聚合统计单查询**（v0.3.1：`AggregateGroupByAsync (BatchId,Status,时间派生过期)` 复合键 SQL GROUP BY 全下推——替代 v0.3.0 N+1 逐批全量拉取；v4.10.187 迁 ORM 中性 API `TKW.Framework.Domain.Query`；filter：状态/渠道/创建时间/名称模糊/Test；pageSize 截断 ≤100） |
 | `ICodeBatchService.GetBatchAsync(batchId)` | 详情 + 统计 + 派生 `PartialRevoked`（`Status==GENERATED && RevokedCount>0 && 待兑+过期>0`） |
 | `ICodeBatchService.GetBatchCodesAsync(batchId, page, pageSize, status?)` | 券明细分页（仅掩码/状态/归属/时间——**明文不出现**；越界=空页；v0.3.1：SQL 分页下推 `skip/take` + `CountAsync` 计数——替代 v0.3.0 全量取内存分页） |
@@ -90,10 +95,11 @@ RedemptionErrorCodes / BatchErrorCodes                # 兑换/批次业务错�
 | `SecretEncryptionKeyPath` | `null` | **v0.2.0 核验场景**——附加信息（核验业务信息）AES-GCM 密钥文件路径（keyed `ISymmetricKeyProvider`，键 AuthSurface；生产缺密钥 fail-fast / 开发随机兜底） |
 | `IsProduction` | `true` | **v0.2.0 核验场景**——生产模式（true=缺密钥拒绝启动，禁 dev 随机兜底；开发置 false） |
 | `MaxBatchQuantity` | `5000` | **V0.3.0**——单批计划数量上限（通用校验；业务白名单如 `{7,30,90,365}` 归消费方） |
+| `RedemptionAttemptRetentionDays` | `90` | **V0.5.0**——兑换尝试日志保留天数（领域节 `TKWF:AuthSurface`；`<=0` 禁用清理；扩展不内建调度器） |
 
-频控实现：框架 `IRateLimitCheck` 点检查原语（v4.10.67——`MemoryRateLimitCheck` fallback 经 `TryAddSingleton`；R2 `SqlCountRateLimitCheck`（RateLimiting 扩展）落地后可替换，TryAdd 语义）。key 规范化 `redemption:redeem:{userId}`；流程 = 前置只读 `GetRemaining <= 0` 拦截（不计数）→ 无效路径 `TryAcquire` 计失败 → 成功兑换不计数。
+频控实现：框架 `IRateLimitCheck` 点检查原语（v4.10.67——`MemoryRateLimitCheck` fallback 经 `TryAddSingleton`）。**分布式频控接线（V0.5.0 文档收口）**：消费方注册 `services.AddSingleton<IRateLimitCheck, SqlCountRateLimitCheck>()`（RateLimiting v0.3.0，跨实例 DB 计数表，与 AuthSurface 同库）显式覆盖内存 fallback——**须 AddSingleton 而非 TryAdd**（避免 `TryAdd` 顺序落败）；Redis 无内置实现，保留 `IRateLimitCheck` 抽象由消费方/后续 Provider 接入。key 规范化 `redemption:redeem:{userId}`；流程 = 前置只读 `GetRemaining <= 0` 拦截（不计数、不写尝试日志）→ 无效路径 `TryAcquire` 计失败（写尝试日志）→ 成功兑换不计数（写 `REDEEMED` 日志，CAS + 日志同事务）。
 
-> **v0.2.0 核验场景（兑换码附加信息）**：`CreateCodeAsync(payload:)` 传入核验业务信息明文 → 门面加密落库（`PayloadEncrypted` AES-GCM 单段 base64(nonce‖cipher‖tag)，`AeadEncryptionUtil` 规范格式）→ `RedeemAsync` 兑换时解密取回（`RedemptionRecordDto.Payload`）。核验方式（人工核验——核销人出示码比对附带信息 / 自动核验——系统校验附带信息匹配）由业务层决定；核验业务信息含 PII（购买人信息）必须走加密路径，明文不落库。兑换历史读模型（`TKWFV_UserRedemptionHistory`）**不含 payload 列**——核验信息仅在兑换时一次性取回（历史列表不重复展示核验信息）。**payload 容量上限 2800 字符**（`PayloadEncrypted` 密文列 VARCHAR(4000) 保障——ASCII 2800 字符加密后 base64 约 3740 ≤ 4000；超限 `CreateCodeAsync` 抛 `ArgumentException`）。
+> **v0.2.0 核验场景（兑换码附加信息）**：`CreateCodeAsync(payload:)` 传入核验业务信息明文 → 门面加密落库（`PayloadEncrypted` AES-GCM 单段 base64(nonce‖cipher‖tag)，`AeadEncryptionUtil` 规范格式）→ `RedeemAsync` 兑换时解密取回（`RedemptionRecordDto.Payload`）。核验方式（人工核验——核销人出示码比对附带信息 / 自动核验——系统校验附带信息匹配）由业务层决定；核验业务信息含 PII（购买人信息）必须走加密路径，明文不落库。兑换历史读模型（`TKWFV_UserRedemptionHistory`）**不含 payload 列**——核验信息仅在兑换时一次性取回（历史列表不重复展示核验信息）。**payload 容量上限 ≤2800 字符且 UTF-8 字节数 ≤2800**（`RedemptionPayloadLimits.MaxChars`/`MaxUtf8Bytes`/`Validate` 单源；`PayloadEncrypted` 密文列 VARCHAR(4000) 保障——base64(nonce 12+cipher N+tag 16) = 4*ceil((N+28)/3)，N≤2800 时 ≤3772 ≤ 4000；多字节字符受字节上限更紧约束；超限 `CreateCodeAsync` 抛 `ArgumentException`）。
 
 ## 约束与语义
 
@@ -131,7 +137,7 @@ public class RedeemService : DomainServiceBase
 }
 ```
 
-三钩子自动接线。DI 注册形态：5 门面 `AddConstructibleService`（接口守卫工厂 + 实现 throw-factory——域作用域外解析抛；V0.3.0 增 `ICodeBatchService`）；实体/VEntity DataService SG1/ADR61 自动注册（Initializer 零手动）；`IRateLimitCheck` `TryAddSingleton<IRateLimitCheck, MemoryRateLimitCheck>`（v4.10.67 fallback——未启用 RateLimiting 扩展时频控不消失）。
+三钩子自动接线。DI 注册形态：6 门面 `AddConstructibleService`（接口守卫工厂 + 实现 throw-factory——域作用域外解析抛；V0.3.0 增 `ICodeBatchService`；V0.5.0 增 `IRedemptionAttemptLogService`）；实体/VEntity DataService SG1/ADR61 自动注册（Initializer 零手动）；`IRateLimitCheck` `TryAddSingleton<IRateLimitCheck, MemoryRateLimitCheck>`（v4.10.67 fallback——未启用 RateLimiting 扩展时频控不消失）。
 
 ## 数据模型
 
@@ -146,7 +152,12 @@ TKWF_CodeBatch(id BIGINT PK, batch_no VARCHAR(32) UNIQUE, name VARCHAR(100), pro
                target_app_id VARCHAR(100), validity_days INT NULL, expire_at_utc DATETIME NULL,
                channel VARCHAR(100) NULL, quantity INT, generated_count INT,
                status INT,                                     -- 0 DRAFT / 1 GENERATING / 2 GENERATED / 3 REVOKED（PARTIAL_REVOKED 派生不落库）
-               test BOOLEAN, exported_at_utc DATETIME NULL, created_by VARCHAR(64) NULL, create_time, update_time)   -- V0.3.0 批次头
+               test BOOLEAN, exported_at_utc DATETIME NULL, created_by VARCHAR(64) NULL,
+               payload_template_encrypted VARCHAR(4000) NULL,   -- V0.5.0 批次模板密文（AES-GCM；HasPayload 由此派生）
+               create_time, update_time)
+TKWF_RedemptionAttempt(id BIGINT PK IDENTITY, user_id VARCHAR(32) NOT NULL, code_hash_prefix VARCHAR(16) NOT NULL,
+                       code_id BIGINT NULL, result VARCHAR(32) NOT NULL, attempted_at_utc DATETIME NOT NULL)
+                                                                    -- V0.5.0 兑换尝试日志（单时间戳 AttemptedAtUtc，无 CreateTime/UpdateTime）
 TKWF_AuthApp(id BIGINT PK, app_id VARCHAR(100) UNIQUE, app_name VARCHAR(100), icon VARCHAR(512) NULL,
              is_enabled BOOLEAN, create_time, update_time)
 -- 视图（跨扩展——生产 DBA 手动建，依赖 AuthCenter 表）
@@ -156,8 +167,8 @@ TKWFV_UserApps               = TKWF_AuthGrant INNER JOIN TKWF_AuthAccount (UserI
                               -- v0.2.1：SELECT 末尾投影 a."IsEnabled"（LEFT JOIN 未命中 = NULL，软禁用排除在 DataService——NULL 视同启用）
 ```
 
-- 索引：`TKWFIX_RedemptionCode_CodeHash`（唯一——一码一兑）/ `TKWFIX_RedemptionCode_BatchId`（非唯一——按批查码）/ `TKWFIX_CodeBatch_BatchNo`（唯一）/ `TKWFIX_AuthApp_AppId`（唯一）。
-- 生产建表：框架 `SyncTables` 托管本扩展表（ADR49）；**视图生产需 DBA 手动执行 ViewSql**（依赖扩展表清单见使用指南 §六）。**⚠️ V0.4.0 视图改列部署顺序**：DBA **必须先**重执行 `CREATE OR REPLACE VIEW` 加载 `BatchNo`/`ValidityDays`，**再**换装新 refs DLL——反序则旧视图 + 新实体映射导致 `SELECT` 列不存在。
+- 索引：`TKWFIX_RedemptionCode_CodeHash`（唯一——一码一兑）/ `TKWFIX_RedemptionCode_BatchId`（非唯一——按批查码）/ `TKWFIX_CodeBatch_BatchNo`（唯一）/ `TKWFIX_AuthApp_AppId`（唯一）；**V0.5.0**：`TKWFIX_RedemptionAttempt_Time`（`AttemptedAtUtc`）/ `TKWFIX_RedemptionAttempt_User_Time`（`UserId, AttemptedAtUtc`）/ `TKWFIX_RedemptionAttempt_CodeId`（`CodeId`）。
+- 生产建表：框架 `SyncTables` 托管本扩展表（ADR49）；**视图生产需 DBA 手动执行 ViewSql**（依赖扩展表清单见使用指南 §六）。**V0.5.0 加列/新表**：`TKWF_CodeBatch` 加 `payload_template_encrypted VARCHAR(4000) NULL`；新建 `TKWF_RedemptionAttempt` 表 + 3 索引（DDL 见使用指南 §六与 v0.5.0 适配通知）；**无 ViewSql 变更**、无 AuthCenter 契约变更。**⚠️ V0.4.0 视图改列部署顺序**：DBA **必须先**重执行 `CREATE OR REPLACE VIEW` 加载 `BatchNo`/`ValidityDays`，**再**换装新 refs DLL——反序则旧视图 + 新实体映射导致 `SELECT` 列不存在。
 
 ## 与认证中心 / 用户中心划界
 
@@ -166,9 +177,9 @@ TKWFV_UserApps               = TKWF_AuthGrant INNER JOIN TKWF_AuthAccount (UserI
 | `TKWF.Ext.AuthCenter`（V0.9.0 重构中） | 身份锚 `AuthAccount.UId` = 本扩展行级 FK；`AuthGrant`（login 源）为"我的应用"数据底座；`AuthGrantSources.Redeem` 预留 v0.2.0 兑换授权写入（v0.1.0 不写——评估 AuthCenter 门面 Source 参数化 or 授权面委托） |
 | ~~`TKWF.Ext.UserCenter`~~ | ~~**P2 FREEZE**：本扩展不实现两 Source 契约；UserCenter 两方法保持降级空列表；DTO 复用 UserCenter.Abstractions（页面零适配）~~——**✅ 已删除（2026-10-08，UserCenter 完整退役；DTO 归本扩展主包）** |
 
-## 后续演进（v0.4.0+ 候选）
+## 后续演进（v0.5.0+ 候选）
 
-~~批次管理端（批量生成/分销/导出/作废——`BatchId` 列 + 管理门面）~~ → **✅ V0.3.0 已交付批次域（`ICodeBatchService` + `TKWF_CodeBatch`）**；~~兑换授权写入 AuthGrant（Source=redeem）~~ → **✅ V0.3.0 经 AuthCenter `RecordGrantAsync` 泛化协同交付**；~~分页查询~~ → **✅ V0.3.0 T-6**。**剩余候选**：`[GenerateController]` 原生管理端点（延后至有消费方要扩展原生管理面——本迭代管理端点/CSV 归消费方表现层）；`hasPayload` 批次列（延后至 `/import` 批次模板路径落地）；批次模板 payload 写入；CSV 格式化助手（呈现留消费方）；分布式频控（SqlCountRateLimitCheck/Redis）；兑换尝试日志持久化（审计回溯）；授权快照/verify 聚合；匿名兑换（兑换创建账号）。
+> **✅ v0.5.0（2026-12-24）候选清单全部收口/关闭**：批次模板 payload（`PayloadTemplateEncrypted` + `HasPayload` 派生）✅ 交付；兑换尝试日志持久化（`TKWF_RedemptionAttempt` + `IRedemptionAttemptLogService`）✅ 交付；分布式频控（`IRateLimitCheck` 注入点 + RateLimiting `SqlCountRateLimitCheck` 文档 + DI 覆盖测试）✅ 文档/测试收口；**边界关闭**：授权快照/verify 聚合 → AuthCenter `/verify`、`/grants` 与 `IUserAppsQueryService` 分担；原生 `[GenerateController]` 管理端点、CSV 格式化助手 → 消费方表现层；匿名兑换 → 账号归属 AuthCenter（视图 INNER JOIN 账号行）且防滥用需跨扩展编排；Redis → 无内置实现，保留 `IRateLimitCheck` 抽象。详见 `docs/授权面/v0.5.0-AuthSurface-v0.4.0剩余候选收口-开发方案.md`。**后续候选**：无（待真实消费方需求另立项）。
 
 > **✅ v0.2.0 已发布（2026-10-10——兑换码附加信息，核验场景，2026-10-09 转告落档待办）**：`PayloadEncrypted` 列 + `CreateCodeAsync(payload:)` 加密落库 + `RedeemAsync` 解密取回 + keyed 密钥基础设施。
 >
@@ -176,7 +187,7 @@ TKWFV_UserApps               = TKWF_AuthGrant INNER JOIN TKWF_AuthAccount (UserI
 
 ## 测试基线
 
-`Extension.AuthSurface.Tests`——**51 用例全绿**（v0.3.0：+21——批次创建校验 4 / 生成回调与 CAS 4 / 删除 1 / 统计口径 1 / 明细分页 1 / 吊销 3 / 契约 6〔expireAt 互斥、Revoked 403、GetByCode、GetPayload、T-7 链路、分页〕；**v0.3.1：+1——`GetBatches_Stats_SingleGroupBySql_NotNPlusOne`（GROUP BY 单查询断言）**；既有 28：兑换链路端到端/负路径/并发 CAS 单胜/频控/跨扩展视图 JOIN/仅本人/目录 CRUD/守卫工厂装配断言/软禁用聚合语义；跨扩展基表由 AuthCenter 实体 SyncStructure 建——**双扩展集成**（ProjectReference + 双白名单））。⚠️ **事务边界**：SQLite 单写者锁限制——批次生成/吊销用例验证 Begin/Commit/Rollback **结构**（Recording 事务管理器），**物理原子性归 PostgreSQL**（仓库约定 `docs/测试约定-SQLite物理事务与Noop限制.md` §2.2）。
+`Extension.AuthSurface.Tests`——**74 用例全绿**（**v0.5.0：+19——`AuthSurfaceV050Tests` 19 用例：批次模板 payload（加密/生成继承/nonce 独立性/2800 边界含 UTF-8 多字节/超长与损坏 fail-loud/空白模板/空串模板派生 HasPayload）+ 尝试日志（成功/失败/并发/CAS 归类/频控拒绝不写/成功路径日志写失败回滚/分页过滤含 CodeHashPrefix 与超大页码边界/purge 保留期）+ DI 覆盖 `BlockingRateLimitCheck` 频控 stub + 常量对齐**；v0.4.0 基线 55 见历史；**v0.3.1：+1——`GetBatches_Stats_SingleGroupBySql_NotNPlusOne`（GROUP BY 单查询断言）**；v0.3.0：+21；既有 28：兑换链路端到端/负路径/并发 CAS 单胜/频控/跨扩展视图 JOIN/仅本人/目录 CRUD/守卫工厂装配断言/软禁用聚合语义；跨扩展基表由 AuthCenter 实体 SyncStructure 建——**双扩展集成**（ProjectReference + 双白名单））。⚠️ **事务边界**：SQLite 单写者锁限制——批次生成/吊销/尝试日志成功路径用例验证 Begin/Commit/Rollback **结构**（Recording 事务管理器），**物理原子性归 PostgreSQL**（仓库约定 `docs/测试约定-SQLite物理事务与Noop限制.md` §2.2）。
 
 > ⚠️ **v0.2.0 包（2026-10-10）ViewSql 含 `ac."AuthLevel"` 投影**——与 AuthCenter V0.11.0+ 组合部署建视图存在列失配风险，请升级至含修复的后续版本。
 

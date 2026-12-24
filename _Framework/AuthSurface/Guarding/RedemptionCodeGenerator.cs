@@ -40,4 +40,8 @@ internal static class RedemptionCodeGenerator
     /// <summary>SHA256 十六进制小写（64 字符）——CodeHash 存储（明文不落库）。</summary>
     public static string Hash(string code)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code))).ToLowerInvariant();
+
+    /// <summary>尝试日志关联前缀（SHA256 前 16 位小写 hex——与 <see cref="Hash"/> 同派生路径/大小写；不存明文不存全哈希）。</summary>
+    public static string HashPrefix(string code)
+        => Hash(code)[..16];
 }

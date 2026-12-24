@@ -30,4 +30,10 @@ public class AuthSurfaceOptions
 
     /// <summary>单批计划数量上限（v0.3.0 批次管理端，默认 5000——通用校验；业务政策白名单归消费方）。</summary>
     public int MaxBatchQuantity { get; set; } = 5000;
+
+    /// <summary>
+    /// 兑换尝试日志保留天数（v0.5.0，默认 90——超过该天数的尝试日志由 <c>IRedemptionAttemptLogService.PurgeExpiredAttemptsAsync</c> 清理；
+    /// <c>&lt;= 0</c> = 禁用清理；保留期属安全/审计策略归领域节）。⚠️ 扩展不内建调度器——消费方须按指南周期调度清理，否则表无界增长。
+    /// </summary>
+    public int RedemptionAttemptRetentionDays { get; set; } = 90;
 }

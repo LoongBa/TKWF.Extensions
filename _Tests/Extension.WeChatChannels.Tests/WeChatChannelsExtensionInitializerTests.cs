@@ -83,6 +83,46 @@ public class WeChatChannelsExtensionInitializerTests
         Assert.Contains("IChannelConfigService", ex.Message);
     }
 
+    /// <summary>内部目录读契约（E1）：注册为构造工厂 + Scoped（非 wire 契约：无权限特性/无 ApiExpose、实现类不挂 GenerateController）。</summary>
+    [Fact]
+    public void ConfigureServices_Registers_CatalogReader_Constructible_NonWire()
+    {
+        var services = new ServiceCollection();
+        new WeChatChannelsExtensionInitializer<TestUserInfo>().ConfigureServices(services);
+
+        var iface = typeof(IWeChatChannelCatalogReader);
+        var descriptor = services.FirstOrDefault(d => d.ServiceType == iface);
+        Assert.NotNull(descriptor);
+        Assert.Null(descriptor!.ImplementationType);
+        Assert.NotNull(descriptor.ImplementationFactory);
+        Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
+
+        // 非 wire 口径：接口无 [RequirePermission]/[ApiExpose]；实现类不挂 [GenerateController]
+        var assembly = typeof(WeChatChannelCatalogReader).Assembly;
+        var requireAttrType = Type.GetType("TKWF.Ext.Permissions.Abstractions.RequirePermissionAttribute, " + "TKWF.Ext.Permissions.Abstractions");
+        foreach (var m in iface.GetMethods())
+        {
+            Assert.DoesNotContain(m.GetCustomAttributes(), a => a.GetType().Name == "ApiExposeAttribute");
+            if (requireAttrType is not null)
+                Assert.DoesNotContain(m.GetCustomAttributes(requireAttrType), _ => true);
+        }
+        Assert.DoesNotContain(typeof(WeChatChannelCatalogReader).GetCustomAttributes(), a => a.GetType().Name == "GenerateControllerAttribute");
+    }
+
+    [Fact]
+    public void ConfigureServices_Registers_CatalogReaderImpl_ThrowFactory()
+    {
+        var services = new ServiceCollection();
+        new WeChatChannelsExtensionInitializer<TestUserInfo>().ConfigureServices(services);
+        services.AddLogging();
+        services.AddOptions<WeChatChannelsOptions>().Configure(o => o.IsProduction = false);
+        var provider = services.BuildServiceProvider();
+
+        // 接口帧外解析抛守卫；实现类同样注册为 throw-factory
+        Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<IWeChatChannelCatalogReader>());
+        Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<WeChatChannelCatalogReader>());
+    }
+
     /// <summary>keyed ISymmetricKeyProvider 注册（E4——键 WeChatChannels；FileSymmetricKeyProvider 构造即加载）。</summary>
     [Fact]
     public void ConfigureServices_Registers_KeyedSymmetricKeyProvider()

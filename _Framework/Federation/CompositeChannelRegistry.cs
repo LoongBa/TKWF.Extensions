@@ -16,11 +16,10 @@ namespace TKWF.Ext.Federation;
 /// 通道注册表组合门面（D03 §4.2.3 供给层——1.7 改造：按 <see cref="IChannelSource.Priority"/> 降序选区 +
 /// 内存缓存三键 + 三机制失效，替代硬编码「DB 命中优先 → 静态回退」）。
 /// <para><b>组合语义（Oracle6 条件 5 定稿）</b>：遍历 <see cref="IChannelSource"/> 集合（普通 DI 集合——
-/// 静态源（平台库 <c>AddXxxFederationChannels()</c> 注册，Priority 默认 0）+ DB 源（WeChatOperations
-/// <c>WeChatChannelRegistrySource</c>，Priority=100）），按 Priority <b>降序首命中返回</b>
+/// 静态源（平台库 <c>AddXxxFederationChannels()</c> 注册，Priority 默认 0）+ WeChatChannels DB 源
+/// <c>WeChatChannelRegistrySource</c>，Priority=100），按 Priority <b>降序首命中返回</b>
 /// （首个返回非 null 的源即终值——高优先源的 alias 覆盖低优先源）；未装配源自然跳过（空集合 → null/空）。
-/// ⚠️ Federation 主包 <c>SsoChannelRegistryEntity</c> 系（<see cref="DbChannelRegistry"/>）<b>停用新装配</b>
-/// （D03 A9 权威归 WeChatOperations——旧装配保留兼容、文档标注废弃，彻底删除留后续清理迭代）。</para>
+/// （E9 已断代移除 Federation 原 DB 通道注册表系——微信通道 DB 权威唯一归 WeChatChannels，见适配通知。）</para>
 /// <para><b>缓存层（三机制）</b>：内容 = 解密后明文 <see cref="ChannelConfig"/>（进程内信任边界，不落盘不进日志）；
 /// 键 = <c>ch:{ChannelId}</c> + <c>ch:all</c> + <c>ch:default</c>（方案 §8.2）；TTL =
 /// <see cref="FederationChannelRegistryOptions.CacheTtlSeconds"/>（默认 120）。失效三机制：

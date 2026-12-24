@@ -36,6 +36,9 @@
     "extensions": [
       {
         "id": "TrustCenter.Abstractions"
+      },
+      {
+        "id": "WeChatChannels.Abstractions"
       }
     ],
     "thirdParty": [
@@ -131,7 +134,9 @@
     "breaking": false,
     "axes": []
   },
-  "notes": [],
+  "notes": [
+    "V0.5.0：E8 新增通道在用守卫 AuthorizationCodeChannelUsageGuard（AuthorizationCodeEntity 按 ChannelId 任意行保守拦截，清理过期行后放行；TryAddEnumerableConstructible 注册；csproj 引 WeChatChannels.Abstractions 契约包）"
+  ],
   "assemblyRole": "core",
   "maturity": "beta",
   "categories": [

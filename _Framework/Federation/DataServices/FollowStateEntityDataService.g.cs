@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: 1821bdcf6958b2a31db58c29df280c7956df861313415831b729bfa98bd3d5af]
 // 模型: FollowStateEntity (TKWF.Ext.Federation.FollowStateEntity)
-// 生成时间: 2026-12-24 22:36:27
+// 生成时间: 2026-12-25 01:37:29
 // </auto-generated>
 #nullable enable
 using System;

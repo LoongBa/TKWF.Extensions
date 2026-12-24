@@ -140,9 +140,9 @@ public class ConsumerContractShapeTests
         Assert.True(Array.IndexOf(replyIfaces, typeof(IReplyRuleService)) < Array.IndexOf(replyIfaces, typeof(IReplyRuleInternalService)));
     }
 
-    /// <summary>V0.12.0 端点总数机械断言：扩展仓 wire 端点（[ApiExpose] + RestRoute 非空）恰 38 条不变。</summary>
+    /// <summary>E1 端点总数机械断言：扩展仓 wire 端点（[ApiExpose] + RestRoute 非空）恰 39 条（V0.12 38 + 目录端点 1）。</summary>
     [Fact]
-    public void Contract_WireEndpoints_TotalCount_Remains38()
+    public void Contract_WireEndpoints_TotalCount_Remains39()
     {
         var asm = typeof(IMenuService).Assembly;
         var endpoints = asm.GetTypes()
@@ -151,7 +151,30 @@ public class ConsumerContractShapeTests
             .Select(m => m.GetCustomAttribute<ApiExposeAttribute>())
             .Where(a => a is not null && a.RestRoute is not null)
             .ToList();
-        Assert.Equal(38, endpoints.Count);
+        Assert.Equal(39, endpoints.Count);
+    }
+
+    /// <summary>E1：运营通道目录端点契约形状（GET /channels、WeChatOperations.Query、GraphQL 关闭）+
+    /// 内部目录读契约逃逸 SG1b catalog（非 wire）。</summary>
+    [Fact]
+    public void Contract_ChannelCatalog_RestOnly_OpsQuery_InternalReaderEscapesCatalog()
+    {
+        var method = typeof(IWeChatChannelCatalogService).GetMethod("ListChannelsAsync")!;
+        var expose = method.GetCustomAttributes()
+            .OfType<ApiExposeAttribute>()
+            .Single();
+        Assert.True(expose.ExposeRest);
+        Assert.Equal("/channels", expose.RestRoute);
+        Assert.Equal("GET", expose.RestMethod);
+        Assert.False(expose.ExposeGraphQL);
+        Assert.Equal(new[] { "WeChatOperations.Query" }, PermissionKeys(method));
+
+        Assert.Contains("TKWF.Ext.WeChatOperations.IWeChatChannelCatalogService",
+            TKW.Framework.SourceGen.GeneratedControllerRegistrations.InterfaceNames);
+        Assert.DoesNotContain("TKWF.Ext.WeChatChannels.IWeChatChannelCatalogReader",
+            TKW.Framework.SourceGen.GeneratedControllerRegistrations.InterfaceNames);
+        Assert.DoesNotContain("TKWF.Ext.WeChatOperations.WeChatChannelCatalogService+",
+            TKW.Framework.SourceGen.GeneratedControllerRegistrations.InterfaceNames);
     }
 
     /// <summary>V0.10.1 反向治理（oracle-pro6 裁决）：3 争议方法（DMP AdminUI 真实业务消费）REST 面恢复——

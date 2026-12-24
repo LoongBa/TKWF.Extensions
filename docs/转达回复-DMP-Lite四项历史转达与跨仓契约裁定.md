@@ -58,9 +58,18 @@
 - ✅ **E8**：继续 P2 后续排期（Federation/TrustCenter 实现 `IChannelUsageGuard`）。
 - ✅ **E9**：框架与扩展模块均不支持兼容性过渡、**不允许 `[Obsolete]`**——断代式整批移除，与 DMP P7 seed 迁移同批切换。
 
+## 七、实施闭环（2026-12-25 新会话，E1/E8/E9 已交付）
+
+- **批 A（E1 + E3 口径）**：`WeChatChannels.Abstractions` **0.2.0**（`IWeChatChannelCatalogReader` 非 wire 内部只读契约：DB 权威行 + `IChannelRegistry` 并集，`Source=Db/Static`，零凭证）+ `WeChatChannels` **0.2.0**（`WeChatChannelCatalogReader`）+ `WeChatOperations` **0.13.0**（`IWeChatChannelCatalogService` → `GET /api/wechat-ops/channels`，仅 `WeChatOperations.Query`，`ExposeGraphQL=false`；`WeChatOperationsStatusService` 改走内部读契约，去掉 `WeChatChannels.Query` 传递依赖；端点 38→39）。E3 维持方案 A（ops 写路径不加通道硬校验，UI 以目录权威 `IsEnabled` 加固），已文档留档。
+- **批 B（E8 + E9）**：`Federation` **0.20.0**（E9 断代整批移除 `ISsoChannelRegistryService`/`SsoChannelRegistryService`/`SsoChannelRegistryEntity` 含生成物/`DbChannelRegistry`，**禁 `[Obsolete]` / 无兼容过渡 / 无自动迁移**；E8 `FollowChannelUsageGuard`）+ `TrustCenter` **0.5.0**（E8 `AuthorizationCodeChannelUsageGuard`）；两守卫均 `TryAddEnumerableConstructible` 注册；覆盖文案收敛为「运营配置 + 关注域 + 授权码」。
+- **验证**：方案 Oracle R1/R2 PASS WITH CONDITIONS（C1–C6 闭环）+ code-reviewer PASS WITH CONDITIONS（C1–C5 闭环）；测试 WeChatChannels **33** / WeChatOperations **275** / Consumer **12** / Federation **192** / TrustCenter **43** 全绿；健康自检 P0/P1/P2=0；`gen-api-surface -Check` / `gen-catalog -Check` 零漂移；tag（用户已同意合并申请）：`WeChatChannels.Abstractions/v0.2.0`、`WeChatChannels/v0.2.0`、`WeChatOperations/v0.13.0`、`Federation/v0.20.0`、`TrustCenter/v0.5.0`；本地 refs 已刷新；在线 NuGet 未发布（内部测试期）。
+- **适配通知**：`docs/适配通知/v0.13.0-WeChatOperations-WeChatChannels-通道目录端点E1-适配通知.md`、`docs/适配通知/v0.20.0-Federation-E9注册表断代移除与E8守卫覆盖-适配通知.md`（含 DMP `ChannelSeedCommand` 迁 WeChatChannels / 旧表停写备份可选 drop）。
+- **审核报告**：`docs/WeChatOperations/v0.13.0-E1通道目录端点-审核报告.md`、`docs/Federation/v0.20.0-E8E9-审核报告.md`；面向 DMP 交付回复 `docs/转达回复-DMP-Lite-CO-EXT-UI1010-E1E8E9-交付与关闭-扩展组.md`。
+
 ## 变更记录
 
 | 日期 | 变更 |
 |---|---|
+| 2026-12-25 | E1/E8/E9 实施闭环（批 A/批 B 交付 + tag/本地部署 + 适配通知 + 审核报告）；E3 方案 A 留档 |
 | 2026-12-25 | 初版——四项历史转达逐项裁定；E4/E9 文档漂移当场修复 |
 | 2026-12-25 | 用户裁定落地：E7 补 tag + 本地部署；E1 排期 / E3 方案 A / E8 继续排期 / E9 断代移除（禁 `[Obsolete]`） |

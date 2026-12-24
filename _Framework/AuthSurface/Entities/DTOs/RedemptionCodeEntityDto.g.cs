@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: 2c71298fc3f3bc7aec36b3c6e7d4d49f56e97f11f4c6914c63791a3bbb48073c]
 // 模型: RedemptionCodeEntity (TKWF.Ext.AuthSurface.RedemptionCodeEntity)
-// 生成时间: 2026-12-24 22:36:11
+// 生成时间: 2026-12-25 01:38:47
 // </auto-generated>
 #nullable enable
 using System;
@@ -48,7 +48,7 @@ public partial record RedemptionCodeEntityDto : IDomainDto<RedemptionCodeEntity>
     public DateTime CreateTime { get; init; }
     /// <summary>  </summary>
     public DateTime UpdateTime { get; init; }
-    /// <summary> 附加信息密文（v0.2.0 核验场景——转告：兑换码增加附加信息字段，用于核验业务信息如购买人/权益明细）——     AES-GCM 单段规范格式（base64(nonce[12]‖cipher‖tag[16])，<see cref="T:TKW.Framework.Domain.KeyManagement.ISymmetricKeyProvider"/> keyed 加解密；     对齐 <c>SsoChannelRegistryEntity.AppSecretEncrypted</c> E4 先例）。<b>明文不落库</b>——含 PII 的核验信息加密存储。 </summary>
+    /// <summary> 附加信息密文（v0.2.0 核验场景——转告：兑换码增加附加信息字段，用于核验业务信息如购买人/权益明细）——     AES-GCM 单段规范格式（base64(nonce[12]‖cipher‖tag[16])，<see cref="T:TKW.Framework.Domain.KeyManagement.ISymmetricKeyProvider"/> keyed 加解密；     对齐既有扩展加密 PII 先例）。<b>明文不落库</b>——含 PII 的核验信息加密存储。 </summary>
     public string? PayloadEncrypted { get; init; }
     /// <summary> 批次软引用（v0.3.0 T-1——批次管理端）——对齐 <c>ManagedFileVersionEntity.FileId</c> 先例：     <c>long?</c> 直接存 <see cref="P:TKWF.Ext.AuthSurface.CodeBatchEntity.Id"/>，非唯一索引（<c>TKWFIX_RedemptionCode_BatchId</c>），     代码级生命周期保证（批次仅 DRAFT 可删，DRAFT 无码）；手工造码（非批次）为 null。 </summary>
     public long? BatchId { get; init; }

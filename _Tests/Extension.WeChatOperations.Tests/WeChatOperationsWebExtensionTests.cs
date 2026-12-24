@@ -199,6 +199,20 @@ public sealed class WeChatOperationsWebExtensionTests
         Assert.True(WeChatOperationsEndpointHost.Status.Invoked);
     }
 
+    /// <summary>E1：运营通道目录端点 GET /api/wechat-ops/channels 已挂载并返回瘦 DTO 列表（200）。</summary>
+    [Fact]
+    public async Task GetChannels_Catalog_ReturnsList_200()
+    {
+        var client = WeChatOperationsEndpointHost.Server.CreateClient();
+        var resp = await client.GetAsync(WeChatOperationsEndpointHost.Url("/channels"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.True(WeChatOperationsEndpointHost.Catalog.ListInvoked);
+        var body = await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("wechat-mp-main", body);
+        Assert.Contains("Db", body);
+    }
+
     // ═══════════════════ 网关端点（1 门面 9 端点） ═══════════════════
 
     [Fact]

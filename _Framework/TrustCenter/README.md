@@ -1,6 +1,6 @@
 # TKWF.Ext.TrustCenter 信任中心技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.3.3（已发布 2026-10-26——2026-10-09 自 Federation 剥离信任内核，2026-10-10 起 v0.1.0→v0.3.3 发布链；V0.2.2 OAuth 动态注册 RFC 7591 client_secret 一次性明文返回 + V0.3.x 信任内核增强） | **发布状态**: **已发布**（v0.3.3，`TrustCenter/v0.3.3` tag 2026-10-26） | **框架**: .NET 10 | **依赖**: 主框架 TKWF.Domain + FreeSql + Microsoft.Extensions.Caching.Memory + Microsoft.AspNetCore.App（JWKS 端点装配保留）+ 信任契约包 `TKWF.Ext.TrustCenter.Abstractions`（ProjectReference）
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.5.0（2026-12-25——E8 新增通道在用守卫 `AuthorizationCodeChannelUsageGuard`；前版 V0.4.0/V0.3.3 信任内核发布链） | **发布状态**: **已发布**（v0.4.0，`TrustCenter/v0.4.0`；V0.5.0 tag `TrustCenter/v0.5.0` 随 E8/E9 批次） | **框架**: .NET 10 | **依赖**: 主框架 TKWF.Domain + FreeSql + Microsoft.Extensions.Caching.Memory + Microsoft.AspNetCore.App（JWKS 端点装配保留）+ 信任契约包 `TKWF.Ext.TrustCenter.Abstractions`（ProjectReference）+ **`TKWF.Ext.WeChatChannels.Abstractions`（E8 通道在用守卫 SPI 契约）**
 
 **中文名**: **信任中心**（2026-10-09 三层架构裁定——认证体系三层化：`AuthCenter` 身份认证（内网）＋ `TrustCenter` 应用间信任（内网）＋ `Federation` 对外连接层（外网统一出口）；TrustCenter = 纯信任内核，内网中枢零外部协议依赖）
 
@@ -20,6 +20,7 @@
 | 面② OAuth 授权码（联邦流） | `AuthorizationCodeService`（表 `TKWF_AuthorizationCode`）——CSPRNG 32B base64url / 默认 120s TTL / **单次原子 CAS**（ADR89 条件 UPDATE）/ 只存 SHA256(code) / **PKCE 可选**（defense in depth）（**旧 `IAccessCodeService` 通路 A 迁移**，2026-10-16 拆分命名 ADR109 D4） |
 | 通道契约 | `ISsoChannel`——IdP 适配器接口（**契约在 Federation.Abstractions**，I2-1 2026-10-20 迁出），供 `TKWF.Federation.{平台}` 平台网关库实现；TrustCenter **不承载通道契约也不实现任何通道**（契约定义归 FA） |
 | 清理任务 | `CleanupExpiredAsync`——过期密封票据/授权码行（含 Payload 密文）清理，`SealedTicketRetentionDays`/`AuthorizationCodeRetentionDays` 配置化（默认 7） |
+| 通道在用守卫（E8） | `AuthorizationCodeChannelUsageGuard : IChannelUsageGuard`（`TryAddEnumerableConstructible` 注册）——`AuthorizationCodeEntity` 按 `ChannelId` 存任意行（含已用/过期未清理——保守 fail-closed）即阻断 `WeChatChannels DeleteChannelAsync`（`CHANNEL_IN_USE`）；过期行可经 `CleanupExpiredAsync` 清理后放行 |
 | 契约包 | `TKWF.Ext.TrustCenter.Abstractions`——信任契约（`IToken2Service`/`IAuthorizationCodeService`/`ISsoClientQueryService` + 不可变 DTO；`ISsoChannel` 已迁 Federation.Abstractions（I2-1）；面① `ISealedTicketService<T>` 在主框架 Domain.Ticket，零实体零 SG1） |
 
 **信任内核纯签发（zero-orchestration）**：编排面（`ISsoChannelFactory`/`SsoLogin`）**不迁入** TrustCenter——归 Federation（方案 §5.2/§5.3 修正，Oracle 复评条件 1）。TrustCenter 消费方（含 Federation）经 `IToken2Service`/`ISealedTicketService<T>`/`IAuthorizationCodeService` 契约调签发，属合法 L2 间接层。
@@ -177,6 +178,7 @@ public class AppSessionService(DomainUser<MyUserInfo> user)
 
 | 版本 | 内容 |
 |------|------|
+| V0.5.0（2026-12-25，tag `TrustCenter/v0.5.0`） | **E8 / CO-EXT-UI1010 通道在用守卫**：新增 `AuthorizationCodeChannelUsageGuard : IChannelUsageGuard`（`AuthorizationCodeEntity` 按 `ChannelId` 任意行保守拦截；空白/无行放行；`TryAddEnumerableConstructible` 注册；`[TKWFExtensionDependency(IChannelUsageGuard, 0.1.2)]`；csproj 引 `WeChatChannels.Abstractions` 契约包——仍零微信协议/实现依赖）；测试 `AuthorizationCodeChannelUsageGuardTests`（TrustCenter 43 全绿）；适配通知 `docs/适配通知/v0.20.0-Federation-E9注册表断代移除与E8守卫覆盖-适配通知.md`（与 Federation v0.20.0 同批） |
 | V0.3.3（2026-10-21，当前已发布 v0.3.3） | **随 I2 发布链联动 tag（本包无代码变更——依赖对齐补丁）**：`TrustCenter.Abstractions 0.4.0`（删 `ISsoChannel.cs` 破坏）→ FA 0.2.0 → 平台库 → 本包 0.3.3 → Federation 0.11.0 → WeChatOperations 0.5.0 发布链中的依赖对齐环节；测试受影响面全绿（TrustCenter 35 / Federation 119） |
 | V0.3.2（2026-10-17） | **票据有界配额（V4.10.79 ADR110 适配——框架组 Phase 1 发布，扩展组联动）**：CPM 全量 lockstep 4.10.76→**4.10.79**；`TKWF_SealedTicket` 表 `Used` bool → `UsedCount` int + `MaxRedeems` int（存量表 `ALTER TABLE` 迁移）；`SealedTicketOptions.MaxRedeems` 接线——`IssueAsync` 写入 + 守卫 `<1` 抛（0 不解释为无限）+ `RedeemAsync` 原子逐次消费 `SET UsedCount=UsedCount+1 WHERE UsedCount<MaxRedeems`（并发恰 N 次成功，耗尽后返回 null）+ `PeekAsync` 耗尽判据 + `CleanupExpiredAsync` 判据含耗尽（过期 OR 耗尽统一清理）；xCodeGen 重生成实体 .g.cs（DTO/Conditions/DataService）；测试 35 全绿（+5：守卫/多次消费有界/默认单次/错误核销人不烧槽位/耗尽清理）+ Federation 87 全绿 + slnx 0 错误 |
 | V0.3.1（2026-10-16） | **拆分命名 ADR109 D4 删旧过渡（用户裁定：项目组已适配，零兼容层）**：旧 `IAccessCodeService`/`AccessCodeIssueRequest`/`AccessCodeEntity`/`AccessCodeService` + 生成物 + `AccessCodeExpirationSeconds`/`AccessCodeRetentionDays` 配置键**全部删除**——生产契约固定为面① `ISealedTicketService<T>`（`SealedTicketService<T>` 表 `TKWF_SealedTicket`）+ 面② `IAuthorizationCodeService`（`AuthorizationCodeService` 表 `TKWF_AuthorizationCode`）；死配置 `AuthorizationCodeEndpointBaseUrl`/`TestAuthorizationCodeEndpointEnabled`（面② 预留端点从未实现，测试端点实际走 Federation）删除；门面注册收敛（删过渡适配器注册，P2 单一事实源）；测试 30 全绿 + slnx 0 错误 |

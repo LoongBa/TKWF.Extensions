@@ -11,20 +11,21 @@ using TKWF.Ext.Testing.Shared;
 namespace TKWF.Ext.Federation.Tests;
 
 /// <summary>
-/// Federation 连接层测试公共设施——SQLite 内存库（SsoChannelRegistryEntity + 认证内核 AuthAccount/PlatformAccountMap/UserProfile）+ 密钥。
+/// Federation 连接层测试公共设施——SQLite 内存库（认证内核 AuthAccount/PlatformAccountMap/UserProfile + 关注域实体）+ 密钥。
 /// <para><b>TrustCenter 剥离（2026-10-09）</b>：原 SsoTestHost 迁 TrustCenter.Tests 改名 TrustCenterTestHost（信任内核 2 实体）；
-/// 本类为 Federation.Tests 自持连接层设施——SsoChannelRegistryEntity（多通道配置持久化）+ 认证内核实体
-/// （SsoProfileService 消费 ISsoAccountQueryService 需 AuthAccount + UserProfile）+ 密钥助手（RSA 认证内核 / AES 通道注册表）。</para>
+/// 本类为 Federation.Tests 自持连接层设施——认证内核实体（SsoProfileService 消费 ISsoAccountQueryService 需 AuthAccount +
+/// UserProfile）+ 关注域实体（I2）+ 密钥助手（RSA 认证内核）。
+/// <para><b>E9 断代移除（2026-12-25）</b>：原连接层通道注册表系已整批删除，实体列表不再包含。</para></para>
 /// </summary>
 internal static class FederationTestHost
 {
-    /// <summary>连接层实体（SsoChannelRegistryEntity）+ 认证内核实体（SsoProfileService 跨扩展消费）。
+    /// <summary>认证内核实体（SsoProfileService 跨扩展消费）+ 关注域两实体（FollowEvent/FollowState）。
     /// <para>V0.11.0（Iteration 1）：+AuthFactorEntity/AuthFactorEventEntity/AuthAccountFreezeEntity——认证关系模型
     /// 三新实体（ISsoAccountQueryService.GetByUIdAsync 经 GetAuthLevelAsync 走 AuthFactorEntityDataService——因素行 = AuthLevel 唯一权威）。</para>
-    /// <para>I2（渠道关注关系域）：+FollowEventEntity/FollowStateEntity——关注域事实与状态（FollowStateServiceTests 宿主）。</para></summary>
+    /// <para>I2（渠道关注关系域）：+FollowEventEntity/FollowStateEntity——关注域事实与状态（FollowStateServiceTests/守卫宿主）。
+/// E9 后连接层不再含通道注册表实体（整批断代移除）。</para></summary>
     private static readonly Type[] EntityTypes =
     [
-        typeof(SsoChannelRegistryEntity),
         typeof(AuthAccountEntity), typeof(PlatformAccountMapEntity), typeof(UserProfileEntity),
         typeof(AuthFactorEntity), typeof(AuthFactorEventEntity), typeof(AuthAccountFreezeEntity),
         typeof(FollowEventEntity), typeof(FollowStateEntity)
@@ -99,7 +100,7 @@ internal static class FederationTestHost
     private static string? _aesDir;
     private static readonly object AesGate = new();
 
-    /// <summary>构造测试用 AES-GCM 密钥文件（通道注册表 FederationChannelRegistryOptions 用——临时目录，缓存复用）。</summary>
+    /// <summary>构造测试用 AES-GCM 密钥文件（keyed Federation 对称密钥 provider——SsoSubAppBridge/HMAC 测试用；临时目录，缓存复用）。</summary>
     public static string CreateAesKeyPath()
     {
         lock (AesGate)

@@ -16,7 +16,7 @@
     <IsPackable>true</IsPackable>
     <MinVerTagPrefix>Federation/v</MinVerTagPrefix>
     <PackageId>TKWF.Ext.Federation</PackageId>
-    <Description>TKWF 扩展：认证体系三层架构的对外连接层壳（Federation，外交部）——平台 IdP 连接 + 编排 + /feberation/* 端点：ISsoChannel 集合编排 / 多通道设施（DB 动态权威 + ChannelAlias 双键）/ 外部 IdP 借道桥接（AuthCenter.Abstractions 契约）/ profile API（scope 强制 + 审计）/ 事件回复链（双桶迭代 + handler 集合 + 免登入口）；信任内核（token2/accesscode）经 TrustCenter.Abstractions 契约调用</Description>
+    <Description>TKWF 扩展：认证体系三层架构的对外连接层壳（Federation，外交部）——平台 IdP 连接 + 编排 + /feberation/* 端点：ISsoChannel 集合编排 / 多通道选区设施（IChannelRegistry/IChannelSource 集合 + 平台静态源 + WeChatChannels DB 源 Priority=100；E9 已移除原 DB 通道注册表）/ 通道在用守卫 FollowChannelUsageGuard（E8）/ 外部 IdP 借道桥接（AuthCenter.Abstractions 契约）/ profile API（scope 强制 + 审计）/ 事件回复链（双桶迭代 + handler 集合 + 免登入口）；信任内核（token2/authorization code）经 TrustCenter.Abstractions 契约调用</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -29,6 +29,8 @@
     <!-- 2026-10-18（④ 裁定）：通道编排契约包（IChannelRegistry/IChannelSource/ChannelConfig/IEventReplyHandler/IEventOrchestrator
          迁入 Abstractions——namespace 保持 TKWF.Ext.Federation 跨程序集同，实现类（Composite/Static/EventOrchestrator）继续在本主包实现契约 -->
     <ProjectReference Include="..\Federation.Abstractions\TKWF.Federation.Abstractions.csproj" />
+    <!-- E8 / CO-EXT-UI1010：通道在用守卫 SPI 契约包（IChannelUsageGuard——Federation 按 ChannelId 关联关注域数据实现守卫；L2 只引 Abstractions） -->
+    <ProjectReference Include="..\WeChatChannels.Abstractions\TKWF.Ext.WeChatChannels.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

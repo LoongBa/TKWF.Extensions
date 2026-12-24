@@ -9,6 +9,7 @@ using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.KeyManagement;
 using TKW.Framework.Domain.Ticket;
 using TKW.Framework.Utility.Caching;
+using TKWF.Ext.WeChatChannels;
 
 namespace TKWF.Ext.TrustCenter;
 
@@ -29,6 +30,7 @@ namespace TKWF.Ext.TrustCenter;
 /// </summary>
 [TKWFExtension("TrustCenter")]
     [TKWFExtensionCapability(ServiceType = typeof(IToken2Service), QuerySurface = "FullIQueryable")]
+    [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.WeChatChannels.IChannelUsageGuard), MinVersion = "0.1.2")]
     public class TrustCenterExtensionInitializer<TUserInfo> : ExtensionInitializer<TUserInfo>
     where TUserInfo : class, IUserInfo, new()
 {
@@ -77,6 +79,10 @@ namespace TKWF.Ext.TrustCenter;
         services.AddConstructibleService<ISealedTicketService<FederatedIdentity>, SealedTicketService<FederatedIdentity>>();
         // 面② OAuth 授权码（AuthorizationCodeService——SSO 联邦流）
         services.AddConstructibleService<IAuthorizationCodeService, AuthorizationCodeService>();
+
+        // E8 / CO-EXT-UI1010：通道在用守卫（AuthorizationCode 按 ChannelId 关联数据存在即拒删；
+        //   集合版守卫工厂——WeChatChannels IChannelConfigService.DeleteChannelAsync 帧内枚举）
+        services.TryAddEnumerableConstructible<IChannelUsageGuard, AuthorizationCodeChannelUsageGuard>();
     }
 
     /// <summary>

@@ -53,6 +53,7 @@
     "guide": "docs/WeChatChannels/微信通道底座-使用指南.md"
   },
   "notes": [
+    "V0.2.0：E1 新增内部只读目录契约 IWeChatChannelCatalogReader（非 wire，无权限特性）——DB 权威行 + IChannelRegistry 运行时并集，Source=Db/Static，零凭证；供 WeChatOperations 目录端点/状态聚合消费（不传递 WeChatChannels.Query）",
     "V0.1.2：治理面 3 端点（GetByChannelIdAsync/GetAsync/DeleteChannelAsync）补 REST 暴露并显式关 GraphQL；新增 IChannelUsageGuard 在用守卫 SPI + DeleteChannelAsync 门禁（CHANNEL_IN_USE）"
   ]
 }

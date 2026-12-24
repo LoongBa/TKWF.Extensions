@@ -17,8 +17,9 @@ namespace TKWF.Ext.WeChatChannels;
 /// <para>ConfigureServices（对齐 WeChatOperations V0.4.0+ 既有装配——通道面下沉）：</para>
 /// <list type="bullet">
 /// <item><b>门面（AddConstructibleService）</b>——<see cref="IChannelConfigService"/>（契约在
-///     WeChatChannels.Abstractions，实现 <see cref="ChannelConfigService"/>）→ 接口可构造守卫工厂 +
-///     实现类 throw-factory；消费方统一经 <c>User.Use&lt;接口&gt;()</c> 解析（帧内 CurrentAopUser 供给 ctor IDomainUser）。</item>
+///     WeChatChannels.Abstractions，实现 <see cref="ChannelConfigService"/>）+ 内部只读目录契约
+///     <see cref="IWeChatChannelCatalogReader"/>（实现 <see cref="WeChatChannelCatalogReader"/>——非 wire，E1）→
+///     接口可构造守卫工厂 + 实现类 throw-factory；消费方统一经 <c>User.Use&lt;接口&gt;()</c> 解析。</item>
 /// <item><b>E4 密钥管理</b>——keyed <see cref="ISymmetricKeyProvider"/>（键
 ///     <see cref="SymmetricKeyProviderKeys.WeChatChannels"/>——过渡常量，主框架
 ///     <c>SymmetricKeyProviderKeys.WeChatChannels</c> 并入后切换；FileSymmetricKeyProvider 构造即加载：
@@ -72,12 +73,15 @@ public class WeChatChannelsExtensionInitializer<TUserInfo> : ExtensionInitialize
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IWeChatCredentialResolver, DbWeChatCredentialResolver>());
 
         // 两源并存 ②：DB 通道来源（D03 1.7——WeChatChannelRegistrySource 优先权语义替代 Insert(0) 前置：
-        //   Priority=100 高优先（DB 权威恒先于静态源 0 / Federation 主包 SsoChannelRegistryEntity 系 0——
-        //   组合按 Priority 降序首命中，方案 §8.4 条件 5；含 disabled 全行投影——S3 降级判据）
+        //   Priority=100 高优先（DB 权威恒先于静态源 0；组合按 Priority 降序首命中，方案 §8.4 条件 5；
+        //   含 disabled 全行投影——S3 降级判据）；其他平台静态源由平台库 IChannelSource（Priority 0）注册）
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IChannelSource, WeChatChannelRegistrySource>());
 
         // 门面（ADR90 正确路线——接口可构造守卫工厂 + 实现类 throw-factory；消费方 User.Use<接口>() 解析）
         services.AddConstructibleService<IChannelConfigService, ChannelConfigService>();
+        // 内部只读目录契约（E1 / CO-EXT-UI1010——非 wire C# 读面：无 [RequirePermission]/[ApiExpose]，
+        // 供 WeChatOperations 目录门面与状态聚合读取；不引入 WeChatChannels.Query 权限传递）
+        services.AddConstructibleService<IWeChatChannelCatalogReader, WeChatChannelCatalogReader>();
     }
 
     // ConfigureFilters: 空（非过滤器扩展）

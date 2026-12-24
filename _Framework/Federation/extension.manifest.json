@@ -64,5 +64,7 @@
   "docs": {
     "guide": "docs/Federation/联邦互联-使用指南.md"
   },
-  "notes": []
+  "notes": [
+    "V0.20.0：E9 断代整批移除 Federation DB 通道注册表系（ISsoChannelRegistryService/SsoChannelRegistryService/SsoChannelRegistryEntity/DbChannelRegistry；禁 [Obsolete]/无兼容过渡，微信通道 DB 权威唯一归 WeChatChannels）；E8 新增 FollowChannelUsageGuard（FollowEvent/FollowState 按 ChannelId 引用即拒删，IChannelUsageGuard SPI）；csproj 增 WeChatChannels.Abstractions 契约引用"
+  ]
 }

@@ -52,6 +52,10 @@
     <ProjectReference Include="..\..\_Framework\AuthCenter\TKWF.Ext.AuthCenter.csproj" />
     <!-- C 基座（2026-10-04）：共享测试设施 -->
     <ProjectReference Include="..\Extension.Testing.Shared\TKWF.Ext.Testing.Shared.csproj" />
+    <!-- E8：通道在用守卫 SPI 契约包（IChannelUsageGuard——Federation 守卫测试显式引用） -->
+    <ProjectReference Include="..\..\_Framework\WeChatChannels.Abstractions\TKWF.Ext.WeChatChannels.Abstractions.csproj" />
+    <!-- E8 集成测试：真实 WeChatChannels DeleteChannelAsync 枚举 IChannelUsageGuard（通道配置写+删除生产路径） -->
+    <ProjectReference Include="..\..\_Framework\WeChatChannels\TKWF.Ext.WeChatChannels.csproj" />
     <PackageReference Include="TKWF.Core" Condition="'$(UseLocalFw)' != 'true'" />
     <PackageReference Include="TKWF.Domain" Condition="'$(UseLocalFw)' != 'true'" />
     <Reference Include="TKWF.CodeGeneration.Abstractions" HintPath="$(_LocalFwRefsDir)TKWF.CodeGeneration.Abstractions.dll" Condition="'$(UseLocalFw)' == 'true' And Exists('$(_LocalFwRefsDir)TKWF.CodeGeneration.Abstractions.dll')" />

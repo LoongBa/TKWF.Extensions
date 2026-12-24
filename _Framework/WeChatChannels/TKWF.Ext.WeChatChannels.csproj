@@ -74,6 +74,10 @@
     <!-- V0.9.0 拆分（2026-11-05）：运营扩展测试宿主注册通道 DataService 单例（镜像生产 ADR61），
          通道 DataService 为 internal 分部类——授权运营测试访问 -->
     <InternalsVisibleTo Include="TKWF.Ext.WeChatOperations.Tests" />
+    <!-- E8 集成测试：Federation/TrustCenter 测试宿主需构造通道配置（真实 DeleteChannelAsync 枚举守卫链路）——
+         通道 DataService 为 internal 分部类 -->
+    <InternalsVisibleTo Include="TKWF.Ext.Federation.Tests" />
+    <InternalsVisibleTo Include="TKWF.Ext.TrustCenter.Tests" />
   </ItemGroup>
 
 </Project>

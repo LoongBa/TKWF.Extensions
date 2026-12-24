@@ -101,7 +101,7 @@ public class WeChatChannelCapabilityResolverTests
 /// </summary>
 public class WeChatChannelRegistrySourceTests : WeChatOperationsTestHost
 {
-    /// <summary>Priority=100（DB 权威——恒先于静态源 0 / Federation 主包 SsoChannelRegistryEntity 系 0）。</summary>
+    /// <summary>Priority=100（DB 权威——恒先于静态源 0；其他平台静态源同为 0）。</summary>
     [Fact]
     public void Priority_Is100_DbAuthority()
     {

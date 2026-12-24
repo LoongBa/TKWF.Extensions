@@ -53,11 +53,15 @@ namespace TKWF.Ext.WeChatOperations;
 [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.Federation.IChannelRegistry), MinVersion = "0.2.0")]
 [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.Federation.IEventReplyHandler), MinVersion = "0.2.0")]
 [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.Federation.IChannelSource), MinVersion = "0.2.0")]
-// 2026-11-05 拆分（V0.9.0）：通道门面契约依赖 WeChatChannels.Abstractions（IChannelConfigService——
-//   运营门面经 User.Use<IChannelConfigService> 消费通道；依赖方须先白名单 WeChatChannels）。
+// 2026-11-05 拆分（V0.9.0）：通道门面契约依赖 WeChatChannels.Abstractions（MenuService 仍消费
+//   IChannelConfigService.GetByChannelIdAsync 解析通道配置；依赖方须先白名单 WeChatChannels）。
 // 2026-11-08（WO-10）：MinVersion 0.0.0-preview.0 → 0.1.0——WeChatChannels.Abstractions/v0.1.0/v0.1.1 已发布，
 //   DEP002 门控按引用程序集版本 SemVer 比较（0.1.x ≥ 0.1.0 编译门通过；对齐 Federation.Abstractions 首发后升正式版先例）
 [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.WeChatChannels.IChannelConfigService), MinVersion = "0.1.0")]
+// E1（CO-EXT-UI1010）：目录门面/状态聚合消费内部只读契约 IWeChatChannelCatalogReader（非 wire——替代状态聚合原
+//   IChannelConfigService.ListChannelsAsync 传递依赖）。该接口随 WeChatChannels.Abstractions 0.2.0 引入——
+//   依赖下限 = 0.2.0（与 tag `WeChatChannels.Abstractions/v0.2.0` 对齐，DEP002 按引用程序集版本比较）。
+[TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.WeChatChannels.IWeChatChannelCatalogReader), MinVersion = "0.2.0")]
 public class WeChatOperationsExtensionInitializer<TUserInfo> : ExtensionInitializer<TUserInfo>
     where TUserInfo : class, IUserInfo, new()
 {
@@ -111,8 +115,8 @@ public class WeChatOperationsExtensionInitializer<TUserInfo> : ExtensionInitiali
         services.AddTransient<WeChatMessageForwardJob>();
         services.AddTransient(typeof(IBackgroundJob), typeof(WeChatMessageForwardJob));
 
-        // 门面（ADR90 正确路线——接口可构造守卫工厂 + 实现类 throw-factory；消费方 User.Use<接口>() 解析）
-        // V0.9.0 拆分：IChannelConfigService 已下沉 WeChatChannels（本行删除——依赖双白名单）
+        // 门面（V0.9.0 拆分：IChannelConfigService 已下沉 WeChatChannels；E1 新增运营目录门面
+        //   IWeChatChannelCatalogService——仅 WeChatOperations.Query，经内部目录读契约消费通道，不重复实现通道底座）
         services.AddConstructibleService<IMenuService, MenuService>();
         services.AddConstructibleService<IMenuInternalService, MenuService>();
         services.AddConstructibleService<IReplyRuleService, ReplyRuleService>();
@@ -120,6 +124,7 @@ public class WeChatOperationsExtensionInitializer<TUserInfo> : ExtensionInitiali
         services.AddConstructibleService<IMaterialService, MaterialService>();
         services.AddConstructibleService<ISubscriptionStatService, SubscriptionStatService>();
         services.AddConstructibleService<ILogQueryService, LogQueryService>();
+        services.AddConstructibleService<IWeChatChannelCatalogService, WeChatChannelCatalogService>();
 
         // V0.2.0 网关门面（路由规则/下游端点 CRUD + 网关状态 + 运行时开关）——
         //   异步抄送门面（BackgroundJob 队列，守卫工厂帧内调用）

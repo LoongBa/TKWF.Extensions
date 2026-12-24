@@ -9,6 +9,7 @@ using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.KeyManagement;
+using TKWF.Ext.WeChatChannels;
 
 namespace TKWF.Ext.Federation;
 
@@ -16,20 +17,24 @@ namespace TKWF.Ext.Federation;
 /// Federation 扩展初始化器（连接层壳——TrustCenter 剥离后瘦身）——经 [TKWFExtension] 被 SG1 发现，三钩子接线。
 /// <para>注册形态（对齐 AuthCenterExtensionInitializer V4.10.53 三态 + ADR92）：
 /// <b>门面（AddConstructibleService）</b>——ISsoProfileService（server-to-server profile API，唯一信任内核
-/// 迁出后保留的门面）/ ISsoChannelRegistryService（通道注册表写入）/ ISsoChannelFactory（通道工厂）/
-/// ISsoLogin（登录编排）；<b>普通 DI</b>——StaticChannelRegistry（通道来源聚合）+ DbChannelRegistry（DB 动态权威层）；
+/// 迁出后保留的门面）/ ISsoChannelFactory（通道工厂）/ ISsoLogin（登录编排）/ IEventOrchestrator / IFollowStateService /
+/// ILoginEntryService；<b>普通 DI</b>——StaticChannelRegistry（通道来源聚合）+ IChannelRegistry（Composite 组合）；
 /// <b>多实现集合（TryAddEnumerableConstructible）</b>——<see cref="ISsoChannel"/>（契约在 TrustCenter.Abstractions；
 /// <b>集合注册责任归平台网关库扩展方法</b> <c>AddXxxFederationChannels()</c> 内部
 /// <c>TryAddEnumerableConstructible&lt;ISsoChannel, X&gt;()</c>（方案 §5.4 Oracle P1-4/评审点 7），
 /// Federation 初始器零 ISsoChannel 具体实现故<b>不注册任何集合元素</b>——未装配库时
-/// <c>IEnumerable&lt;ISsoChannel&gt;</c> 帧内解析为空（"未注册通道自然跳过" F5）。</para>
-/// <para><b>TrustCenter 剥离（2026-10-09）</b>：信任内核（IToken2Service/ISsoAccessCodeService/ISsoClientService/
-/// SsoClientEntity/SsoAccessCodeEntity/FederationOptions）迁 TrustCenter——本初始器删除 3 信任门面注册 +
-/// DevKeyCache + FederationOptions 绑定；<c>[TKWFExtensionCapability(IToken2Service)]</c> 删除（token2 归 TrustCenter）；
+/// <c>IEnumerable&lt;ISsoChannel&gt;</c> 帧内解析为空（"未注册通道自然跳过" F5）；另注册
+/// <see cref="IChannelUsageGuard"/>（E8：FollowEvent/FollowState 按 ChannelId 关联数据守卫）。</para>
+/// <para><b>E9 断代移除（2026-12-25 用户裁定）</b>：原 Federation DB 通道注册表系（契约/实现/实体/读实现）整批删除
+/// （无 <c>[Obsolete]</c>/无兼容过渡）；微信通道 DB 权威唯一归 WeChatChannels（<c>WeChatChannelRegistrySource</c> Priority=100）。</para>
+/// <para><b>TrustCenter 剥离（2026-10-09）</b>：信任内核（IToken2Service/ISsoClientService/SsoClientEntity/
+/// FederationOptions）迁 TrustCenter——本初始器删除 3 信任门面注册 + DevKeyCache + FederationOptions 绑定；
+/// <c>[TKWFExtensionCapability(IToken2Service)]</c> 删除（token2 归 TrustCenter）；
 /// <c>[TKWFExtensionDependency(ISsoAccountQueryService)]</c> 保留（SsoProfileService 仍消费 AuthCenter.Abstractions 契约）。</para>
 /// </summary>
 [TKWFExtension("Federation")]
     [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.AuthCenter.ISsoAccountQueryService), MinVersion = "0.2.0-preview.0")]
+    [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.WeChatChannels.IChannelUsageGuard), MinVersion = "0.1.2")]
     public class FederationExtensionInitializer<TUserInfo> : ExtensionInitializer<TUserInfo>
     where TUserInfo : class, IUserInfo, new()
 {
@@ -37,7 +42,7 @@ namespace TKWF.Ext.Federation;
     public override string Name => "Federation";
 
     /// <summary>扩展描述。</summary>
-    public override string Description => "联邦互联连接层（Federation——外部统一出口，TrustCenter 剥离后）——多通道配置持久化（SsoChannelRegistryEntity）/ 通道选区设施（IChannelRegistry 系列）/ 通道工厂 / 登录编排 / profile API；经 TrustCenter.Abstractions 契约消费信任内核（ISsoChannel/IToken2Service/IAccessCodeService）";
+    public override string Description => "联邦互联连接层（Federation——外部统一出口，TrustCenter 剥离后）——多通道选区设施（IChannelRegistry 系列 + 平台库静态源）/ 通道工厂 / 登录编排 / profile API / 关注关系域；经 TrustCenter.Abstractions 契约消费信任内核（ISsoChannel/IToken2Service/IAuthorizationCodeService）";
 
     /// <summary>
     /// 注册 Federation 连接层服务。
@@ -45,11 +50,10 @@ namespace TKWF.Ext.Federation;
     /// 接口可构造守卫工厂 + 实现类 throw-factory，消费方经 <c>User.Use&lt;接口&gt;()</c> 帧内解析；
     /// 多实现集合（TryAddEnumerableConstructible——V4.10.55 ADR92）：ISsoChannel 集合元素由平台网关库
     /// 扩展方法追加（如 <c>AddWeChatFederationChannels()</c>——方案 §5.4 Oracle P1-4/评审点 7）；
-    /// 本初始器零元素注册（连接层无 ISsoChannel 具体实现——集合壳归库扩展，未装配自然跳过）。</para>
+    /// IChannelUsageGuard 集合元素本初始器注册（E8：FollowEvent/FollowState 守卫）。</para>
     /// <para>Options：<see cref="FederationStaticChannelOptions"/>（TKWF:Federation:Channels——跨平台通用设置）
-    /// + <see cref="FederationChannelRegistryOptions"/>（TKWF:Federation:ChannelRegistry——通道注册表加密密钥路径，
-    /// TrustCenter 剥离后独立承载）；此处 AddOptions 兜底默认值（守卫工厂经 ActivatorUtilities 解析剩余参数需
-    /// IOptions 可解析，对齐 AuthCenter 先例）。</para>
+    /// + <see cref="FederationChannelRegistryOptions"/>（TKWF:Federation:ChannelRegistry——keyed Federation 密钥/缓存 TTL）；
+    /// 此处 AddOptions 兜底默认值（守卫工厂经 ActivatorUtilities 解析剩余参数需 IOptions 可解析，对齐 AuthCenter 先例）。</para>
     /// </summary>
     public override void ConfigureServices(IServiceCollection services)
     {
@@ -58,10 +62,7 @@ namespace TKWF.Ext.Federation;
         services.AddOptions<FederationChannelRegistryOptions>();
 
         // 对称密钥提供者（keyed singleton，键 SymmetricKeyProviderKeys.Federation——主框架常量已存在，直接复用）
-        // ——通道注册表（SsoChannelRegistryEntity）AppSecret/ExtraJson AES-GCM 加解密密钥：
-        // 构造即加载，生产缺密钥 fail-fast / 开发按 FileSymmetricKeyProvider 三态语义。
-        // ⚠️ TrustCenter 剥离：信任内核（SsoClientService）已迁 TrustCenter（密钥键切主框架 SymmetricKeyProviderKeys.TrustCenter，
-        // v4.10.70 并入），本注册保留供连接层通道注册表使用（FederationOptions 迁出后改读 FederationChannelRegistryOptions）。
+        // ——SsoSubAppBridge state 票据 HMAC 签名 / 开发/生产密钥路径门控（E9 删除通道注册表后仍被 SsoSubAppBridge 消费）。
         services.AddKeyedSingleton<ISymmetricKeyProvider, FileSymmetricKeyProvider>(
             SymmetricKeyProviderKeys.Federation,
             (sp, _) =>
@@ -72,19 +73,16 @@ namespace TKWF.Ext.Federation;
 
         // ── 多通道联邦（v0.3.0，方案 docs/Federation/v0.1.0-多通道联邦-开发方案.md §3.2/3.4；D03 1.7 改造）──
         // 通道注册表门面：Composite = 组合 + 缓存单点（按 IChannelSource.Priority 降序选区 + IMemoryCache 三键
-        // + 三机制失效——D03 §4.2.3，方案 §8.4：替代硬编码「DB 命中优先 → 静态回退」）
+        // + 三机制失效——D03 §4.2.3，方案 §8.4）；来源 = 平台静态源（Priority 0）+ WeChatChannels DB 源（Priority=100）
         services.TryAddSingleton<IMemoryCache, MemoryCache>();
         services.AddConstructibleService<IChannelRegistry, CompositeChannelRegistry>();
 
-        // ⚠️ D03 1.7 停用新装配（方案 §8.4——Oracle6 裁决）：SsoChannelRegistryEntity 系（DbChannelRegistry）
-        //   **不再参与 Composite 选区**（权威归 WeChatOperations WeChatChannelRegistrySource，Priority=100）；
-        //   旧装配保留兼容（类与注册保留，既有显式消费方零破坏）+ 文档标注废弃（彻底删除留后续清理迭代）——
-        //   显式 Use<DbChannelRegistry>() 仍可解析（NoAop 直建 + throw-factory 守卫照旧）。
+        // 通道来源集合（普通 DI Scoped——平台库 IChannelSource 与 WeChatChannels DB 源由各自扩展注册）
         services.AddScoped<StaticChannelRegistry>();
-        services.Add(ServiceDescriptor.Scoped(typeof(DbChannelRegistry), _ => throw new DomainGuardException(
-            "[领域架构守卫] DbChannelRegistry 必须经 User.Use<DbChannelRegistry>() 解析（旧装配兼容——弃用，见 CompositeChannelRegistry 注释；v4.10.118 类型化守卫基类）")));
-        // 通道注册表写入门面（Register/Update/Unregister + AES-GCM 加解密——管理端点不建，服务层方法保留）
-        services.AddConstructibleService<ISsoChannelRegistryService, SsoChannelRegistryService>();
+
+        // E8 / CO-EXT-UI1010：通道在用守卫（关注事件/状态按 ChannelId 关联数据存在即拒删；
+        //   集合版守卫工厂——WeChatChannels IChannelConfigService.DeleteChannelAsync 帧内枚举）
+        services.TryAddEnumerableConstructible<IChannelUsageGuard, FollowChannelUsageGuard>();
 
         // 通道工厂 + 登录编排门面（Oracle M8：Singleton 守卫工厂，CreateAsync 帧内构造供给 IDomainUser）
         services.AddConstructibleService<ISsoChannelFactory, SsoChannelFactory>();

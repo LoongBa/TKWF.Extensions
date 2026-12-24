@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-25.1",
-  "generatedAt": "2026-12-24T17:04:19Z",
+  "generatedAt": "2026-12-24T17:51:26Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "2cc5675a89c2aa787066d8acc86c1fac98980b47"
+    "commit": "d1f0a307c8627e9dbe39442621f67ba887373297"
   },
   "framework": {
     "baseline": "4.10.194",

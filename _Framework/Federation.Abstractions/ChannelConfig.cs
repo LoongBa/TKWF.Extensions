@@ -15,7 +15,8 @@ namespace TKWF.Ext.Federation;
 /// 法人级标识（CorpId/OrgId/AgentId 类）一律进 Extra，不挤占 <see cref="AppId"/>（映射规则约束——方案 M7）。
 /// 多环境（沙箱/生产）经 Extra["Environment"] 承载（方案 M11 前瞻——零 DDL）。</para>
 /// <para>来源：静态层 = 平台库 <c>XxxOptions.Channels[i]</c> 投影（<see cref="IChannelSource"/>）；
-/// DB 层（第二迭代）= <c>SsoChannelRegistryEntity</c> 解密行（AppSecret/Extra 全程密文）。</para>
+/// DB 层 = 属主扩展（如 WeChatChannels <c>WeChatChannelRegistrySource</c>，Priority=100）投影的通道配置。
+/// （E9 已断代移除 Federation 原 DB 通道注册表实体；微信通道 DB 权威唯一归 WeChatChannels。）</para>
 /// </summary>
 public sealed class ChannelConfig
 {

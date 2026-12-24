@@ -50,6 +50,7 @@ public class WeChatOperationsExtensionInitializerTests
     [InlineData(typeof(IMessageForwardDispatcher))]
     [InlineData(typeof(IWeChatOperationsStatusService))]
     [InlineData(typeof(IMessageBusinessService))]
+    [InlineData(typeof(IWeChatChannelCatalogService))]
     public void ConfigureServices_Registers_Facade_FactoryDescriptor(Type facadeType)
     {
         var services = new ServiceCollection();
@@ -74,6 +75,7 @@ public class WeChatOperationsExtensionInitializerTests
     [InlineData(typeof(MessageForwardDispatcher))]
     [InlineData(typeof(WeChatOperationsStatusService))]
     [InlineData(typeof(MessageBusinessService))]
+    [InlineData(typeof(WeChatChannelCatalogService))]
     public void ConfigureServices_Registers_Impl_ThrowFactory(Type implType)
     {
         var services = new ServiceCollection();
@@ -138,5 +140,7 @@ public class WeChatOperationsExtensionInitializerTests
             .ToList();
 
         Assert.Contains(deps, d => d.DependencyType == typeof(TKWF.Ext.WeChatChannels.IChannelConfigService));
+        // E1：目录门面/状态聚合消费内部只读契约（声明与实际消费一一对应）
+        Assert.Contains(deps, d => d.DependencyType == typeof(TKWF.Ext.WeChatChannels.IWeChatChannelCatalogReader));
     }
 }

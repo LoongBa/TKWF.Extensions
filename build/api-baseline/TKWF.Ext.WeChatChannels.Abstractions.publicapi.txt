@@ -8,6 +8,13 @@ type interface public TKWF.Ext.WeChatChannels.IChannelConfigService : IDomainSer
   [ApiExpose ( RestRoute = "/wechat-channels/channels/{id}" , RestMethod = "DELETE" , ExposeGraphQL = false )] [RequirePermission ( "WeChatChannels.Manage" )] method Task < bool > DeleteChannelAsync(long id, CancellationToken ct = default)
 type interface public TKWF.Ext.WeChatChannels.IChannelUsageGuard : IDomainService
   method Task < ChannelUsageCheck > CheckAsync(string channelId, CancellationToken ct = default)
+type interface public TKWF.Ext.WeChatChannels.IWeChatChannelCatalogReader : IDomainService
+  method Task < IReadOnlyList < WeChatChannelCatalogEntry > > ListCatalogAsync(CancellationToken ct = default)
+  method Task < WeChatChannelCatalogEntry ? > GetCatalogEntryAsync(string channelId, CancellationToken ct = default)
 type record public sealed TKWF.Ext.WeChatChannels.SaveChannelRequest (long ? Id, string ChannelId, string AppId, string ? DisplayName = null, string ? Remark = null, bool IsEnabled = true, string ? ChannelType = null, string ? AppSecret = null, string ? Token = null, string ? EncodingAesKey = null, string ? ChannelForm = null, string ? Verification = null, string ? Alias = null)
 [Obsolete ( "SaveChannelResponse 已退役——IChannelConfigService.SaveChannelAsync 直接返回 long；仅为源码兼容保留，新代码勿用。" )] type record public sealed TKWF.Ext.WeChatChannels.SaveChannelResponse (long Id)
+type record public sealed TKWF.Ext.WeChatChannels.WeChatChannelCatalogEntry (string ChannelId, string DisplayName, string ? Alias, bool IsEnabled, string ChannelForm, bool HasCredentials, string Source)
+type class public static TKWF.Ext.WeChatChannels.WeChatChannelCatalogSources
+  field public const string Db = "Db"
+  field public const string Static = "Static"
 type record public sealed TKWF.Ext.WeChatChannels.WeChatChannelConfigDto (long Id, string ChannelId, string AppId, string DisplayName, string ? Remark, bool IsEnabled, string ChannelType, string ? Alias, bool HasCredentials, DateTime CreateTime, DateTime UpdateTime, string ChannelForm = "mp_service", string Verification = "none")

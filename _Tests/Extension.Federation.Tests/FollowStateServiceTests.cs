@@ -12,7 +12,7 @@ namespace TKWF.Ext.Federation.Tests;
 
 /// <summary>
 /// I2 关注域门面测试（方案 §10 测试矩阵 I2-5）——<see cref="IFollowStateService"/> 幂等/排序守卫/统计/重建/清理。
-/// <para>生产路径宿主模式（对齐 SsoChannelRegistryTests）：真实 DI（FederationExtensionInitializer.ConfigureServices +
+/// <para>生产路径宿主模式（对齐 CompositeChannelRegistryTests）：真实 DI（FederationExtensionInitializer.ConfigureServices +
 /// FreeSql SQLite 基础设施 + AddLogging）+ <c>DomainUser&lt;TestUserInfo&gt;.BindScope(provider)</c> +
 /// <c>User.Use&lt;IFollowStateService&gt;()</c>（AOP 路径——设 CurrentAopUser → GetRequiredService → 守卫工厂）。</para>
 /// <para>实体断言经 <c>User.Use&lt;FollowEventEntityDataService&gt;()</c>/<c>FollowStateEntityDataService</c>

@@ -21,10 +21,10 @@ namespace TKWF.Ext.WeChatOperations;
 public sealed class WeChatOperationsWebExtension : IWebExtension
 {
     /// <summary>
-    /// <para>端点声明（B1-c 破坏性替换 ConfigureEndpoints）——挂载 9 个 [GenerateController] 门面全部
+    /// <para>端点声明（B1-c 破坏性替换 ConfigureEndpoints）——挂载 10 个 [GenerateController] 门面全部
     /// [ApiExpose] 端点（MapGenerated&lt;T&gt; 经 SG2 生成的 Map{Facade}Endpoints 助手挂载；
     /// V0.9.0 拆分删 IChannelConfigService 由 8 → 7；WO-1 补 IOperationsConfigService 挂载 → 7 → 8；
-    /// V0.11.0 T40 补 IMessageBusinessService 挂载 → 8 → 9）。</para>
+    /// V0.11.0 T40 补 IMessageBusinessService 挂载 → 8 → 9；E1 补 IWeChatChannelCatalogService 挂载 → 9 → 10）。</para>
     /// <para>宿主注册（ConfigureServices）走 IWebExtension 默认空实现——本扩展无 Options 绑定
     /// （配置节 TKWF:WeChatOperations 由 <see cref="WeChatOperationsExtensionInitializer{TUserInfo}"/>
     /// 经 SG1 [Options] 绑定；门面已由 Initializer AddConstructibleService 注册）。</para>
@@ -36,6 +36,7 @@ public sealed class WeChatOperationsWebExtension : IWebExtension
         registry.MapGenerated<IReplyRuleService>();
         registry.MapGenerated<ISubscriptionStatService>();
         registry.MapGenerated<ILogQueryService>();
+        registry.MapGenerated<IWeChatChannelCatalogService>();
         registry.MapGenerated<IMessageGatewayService>();
         registry.MapGenerated<IWeChatOperationsStatusService>();
         registry.MapGenerated<IOperationsConfigService>();

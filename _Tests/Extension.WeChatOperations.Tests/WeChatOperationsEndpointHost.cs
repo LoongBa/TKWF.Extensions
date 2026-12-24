@@ -49,6 +49,7 @@ internal static class WeChatOperationsEndpointHost
     public static FakeStatusService Status { get; } = new();
     public static FakeOperationsConfigService OpsConfig { get; } = new();
     public static FakeMessageBusinessService MessageBusiness { get; } = new();
+    public static FakeChannelCatalogService Catalog { get; } = new();
 
     private static TestServer CreateServer()
     {
@@ -81,6 +82,7 @@ internal static class WeChatOperationsEndpointHost
             svc.Replace(ServiceDescriptor.Scoped<IWeChatOperationsStatusService>(_ => Status));
             svc.Replace(ServiceDescriptor.Scoped<IOperationsConfigService>(_ => OpsConfig));
             svc.Replace(ServiceDescriptor.Scoped<IMessageBusinessService>(_ => MessageBusiness));
+            svc.Replace(ServiceDescriptor.Scoped<IWeChatChannelCatalogService>(_ => Catalog));
         })
         .UseWebSession()
         .UseWebExtensions<TestUserInfo>(e =>
@@ -352,6 +354,21 @@ internal static class WeChatOperationsEndpointHost
         {
             ForwardLogsInvoked = true;
             return Task.FromResult<IReadOnlyList<MessageForwardLogEntity>>(Array.Empty<MessageForwardLogEntity>());
+        }
+    }
+
+    /// <summary>运营通道目录门面 Fake（E1）——Invoked 捕获 + 固定目录条目。</summary>
+    internal sealed class FakeChannelCatalogService : IWeChatChannelCatalogService
+    {
+        public bool ListInvoked { get; private set; }
+
+        public Task<IReadOnlyList<WeChatChannelCatalogItemDto>> ListChannelsAsync(CancellationToken ct = default)
+        {
+            ListInvoked = true;
+            return Task.FromResult<IReadOnlyList<WeChatChannelCatalogItemDto>>(
+            [
+                new WeChatChannelCatalogItemDto("wechat-mp-main", "主公众号", "main", true, "mp_service", true, "Db"),
+            ]);
         }
     }
 

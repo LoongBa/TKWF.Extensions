@@ -7,8 +7,7 @@ namespace TKWF.Ext.Federation
 {
     /// <summary>
     /// 关注关系状态聚合根（I2 渠道关注关系域——「当前是否关注」唯一权威；单用户单渠道一行）。
-    /// <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>（不指定 UserType——ADR42 D4；对齐
-    /// <see cref="SsoChannelRegistryEntity"/> 体例）。</para>
+    /// <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>（不指定 UserType——ADR42 D4）。</para>
     /// <para>排序守卫（方案 §4.3 oracle6 C4——<b>不可用元组 &gt; 运算符</b>，且该形式无法翻译 SQL，必须两段比较）：
     /// <code>
     /// newer = evt.OccurredAt &gt; state.LastEventAt

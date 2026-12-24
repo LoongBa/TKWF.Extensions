@@ -22,6 +22,8 @@
   <ItemGroup>
     <!-- 2026-10-09（TrustCenter 剥离，T1/T2）：信任内核契约包（IToken2Service/IAuthorizationCodeService/ISsoClientQueryService——接口 + DTO；ISsoChannel 已迁 Federation.Abstractions（I2-1），面① ISealedTicketService<T> 在主框架 Domain.Ticket） -->
     <ProjectReference Include="..\TrustCenter.Abstractions\TKWF.Ext.TrustCenter.Abstractions.csproj" />
+    <!-- E8 / CO-EXT-UI1010：通道在用守卫 SPI 契约包（IChannelUsageGuard——TrustCenter 按 ChannelId 关联授权码数据实现守卫；L2 只引 Abstractions） -->
+    <ProjectReference Include="..\WeChatChannels.Abstractions\TKWF.Ext.WeChatChannels.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

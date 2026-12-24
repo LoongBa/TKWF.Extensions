@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -15,8 +14,9 @@ namespace TKWF.Ext.WeChatOperations;
 /// 系统状态聚合门面（DMP-Lite 5.8 "系统状态"页四张状态卡聚合——公众号连接状态 / 今日消息量 /
 /// 自动回复命中率 / 转发成功率）。
 /// <para>职责：只读聚合查询（<see cref="GetStatusSummaryAsync"/> 一次返回四卡数据源）——
-/// ① <b>公众号连接状态</b>：channel 配置存在（<see cref="IChannelConfigService.ListChannelsAsync"/> 按 ChannelId 命中）
-/// 且凭证可解析（DTO <see cref="WeChatChannelConfigDto.HasCredentials"/>——AES-GCM 密文非空）→ Connected=true；
+/// ① <b>公众号连接状态</b>：channel 目录条目存在（<see cref="IWeChatChannelCatalogReader.GetCatalogEntryAsync"/> 命中——
+/// DB 权威行 + 运行时静态源并集，仅 <c>WeChatOperations.Query</c> 权限，<b>不再</b>传递要求 <c>WeChatChannels.Query</c>）
+/// 且凭证可解析（条目 <see cref="WeChatChannelCatalogEntry.HasCredentials"/>——密文非空/静态源凭证非空）→ Connected=true；
 /// ② <b>今日消息量 / 自动回复命中率</b>：<see cref="InteractionLogEntity"/> 当日（UTC 自然日半开区间）
 /// 消息计数 + 有回复记录（<see cref="InteractionLogEntity.ReplyContent"/> 非空 或
 /// <see cref="InteractionLogEntity.ReplyMaterialId"/> 非空）占比；③ <b>转发成功率</b>：
@@ -27,7 +27,7 @@ namespace TKWF.Ext.WeChatOperations;
 /// DataService 经基类 <c>User.Use&lt;具体 DataService&gt;()</c> 懒加载（DI004 零豁免）；数据访问红线——
 /// 仅经 SG1 生成 DataService 的 <c>CountAsync</c>/<c>EntitySelectAsync</c> 原语，零裸 ORM/IEntityDAC。</para>
 /// <para>安全边界：DTO（<see cref="WeChatOperationsStatusDto"/>）只含状态布尔/计数/比率——<b>不含任何凭证
-/// 明文/密文</b>（Oracle P1 DTO 投影安全；连接判定经 <see cref="WeChatChannelConfigDto.HasCredentials"/>
+/// 明文/密文</b>（Oracle P1 DTO 投影安全；连接判定经 <see cref="WeChatChannelCatalogEntry.HasCredentials"/>
 /// 布尔投影，解密仅出站瞬时归 <c>DbWeChatCredentialResolver</c>）。</para>
 /// </summary>
 public interface IWeChatOperationsStatusService : IDomainService
@@ -52,8 +52,8 @@ public sealed class WeChatOperationsStatusService : DomainServiceBase, IWeChatOp
 {
     private readonly ILogger? _logger;
 
-    private IChannelConfigService? _channelConfig;
-    private IChannelConfigService ChannelConfig => _channelConfig ??= User.Use<IChannelConfigService>();
+    private IWeChatChannelCatalogReader? _channelCatalog;
+    private IWeChatChannelCatalogReader ChannelCatalog => _channelCatalog ??= User.Use<IWeChatChannelCatalogReader>();
     private InteractionLogEntityDataService? _interactionLog;
     private InteractionLogEntityDataService InteractionLog => _interactionLog ??= User.Use<InteractionLogEntityDataService>();
     private MessageForwardLogEntityDataService? _forwardLog;
@@ -61,7 +61,8 @@ public sealed class WeChatOperationsStatusService : DomainServiceBase, IWeChatOp
 
     /// <summary>
     /// 构造（守卫工厂 ActivatorUtilities 帧内供给 IDomainUser；logger 可空——非域基础设施，
-    /// 零 DataService/门面构造注入（DI004）——ChannelConfig 经 <c>User</c> 懒加载 AOP 解析）。
+    /// 零 DataService/门面构造注入（DI004）——ChannelCatalog 经 <c>User</c> 懒加载 AOP 解析内部只读契约，
+    /// 不经 <c>IChannelConfigService</c>（无 <c>WeChatChannels.Query</c> 权限传递））。
     /// </summary>
     public WeChatOperationsStatusService(IDomainUser user, ILogger? logger = null) : base(user)
     {
@@ -71,12 +72,13 @@ public sealed class WeChatOperationsStatusService : DomainServiceBase, IWeChatOp
     /// <inheritdoc />
     public async Task<WeChatOperationsStatusDto> GetStatusSummaryAsync(string channelId, CancellationToken ct = default)
     {
-        // ① 公众号连接状态（只读、凭证-free——经 DTO HasCredentials 布尔投影，密文/明文均不回显）
+        // ① 公众号连接状态（只读、凭证-free——经内部目录读契约 HasCredentials 布尔投影，密文/明文均不回显；
+        //    不再经 IChannelConfigService.ListChannelsAsync → 仅 WeChatOperations.Query 即可读取，无 WeChatChannels.Query 传递依赖）
         var connected = false;
         string? detail = "no channel config";
         if (!string.IsNullOrWhiteSpace(channelId))
         {
-            var channel = (await ChannelConfig.ListChannelsAsync(ct)).FirstOrDefault(c => c.ChannelId == channelId);
+            var channel = await ChannelCatalog.GetCatalogEntryAsync(channelId, ct);
             if (channel is not null && channel.HasCredentials)
             {
                 connected = true;
@@ -129,9 +131,9 @@ public sealed class WeChatOperationsStatusService : DomainServiceBase, IWeChatOp
 /// <summary>
 /// 系统状态聚合 DTO（DMP-Lite 5.8 "系统状态"页四张状态卡数据源——只读聚合，<b>不含任何凭证明文/密文</b>，
 /// Oracle P1 DTO 投影安全：连接判定只暴露布尔结果 <see cref="Connected"/>，凭证可解析性经
-/// <see cref="WeChatChannelConfigDto.HasCredentials"/> 布尔投影消费，解密仅出站瞬时）。
+/// <see cref="WeChatChannelCatalogEntry.HasCredentials"/> 布尔投影消费，解密仅出站瞬时）。
 /// </summary>
-/// <param name="Connected">公众号连接状态（channel 配置存在且凭证可解析 → true）。</param>
+/// <param name="Connected">公众号连接状态（channel 目录条目存在且凭证可解析 → true）。</param>
 /// <param name="ConnectedDetail">连接状态明细（"channel config found" / "channel config found but credentials missing"
 /// / "no channel config"——消费方可直接展示或本地化映射）。</param>
 /// <param name="TodayMessageCount">今日消息量（<see cref="InteractionLogEntity"/> 当日 UTC 自然日

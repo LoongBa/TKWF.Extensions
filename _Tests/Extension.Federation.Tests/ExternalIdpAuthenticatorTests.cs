@@ -18,7 +18,7 @@ namespace TKWF.Ext.Federation.Tests;
 /// + AddLogging）+ <c>DomainUser&lt;TestUserInfo&gt;.BindScope(provider)</c> + <c>User.Use&lt;IExternalIdpAuthenticator&gt;()</c>
 /// AOP 路径；Fake 通道经 <c>TryAddEnumerableConstructible&lt;ISsoChannel, FakeSsoChannel&gt;()</c> 库式追加
 /// （对齐平台网关库 <c>AddXxxFederationChannels()</c> 装配形态）；静态通道来源 stub 供注册表选区（Composite
-/// 无 Db 注册 → 回退静态，SsoChannelRegistryTests.StaticOnlyHost 同形）。</para>
+/// 无 Db 注册 → 回退静态，CompositeChannelRegistryTests 同形）。</para>
 /// <para>用例覆盖：显式 <c>channel_id</c> 选区委托成功 / 缺省默认通道降级 / 未注册通道 CHANNEL_NOT_FOUND /
 /// 未知 channel_id CHANNEL_NOT_FOUND / parameters 原样透传进 <see cref="SsoChannelAuthContext"/>。</para>
 /// </summary>
@@ -232,7 +232,7 @@ public class ExternalIdpAuthenticatorTests : TestHostBase
         }
     }
 
-    /// <summary>静态通道来源 stub（IChannelSource——StaticChannelRegistry 聚合投影，SsoChannelRegistryTests 同形）。</summary>
+    /// <summary>静态通道来源 stub（IChannelSource——StaticChannelRegistry 聚合投影，CompositeChannelRegistryTests 同形）。</summary>
     private sealed class StubStaticSource : IChannelSource
     {
         private readonly ChannelConfig[] _channels;

@@ -18,7 +18,7 @@ namespace TKWF.Ext.TrustCenter.Tests;
 /// <para><b>TrustCenter 剥离（2026-10-09）</b>：自 Federation.Tests SsoTestHost 迁入——实体裁剪为
 /// TrustCenter 实体（SsoClientEntity + SealedTicketEntity + AuthorizationCodeEntity——拆分命名 ADR109 D4
 /// 后旧 AccessCodeEntity 已删）；AuthCenter 实体（AuthAccount/PlatformAccountMap/
-/// UserProfile——SsoProfileService 消费）与 SsoChannelRegistryEntity（连接层）均留 Federation.Tests。</para>
+/// UserProfile——SsoProfileService 消费）留 Federation.Tests（连接层原通道注册表实体已 E9 整批移除）。</para>
 /// </summary>
 internal static class TrustCenterTestHost
 {

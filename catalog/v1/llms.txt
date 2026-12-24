@@ -1,6 +1,6 @@
 # TKWF.Extensions Catalog (llms.txt)
 
-generatedAt: 2026-12-24T17:51:26Z | commit: d1f0a307c8627e9dbe39442621f67ba887373297 | framework: 4.10.194
+generatedAt: 2026-12-24T17:53:59Z | commit: 8196f71fdb4c806344f1923a7db576dd7334f957 | framework: 4.10.194
 总共 67 条（main 37 / abstractions 15 / platform 11 / tool 1 / retired 3）；详情见 extensions/{id}.json
 
 - Account [active/0.6.0] 账户锁定与密码重置 — 账户锁定/解锁、密码重置流程、登录历史与异常检测（消费 SecurityLog 查询）。
@@ -54,7 +54,7 @@ generatedAt: 2026-12-24T17:51:26Z | commit: d1f0a307c8627e9dbe39442621f67ba88737
 - FeatureManagement [active/0.5.0] 功能开关 — 特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API（写侧 AllowedProviders fail-closed 校验）。
   keywords: feature, 开关, flag, 灰度
   detail: extensions/FeatureManagement.json
-- Federation [active/0.19.0] 联邦互联连接层 — 认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。
+- Federation [active/0.20.0] 联邦互联连接层 — 认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。
   keywords: 联邦, Federation, IdP, SSO, 微信
   detail: extensions/Federation.json
 - FileManagement [active/0.4.1] 文件管理 — 目录树 + 文件元数据 SHA256/去重 + 版本化 + 配额（用户级）+ 上传 10 步安全链。
@@ -105,12 +105,12 @@ generatedAt: 2026-12-24T17:51:26Z | commit: d1f0a307c8627e9dbe39442621f67ba88737
 - Tagging [active/0.4.6] 标签服务 — 标签存储扩展：批量匹配（AC 自动机 DictMatch）+ Options 配置 + 聚合 SQL 下推。
   keywords: 标签, tag, 匹配, 频率, 分布
   detail: extensions/Tagging.json
-- TrustCenter [active/0.4.0] 信任中枢 — 应用间信任中枢：应用注册（白名单/scope/AES-GCM credential）+ token2（ES256 独立密钥/JWKS）+ accesscode。
+- TrustCenter [active/0.5.0] 信任中枢 — 应用间信任中枢：应用注册（白名单/scope/AES-GCM credential）+ token2（ES256 独立密钥/JWKS）+ accesscode。
   keywords: 信任, token2, accesscode, JWKS, 应用注册
   detail: extensions/TrustCenter.json
-- WeChatChannels [active/0.1.2] 微信通道底座 — 公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生。
+- WeChatChannels [active/0.2.0] 微信通道底座 — 公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生。
   keywords: 微信, 通道, 凭证, 公众号
   detail: extensions/WeChatChannels.json
-- WeChatOperations [active/0.12.0] 微信公众号运营 — 公众号运营：素材/回复规则/菜单发布链/订阅统计/交互日志 + 消息网关（路由/幂等/转发/熔断）。
+- WeChatOperations [active/0.13.0] 微信公众号运营 — 公众号运营：素材/回复规则/菜单发布链/订阅统计/交互日志 + 消息网关（路由/幂等/转发/熔断）。
   keywords: 微信, 运营, 菜单, 回复, 网关
   detail: extensions/WeChatOperations.json

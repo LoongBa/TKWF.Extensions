@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `d1f0a30` · framework `4.10.194`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `8196f71` · framework `4.10.194`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -27,7 +27,7 @@
 | Emailing | main | active | 0.3.0 | SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。 |
 | Emailing.Abstractions | abstractions | active | 0.1.1 |  |
 | FeatureManagement | main | active | 0.5.0 | 特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API（写侧 AllowedProviders fail-closed 校验）。 |
-| Federation | main | active | 0.19.0 | 认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。 |
+| Federation | main | active | 0.20.0 | 认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。 |
 | Federation.Abstractions | abstractions | active | 0.7.0 |  |
 | Federation.Alipay | platform | active | 0.3.1 | 支付宝开放平台连接器：RSA2 双向签名 + oauth token/user info + 通知验签（出站换取链）。 |
 | Federation.DingTalk | platform | active | 0.4.2 | 钉钉开放平台连接器：扫码/跳转登录 + 事件回调三道闸门（验签/解密/receiveid）+ 加密 JSON 应答。 |
@@ -62,9 +62,9 @@
 | SmsCode | main | active | 0.1.0 | 短信验证码引擎：SHA256 存储 + 单次消费 CAS + 重发作废旧码 + 频控独立桶 + CAPTCHA 门禁。 |
 | SmsCode.Abstractions | abstractions | preview | — |  |
 | Tagging | main | active | 0.4.6 | 标签存储扩展：批量匹配（AC 自动机 DictMatch）+ Options 配置 + 聚合 SQL 下推。 |
-| TrustCenter | main | active | 0.4.0 | 应用间信任中枢：应用注册（白名单/scope/AES-GCM credential）+ token2（ES256 独立密钥/JWKS）+ accesscode。 |
+| TrustCenter | main | active | 0.5.0 | 应用间信任中枢：应用注册（白名单/scope/AES-GCM credential）+ token2（ES256 独立密钥/JWKS）+ accesscode。 |
 | TrustCenter.Abstractions | abstractions | active | 0.4.0 |  |
 | UI.Abstractions | abstractions | active | 0.1.1 |  |
-| WeChatChannels | main | active | 0.1.2 | 公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生。 |
-| WeChatChannels.Abstractions | abstractions | active | 0.1.2 |  |
-| WeChatOperations | main | active | 0.12.0 | 公众号运营：素材/回复规则/菜单发布链/订阅统计/交互日志 + 消息网关（路由/幂等/转发/熔断）。 |
+| WeChatChannels | main | active | 0.2.0 | 公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生。 |
+| WeChatChannels.Abstractions | abstractions | active | 0.2.0 |  |
+| WeChatOperations | main | active | 0.13.0 | 公众号运营：素材/回复规则/菜单发布链/订阅统计/交互日志 + 消息网关（路由/幂等/转发/熔断）。 |

@@ -51,23 +51,23 @@
     "adr": []
   },
   "released": {
-    "version": "0.1.2",
-    "tag": "WeChatChannels/v0.1.2",
+    "version": "0.2.0",
+    "tag": "WeChatChannels/v0.2.0",
     "date": "2026-12-25",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.1.2-preview.1",
-    "aheadOfLatestTag": 1,
+    "version": "0.2.0",
+    "aheadOfLatestTag": 0,
     "date": "2026-12-25"
   },
   "releases": [
     {
-      "version": "0.1.2",
-      "tag": "WeChatChannels/v0.1.2",
+      "version": "0.2.0",
+      "tag": "WeChatChannels/v0.2.0",
       "date": "2026-12-25",
       "frameworkBaseline": "4.10.194",
-      "breaking": true,
+      "breaking": false,
       "adaptation": {
         "required": true,
         "axes": [
@@ -75,7 +75,20 @@
           "endpoint",
           "sg"
         ],
-        "doc": "docs/适配通知/v0.1.2-WeChatChannels-治理面端点与在用守卫-适配通知.md",
+        "doc": "docs/适配通知/v0.13.0-WeChatOperations-WeChatChannels-通道目录端点E1-适配通知.md",
+        "summary": null
+      }
+    },
+    {
+      "version": "0.1.2",
+      "tag": "WeChatChannels/v0.1.2",
+      "date": "2026-12-25",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
         "summary": null
       }
     },
@@ -108,7 +121,7 @@
   ],
   "latestAdaptation": {
     "required": true,
-    "breaking": true,
+    "breaking": false,
     "axes": [
       "contract",
       "endpoint",

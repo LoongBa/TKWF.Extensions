@@ -886,6 +886,10 @@ function Invoke-HKC1 {
             try { $t = [System.Uri]::UnescapeDataString($t) } catch { }
             $t = $t.Replace('/', '\')
             $full = [System.IO.Path]::GetFullPath((Join-Path $dir $t))
+            # 跨仓/越界链接（解析后不在本仓根下，如指向兄弟仓 ../_TKWF/...）→ 跳过：本仓 healthcheck 只校验仓内链接；
+            # 孤立 CI（仅 checkout 本仓、无兄弟仓）无从解析，属越界而非真实断链。
+            $repoBase = [System.IO.Path]::GetFullPath($Repo).TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
+            if (-not $full.StartsWith($repoBase, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
             if (-not (Test-Path -LiteralPath $full)) {
                 Add-Finding 'HK-C1' 'P1' 'Markdown 相对链接目标不存在' (Get-RelPath $f.FullName) "→ $target" '文档搬迁后需同步链接'
             }
@@ -960,6 +964,8 @@ function Invoke-HKC4 {
     foreach ($m in [regex]::Matches($txt, '`([^`]+\.md)`')) {
         $p = $m.Groups[1].Value
         if ($p -match '\*|\{|\}|^https?:') { continue }
+        # 跨仓路由（../_TKWF/...）→ 跳过：本仓 AGENTS 只校验仓内路由，兄弟仓仅本地存在、孤立 CI 无从解析
+        if ($p -match '^\.\.') { continue }
         $docsDir = Split-Path $DocsAgents -Parent
         $candidates = @(
             [System.IO.Path]::GetFullPath((Join-Path $Repo $p)),          # 仓库根相对（Agents_TKWF_Ext.md / docs/...）

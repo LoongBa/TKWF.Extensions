@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `460cea3` · framework `4.10.191`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `f9f57f2` · framework `4.10.191`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -13,7 +13,7 @@
 | AuditLogging.Web | main | active | 0.1.0 | 业务审计受控 REST 读面（列表安全 DTO + 受控详情），opt-in。 |
 | AuthCenter | main | active | 0.21.0 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌。 |
 | AuthCenter.Abstractions | abstractions | active | 0.5.0 |  |
-| AuthSurface | main | active | 0.4.0 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端。 |
+| AuthSurface | main | active | 0.4.0 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。 |
 | BackgroundJobs | main | active | 0.4.1 | 执行历史与业务结果追踪 + 历史清理任务。 |
 | BackgroundJobs.Quartz | main | active | 0.1.1 | Quartz AdoJobStore 一键封装（12 表自动建表/集群配置）。 |
 | BlobStoring | main | active | 0.3.1 | 二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。 |
@@ -23,10 +23,10 @@
 | Captcha.Abstractions | abstractions | active | 0.1.0 |  |
 | Dashboard | main | active | 0.1.3 | Metrics 展示层：JSON 描述符 + Widget 数据查询，不引入图表库。 |
 | DataDictionary | main | active | 0.3.0 | 数据字典集中管理（定义 + 项 + 按编码查询），VEntity 读模型联邦。 |
-| DataPort | main | active | 0.1.5 | 数据导入导出三层架构（核心运行库 + MiniExcel Provider + SG1 持久化），FileHash 幂等。 |
+| DataPort | main | active | 0.1.5 | 数据导入导出三层架构（核心运行库 + MiniExcel Provider + SG1 持久化），FileHash 幂等，批次重放；CreatedBy 按当前用户写入。 |
 | Emailing | main | active | 0.3.0 | SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。 |
 | Emailing.Abstractions | abstractions | active | 0.1.1 |  |
-| FeatureManagement | main | active | 0.4.6 | 特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API。 |
+| FeatureManagement | main | active | 0.4.6 | 特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API（写侧 AllowedProviders fail-closed 校验）。 |
 | Federation | main | active | 0.19.0 | 认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。 |
 | Federation.Abstractions | abstractions | active | 0.7.0 |  |
 | Federation.Alipay | platform | active | 0.3.1 | 支付宝开放平台连接器：RSA2 双向签名 + oauth token/user info + 通知验签（出站换取链）。 |

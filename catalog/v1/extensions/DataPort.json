@@ -7,7 +7,7 @@
   "title": {
     "zh": "数据导入导出"
   },
-  "summary": "数据导入导出三层架构（核心运行库 + MiniExcel Provider + SG1 持久化），FileHash 幂等。",
+  "summary": "数据导入导出三层架构（核心运行库 + MiniExcel Provider + SG1 持久化），FileHash 幂等，批次重放；CreatedBy 按当前用户写入。",
   "integration": {
     "form": "self-contained",
     "packages": [
@@ -129,7 +129,9 @@
     "breaking": false,
     "axes": []
   },
-  "notes": [],
+  "notes": [
+    "v0.2.0：DataImportTaskService 编译期直调 ImportAdapterBase.BuildImportDefinition（框架 v4.10.189 起 public，零反射）；CreatedBy 首次创建写入（未认证帧 null / System 身份如实记录，超 128 字符 fail-loud，重放保留首次创建人）；无 schema/配置变更。"
+  ],
   "assemblyRole": "core",
   "maturity": "beta",
   "categories": [

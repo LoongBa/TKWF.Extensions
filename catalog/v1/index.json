@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-24.1",
-  "generatedAt": "2026-12-24T01:31:16Z",
+  "generatedAt": "2026-12-24T01:36:28Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
-    "ref": "HEAD",
-    "commit": "460cea31c1188a3cffa3d759ec5b11ac0f0b4076"
+    "ref": "main",
+    "commit": "f9f57f2f3d0dea5aea18bce0a514bb842d1f44ee"
   },
   "framework": {
     "baseline": "4.10.191",
@@ -182,7 +182,7 @@
       "status": "active",
       "maturity": "beta",
       "title": "授权面",
-      "summary": "口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端。",
+      "summary": "口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。",
       "categories": [
         "authorization",
         "identity"
@@ -390,7 +390,7 @@
       "status": "active",
       "maturity": "beta",
       "title": "功能开关",
-      "summary": "特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API。",
+      "summary": "特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API（写侧 Al",
       "categories": [
         "infrastructure"
       ],

@@ -7,7 +7,7 @@
   "title": {
     "zh": "授权面"
   },
-  "summary": "口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端。",
+  "summary": "口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。",
   "integration": {
     "form": "self-contained",
     "packages": [
@@ -134,7 +134,9 @@
       "data"
     ]
   },
-  "notes": [],
+  "notes": [
+    "v0.5.0：TKWF_CodeBatch 加 PayloadTemplateEncrypted（HasPayload 派生）；新表 TKWF_RedemptionAttempt + 3 索引；RedemptionAttemptRetentionDays 默认 90；无 ViewSql 变更。"
+  ],
   "assemblyRole": "core",
   "maturity": "beta",
   "categories": [
@@ -145,7 +147,8 @@
     "兑换码",
     "授权面",
     "我的应用",
-    "批次"
+    "批次",
+    "尝试日志"
   ],
   "chooseWhen": [
     "需要兑换码/授权码体系",
@@ -158,15 +161,20 @@
     {
       "id": "redeem",
       "title": "兑换",
-      "summary": "兑换码创建与兑换。",
+      "summary": "兑换码创建与兑换（含批次模板 payload 与兑换尝试日志审计）。",
       "surface": [
         "domain-service"
+      ],
+      "entryPoints": [
+        "IRedemptionCommandService",
+        "ICodeBatchService",
+        "IRedemptionAttemptLogService"
       ]
     }
   ],
   "cost": {
     "setup": "medium",
-    "tables": 4,
+    "tables": 6,
     "migrations": true,
     "externalServices": []
   }

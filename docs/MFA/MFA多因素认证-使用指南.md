@@ -29,7 +29,7 @@ public class MyDomainInitializer : DomainHostInitializerBase<MyUserInfo> { ... }
 ```
 
 - **短信方法**：必须实现 `IMfaSmsSender`（TryAdd 注册）——未装配时发送抛 `MfaMockForbiddenException`（503 语义 fail-fast）。
-- **微信口令方法（V0.4.0，可选）**：必须实现 `IMfaWeChatCodeSender`（`IDomainService` 契约——推荐 `AddConstructibleService<IMfaWeChatCodeSender, 实现>()` 注册；方法内经 `User.Use<IMfaWeChatCodeSender>()` 解析，未装配/构造失败 → `MfaMockForbiddenException` 503 语义，InnerException 为原始解析/构造异常（未注册为 `DomainGuardException`，守卫工厂构造缺依赖/ctor 异常为原始异常），并同步清理孤儿挑战行）；并配置 `TKWF:Mfa:WeChatCode:Enabled = true`（默认 false 门控 fail-closed）。典型消费方（DMP）实现形态：
+- **微信口令方法（V0.4.0，可选）**：必须实现 `IMfaWeChatCodeSender`（`IDomainService` 契约——推荐 `AddConstructibleService<IMfaWeChatCodeSender, 实现>()` 注册；方法内经 `User.Use<IMfaWeChatCodeSender>()` 解析，未装配/构造失败 → `MfaMockForbiddenException` 503 语义，InnerException=`DomainGuardException`（v4.10.193 起 AOP/NoAop 同口径：未注册及守卫工厂 DI 解析失败统一转该异常，其 InnerException 保留原始 IOE；业务 ctor 普通 IOE 原样传播），并同步清理孤儿挑战行）；并配置 `TKWF:Mfa:WeChatCode:Enabled = true`（默认 false 门控 fail-closed）。典型消费方（DMP）实现形态：
 
 ```csharp
 // 消费方 sender——继承 DomainServiceBase（IDomainUser 经基类 User，禁构造注入领域服务 DI004）
@@ -189,7 +189,7 @@ await mfa.DisableAsync(userId, "wechat_code");
   TTL 内重发（绑定/挑战）   `InvalidOperationException`   `微信口令已发送——请 N 秒后重试`（N=剩余秒数，1..TTL；不覆盖旧码、不作废旧码）  
   小时频控（`mfa:wechat_code:user:{userId}`）   `InvalidOperationException`   含「微信口令发送过于频繁」+「秒后重试」（`MaxPerHour` 默认 5）  
   验证频控（`mfa:verify:user:{userId}:wechat_code`）   `InvalidOperationException`   含「MFA 验证尝试过于频繁」+「秒后重试」（5 次/5min）  
-  sender 未装配/构造失败   `MfaMockForbiddenException`   消息含「IMfaWeChatCodeSender 未装配或构造失败」，InnerException=原始解析/构造异常（未注册为 `DomainGuardException`，守卫工厂构造缺依赖/ctor 异常为原始异常），孤儿挑战行同步清理（503 语义）  
+  sender 未装配/构造失败   `MfaMockForbiddenException`   消息含「IMfaWeChatCodeSender 未装配或构造失败」，InnerException=`DomainGuardException`（v4.10.193 统一守卫语义，其 InnerException 保留原始 IOE），孤儿挑战行同步清理（503 语义）  
   sender 抛 `MfaWeChatNotBoundException`（用户未绑公众号）   原样传播   孤儿挑战行已清理（`CancellationToken.None`）→ 可立即重试  
   sender 抛 `UpstreamServiceException` / 取消 / 其他异常   原样传播   同上——孤儿挑战行清理后原样传播  
   验证码错/过期/他人/跨方法   `false`   统一 false（防枚举）  
@@ -264,7 +264,7 @@ await mfa.DisableAsync(userId, "totp");   // 级联删除：绑定 + 未消费�
   微信口令未启用（默认）   `GetEnabledMethodsAsync` 不列出；`Enroll`/`ConfirmEnroll`/`RequestChallenge`/`VerifyChallenge` 直调抛 `InvalidOperationException`（含「未启用」）；`DisableAsync` 仍允许  
   微信口令 TTL 内重发   `InvalidOperationException`：`微信口令已发送——请 N 秒后重试`（N=剩余秒数；不覆盖旧码）  
   微信口令发码超限   `InvalidOperationException`：含「微信口令发送过于频繁」+「秒后重试」（`WeChatCode:MaxPerHour` 默认 5/小时/用户）  
-  微信口令 sender 未装配/构造失败   `MfaMockForbiddenException`（503 语义；消息含「IMfaWeChatCodeSender 未装配或构造失败」，InnerException=原始解析/构造异常；孤儿挑战行同步清理）  
+  微信口令 sender 未装配/构造失败   `MfaMockForbiddenException`（503 语义；消息含「IMfaWeChatCodeSender 未装配或构造失败」，InnerException=`DomainGuardException`（v4.10.193 统一守卫语义）；孤儿挑战行同步清理）  
   微信口令 sender 抛 `MfaWeChatNotBoundException`   原样传播（用户未绑公众号）；孤儿挑战行已清理可重试  
   微信口令 sender 抛上游异常/取消   原样传播；孤儿挑战行已清理（`CancellationToken.None`）可重试  
   微信口令通道事后关闭   `IsMfaEnabledAsync` 仍 true（口径不变）但不可验证；恢复路径 = 恢复码 / 换绑 / `DisableAsync("wechat_code")`  

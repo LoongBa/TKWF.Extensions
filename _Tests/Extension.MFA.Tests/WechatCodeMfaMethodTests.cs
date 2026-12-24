@@ -258,8 +258,8 @@ public class WechatCodeMfaMethodTests
         var ready = false;
         using var host = MfaTestHost.Create(EnabledOptions(), s =>
         {
-            // AddConstructibleService 守卫工厂 → ActivatorUtilities.CreateInstance：依赖解析失败抛原始
-            // InvalidOperationException（非 DomainGuardException）——MFA 侧须一并转 503 并清理孤儿挑战行
+            // v4.10.193 起 AOP 路径与 CreateNoAop 同口径：AddConstructibleService 守卫工厂
+            // ActivatorUtilities.CreateInstance 依赖解析失败统一转 DomainGuardException（InnerException 保留原始 IOE）
             s.AddSingleton(_ => ready ? probe : throw new InvalidOperationException("Unable to resolve service for type 'SenderProbe'"));
             s.AddConstructibleService<IMfaWeChatCodeSender, ConstructibleMfaWeChatCodeSender>();
         });
@@ -268,8 +268,8 @@ public class WechatCodeMfaMethodTests
         var ex = await Assert.ThrowsAsync<MfaMockForbiddenException>(
             () => host.Mfa.EnrollAsync(userId, "wechat_code", new MfaEnrollContext(), ct: ct));
         Assert.Contains("IMfaWeChatCodeSender 未装配或构造失败", ex.Message);
-        Assert.IsNotType<DomainGuardException>(ex.InnerException);
-        Assert.Contains("Unable to resolve service", ex.InnerException!.Message);
+        Assert.IsType<DomainGuardException>(ex.InnerException);
+        Assert.Contains("Unable to resolve service", ex.InnerException!.InnerException!.Message);
 
         // 孤儿挑战行已清理（发码失败不阻塞重发）
         Assert.Empty(await host.Challenges.GetActiveByUserMethodAsync(userId, "wechat_code", ct));

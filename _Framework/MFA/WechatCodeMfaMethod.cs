@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
+using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.RateLimitChecks;
 
@@ -19,8 +20,9 @@ namespace TKWF.Ext.MFA;
 /// <para>语义：6 位码（加密安全随机）+ SHA256 落挑战行（明文不落库）+ TTL 复用 <see cref="MfaOptions.ChallengeTtlSeconds"/> +
 /// <c>MarkConsumedIfActiveAsync</c> 原子单次消费 + 恒定时间比对；绑定不要求手机号（<c>Phone</c>/<c>SecretEncrypted</c> 为 null）。</para>
 /// <para>口令投递：消费方端口 <see cref="IMfaWeChatCodeSender"/>（<c>: IDomainService</c>）经 <c>User.Use&lt;IMfaWeChatCodeSender&gt;()</c>
-/// 领域帧内解析——未装配/构造失败（未注册 → <c>DomainGuardException</c>；守卫工厂构造缺依赖/ctor 抛异常 → 原始异常）→
-/// <see cref="MfaMockForbiddenException"/>（503 fail-closed，InnerException 保留原始诊断）；
+/// 领域帧内解析——未装配/构造失败统一为 <c>DomainGuardException</c>（v4.10.193 起 AOP 路径与 CreateNoAop 同口径：
+/// 未注册 / 守卫工厂 DI 解析失败均转 DomainGuardException，InnerException 保留原始 IOE；业务 ctor 普通 IOE 原样传播）
+/// → <see cref="MfaMockForbiddenException"/>（503 fail-closed，InnerException 保留守卫诊断）；
 /// 发送失败（未绑定/上游异常/取消）清理孤儿挑战行后原样传播（清理用 <see cref="CancellationToken.None"/> 保证取消场景可靠执行）。</para>
 /// <para>发送侧频控（本方法内）：①TTL 内重发拒绝（活动挑战未过期；文案含剩余秒数「微信口令已发送——请 N 秒后重试」）
 /// ②per-user 小时窗口（<see cref="MfaWeChatCodeOptions.MaxPerHour"/>，key <c>mfa:wechat_code:user:{userId}</c>）；
@@ -201,15 +203,14 @@ internal sealed class WechatCodeMfaMethod : DomainServiceBase, IMfaMethod
         var created = await Challenges.CreateAsync(challenge, ct);
 
         // ④ 解析消费方 sender：User.Use<IMfaWeChatCodeSender>()（AOP 路径——守卫工厂由 CurrentAopUser 供给 DomainUser）
-        //    解析/构造失败（未注册 → DomainGuardException；AddConstructibleService 守卫工厂构造缺依赖/ctor 抛异常 →
-        //    原始异常）→ 清理孤儿挑战行 + 转 MfaMockForbiddenException(503)，InnerException 保留原始诊断
+        //    未注册 / AddConstructibleService 守卫工厂构造 DI 解析失败 → DomainGuardException（v4.10.193 AOP 与 NoAop 同口径）
         //    ⚠️ try 只包住 Use 解析调用：sender 自身 SendAsync 抛出的异常（未绑定/上游失败等）不被误转
         IMfaWeChatCodeSender sender;
         try
         {
             sender = User.Use<IMfaWeChatCodeSender>();
         }
-        catch (Exception ex)
+        catch (DomainGuardException ex)
         {
             // 清理孤儿挑战行（发码失败不阻塞重发）——清理用 CancellationToken.None（取消/超时场景下仍可靠执行）
             await CleanupOrphanChallengeAsync(created.Id);

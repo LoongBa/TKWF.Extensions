@@ -69,7 +69,7 @@ internal static class MfaTestSupport
 /// CurrentAopUser = 真实 DomainUser）；DataService 经基类 <c>User.Use&lt;XxxDataService&gt;()</c> NoAop 直建
 /// （IEntityDAC 从 DI 解析——与 Settings/Account 生产路径宿主同模式）。</para>
 /// <para><b>IMfaMethod 实现（Totp/Sms/WechatCode）</b>经 <c>TryAddEnumerableConstructible</c> 注册（V4.10.55 ADR92）——
-/// 集合版守卫工厂经 CurrentAopUser 供给 ctor <see cref="IDomainUser"/>；<see cref="StubDomainUser"/> 仅由 <see cref="BuildIsolatedMfaService"/> 直构注入（**不注册进主 DI**——P12 字面合规）。
+/// 集合版守卫工厂经 CurrentAopUser 供给 ctor <see cref="IDomainUser"/>；<see cref="StubDomainUser"/> 仅由 <see cref="BuildIsolatedMfaService"/> 直构注入（**不注册进主 DI**——P12 字面合规）。</para>
 /// <para>每用例独立 <see cref="Create"/> 得到全新 SQLite 内存库（用例隔离）。
 /// <c>configure</c> 回调在初始化器之后执行。</para>
 /// </summary>

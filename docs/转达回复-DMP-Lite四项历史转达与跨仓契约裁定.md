@@ -2,7 +2,7 @@
 
 > **日期**：2026-12-25｜**发起**：TKWF 扩展模块组｜**对象**：DMP-Lite（文字回复，不设独立回执门禁）
 > **依据**：DMP-Lite `docs/02-迭代开发/ADR/ADR16-跨门面改密双写事务例外与退出条件.md`、`V0.x/v0.10.11-AuthCenter批量factor查询缺口-转扩展组.md`、`V0.x/v0.10.10-微信管理UI契约缺口-转扩展组.md`、`V0.x/v0.10.11-认证扩展能力缺口-转扩展组.md`；本仓代码/版本 tag 事实源
-> **总体结论**：4 项均为历史遗留、非当前版本阻断；1 项纳入排期（E1）、1 项需用户同意补 tag（E7）、其余逐项裁定关闭或维持现状并登记已知边界。E4/E9 文档漂移本轮已修。
+> **总体结论**：4 项均为历史遗留、非当前版本阻断；E1 确认排期（下一新会话立项迭代实现）、E3 确认方案 A、E7 已补 tag、E8 继续 P2 排期、E9 按用户裁定改为**断代式整批移除（禁 `[Obsolete]` / 无兼容过渡）**，其余逐项裁定关闭或维持现状。E4/E9 文档口径本轮已对齐。
 
 ---
 
@@ -26,14 +26,14 @@
 
 | # | 裁定 | 依据 / 后续 |
 |---|---|---|
-| **E1**（ops 通道目录端点 + status 权限渗漏） | **确认属实，纳入排期**（WeChatOperations 下一功能线 v0.13.0 + WeChatChannels 协同，P1；UI 拆回之前完成） | `_Framework/WeChatOperations/WeChatOperationsStatusService.cs:56,79` 仍经 `User.Use<IChannelConfigService>()` 传递性要求 `WeChatChannels.Query`，ops 域无目录端点。方向：WeChatChannels.Abstractions 增非暴露内部只读契约（无 `[RequirePermission]` + `[GenerateIgnore]`），WeChatOperations 增 `GET /api/wechat-ops/channels` 瘦 DTO 目录门面（`Source` 徽标区分 DB/静态），status 改走内部读；需独立方案 + Oracle 评审 |
+| **E1**（ops 通道目录端点 + status 权限渗漏） | **确认属实，排期已确认**（用户 2026-12-25：下一新会话立项迭代实现，WeChatOperations + WeChatChannels 协同，P1；UI 拆回之前完成） | `_Framework/WeChatOperations/WeChatOperationsStatusService.cs:56,79` 仍经 `User.Use<IChannelConfigService>()` 传递性要求 `WeChatChannels.Query`，ops 域无目录端点。方向：WeChatChannels.Abstractions 增非暴露内部只读契约（无 `[RequirePermission]` + `[GenerateIgnore]`），WeChatOperations 增 `GET /api/wechat-ops/channels` 瘦 DTO 目录门面（`Source` 徽标区分 DB/静态），status 改走内部读；需独立方案 + Oracle 评审 |
 | **E2**（实体→DTO + `WeChatOperations.Abstractions` 拆包） | **不采纳当前排期，正式关闭本单**（并入未来 UI RCL 拆回时统一立项） | v4.10.92 ADR117/118 已恢复 SG3 客户端 DTO/代理生成，DMP 现行 UI 走 R2 无 RCL 路径，无第二消费方需要纯契约包；v0.12.0 契约面收缩已解决非 wire 方法污染；REST wire JSON 不泄漏 ORM 实现。若将来启动「UI 拆回扩展仓」六标准，届时按实体→DTO + Abstractions 拆包与主包 lockstep 发布 |
-| **E3**（ops 写路径通道校验） | **裁定方案 A（维持现状）**，登记为已知边界 | 通道存在/启用治理权归 WeChatChannels；方案 B 会引入跨扩展写态校验 + `CHANNEL_NOT_FOUND/DISABLED` 破坏性语义（P5/P7）。E1 目录端点提供权威 `IsEnabled` 列表后，UI 陈旧信号判断进一步加固，无需 ops 写路径硬校验 |
+| **E3**（ops 写路径通道校验） | **用户确认方案 A（维持现状，ops 写路径不加通道硬校验）**，登记为已知边界；由 E1 目录端点权威 `IsEnabled` 加固 | 通道存在/启用治理权归 WeChatChannels；方案 B 会引入跨扩展写态校验 + `CHANNEL_NOT_FOUND/DISABLED` 破坏性语义（P5/P7）。E1 目录端点提供权威 `IsEnabled` 列表后，UI 陈旧信号判断进一步加固，无需 ops 写路径硬校验 |
 | **E4**（`DeleteChannelAsync` XML 文档漂移） | **确认属实，本轮已修** | `_Framework/WeChatChannels.Abstractions/IChannelConfigService.cs` 与 `_Framework/WeChatChannels/README.md` 已改为「服务端 `IChannelUsageGuard` 门禁，`CHANNEL_IN_USE`，`Reason` 面向终端用户，日志类/菜单版本放行；消费方无需 UI 侧计数预检」 |
 | **E5/E6**（DMP 文档纠偏 / 治理面栈命名） | DMP 已自行处理，扩展侧无动作 | — |
-| **E7**（`WeChatChannels.Abstractions` 三端点 + 守卫发布锁） | **代码已实现，但尚未打 tag 发布；需用户同意补 tag** | 5 REST 端点 + `IChannelUsageGuard` + `WeChatOperationsChannelUsageGuard` 已在主线实现（`WeChatChannels/README.md:83` 标「待发布 2026-11-27」），但最新 tag 仍为 `WeChatChannels/v0.1.1` + `WeChatChannels.Abstractions/v0.1.1`（2026-11-05）；本地 refs DLL 显示 `0.1.2.0`（tag 后 MinVer 自增）。按 §5 需用户同意后打 `WeChatChannels/v0.1.2` + `WeChatChannels.Abstractions/v0.1.2` 并刷新清单；打 tag 前 DMP 不应按已发布版本锁定 |
-| **E8**（守卫覆盖 Federation/TrustCenter） | **确认为已知限制，P2 后续排期** | `IChannelUsageGuard` 已是多实现 SPI，需 Federation（FollowEvent/FollowState/SsoChannelRegistry）与 TrustCenter（AuthorizationCode）各自实现；当前文档已显式标注 best-effort，非本批阻断 |
-| **E9**（`ISsoChannelRegistryService` 弃用清理） | **确认已停用新装配；弃用注记本轮已补，契约 `[Obsolete]` 属性排后续文档/契约批** | `_Framework/Federation/FederationExtensionInitializer.cs:79-84` throw-factory 守卫停用 `DbChannelRegistry`，微信通道 DB 权威归 `WeChatChannels`（Priority=100）；本轮已在 `SsoChannelRegistryService.cs` XML 与 `_Framework/Federation/README.md` 补弃用说明；DMP seed 迁 WeChatChannels（P7）由 DMP 自行推进 |
+| **E7**（`WeChatChannels.Abstractions` 三端点 + 守卫发布锁） | **✅ 已按用户同意补打 tag 并本地部署**（2026-12-25） | `WeChatChannels/v0.1.2` + `WeChatChannels.Abstractions/v0.1.2`（5 REST 端点 + `IChannelUsageGuard` + `WeChatOperationsChannelUsageGuard`），`build-ext-deployment.ps1 -Cleanup` 刷新 refs + 清单重生成；DMP 可锁定 `0.1.2` |
+| **E8**（守卫覆盖 Federation/TrustCenter） | **用户确认继续 P2 后续排期** | `IChannelUsageGuard` 已是多实现 SPI，待 Federation（FollowEvent/FollowState 等）与 TrustCenter（AuthorizationCode）各自实现；当前文档 best-effort 口径不变，非本批阻断 |
+| **E9**（`ISsoChannelRegistryService` 清理） | **用户裁定：断代式升级，不支持兼容性过渡、不允许 `[Obsolete]`** | `ISsoChannelRegistryService` / `DbChannelRegistry` / `SsoChannelRegistryEntity` 系在 Federation 破坏性迭代中**整批移除**（而非弃用保留）；微信通道 DB 权威归 `WeChatChannels`（Priority=100）；DMP `ChannelSeedCommand` seed 迁 WeChatChannels（P7）须与扩展移除同批切换；本轮已将代码/README 口径从「弃用/历史兼容」改为「断代移除」 |
 
 ## 四、CO-EXT-AUTH1011 — v0.10.11 认证扩展能力缺口 E1/E2
 
@@ -45,12 +45,16 @@
 
 ---
 
-## 五、需要用户确认（非 DMP 侧阻断）
+## 五、用户裁定闭环（2026-12-25）
 
-- **E7 补 tag**：是否同意创建并推送 `WeChatChannels/v0.1.2` + `WeChatChannels.Abstractions/v0.1.2`（同一提交），随后 `build-ext-deployment.ps1 -Cleanup` 与清单重生成。按 §5，任何 tag 操作须事先征得同意。
+- ✅ **E7 补 tag**：用户已同意创建并推送 `WeChatChannels/v0.1.2` + `WeChatChannels.Abstractions/v0.1.2`，随后本地全量部署 + 清单重生成。
+- ✅ **E1 / E3**：E1 排期确认（下一新会话立项迭代实现）；E3 确认方案 A（ops 写路径不加通道硬校验，由 E1 目录端点权威 `IsEnabled` 加固）。
+- ✅ **E8**：继续 P2 后续排期（Federation/TrustCenter 实现 `IChannelUsageGuard`）。
+- ✅ **E9**：框架与扩展模块均不支持兼容性过渡、**不允许 `[Obsolete]`**——断代式整批移除，与 DMP P7 seed 迁移同批切换。
 
 ## 变更记录
 
 | 日期 | 变更 |
 |---|---|
 | 2026-12-25 | 初版——四项历史转达逐项裁定；E4/E9 文档漂移当场修复 |
+| 2026-12-25 | 用户裁定落地：E7 补 tag + 本地部署；E1 排期 / E3 方案 A / E8 继续排期 / E9 断代移除（禁 `[Obsolete]`） |

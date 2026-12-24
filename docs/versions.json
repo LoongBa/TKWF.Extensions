@@ -180,8 +180,8 @@
       "created": "2026-10-21"
     },
     "Federation.WeChat": {
-      "version": "0.19.0",
-      "tag": "Federation.WeChat/v0.19.0",
+      "version": "0.19.1",
+      "tag": "Federation.WeChat/v0.19.1",
       "created": "2026-12-24"
     },
     "Federation.WeChat.MessageGateway": {
@@ -215,8 +215,8 @@
       "created": "2026-12-24"
     },
     "MFA": {
-      "version": "0.4.0",
-      "tag": "MFA/v0.4.0",
+      "version": "0.4.1",
+      "tag": "MFA/v0.4.1",
       "created": "2026-12-24"
     },
     "Navigation": {

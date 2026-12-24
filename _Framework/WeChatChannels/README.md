@@ -54,7 +54,7 @@ public class PlatformDomainInitializer : DomainHostInitializerBase<MyUserInfo> {
 | `POST /api/wechat-channels/channels` | `SaveChannelAsync`（`SaveChannelRequest` [FromBody]，凭证明文 body 传输） |
 | `GET /api/wechat-channels/channels/{channelId}` | `GetByChannelIdAsync`（详情单查；`ExposeGraphQL=false`） |
 | `GET /api/wechat-channels/channels/by-app/{appId}` | `GetAsync`（按 AppId 单查；`by-app` 段靠段数隔离；`ExposeGraphQL=false`） |
-| `DELETE /api/wechat-channels/channels/{id}` | `DeleteChannelAsync`（物理删；`ExposeGraphQL=false`；**在用通道禁硬删守卫待补**，见 §四） |
+| `DELETE /api/wechat-channels/channels/{id}` | `DeleteChannelAsync`（物理删；`ExposeGraphQL=false`；**在用通道禁硬删守卫已实现**，见 §六） |
 
 RestRoute 为**全段**（含模块段，不含 RestBasePath）——URL = `RestBasePath`（缺省 `/api`）+ RestRoute。控制器由消费方 SG2 按 `GeneratedControllerCatalog`（`ModuleKey=WeChatChannels` / `InterfaceNames=IChannelConfigService` / `ImplementationTypes=ChannelConfigService`）生成（ADR47 能力清单机制）。
 

@@ -15,6 +15,9 @@ namespace TKWF.Ext.Federation;
 
 /// <summary>
 /// 通道注册表服务门面（多通道联邦 v0.3.0 Phase 2——DB 动态权威层写入契约，方案 docs/Federation/v0.1.0-多通道联邦-开发方案.md §3.3）。
+/// <para><b>⚠️ 弃用登记（D03 1.7 / CO-EXT-UI1010 E9，2026-12-25）</b>：本门面与 <c>SsoChannelRegistryEntity</c> 系已停用新装配
+/// （<c>FederationExtensionInitializer</c> 以 throw-factory 守卫禁止 <c>DbChannelRegistry</c> 新解析）；微信通道 DB 权威归
+/// <c>WeChatChannels</c>（<c>WeChatChannelRegistrySource</c>，Priority=100）。仅保留历史兼容，勿新增消费方或 seed 路径。</para>
 /// <para>**管理端点不建**（无 [GenerateController]——管理门户不在本扩展模块范围，用户裁定）；服务层方法保留
 /// （供静态→DB seed 与消费方自建管理端点经 <c>User.Use&lt;ISsoChannelRegistryService&gt;()</c> 帧内消费）。</para>
     /// <para>写入语义：<see cref="RegisterAsync"/> 创建加密行（ChannelId 冲突抛 <see cref="DomainException"/> CONFLICT——

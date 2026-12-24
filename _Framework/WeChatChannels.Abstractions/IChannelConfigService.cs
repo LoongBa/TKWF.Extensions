@@ -55,8 +55,10 @@ public interface IChannelConfigService : IDomainService
     Task<long> SaveChannelAsync(SaveChannelRequest request, CancellationToken ct = default);
 
     /// <summary>删除公众号配置（物理删——配置删除后出站凭证经 Options 降级解析）。
-    /// <para>REST：<c>DELETE /api/wechat-channels/channels/{id}</c>（通道治理面删除——权限键 WeChatChannels.Manage；
-    /// 在用通道的引用保护/禁硬删语义由消费方治理流程保障）。</para></summary>
+    /// <para>REST：<c>DELETE /api/wechat-channels/channels/{id}</c>（通道治理面删除——权限键 WeChatChannels.Manage）。</para>
+    /// <para><b>在用门禁（服务端权威）</b>：实现枚举 <see cref="IChannelUsageGuard"/>，任一报告在用即抛
+    /// <c>DomainException</c>（ErrorCode=<c>CHANNEL_IN_USE</c>）拒绝删除；<c>Reason</c> 面向终端用户；
+    /// 日志类/菜单版本放行。消费方无需另写 UI 侧计数预检（TOCTOU 不权威；覆盖范围 = 已注册守卫实现之和）。</para></summary>
     [RequirePermission("WeChatChannels.Manage")]
     [ApiExpose(RestRoute = "/wechat-channels/channels/{id}", RestMethod = "DELETE", ExposeGraphQL = false)]
     Task<bool> DeleteChannelAsync(long id, CancellationToken ct = default);

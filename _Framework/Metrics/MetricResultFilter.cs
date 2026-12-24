@@ -54,8 +54,8 @@ namespace TKWF.Ext.Metrics
                     var node = JsonNode.Parse(dimensionsJson);
                     if (node is not JsonObject dimensions)
                         return false;
-                    // 强制物化顶层/嵌套：JsonObject 遇重复键在访问时抛 ArgumentException → 行不匹配返回 false
-                    _ = dimensions.Count;
+                    // 递归物化全部层级：顶层/嵌套重复键在 JsonObject 物化时抛 ArgumentException → 行不匹配返回 false
+                    EnsureMaterialized(dimensions);
                     foreach (var pair in filter)
                     {
                         if (!dimensions.TryGetPropertyValue(pair.Key, out var actual))

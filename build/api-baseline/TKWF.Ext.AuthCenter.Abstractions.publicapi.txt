@@ -1,0 +1,118 @@
+# public-api-surface v1 package=TKWF.Ext.AuthCenter.Abstractions
+type record public sealed TKWF.Ext.AuthCenter.AdminAccountDetailDto (string UId, bool IsEnabled, int TokenVersion, DateTime CreateTime, DateTime UpdateTime, int AuthLevel, string ? Nickname, string ? Avatar, string ? Email, IReadOnlyList < AdminFactorViewDto > Factors)
+type record public sealed TKWF.Ext.AuthCenter.AdminAccountItemDto (string UId, bool IsEnabled, int TokenVersion, DateTime CreateTime, DateTime UpdateTime)
+type record public sealed TKWF.Ext.AuthCenter.AdminAccountPageDto (long Total, IReadOnlyList < AdminAccountItemDto > Items)
+type record public sealed TKWF.Ext.AuthCenter.AdminFactorViewDto (long Id, int FactorType, string Identifier, int State, bool MustChange, DateTime ? BoundAt, DateTime ? VerifiedAt, DateTime ? LastUsedAt, DateTime ? SecretUpdatedAt)
+type record public sealed TKWF.Ext.AuthCenter.AdminRevokeTokensRequest (string ? Reason = null)
+type class public static TKWF.Ext.AuthCenter.AuthCenterPermissionNames
+  field public const string Admin = "AuthCenter.Admin"
+type record public sealed TKWF.Ext.AuthCenter.ExternalIdentityDto (string UId, string ChannelId, string ExternalUserId, DateTime LinkedAt)
+type record public sealed TKWF.Ext.AuthCenter.ExternalIdpAuthResult (bool Success, string ? ExternalUserId, string ? FailReason, int AuthLevel)
+type record public sealed TKWF.Ext.AuthCenter.ExternalProfile (string ? Nickname, string ? AvatarUrl, string ? Gender, string ? City, string ? Province, string ? Country, string ? Language, int ? SubscribeStatus, DateTime ? SubscribeTime, string ? Phone)
+type record public sealed TKWF.Ext.AuthCenter.ExternalTicketLoginRequest (string Ticket, string ? ChannelId)
+  [JsonIgnore] property public string ? EffectiveChannelId { get; }
+  [JsonPropertyName ( "channel_id" )] property public string ? ChannelIdSnakeCase { get; init; }
+type record public sealed TKWF.Ext.AuthCenter.ExternalTicketRedeemRequest (string Ticket)
+type record public sealed TKWF.Ext.AuthCenter.GrantView (string AppId, IReadOnlyList < string > Scopes, System . DateTime ? ValidUntil, string Source, int Status)
+type record public sealed TKWF.Ext.AuthCenter.GrantsResponse (IReadOnlyList < GrantView > Grants)
+type interface public TKWF.Ext.AuthCenter.IAdminAccountsEndpoint : IDomainService
+  [ApiExpose ( RestRoute = "/admin/accounts" , RestMethod = "GET" , ExposeGraphQL = false )] [RequirePermission ( AuthCenterPermissionNames . Admin )] method Task < AdminAccountPageDto > ListAccountsAsync(int skip = 0, int take = 20, string ? keyword = null, bool ? isEnabled = null, CancellationToken ct = default)
+  [ApiExpose ( RestRoute = "/admin/accounts/{uid}" , RestMethod = "DELETE" , ExposeGraphQL = false )] [RequirePermission ( AuthCenterPermissionNames . Admin )] method Task < bool > DeleteAccountAsync(string uid, CancellationToken ct = default)
+  [ApiExpose ( RestRoute = "/admin/accounts/{uid}" , RestMethod = "GET" , ExposeGraphQL = false )] [RequirePermission ( AuthCenterPermissionNames . Admin )] method Task < AdminAccountDetailDto ? > GetAccountAsync(string uid, CancellationToken ct = default)
+  [ApiExpose ( RestRoute = "/admin/accounts/{uid}/factors" , RestMethod = "GET" , ExposeGraphQL = false )] [RequirePermission ( AuthCenterPermissionNames . Admin )] method Task < IReadOnlyList < AdminFactorViewDto > > ListFactorsAsync(string uid, CancellationToken ct = default)
+  [ApiExpose ( RestRoute = "/admin/accounts/{uid}/factors/{factorId}" , RestMethod = "DELETE" , ExposeGraphQL = false )] [RequirePermission ( AuthCenterPermissionNames . Admin )] method Task < bool > UnbindFactorAsync(string uid, long factorId, CancellationToken ct = default)
+  [ApiExpose ( RestRoute = "/admin/accounts/{uid}/revoke-tokens" , RestMethod = "POST" , ExposeGraphQL = false )] [RequirePermission ( AuthCenterPermissionNames . Admin )] method Task < int > RevokeTokensAsync(string uid, AdminRevokeTokensRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IExternalIdentityProvisioningService : IDomainService
+  method Task < ProvisionedIdentity > ProvisionAsync(FederatedTicketPayload payload, CancellationToken ct = default)
+  method Task MergeProfileAsync(string platformUid, ExternalProfile profile, string source, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IExternalIdentityService : IDomainService
+  method Task < ExternalIdentityDto > LinkAsync(string uid, string channelId, string externalUserId, string ? operatorName = null, CancellationToken ct = default)
+  method Task < ExternalIdentityDto ? > GetByExternalIdAsync(string channelId, string externalUserId, CancellationToken ct = default)
+  method Task < IReadOnlyList < ExternalIdentityDto > > GetByAccountAsync(string uid, CancellationToken ct = default)
+  method Task UnlinkAsync(string uid, string channelId, string externalUserId, string ? operatorName = null, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IExternalIdpAuthenticator : IDomainService
+  method Task < ExternalIdpAuthResult > AuthenticateAsync(string channelType, IReadOnlyDictionary < string , string ? > parameters, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IExternalIdpLoginEndpoint : IDomainService
+  [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/login/external/{channelType}" , RestMethod = "POST" , AllowAnonymous = true , ExposeGraphQL = false )] method Task < TokenResponse > LoginAsync(string channelType, IReadOnlyDictionary < string , string ? > parameters, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IExternalTicketLoginEndpoint : IDomainService
+  [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/login/ticket" , RestMethod = "POST" , AllowAnonymous = true , ExposeGraphQL = false )] method Task < TokenResponse > LoginAsync(ExternalTicketLoginRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IExternalTicketLoginServiceContract : IDomainService
+  [AllowAnonymousFlag] method Task < TokenResponse > LoginAsync(ExternalTicketLoginRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IExternalTicketRedeemEndpoint : IDomainService
+  [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/login/ticket/redeem" , RestMethod = "POST" , AllowAnonymous = true )] method Task < FederatedTicketPayload > RedeemAsync(ExternalTicketRedeemRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IGrantsEndpoint : IDomainService
+  [ApiExpose ( RestRoute = "/grants" , RestMethod = "GET" )] method Task < GrantsResponse > GetGrantsAsync(string ? appId = null, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IOAuthTicketExchangeEndpoint : IDomainService
+  [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/ticket/exchange" , RestMethod = "POST" , AllowAnonymous = true )] method Task < TokenResponse > ExchangeAsync(TicketExchangeRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IPasswordLoginEndpoint : IDomainService
+  [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/login/password" , RestMethod = "POST" , AllowAnonymous = true )] method Task < TokenResponse > LoginAsync(PasswordLoginRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IPasswordLoginServiceContract : IDomainService
+  [AllowAnonymousFlag] method Task < TokenResponse > LoginAsync(PasswordLoginRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.ISmsLoginEndpoint : IDomainService
+  [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/login/sms" , RestMethod = "POST" , AllowAnonymous = true , ExposeGraphQL = false )] method Task < TokenResponse > LoginAsync(SmsLoginRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.ISmsSendCodeEndpoint : IDomainService
+  [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/sms/send-code" , RestMethod = "POST" , AllowAnonymous = true )] method Task SendCodeAsync(SendSmsCodeRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.ISmsVerifyCodeEndpoint : IDomainService
+  [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/sms/verify" , RestMethod = "POST" , AllowAnonymous = true )] method Task < SmsVerifyResponse > VerifyCodeAsync(SmsVerifyRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.ISsoAccountQueryService : IDomainService
+  method Task < SsoAccountDto ? > GetByUIdAsync(string uid, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.ITokenBlacklistCleanupService : IDomainService
+  method Task < int > CleanupExpiredAsync(int batchSize = 500, int maxRounds = 100, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.ITokenLogoutEndpoint : IDomainService
+  [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/logout" , RestMethod = "POST" )] method Task RevokeCurrentSessionAsync(CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.ITokenRefreshEndpoint : IDomainService
+  [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/refresh" , RestMethod = "POST" , AllowAnonymous = true )] method Task < TokenResponse > RefreshTokenAsync(RefreshRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.ITokenVerifyEndpoint : IDomainService
+  [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/verify" , RestMethod = "GET" )] method Task < VerifyResponse > GetCurrentTokenInfoAsync(CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IWeakIdentityCleanupService : IDomainService
+  method Task < WeakIdentityPage > QueryWeakIdentitiesAsync(WeakIdentityCriteria criteria, CancellationToken ct = default)
+  method Task < WeakIdentityStats > GetWeakStatsAsync(CancellationToken ct = default)
+  method Task < int > PurgeAsync(IReadOnlyList < string > platformUids, PurgeMode mode, CancellationToken ct = default)
+type class public static TKWF.Ext.AuthCenter.OAuthTicketErrorCodes
+  field public const string TicketAlreadyBound = "TICKET_ALREADY_BOUND"
+  field public const string TicketConsumed = "TICKET_CONSUMED"
+  field public const string TicketExpired = "TICKET_EXPIRED"
+  field public const string TicketStateMismatch = "TICKET_STATE_MISMATCH"
+type record public sealed TKWF.Ext.AuthCenter.OAuthTicketExchangeRequest (string Ticket, string ? CodeVerifier, string AppId, string ? State)
+type record public sealed TKWF.Ext.AuthCenter.OAuthTicketExchangeResult (string AccessToken, string RefreshToken, int ExpiresIn)
+type record public sealed TKWF.Ext.AuthCenter.OAuthTicketIssueRequest (string AppId, string RedirectUri, string ? State = null, string ? CodeVerifier = null, string TicketType = "login", string ? UserId = null, string ? AuthType = null)
+type class public static TKWF.Ext.AuthCenter.OAuthTicketTypes
+  field public const string Bind = "bind"
+  field public const string Login = "login"
+type record public sealed TKWF.Ext.AuthCenter.PasswordLoginRequest (string Identifier, string ClientHash, string Salt)
+type class public static TKWF.Ext.AuthCenter.ProfileSource
+  field public const string Event = "event"
+  field public const string MerchantSet = "merchant_set"
+  field public const string OAuthUserInfo = "oauth_userinfo"
+  field public const string UserFilled = "user_filled"
+type record public sealed TKWF.Ext.AuthCenter.ProvisionedIdentity (string PlatformUid, bool IsNew)
+enum public TKWF.Ext.AuthCenter.PurgeMode
+  enum-member #0 SoftDelete = 0
+  enum-member #1 PhysicalDelete = 1
+type record public sealed TKWF.Ext.AuthCenter.RefreshRequest (string RefreshToken)
+  [JsonIgnore] property public string EffectiveRefreshToken { get; }
+  [JsonPropertyName ( "refresh_token" )] property public string ? RefreshTokenSnakeCase { get; init; }
+type record public sealed TKWF.Ext.AuthCenter.SendSmsCodeRequest (string Phone, string Scene, string ? CaptchaToken = null)
+type record public sealed TKWF.Ext.AuthCenter.SmsLoginRequest (string Phone, string Code)
+type record public sealed TKWF.Ext.AuthCenter.SmsVerifyRequest (string Phone, string Code, string Scene)
+type record public sealed TKWF.Ext.AuthCenter.SmsVerifyResponse (bool Verified)
+type record public sealed TKWF.Ext.AuthCenter.SsoAccountDto (string UId, string ? Nickname, string ? AvatarUrl, int AuthLevel)
+type record public sealed TKWF.Ext.AuthCenter.TicketExchangeRequest (string Ticket, string ? CodeVerifier, string AppId, string ? State)
+  [JsonIgnore] property public string ? EffectiveCodeVerifier { get; }
+  [JsonIgnore] property public string EffectiveAppId { get; }
+  [JsonPropertyName ( "app_id" )] property public string ? AppIdSnakeCase { get; init; }
+  [JsonPropertyName ( "code_verifier" )] property public string ? CodeVerifierSnakeCase { get; init; }
+type record public sealed TKWF.Ext.AuthCenter.TokenIssueRequest (string UserId, string AuthType, int AuthLevel, string ? DeviceInfo = null, string ? ChannelType = null, bool IsLongLived = false)
+type record public sealed TKWF.Ext.AuthCenter.TokenIssueResult (string AccessToken, string RefreshToken, int ExpiresIn)
+type record public sealed TKWF.Ext.AuthCenter.TokenRefreshResult (string AccessToken, string RefreshToken, int ExpiresIn)
+type record public sealed TKWF.Ext.AuthCenter.TokenResponse (string AccessToken, string RefreshToken, string TokenType, int ExpiresIn)
+  [JsonPropertyName ( "access_token" )] property public string AccessTokenAlias { get; }
+  [JsonPropertyName ( "expires_in" )] property public int ExpiresInAlias { get; }
+  [JsonPropertyName ( "refresh_token" )] property public string RefreshTokenAlias { get; }
+  [JsonPropertyName ( "token_type" )] property public string TokenTypeAlias { get; }
+type record public sealed TKWF.Ext.AuthCenter.TokenValidationResult (string UserId, string AuthType, int AuthLevel, string Jti, DateTime ExpiresAtUtc, IReadOnlyDictionary < string , string > Claims, string ? ChannelType = null)
+type record public sealed TKWF.Ext.AuthCenter.VerifyResponse (bool Valid, string UserId, string AuthType, [property ::JsonPropertyName ( "auth_level" )] int AuthLevel, long Exp, string Jti)
+type record public sealed TKWF.Ext.AuthCenter.WeakIdentityCriteria (int InactiveDays, int PageIndex = 1, int PageSize = 50)
+type record public sealed TKWF.Ext.AuthCenter.WeakIdentityItem (string UId, System . DateTime CreatedAt, bool IsDisabled)
+type record public sealed TKWF.Ext.AuthCenter.WeakIdentityPage (IReadOnlyList < WeakIdentityItem > Items, int Total, bool HasMore)
+type record public sealed TKWF.Ext.AuthCenter.WeakIdentityStats (int WeakCount, int AccountTotal, double WeakRatio)

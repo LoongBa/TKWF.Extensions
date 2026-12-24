@@ -1,6 +1,8 @@
 # TKWF.Ext.Metrics 业务指标计算引擎扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.2.1（PackageReference 迁移 tag——行为零变更）/ V0.2.0（指标结果持久化契约——IMetricResultStore） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.3.0（已 tag `Metrics/v0.3.0`、本地已部署、未在线发布：边界定案与正确性收口——DimensionFilter fail-loud / D20 manifest 校验激活 / 自定义计算器全链路验证；沿革 V0.2.1 PackageReference 迁移 tag / V0.2.0 指标结果持久化契约） | **框架**: .NET 10
+
+> **V0.3.0 破坏性语义变更（内部测试期 minor；已 tag `Metrics/v0.3.0`、本地已部署、未在线发布）**：① `IMetricResultStore` 传 `DimensionFilter` 且 Store 不支持 → 必须抛 `MetricResultFilterNotSupportedException`（不再静默返回未过滤结果；`null` 无过滤零回归；新增 `MetricResultFilter` 内存辅助）；② `MetricsSpecFileProvider.Load` 激活 D20 `manifest.json` 状态校验（复用框架 `AnalyticsSpecValidator` / `SpecStaleException`；缺失/stale/损坏即抛）。同批 `Dashboard` `LoadMetricsSpec` 同步同源门控（Dashboard v0.1.3 功能线）。详见 `docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md` 与适配通知。
 
 > **V4.10.53 领域自治评估（2026-10-04）**：`MetricsSpecFileProvider`（规格文件加载，Singleton）判定为**接线型保留**——ctor 零 IDomainUser 依赖（纯文件系统读取 + IConfiguration 直读），注册保持 `TryAddSingleton`。**零代码改动**。
 
@@ -104,7 +106,7 @@ DMP-Lite 已有 6 个分析型 VEntity（销售趋势/支付分布/门店排行/
 }
 ```
 
-校验（每次调用 `Load` 时执行——规格文件直接读盘，引擎无定义缓存）：计算器名存在 / 指标名唯一 / JSON 合法 + `$schema` 匹配 / 字段名引用（`*Field` 值匹配数据行）/ 聚合值 ∈ {sum,count,avg}；D20 manifest 状态校验占位（依赖 D20 落地，尚未实施）。
+校验（每次调用 `Load` 时执行——规格文件直接读盘，引擎无定义缓存）：计算器名存在 / 指标名唯一 / JSON 合法 + `$schema` 匹配 / 字段名引用（`*Field` 值匹配数据行）/ 聚合值 ∈ {sum,count,avg}；**D20 manifest 状态校验已激活（V0.3.0）**——同目录 `manifest.json` 的状态字段经框架 `AnalyticsSpecValidator.ValidateSpecStatus` 单一事实源校验（`active`/`deprecated`/未知值行为与框架同源；未知值收紧由框架组裁定，见转达）；**manifest 缺失 / 读取失败 / JSON 损坏 / 根非对象在 Metrics 与 Dashboard 统一抛 `SpecStaleException`**（`TKW.Framework.Utility.Analytics`，需重跑 `tkwf-analytics-view`；Analytics 渲染路径对缺失/损坏抛 `ChartSpecLoadException`，此处复用同一状态校验器但错误包装归 `SpecStaleException`）；`status` 缺失或 `stale` → `SpecStaleException`。目录名即 specKey 权威，不做 manifest.specKey 一致性检查。定义文件校验先于 manifest（保持"规格文件不存在"既有 `MetricDefinitionException` 语义）。
 
 ## 七、指标结果持久化（V0.2.0）
 
@@ -126,7 +128,10 @@ V0.2.0 为引擎输出引入**标准落库路径**——`IMetricResultStore` 契
 | **`IMetricResultStore`** | 指标结果持久化契约——`SaveAsync`/`QueryAsync`/`CountAsync`/`CleanupExpiredAsync` 四类标准化操作（签名围绕 `MetricResultRow`/`MetricResultQuery`，**无实体类型**） |
 | **`MetricResultRow`** | 标准化行 DTO——`SpecKey`/`Name`/`Value`/`Unit`/`DimensionsJson`/`CalculatedAtUtc` |
 | **`MetricResultQuery`** | 查询条件 DTO——`SpecKey`/`Name`/`FromUtc`/`ToUtc`/`Skip`/`Take`/`DimensionFilter` |
+| **`MetricResultFilter`** | 维度过滤辅助（V0.3.0）——`Validate(filter)` / `Create(filter)→Func<string?,bool>` parse-once 匹配器 / `Matches(dimensionsJson, filter)`；JSON 对象子集匹配、数值等价对齐 `JsonNode.DeepEquals`、`{}` 匹配全部、行 null/非法 → false、filter 非法 → `ArgumentException`（含 null/空白） |
+| **`MetricResultFilterNotSupportedException`** | Store 不支持 `DimensionFilter` 时抛出的可识别异常（`: NotSupportedException`，属性 `SpecKey`）——fail-loud 契约 |
 | **`MetricResultMapper`** | 静态映射器——`MetricResult` → `List<MetricResultRow>` 1:1 投影 + DimensionsJson 序列化（§7.3）+ `calculatedAtUtc` 注入（默认 `UtcNow`）；`JsonOptions` 暴露供消费方复用 |
+| **`SpecStaleException`**（框架） | 复用 `TKW.Framework.Utility.Analytics.SpecStaleException`——manifest 缺失/损坏/stale（Metrics 不新建自有异常，与 Analytics/Dashboard 同源） |
 
 ### 7.3 DimensionsJson 序列化约定
 
@@ -226,7 +231,7 @@ services.TryAddScoped<IMetricResultStore, SalesMetricResultStore>();
 **关键接线约束**：
 - **DataService public 委托方法**：xCodeGen 生成的转发方法（`EntityCreateBatchAsync`/`EntityDeleteBatchAsync` 等）为 **internal**——Store 与 DataService 同程序集（TKWF 标准布局）可见，跨程序集（Store 在 Application 层）不可见。**约定写 public 委托方法包装**（防御性约定，M1）。
 - **Take 钳制（P4）**：`MetricResultQuery.Take` 默认 50，消费方 Store **MUST 钳制到 [1,200]**——超界静默钳制为 200、`Take<0` 视为 0。
-- **DimensionFilter（P1）**：可选增强——Store 按需实现（SQL JSON 函数或内存过滤）；未实现时返回未按维度过滤的结果（兼容降级）。
+- **DimensionFilter（V0.3.0 fail-loud）**：可选能力但**禁止静默忽略**（P7）。三态：`null` = 不过滤（不进入过滤路径，零回归）；`""`/空白 = 非法（进过滤路径先校验 → `ArgumentException`）；`"{}"` = 匹配全部；其他合法 JSON 对象 = 子集匹配。Store 实现 MUST 顺序：① `DimensionFilter is not null` → `MetricResultFilter.Validate/Create`（非法 → `ArgumentException`，空表/空结果集/`Take<=0` 也必须校验）→ ② 不支持则抛 `MetricResultFilterNotSupportedException`（禁止返回未过滤结果）→ ③ 支持则过滤（SQL JSON 或 `MetricResultFilter.Create` 内存过滤；Query/Count 一致）。**filter 参数** `null`/空白/非法 JSON/非对象/重复键 → `ArgumentException`（与查询层 `null` 语义分开）；**行 `DimensionsJson` 参数** null/空白/非法/重复键 → 匹配器返回 false（`{}` filter 恒 true）。契约 XML 为准（`IMetricResultStore.QueryAsync`/`CountAsync`、`MetricResultQuery.DimensionFilter`）。
 - **清理调度**：`CleanupExpiredAsync(retentionDays, batchSize=500)` 调用方需按需定时触发（BackgroundJobs/Quartz 每日推荐）——扩展不内建调度器。
 
 ### 7.5 测试宿主（仓库内验证）
@@ -251,12 +256,22 @@ services.TryAddScoped<IMetricResultStore, SalesMetricResultStore>();
 - **测试**：85/85 全绿（实测 [Fact] 计数：v0.1.0 70 + v0.2.0 15——MapperTests 6 + StoreTests 9，SQLite 内存全链路）
 - **政策**：v0.1.0 自落库路径继续可用，不强制迁移
 
-### V0.2.1+（候选）
-- 消费方自定义计算器**全链路验证**：DI 覆盖 `IMetricCalculatorFactory`（TryAdd 语义）/ 包装默认 `CalculatorFactory`（**无必要勿增 SG**——自定义已有 DI 覆盖方案，不构成 SG 必要性；SG 仅在真实必要性出现时评估，且须权衡消费方配置复杂度/对接管线成本）
-- 规格示例库落地：`docs/analytics-specs/{Domain}/{specKey}/metric-definitions.json` git-tracked 示例规格（支付 + tag 数据真实字段）
-- **Funnel 时间缺失行为定案**（Oracle Issue#6）：提供 `timeField` 但某行时间 null → 排除 null 事件或显式报错
-- D20 manifest 状态校验激活（自建 `MetricSpecStaleException`，零 D20 依赖；**依赖 D20 落地**——tkwf-analytics-view skill 尚未实施）
-- 计算器扩展（DMP-Lite 需求驱动）：多周期留存曲线、复杂漏斗变体、新经营指标
+### V0.3.0（2026-12-24 已 tag `Metrics/v0.3.0`、本地已部署、未在线发布——边界定案与正确性收口）
+
+- **DimensionFilter fail-loud**：`MetricResultFilterNotSupportedException` + `MetricResultFilter`（`Validate`/`Create`/`Matches`，子集匹配、`JsonNode.DeepEquals` 数值/嵌套等价、`{}` 全匹配、非法 → `ArgumentException`）；契约顺序先校验合法性再判能力（空表/Query+Count 一致）；不传 filter 既有调用零回归；不提供 `Apply`（最小公开面）与不引入 `SupportsDimensionFilter` 能力位（异常即能力声明，避免双源）。
+- **`D20 manifest 状态（V0.3.0 激活）`**：`MetricsSpecFileProvider.Load` 状态字段复用框架 `AnalyticsSpecValidator.ValidateSpecStatus`；manifest 缺失/损坏映射 `SpecStaleException`（与 Analytics 的 `ChartSpecLoadException` 区分，仅状态校验同源）；不新建自有异常/白名单/specKey 检查，与 Dashboard 共享同一框架校验器/异常/常量。
+- **自定义计算器全链路验证**：真实 DI（消费方预注册包装 `IMetricCalculatorFactory` + `MetricsExtensionInitializer` TryAdd 不覆盖）+ 生产宿主 `InitializeDiContainer`（`ConfigureExtensions` 先于扩展 `ConfigureServices`）+ 后注册 last-wins。
+- **Funnel 时间缺失行为定案（转达框架）**：定案 = 提供 `timeField` 且参与事件时间 null/不可解析 → 抛 `MetricDefinitionException`（事件收集处；不静默排除/排序）；计算器在主框架 `FunnelConversionCalculator`，扩展组不改主框架 → 已落框架转达（与 `AnalyticsSpecValidator` 未知 status 收紧合并）；**生效待框架组实施/版本**（当前 v4.10.188 仍为置前排序）；测试待框架回执后补。
+- **Dashboard 同源门控**（同批 Dashboard v0.1.3，已 tag `Dashboard/v0.1.3`、本地已部署）：`DashboardSpecFileProvider.LoadMetricsSpec` 复用同 validator/异常（不引 Metrics 扩展项目）。
+- 测试：Metrics 122 + Dashboard 30 全绿（含新增 filter/manifest/全链路测试）；`MetricDefinitionLoaderTests` 行结束健壮性修复。
+
+### V0.2.1+（候选，V0.3.0 已勾销/边界）
+
+- ✅ **消费方自定义计算器全链路验证**（V0.3.0 完成——DI 覆盖 + 生产宿主时序）
+- 规格示例库落地：`docs/analytics-specs/{Domain}/{specKey}/metric-definitions.json` git-tracked 示例规格（支付 + tag 数据真实字段）——仍待真实项目/样例库落地（边界保留）
+- ✅ **Funnel 时间缺失行为定案**（V0.3.0 定案=显式报错；计算器行为**待框架组实施**，转达 `转达-Metrics-Funnel时间缺失与AnalyticsSpecValidator未知status-请框架组实施.md`）
+- ✅ **D20 manifest 状态校验激活**（V0.3.0 完成——复用框架 `AnalyticsSpecValidator`/`SpecStaleException`；D20/`tkwf-analytics-view` 依赖已就绪核验）
+- 计算器扩展（DMP-Lite 需求驱动）：多周期留存曲线、复杂漏斗变体、新经营指标——保持候选（需求驱动）
 
 ### 远期 / 评估
 - 性能/并发冒烟：大数据集（10 万+ 行）× 多定义性能基线（构建期访问器缓存已设计，无基准数字）
@@ -265,4 +280,4 @@ services.TryAddScoped<IMetricResultStore, SalesMetricResultStore>();
 
 ---
 
-**文档信息**: V0.2.0 | 2026-09-14 | 关联：D21-TKWF指标引擎-MetricsEngine-设计记录.md、v0.1.0-Metrics-业务指标计算引擎-开发方案.md、[v0.2.0-Metrics-指标结果持久化-开发方案.md（主框架私有）](../../../_TKWF/docs/03_扩展模块/Metrics/v0.2.0-Metrics-指标结果持久化-开发方案.md)、ADR-Metrics-指标结果持久化契约与实体归属（主框架私有）、[指标扩展-使用指南](../../docs/Metrics/指标扩展-使用指南.md)
+**文档信息**: V0.3.0（已 tag `Metrics/v0.3.0`，本地已部署，未在线发布）| 2026-12-24 | 关联：D21-TKWF指标引擎-MetricsEngine-设计记录.md、v0.1.0-Metrics-业务指标计算引擎-开发方案.md、[v0.2.0-Metrics-指标结果持久化-开发方案.md（主框架私有）](../../../_TKWF/docs/03_扩展模块/Metrics/v0.2.0-Metrics-指标结果持久化-开发方案.md)、ADR-Metrics-指标结果持久化契约与实体归属（主框架私有）、[v0.3.0-Metrics-边界定案与正确性收口-开发方案](../../docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md)、[指标扩展-使用指南](../../docs/Metrics/指标扩展-使用指南.md)

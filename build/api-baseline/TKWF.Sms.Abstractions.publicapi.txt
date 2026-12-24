@@ -1,0 +1,24 @@
+# public-api-surface v1 package=TKWF.Sms.Abstractions
+type interface public TKWF.Sms.ISmsTransport
+  method Task < SmsDispatchReceipt > SendAsync(SmsDispatchRequest request, CancellationToken ct = default)
+  property SmsProviderKind Provider { get; }
+type class public sealed TKWF.Sms.SmsConfigurationException : Exception
+  ctor public SmsConfigurationException(string provider, string message)
+  property public string Provider { get; }
+type class public sealed TKWF.Sms.SmsDeliveryException : Exception
+  ctor public SmsDeliveryException(string provider, string errorCode, string message, string ? providerRequestId = null, int ? httpStatusCode = null, Exception ? innerException = null)
+  property public int ? HttpStatusCode { get; }
+  property public string ? ProviderRequestId { get; }
+  property public string ErrorCode { get; }
+  property public string Provider { get; }
+type class public static TKWF.Sms.SmsDispatchKeys
+  field public const string Code = "code"
+  field public const string Minutes = "minutes"
+type record public sealed TKWF.Sms.SmsDispatchReceipt (string Provider, string ? MessageId, string ? RequestId)
+type record public sealed TKWF.Sms.SmsDispatchRequest (string PhoneNumber, string TemplateKey, IReadOnlyDictionary < string , string > Parameters, string ? FallbackText = null)
+type class public static TKWF.Sms.SmsPhoneNumbers
+  method public static string ToE164(string phone)
+enum public TKWF.Sms.SmsProviderKind
+  enum-member #0 None = 0
+  enum-member #1 TencentCloud = 1
+  enum-member #2 Aliyun = 2

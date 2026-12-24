@@ -1,0 +1,41 @@
+# public-api-surface v1 package=TKWF.Ext.Permissions.Abstractions
+type interface public TKWF.Ext.Permissions.Abstractions.IPermissionBatchChecker : IDomainService
+  method Task < Dictionary < long , bool > > IsGrantedAsync(IReadOnlyList < long > userIds, string permissionName)
+type interface public TKWF.Ext.Permissions.Abstractions.IPermissionChecker : IDomainService
+  method Task < Dictionary < string , bool > > IsGrantedAsync(params string [  ] permissionNames)
+  method Task < bool > IsGrantedAsync(string permissionName)
+type interface public TKWF.Ext.Permissions.Abstractions.IPermissionDefinitionContributor
+  method void Define(PermissionDefinitionContext context)
+type interface public TKWF.Ext.Permissions.Abstractions.IPermissionDefinitionRepository
+  method IReadOnlyList < PermissionDefinition > GetAll()
+  method bool Contains(string name)
+  method void AddRange(IEnumerable < PermissionDefinition > definitions)
+type interface public TKWF.Ext.Permissions.Abstractions.IPermissionStore : IDomainService
+  method Task < Dictionary < string , HashSet < string > > > GetGrantedPermissionsByProviderKeyAsync(string providerName, IEnumerable < string > ? providerKeys = null)
+  method Task < HashSet < string > > GetGrantedPermissionNamesAsync(string providerName, IEnumerable < string > ? providerKeys = null)
+  method Task < PermissionGrantResult > GetAsync(string permissionName, string providerName, string providerKey)
+  method Task SetAsync(string permissionName, string providerName, string providerKey, bool isGranted)
+type interface public TKWF.Ext.Permissions.Abstractions.IRoleProvider<TUserInfo> where TUserInfo : class , IUserInfo , new ( )
+  method Task < IReadOnlyList < string > > GetRolesAsync(TUserInfo userInfo)
+type class public TKWF.Ext.Permissions.Abstractions.PermissionDefinition
+  property public string ? Description { get; set; }
+  property public string ? Group { get; set; }
+  property public string ? Parent { get; set; }
+  property public string DisplayName { get; set; }
+  property public string Name { get; init; }
+type class public TKWF.Ext.Permissions.Abstractions.PermissionDefinitionContext
+  method public void Add(PermissionDefinition definition)
+  property public IReadOnlyList < PermissionDefinition > Definitions { get; }
+type class public sealed TKWF.Ext.Permissions.Abstractions.PermissionGrantResult
+  property public bool IsGranted { get; }
+  property public static PermissionGrantResult Denied { get; }
+  property public static PermissionGrantResult Granted { get; }
+enum public TKWF.Ext.Permissions.Abstractions.PermissionLogic
+  enum-member #0 All
+  enum-member #1 Any
+type class public static TKWF.Ext.Permissions.Abstractions.PermissionNames
+  field public const string AdminAll = "Admin.All"
+[AttributeUsage ( AttributeTargets . Interface | AttributeTargets . Method , AllowMultiple = true , Inherited = true )] type class public TKWF.Ext.Permissions.Abstractions.RequirePermissionAttribute : DomainFlagAttribute
+  ctor public RequirePermissionAttribute(params string [  ] permissions)
+  property public PermissionLogic Logic { get; set; }
+  property public string [  ] Permissions { get; }

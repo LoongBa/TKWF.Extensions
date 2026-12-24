@@ -110,9 +110,9 @@
       "created": "2026-11-16"
     },
     "Dashboard": {
-      "version": "0.1.2",
-      "tag": "Dashboard/v0.1.2",
-      "created": "2026-09-15"
+      "version": "0.1.3",
+      "tag": "Dashboard/v0.1.3",
+      "created": "2026-12-24"
     },
     "DataDictionary": {
       "version": "0.3.0",
@@ -210,9 +210,9 @@
       "created": "2026-12-24"
     },
     "Metrics": {
-      "version": "0.2.1",
-      "tag": "Metrics/v0.2.1",
-      "created": "2026-09-15"
+      "version": "0.3.0",
+      "tag": "Metrics/v0.3.0",
+      "created": "2026-12-24"
     },
     "MFA": {
       "version": "0.3.0",

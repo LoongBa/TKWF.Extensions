@@ -1,0 +1,65 @@
+# public-api-surface v1 package=TKWF.Ext.SecurityLog.Abstractions
+type interface public TKWF.Ext.SecurityLog.ISecurityLogAnalyticsService : IDomainService
+  method Task < IReadOnlyList < SecurityLogFailureStat > > GetTopFailedIpsAsync(int topN = 10, TimeSpan ? window = null, CancellationToken ct = default)
+  method Task < IReadOnlyList < SecurityLogFailureStat > > GetTopFailedUsersAsync(int topN = 10, TimeSpan ? window = null, CancellationToken ct = default)
+  method Task < int > CleanupExpiredAsync(CancellationToken ct = default)
+type interface public TKWF.Ext.SecurityLog.ISecurityLogQueryService : IDomainService
+  method Task < SecurityLogDetailDto ? > GetDetailAsync(long id, CancellationToken ct = default)
+  method Task < SecurityLogPagedResult > GetListAsync(SecurityLogQueryInput input, CancellationToken ct = default)
+  method Task < long > CountAsync(SecurityLogQueryInput input, CancellationToken ct = default)
+type interface public TKWF.Ext.SecurityLog.ISecurityLogSink : IDomainService
+  method Task SaveAsync(SecurityLogEntry entry, CancellationToken ct = default)
+type record public TKWF.Ext.SecurityLog.SecurityLogDetailDto
+  property public DateTime CreateTime { get; init; }
+  property public long ? UserId { get; init; }
+  property public long Id { get; init; }
+  property public string ? CorrelationId { get; init; }
+  property public string ? Detail { get; init; }
+  property public string ? IpAddress { get; init; }
+  property public string ? UserAgent { get; init; }
+  property public string EventCategory { get; init; }
+  property public string EventType { get; init; }
+  property public string Result { get; init; }
+  property public string UserName { get; init; }
+type record public sealed TKWF.Ext.SecurityLog.SecurityLogEntry (string EventType, string EventCategory, string UserName, long ? UserId, string ? IpAddress, string ? UserAgent, string Result, string ? Detail, string ? CorrelationId)
+type class public static TKWF.Ext.SecurityLog.SecurityLogEventTypes
+  field public const string Bind = "Bind"
+  field public const string CategoryAuthentication = "Authentication"
+  field public const string CategoryAuthorization = "Authorization"
+  field public const string Challenge = "Challenge"
+  field public const string Freeze = "Freeze"
+  field public const string Lockout = "Lockout"
+  field public const string Login = "Login"
+  field public const string Logout = "Logout"
+  field public const string PasswordChange = "PasswordChange"
+  field public const string PasswordReset = "PasswordReset"
+  field public const string Register = "Register"
+  field public const string ResultFailed = "Failed"
+  field public const string ResultSuccess = "Success"
+  field public const string Unbind = "Unbind"
+  field public const string Unfreeze = "Unfreeze"
+type record public sealed TKWF.Ext.SecurityLog.SecurityLogFailureStat (string Dimension, long Count)
+type record public TKWF.Ext.SecurityLog.SecurityLogListItemDto
+  property public DateTime CreateTime { get; init; }
+  property public long ? UserId { get; init; }
+  property public long Id { get; init; }
+  property public string ? IpAddress { get; init; }
+  property public string EventCategory { get; init; }
+  property public string EventType { get; init; }
+  property public string Result { get; init; }
+  property public string UserName { get; init; }
+type record public TKWF.Ext.SecurityLog.SecurityLogPagedResult (long Total, IReadOnlyList < SecurityLogListItemDto > Items)
+type record public TKWF.Ext.SecurityLog.SecurityLogQueryInput
+  property public DateTime ? FromUtc { get; init; }
+  property public DateTime ? ToUtc { get; init; }
+  property public int Skip { get; init; }
+  property public int Take { get; init; }
+  property public string ? EventType { get; init; }
+  property public string ? IpAddress { get; init; }
+  property public string ? Result { get; init; }
+  property public string ? UserName { get; init; }
+[Options ( "TKWF:SecurityLog" )] type class public TKWF.Ext.SecurityLog.SecurityLoggingOptions
+  property public HashSet < string > EventTypes { get; set; }
+  property public bool Enabled { get; set; }
+  property public int CleanupBatchSize { get; set; }
+  property public int RetentionDays { get; set; }

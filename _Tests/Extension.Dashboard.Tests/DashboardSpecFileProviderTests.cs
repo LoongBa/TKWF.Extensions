@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
+using TKW.Framework.Utility.Analytics;
 using TKWF.Ext.Dashboard;
 
 namespace TKWF.Ext.Dashboard.Tests;
@@ -162,6 +163,86 @@ public class DashboardSpecFileProviderTests
         var provider = CreateProvider(root.Path, root.Path);
 
         Assert.Throws<MetricDefinitionException>(() => provider.LoadMetricsSpec("merchant", "nope"));
+    }
+
+    [Fact]
+    public void LoadMetricsSpec_MissingManifest_ThrowsSpecStale()
+    {
+        using var root = DashboardTestInfra.CreateTempRoot();
+        DashboardTestInfra.WriteMetricsSpec(root.Path, "merchant", "payment-metrics",
+            DashboardTestInfra.MetricsSpecJson(), manifestJson: null);
+        var provider = CreateProvider(root.Path, root.Path);
+
+        var ex = Assert.Throws<SpecStaleException>(() => provider.LoadMetricsSpec("merchant", "payment-metrics"));
+        Assert.Contains("manifest.json", ex.Message);
+    }
+
+    [Fact]
+    public void LoadMetricsSpec_ManifestStale_ThrowsSpecStale()
+    {
+        using var root = DashboardTestInfra.CreateTempRoot();
+        DashboardTestInfra.WriteMetricsSpec(root.Path, "merchant", "payment-metrics",
+            DashboardTestInfra.MetricsSpecJson(),
+            manifestJson: """{"specKey":"payment-metrics","status":"stale"}""");
+        var provider = CreateProvider(root.Path, root.Path);
+
+        var ex = Assert.Throws<SpecStaleException>(() => provider.LoadMetricsSpec("merchant", "payment-metrics"));
+        Assert.Contains("stale", ex.Message);
+    }
+
+    [Fact]
+    public void LoadMetricsSpec_ManifestMalformed_ThrowsSpecStale()
+    {
+        using var root = DashboardTestInfra.CreateTempRoot();
+        DashboardTestInfra.WriteMetricsSpec(root.Path, "merchant", "payment-metrics",
+            DashboardTestInfra.MetricsSpecJson(), manifestJson: "{ broken");
+        var provider = CreateProvider(root.Path, root.Path);
+
+        Assert.Throws<SpecStaleException>(() => provider.LoadMetricsSpec("merchant", "payment-metrics"));
+    }
+
+    [Fact]
+    public void LoadMetricsSpec_ManifestStatusMissing_ThrowsSpecStale()
+    {
+        using var root = DashboardTestInfra.CreateTempRoot();
+        DashboardTestInfra.WriteMetricsSpec(root.Path, "merchant", "payment-metrics",
+            DashboardTestInfra.MetricsSpecJson(),
+            manifestJson: """{"specKey":"payment-metrics"}""");
+        var provider = CreateProvider(root.Path, root.Path);
+
+        var ex = Assert.Throws<SpecStaleException>(() => provider.LoadMetricsSpec("merchant", "payment-metrics"));
+        Assert.Contains("status", ex.Message);
+    }
+
+    [Fact]
+    public void LoadMetricsSpec_ManifestNonObjectRoot_ThrowsSpecStale()
+    {
+        using var root = DashboardTestInfra.CreateTempRoot();
+        DashboardTestInfra.WriteMetricsSpec(root.Path, "merchant", "payment-metrics",
+            DashboardTestInfra.MetricsSpecJson(), manifestJson: "[]");
+        var provider = CreateProvider(root.Path, root.Path);
+
+        Assert.Throws<SpecStaleException>(() => provider.LoadMetricsSpec("merchant", "payment-metrics"));
+    }
+
+    [Fact]
+    public void LoadMetricsSpec_ManifestDeprecatedOrUnknownOrMismatchedSpecKey_Passes()
+    {
+        foreach (var manifest in new[]
+        {
+            """{"specKey":"payment-metrics","status":"deprecated"}""",
+            """{"specKey":"payment-metrics","status":"draft"}""",
+            """{"specKey":"other-spec","status":"active"}""",
+        })
+        {
+            using var root = DashboardTestInfra.CreateTempRoot();
+            DashboardTestInfra.WriteMetricsSpec(root.Path, "merchant", "payment-metrics",
+                DashboardTestInfra.MetricsSpecJson(), manifestJson: manifest);
+            var provider = CreateProvider(root.Path, root.Path);
+
+            var definitions = provider.LoadMetricsSpec("merchant", "payment-metrics");
+            Assert.Equal(2, definitions.Count);
+        }
     }
 
     [Fact]

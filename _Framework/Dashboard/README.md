@@ -1,6 +1,8 @@
 # TKWF.Ext.Dashboard 仪表盘数据服务扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.1.2 (Metrics 展示层数据服务) | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.1.3（已 tag `Dashboard/v0.1.3`、本地已部署、未在线发布——Metrics spec manifest 状态门控同源收口；沿革 V0.1.2 Metrics 展示层数据服务） | **框架**: .NET 10
+
+> **V0.1.3（已 tag `Dashboard/v0.1.3`、本地已部署、未在线发布）**：`DashboardSpecFileProvider.LoadMetricsSpec` 增加 D20 `manifest.json` 状态校验（复用框架 `AnalyticsSpecValidator.ValidateSpecStatus` / `SpecStaleException` / `AnalyticsSpecConstants`，与 `TKWF.Ext.Metrics` `MetricsSpecFileProvider` 同源；不引 Metrics 扩展项目维持 ADR50 L2）。`metric-definitions.json` 之外须有合规 `manifest.json`（`tkwf-analytics-view` 产物），否则加载 fail-closed。
 
 > **V4.10.53 领域自治评估（2026-10-04）**：`DashboardDataService`（实现 `IDashboardDataService : IDomainService`）判定为**接线型保留**——ctor（`DashboardSpecFileProvider` + `IEnumerable<IDashboardDataProvider>` + `IServiceProvider` + `ILogger`）零 IDomainUser 依赖（数据源由消费方注册，Metrics 经 `GetService<IMetricCalculatorFactory>` 可空判定）；注册保持 `TryAddScoped`（消费方 `User.Use<IDashboardDataService>()` AOP 解析普通描述符）。`DashboardSpecFileProvider` 同判定（Singleton 纯文件加载）。**零代码改动**。
 
@@ -143,6 +145,11 @@ Metrics v0.1.0 已提供复合业务指标计算能力（复购率/留存/漏斗
 - v0.1.2：CI publish 迁移 Trusted Publishing（移除 NUGET_API_KEY 长期 secret）+ ci-publish.yml YAML 缩进修复
 - 已发布：tag `Dashboard/v0.1.1` / `Dashboard/v0.1.2`
 
+### V0.1.3（2026-12-24 已 tag `Dashboard/v0.1.3`、本地已部署、未在线发布——Metrics spec manifest 门控同源收口）
+- `DashboardSpecFileProvider.LoadMetricsSpec` 在 `MetricDefinitionLoader.Load` 后校验同目录 `manifest.json`：缺失/读取失败/非法 JSON/根非对象/`status` 缺失或 `stale` → `SpecStaleException`（框架 `TKW.Utility.Analytics`）；`active`/`deprecated`/未知值行为与框架同源；目录名即 specKey 权威（不做 manifest.specKey 检查）；定义文件缺失/损坏仍先抛 `MetricDefinitionException`（零回归）。
+- 测试：`WriteMetricsSpec` 夹具默认写合法 manifest + manifest 缺失/stale/损坏负例；Dashboard 30 用例全绿。
+- 与 Metrics V0.3.0 同批（内部测试期）；适配通知覆盖 Dashboard 配置/接线轴。
+
 ### V0.2.0（候选，能力完善）
 - 布局持久化 + 操作者可编辑（DB 存储 + 管理 UI + 权限管理）
 - 结果缓存/预聚合（重复查询避免重复计算）
@@ -156,4 +163,4 @@ Metrics v0.1.0 已提供复合业务指标计算能力（复购率/留存/漏斗
 
 ---
 
-**文档信息**: V0.1.2 | 2026-09-06（v0.1.1/v0.1.2 bump 2026-09-15） | 关联：ADR-Dashboard-定位与数据契约.md、v0.1.0-Dashboard-仪表盘数据服务-开发方案.md（主框架私有）、[仪表盘扩展-使用指南](../../docs/Dashboard/仪表盘扩展-使用指南.md)
+**文档信息**: V0.1.3（已 tag `Dashboard/v0.1.3`，本地已部署，未在线发布）| 2026-12-24 | 关联：ADR-Dashboard-定位与数据契约.md、v0.1.0-Dashboard-仪表盘数据服务-开发方案.md（主框架私有）、[仪表盘扩展-使用指南](../../docs/Dashboard/仪表盘扩展-使用指南.md)、[v0.3.0-Metrics-边界定案与正确性收口-开发方案](../../docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md)

@@ -5,7 +5,7 @@
 .DESCRIPTION
   机制文档：docs/扩展模块健康自检与优化机制.md
   本脚本只读工作区（不修改源码/文档），除 -UpdateBaseline 外只写报告/摘要/趋势文件。
-  退出码：0 通过；1 棘轮新增；2 存在 P0；3 基线操作被拒绝。
+  退出码：0 通过；1 棘轮新增；2 存在 P0；3 基线操作被拒绝；4（仅 -StrictP1）存在 P1。
 
   模式：
     L0  快检（秒级）：项目注册/命名(A1)、文档存在(A2)、xCodeGen(A3)、链接(C1)、文档命名/ADR(C2)、路由(C4)、tag规范(E1)、目录卫生(G2)
@@ -33,6 +33,14 @@
 .PARAMETER WithTests
   执行全量测试（dotnet test slnx --no-build；需先 -WithBuild 或已有 Release 产物）。
 
+.PARAMETER StrictP1
+  显式启用 P1 门禁退出码：存在 P1 发现时 exit 4（仅显式传参生效；不传时既有 0/1/2/3 语义不变）。
+  用于 CI/定时门禁（weekly workflow 使用），确保 P1（如 HK-B6/HK-D6/HK-C3 漂移）不再 exit 0 假绿。
+
+.PARAMETER AutoScope
+  从 git diff 自动推导受影响扩展范围（局部）：优先 TKWF_AUTO_SCOPE_BASE → GITHUB_EVENT_BEFORE → GITHUB_BASE_SHA → 本地 HEAD+未跟踪；
+  命中全局敏感路径/未识别路径/无 diff/git 失败 → 保守回退全仓。显式 -Scope 优先。与 -UpdateBaseline 防呆一致（局部范围拒绝基线更新）。
+
 .PARAMETER NoWrite
   只输出到控制台，不写报告/摘要/趋势（基线仍会更新）。
 
@@ -54,6 +62,8 @@ param(
     [switch]$ForceBaseline,
     [switch]$WithBuild,
     [switch]$WithTests,
+    [switch]$StrictP1,
+    [switch]$AutoScope,
     [switch]$NoWrite,
     [string]$OutDir = ''
 )
@@ -79,6 +89,121 @@ if ($Mode -eq 'L2') { $WithBuild = $true; $WithTests = $true }
 
 $ScopeList = @()
 if ($Scope) { $ScopeList = @($Scope -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+
+# ── AutoScope（从 git diff 推导受影响扩展；必须在 -UpdateBaseline 防呆 guard 之前执行）──
+$scopeSource = if ($ScopeList.Count -gt 0) { "Scope=$Scope" } else { '全仓' }
+if ($AutoScope) {
+    if ($ScopeList.Count -gt 0) {
+        Write-Host "[INFO] AutoScope 被显式 -Scope 覆盖：$Scope" -ForegroundColor Cyan
+    }
+    else {
+        $changedFiles = [System.Collections.Generic.List[string]]::new()
+        $diffKind = ''
+        $gitOk = $true
+        function Add-GitDiffLines([string[]]$gitArgs) {
+            $out = & git -C $Repo -c core.quotepath=false @gitArgs 2>$null
+            if ($LASTEXITCODE -ne 0) { throw "git $($gitArgs -join ' ') 失败（exit=$LASTEXITCODE）" }
+            foreach ($l in @($out)) {
+                $s = [string]$l
+                if ($s -and $s.Trim()) { $changedFiles.Add(($s.Trim() -replace '\\', '/')) }
+            }
+        }
+        try {
+            if ($env:TKWF_AUTO_SCOPE_BASE) {
+                $diffKind = "env TKWF_AUTO_SCOPE_BASE=$($env:TKWF_AUTO_SCOPE_BASE)"
+                Add-GitDiffLines @('diff', '--name-only', $env:TKWF_AUTO_SCOPE_BASE)
+            }
+            elseif ($env:GITHUB_EVENT_BEFORE -and $env:GITHUB_EVENT_BEFORE -notmatch '^0+$') {
+                $diffKind = 'GITHUB_EVENT_BEFORE..HEAD'
+                Add-GitDiffLines @('diff', '--name-only', "$($env:GITHUB_EVENT_BEFORE)..HEAD")
+            }
+            elseif ($env:GITHUB_BASE_SHA) {
+                $diffKind = 'GITHUB_BASE_SHA..HEAD'
+                Add-GitDiffLines @('diff', '--name-only', "$($env:GITHUB_BASE_SHA)..HEAD")
+            }
+            else {
+                $diffKind = 'local HEAD/untracked'
+                Add-GitDiffLines @('diff', '--name-only', 'HEAD')
+                $un = & git -C $Repo -c core.quotepath=false ls-files --others --exclude-standard 2>$null
+                if ($LASTEXITCODE -ne 0) { throw "git ls-files 失败（exit=$LASTEXITCODE）" }
+                foreach ($l in @($un)) {
+                    $s = [string]$l
+                    if ($s -and $s.Trim()) { $changedFiles.Add(($s.Trim() -replace '\\', '/')) }
+                }
+            }
+        }
+        catch {
+            $gitOk = $false
+            $scopeSource = '全仓（AutoScope: git 失败回退）'
+            Write-Host "[WARN] AutoScope: git 命令失败，回退全仓：$($_.Exception.Message)" -ForegroundColor Yellow
+        }
+        if ($gitOk) {
+            if ($changedFiles.Count -eq 0) {
+                $scopeSource = '全仓（AutoScope: 空 diff 回退）'
+                Write-Host '[INFO] AutoScope: 无 diff，回退全仓' -ForegroundColor Cyan
+            }
+            else {
+                $autoMap = @{}
+                $isGlobal = $false
+                $autoDirMap = @{ '授权面' = 'AuthSurface' }
+                $globalPatterns = @(
+                    '^Directory\.Packages\.props$', '^Directory\.Build\..*$', '^.+\.slnx$',
+                    '^build/.*$', '^\.github/.*$', '^catalog/.*$', '^docs/versions\.json$',
+                    '^README\.md$', '^Agents_TKWF_Ext\.md$', '^\.xCodeGen/.*$', '^\.agents/.*$'
+                )
+                foreach ($f in $changedFiles) {
+                    $matched = $false
+                    foreach ($gp in $globalPatterns) { if ($f -match $gp) { $isGlobal = $true; $matched = $true; break } }
+                    if ($isGlobal) { break }
+                    if (-not $matched) {
+                        if ($f -match '^_Framework/([^/]+)/') {
+                            $dirName = $Matches[1]
+                            if ($dirName -eq 'Federation.Template') { $isGlobal = $true; $matched = $true }
+                            else {
+                                $ext = ($dirName -split '\.')[0]
+                                if ($ext) { $autoMap[$ext] = $true; $matched = $true }
+                            }
+                        }
+                        elseif ($f -match '^_Tests/Extension\.([^/]+)\.') {
+                            $ext = ($Matches[1] -split '\.')[0]
+                            if ($ext -eq 'Testing') { $isGlobal = $true } else { $autoMap[$ext] = $true }
+                            $matched = $true
+                        }
+                        elseif ($f -match '^docs/([^/]+)/') {
+                            $d = $Matches[1]
+                            if ($d -in @('健康自检', '适配通知', '转告', '模板')) { $isGlobal = $true }
+                            else {
+                                $ext = if ($autoDirMap.ContainsKey($d)) { $autoDirMap[$d] } else { ($d -split '\.')[0] }
+                                $autoMap[$ext] = $true
+                            }
+                            $matched = $true
+                        }
+                        elseif ($f -match '^docs/[^/]+\.md$') { $isGlobal = $true; $matched = $true }
+                    }
+                    if (-not $matched) { $isGlobal = $true }
+                    if ($isGlobal) { break }
+                }
+                if ($isGlobal) {
+                    $scopeSource = "全仓（AutoScope 命中全局敏感/未识别路径，$($changedFiles.Count) 文件）"
+                    Write-Host "[INFO] AutoScope: 命中全局路径，按全仓执行" -ForegroundColor Cyan
+                }
+                else {
+                    $derived = @($autoMap.Keys | Sort-Object)
+                    if ($derived.Count -gt 0) {
+                        $ScopeList = $derived
+                        $Scope = ($ScopeList -join ',')
+                        $scopeSource = "AutoScope=$Scope（$diffKind）"
+                        Write-Host "[INFO] AutoScope 命中范围: $Scope（$diffKind）" -ForegroundColor Cyan
+                    }
+                    else {
+                        $scopeSource = '全仓（AutoScope: 无可映射扩展，回退）'
+                        Write-Host '[INFO] AutoScope: 无可映射扩展，回退全仓' -ForegroundColor Cyan
+                    }
+                }
+            }
+        }
+    }
+}
 
 # R1 防呆：基线必须由"全仓 L1+"生成；范围化/L0 运行会截断基线（Oracle 评审 R1）
 if ($UpdateBaseline -and ($ScopeList.Count -gt 0 -or $Mode -eq 'L0')) {
@@ -159,6 +284,7 @@ $script:CheckCatalog = @(
     @{ Id = 'HK-B3'; Name = '契约包成对与合法性' }
     @{ Id = 'HK-B4'; Name = '权限键抽样（弱）' }
     @{ Id = 'HK-B5'; Name = '配置分层（Web Options 只承载暴露面，禁领域决策镜像）' }
+    @{ Id = 'HK-B6'; Name = '公开 API 面快照（Abstractions 契约包）' }
     @{ Id = 'HK-C1'; Name = 'Markdown 相对链接有效性' }
     @{ Id = 'HK-C2'; Name = '文档命名与 ADR 三问' }
     @{ Id = 'HK-C3'; Name = '关键事实断言（文档不变量）' }
@@ -168,6 +294,7 @@ $script:CheckCatalog = @(
     @{ Id = 'HK-D3'; Name = '指南配置键与代码一致' }
     @{ Id = 'HK-D4'; Name = '扩展目录完整性（catalog/index/schema/manifest）' }
     @{ Id = 'HK-D5'; Name = '适配覆盖（breaking release 须有适配文档或明确 none）' }
+    @{ Id = 'HK-D6'; Name = '指南端点表与代码路由一致' }
     @{ Id = 'HK-E1'; Name = 'tag 命名规范' }
     @{ Id = 'HK-E2'; Name = 'CPM/框架基线一致性' }
     @{ Id = 'HK-E3'; Name = '部署 refs 一致性（只读）' }
@@ -718,6 +845,22 @@ function Invoke-HKB5 {
     }
 }
 
+function Invoke-HKB6 {
+    $gen = Join-Path $ScriptDir 'gen-api-surface.ps1'
+    if (-not (Test-Path -LiteralPath $gen)) {
+        Add-Finding 'HK-B6' 'P1' '公开 API 面工具缺失' 'build/gen-api-surface.ps1' '' '恢复 build/gen-api-surface.ps1 + build/ApiSurfaceTool'
+        return
+    }
+    $pwshExe = if ($IsWindows) { Join-Path $PSHOME 'pwsh.exe' } else { Join-Path $PSHOME 'pwsh' }
+    if (-not (Test-Path -LiteralPath $pwshExe)) { $pwshExe = 'pwsh' }
+    $out = & $pwshExe -NoProfile -File $gen -Check 2>&1
+    $code = $LASTEXITCODE
+    if ($code -ne 0) {
+        $tail = ($out | Select-Object -Last 20 | ForEach-Object { [string]$_ }) -join "`n"
+        Add-Finding 'HK-B6' 'P1' '公开 API 面漂移（Abstractions 契约包）' 'build/api-baseline' "exit=$code`n$tail" '若为有意契约变更：评审后运行 pwsh build/gen-api-surface.ps1 -Update 并提交基线；发布前冻结评审'
+    }
+}
+
 function Invoke-HKC1 {
     $files = @()
     $files += Get-Item $RootReadme, $AgentsFile -ErrorAction SilentlyContinue
@@ -1028,6 +1171,241 @@ function Invoke-HKD5 {
         }
     }
 }
+function Strip-CSharpCommentsForEndpoints([string]$text) {
+    $sb = [System.Text.StringBuilder]::new($text.Length)
+    $i = 0; $n = $text.Length; $state = 'code'
+    while ($i -lt $n) {
+        $c = $text[$i]; $n1 = if ($i + 1 -lt $n) { $text[$i + 1] } else { [char]0 }
+        if ($state -eq 'code') {
+            if ($c -eq '/' -and $n1 -eq '/') { $state = 'line'; $i += 2; continue }
+            if ($c -eq '/' -and $n1 -eq '*') { $state = 'block'; $i += 2; continue }
+            if ($c -eq '"') { $state = 'str'; [void]$sb.Append($c); $i++; continue }
+            if ($c -eq "'") { $state = 'char'; [void]$sb.Append($c); $i++; continue }
+            [void]$sb.Append($c); $i++; continue
+        }
+        if ($state -eq 'line') { if ($c -eq "`n") { $state = 'code'; [void]$sb.Append("`n") }; $i++; continue }
+        if ($state -eq 'block') { if ($c -eq '*' -and $n1 -eq '/') { $state = 'code'; $i += 2; [void]$sb.Append(' ') } else { $i++ }; continue }
+        if ($state -eq 'str') {
+            [void]$sb.Append($c)
+            if ($c -eq '\') { if ($i + 1 -lt $n) { [void]$sb.Append($text[$i + 1]); $i += 2; continue } }
+            if ($c -eq '"') { $state = 'code' }
+            $i++; continue
+        }
+        if ($state -eq 'char') { [void]$sb.Append($c); if ($c -eq "'") { $state = 'code' }; $i++; continue }
+    }
+    return $sb.ToString()
+}
+
+function ConvertTo-EndpointNorm([string]$path) {
+    $p = $path.Trim().Trim('`').Trim()
+    if ($p -match '^(GET|POST|PUT|DELETE|PATCH)\s+') { $p = $p -replace '^(GET|POST|PUT|DELETE|PATCH)\s+', '' }
+    if ($p.Contains('?')) { $p = $p.Substring(0, $p.IndexOf('?')) }
+    $p = $p.Trim().TrimEnd('`')
+    $p = [regex]::Replace($p, '\{[^}]+\}', '{}')
+    if (-not $p.StartsWith('/')) { $p = '/' + $p }
+    while ($p.Contains('//')) { $p = $p.Replace('//', '/') }
+    if ($p.Length -gt 1) { $p = $p.TrimEnd('/') }
+    return $p
+}
+
+function Expand-EndpointOptional([string]$path) {
+    $list = [System.Collections.Generic.List[string]]::new()
+    $list.Add($path)
+    for ($i = 0; $i -lt $list.Count; $i++) {
+        $cur = $list[$i]
+        $m = [regex]::Match($cur, '\[[^\[\]]+\]')
+        if ($m.Success) {
+            $without = $cur.Remove($m.Index, $m.Length)
+            $with = $cur.Substring(0, $m.Index) + $m.Value.Trim('[', ']') + $cur.Substring($m.Index + $m.Length)
+            if (-not $list.Contains($without)) { $list.Add($without) }
+            if (-not $list.Contains($with)) { $list.Add($with) }
+        }
+    }
+    return $list
+}
+
+function Get-DocEndpointVariants([string]$rawPath) {
+    $p = $rawPath.Replace('`', '').Trim()
+    if ($p -match '^(GET|POST|PUT|DELETE|PATCH)\s+') { $p = $p -replace '^(GET|POST|PUT|DELETE|PATCH)\s+', '' }
+    if ($p.Contains('?')) { $p = $p.Substring(0, $p.IndexOf('?')) }
+    $p = ($p -split '[（(,，;；—\s]')[0].Trim().TrimEnd('.', '。', '`')
+    if ($p -match '^/?\{prefix\}') { $p = $p -replace '^/?\{prefix\}', '' }
+    if (-not $p) { return @() }
+    if (-not $p.StartsWith('/')) { $p = '/' + $p }
+    $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($v in (Expand-EndpointOptional $p)) {
+        $n = ConvertTo-EndpointNorm $v
+        [void]$set.Add($n)
+        if ($n.StartsWith('/api/')) { [void]$set.Add($n.Substring(4)) }
+    }
+    return @($set)
+}
+
+function Invoke-HKD6 {
+    $prefixByModule = @{}
+    $prefixByExt = @{}
+    $codeByExt = @{}
+    $allCs = @(Get-CsFiles $FrameworkRoot)
+    foreach ($f in (Get-ChildItem -LiteralPath $FrameworkRoot -Recurse -Filter 'AssemblyInfo.cs' -File -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '[/\\](obj|bin)[/\\]' })) {
+        $rel = Get-RelPath $f.FullName
+        if ($rel -notmatch '^_Framework/([^/]+)/') { continue }
+        $mod = $Matches[1]
+        $raw = Read-Text $f.FullName
+        if ($raw -notmatch 'ExtensionModule') { continue }
+        $txt = Strip-CSharpCommentsForEndpoints $raw
+        foreach ($m in [regex]::Matches($txt, '\[assembly:\s*ExtensionModule\("([^"]+)",\s*"([^"]*)"\)\]')) {
+            $prefixByModule[$mod] = $m.Groups[2].Value
+            $extKey = ($mod -split '\.')[0]
+            if (-not $prefixByExt.ContainsKey($extKey) -or $mod -eq $extKey) { $prefixByExt[$extKey] = $m.Groups[2].Value }
+        }
+    }
+    $totalCode = 0
+    $needScan = [regex]::new('\[ApiExpose\(|\.Map\(\s*"|\.Map(Get|Post|Put|Delete)\(\s*"')
+    foreach ($f in $allCs) {
+        $rel = Get-RelPath $f.FullName
+        if ($rel -notmatch '^_Framework/([^/]+)/') { continue }
+        $mod = $Matches[1]
+        $raw = Read-Text $f.FullName
+        if (-not $needScan.IsMatch($raw)) { continue }
+        $txt = Strip-CSharpCommentsForEndpoints $raw
+        $entries = [System.Collections.Generic.List[object]]::new()
+        foreach ($m in [regex]::Matches($txt, '\[ApiExpose\(([^\)]*)\)\]')) {
+            $attrArgs = $m.Groups[1].Value
+            $rm = [regex]::Match($attrArgs, 'RestRoute\s*=\s*"([^"]+)"')
+            $mm = [regex]::Match($attrArgs, 'RestMethod\s*=\s*"([^"]+)"')
+            if (-not $rm.Success -or -not $mm.Success) { continue } # 无 RestRoute 的约定推导路由 / 无 RestMethod：跳过（机制 §7 登记边界）
+            $entries.Add([pscustomobject]@{ Method = $mm.Groups[1].Value.ToUpperInvariant(); Route = $rm.Groups[1].Value })
+        }
+        foreach ($m in [regex]::Matches($txt, '\.Map\(\s*"([^"]+)"\s*,\s*"(GET|POST|PUT|DELETE|PATCH)"')) {
+            $entries.Add([pscustomobject]@{ Method = $m.Groups[2].Value.ToUpperInvariant(); Route = $m.Groups[1].Value })
+        }
+        foreach ($m in [regex]::Matches($txt, '\.Map(Get|Post|Put|Delete)\(\s*"([^"]+)"')) {
+            $entries.Add([pscustomobject]@{ Method = $m.Groups[1].Value.ToUpperInvariant(); Route = $m.Groups[2].Value })
+        }
+        $prefix = if ($prefixByModule.ContainsKey($mod)) { [string]$prefixByModule[$mod] } else { '' }
+        $ext = ($mod -split '\.')[0]
+        if (-not $prefix -and $prefixByExt.ContainsKey($ext)) { $prefix = [string]$prefixByExt[$ext] }
+        foreach ($e in $entries) {
+            $variants = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+            [void]$variants.Add((ConvertTo-EndpointNorm $e.Route))
+            if ($prefix) {
+                [void]$variants.Add((ConvertTo-EndpointNorm ("/$prefix/" + $e.Route.TrimStart('/'))))
+                [void]$variants.Add((ConvertTo-EndpointNorm ("/api/$prefix/" + $e.Route.TrimStart('/'))))
+            }
+            [void]$variants.Add((ConvertTo-EndpointNorm ("/api/" + $e.Route.TrimStart('/'))))
+            if (-not $codeByExt.ContainsKey($ext)) { $codeByExt[$ext] = [System.Collections.Generic.List[object]]::new() }
+            $codeByExt[$ext].Add([pscustomobject]@{ Method = $e.Method; Route = $e.Route; Variants = $variants })
+            $totalCode++
+        }
+    }
+
+    $dirMap = @{ '授权面' = 'AuthSurface' }
+    $docMap = @{}
+    $skippedNoCode = [System.Collections.Generic.List[string]]::new()
+    $totalDocs = 0
+    foreach ($g in $script:GuideFiles) {
+        $docDirName = Split-Path (Split-Path $g.FullName -Parent) -Leaf
+        $ext = if ($dirMap.ContainsKey($docDirName)) { $dirMap[$docDirName] } else { ($docDirName -split '\.')[0] }
+        $docRel = Get-RelPath $g.FullName
+        if (-not $codeByExt.ContainsKey($ext) -or $codeByExt[$ext].Count -eq 0) {
+            $skippedNoCode.Add($docRel)
+            continue
+        }
+        if (-not $docMap.ContainsKey($ext)) {
+            $docMap[$ext] = [pscustomobject]@{ Docs = 0; Matched = 0; Code = $codeByExt[$ext].Count }
+        }
+        $lines = [System.IO.File]::ReadAllLines($g.FullName)
+        $inFence = $false; $heading = ''; $inTable = $false
+        $pathCols = @(); $methodCols = @(); $skipTable = $false
+        for ($i = 0; $i -lt $lines.Count; $i++) {
+            $trim = $lines[$i].Trim()
+            if ($trim -match '^```') { $inFence = -not $inFence; $inTable = $false; continue }
+            if ($inFence) { continue }
+            if ($trim -match '^#{1,6}\s*(.*)$') { $heading = $Matches[1]; $inTable = $false; continue }
+            if (-not $trim.StartsWith('|')) { $inTable = $false; continue }
+            $body = $trim -replace '^\|', '' -replace '\|$', ''
+            $cells = @($body -split '\|' | ForEach-Object { $_.Trim() })
+            if (-not $inTable) {
+                $next = if ($i + 1 -lt $lines.Count) { $lines[$i + 1].Trim() } else { '' }
+                if ($next -match '^[\|\s:\-]+$' -and $next -match '-') {
+                    $inTable = $true
+                    $pathCols = @(); $methodCols = @()
+                    for ($ci = 0; $ci -lt $cells.Count; $ci++) {
+                        $h = $cells[$ci].Trim()
+                        if ($h -match '方法|Method|HTTP') { $methodCols += $ci }
+                        if ($h -match '^(端点|路径)(\s*（[^）]*）)?$|^(Path|Endpoint)$') { $pathCols += $ci }
+                    }
+                    $skipTable = $false
+                    if ($pathCols.Count -eq 0) { $skipTable = $true }
+                    else {
+                        $preStart = [Math]::Max(0, $i - 8); $preEnd = [Math]::Max(0, $i - 1)
+                        $preCtx = (($lines[$preStart..$preEnd]) -join ' ')
+                        if ($preCtx -match '扩展\s*\*{0,2}零端点|端点路径为\*{0,2}参考实现形态|消费方\s*（[^）]*）\s*手写') { $skipTable = $true }
+                        if ($heading -match '变更记录|版本记录|历史|迁移|废弃|已删除|Out of Scope|示例|常见问题|FAQ') { $skipTable = $true }
+                    }
+                    $i++   # 跳过分隔行（for 再 +1 → 首数据行）
+                    continue
+                }
+                continue
+            }
+            if ($trim -match '^\|?[\s:\-|]+\|?$') { continue }
+            if ($skipTable) { continue }
+            if (($cells -join ' ') -match '消费方装配|消费方手写端点|参考实现形态') { continue }
+            $method = $null; $rawPath = $null
+            foreach ($ci in $pathCols) {
+                if ($ci -ge $cells.Count) { continue }
+                $c = $cells[$ci].Replace('`', '').Trim()
+                $mp = [regex]::Match($c, '^(GET|POST|PUT|DELETE|PATCH)\s+(\S+)')
+                if ($mp.Success) {
+                    if (-not $method) { $method = $mp.Groups[1].Value }
+                    $candidate = $mp.Groups[2].Value
+                }
+                else { $candidate = $c }
+                $candidate = ($candidate -split '[（(,，;；—\s]')[0].Trim().TrimEnd('.', '。', '`')
+                if ($candidate -match '^(/?\{prefix\}|/)\S*$') { $rawPath = $candidate; break }
+            }
+            if (-not $method) {
+                foreach ($ci in $methodCols) {
+                    if ($ci -ge $cells.Count) { continue }
+                    $mc = $cells[$ci].Replace('`', '').Trim()
+                    $mm = [regex]::Match($mc, '^(GET|POST|PUT|DELETE|PATCH)(\s|$)')
+                    if ($mm.Success) { $method = $mm.Groups[1].Value; break }
+                }
+            }
+            if (-not $method -or -not $rawPath) { continue }
+            $variants = @(Get-DocEndpointVariants $rawPath)
+            if ($variants.Count -eq 0) { continue }
+            $totalDocs++
+            $docMap[$ext].Docs++
+            $hit = $false
+            foreach ($ce in $codeByExt[$ext]) {
+                if ($ce.Method -ne $method) { continue }
+                foreach ($v in $variants) { if ($ce.Variants.Contains($v)) { $hit = $true; break } }
+                if ($hit) { break }
+            }
+            if ($hit) { $docMap[$ext].Matched++ }
+            else {
+                Add-Finding 'HK-D6' 'P1' '指南端点与代码路由不一致' "${docRel}:$($i + 1)" "$method $rawPath（代码无匹配；归一化：$($variants -join ', ')）" '核对 [ApiExpose(RestRoute/RestMethod)] 或协议 Map 声明；协议端点在 DeclareProtocolEndpoints 声明'
+            }
+        }
+    }
+    if ($totalCode -eq 0) {
+        Add-Finding 'HK-D6' 'P1' '检查项解析异常（代码端点数为 0，疑似解析失效）' '_Framework' '' '修复 HK-D6 代码侧提取（防假绿）'
+    }
+    elseif ($totalDocs -eq 0) {
+        Add-Finding 'HK-D6' 'P1' '检查项解析异常（指南端点数为 0，疑似解析失效）' 'docs/**使用指南*.md' '' '修复 HK-D6 指南侧提取（防假绿）'
+    }
+    $statParts = [System.Collections.Generic.List[string]]::new()
+    foreach ($e in ($docMap.Keys | Sort-Object)) {
+        $s = $docMap[$e]
+        $statParts.Add("$e docs=$($s.Docs)/code=$($s.Code)/hit=$($s.Matched)")
+    }
+    $skipNote = if ($skippedNoCode.Count -gt 0) { '；跳过(无代码端点): ' + (($skippedNoCode | ForEach-Object { Split-Path $_ -Leaf }) -join ', ') } else { '' }
+    if ($statParts.Count -gt 0) {
+        Add-Finding 'HK-D6' 'INFO' 'HK-D6 逐扩展覆盖统计' 'docs/**使用指南*.md' (($statParts -join '; ') + $skipNote) ''
+    }
+}
+
 function Invoke-HKE1 {
     $legacyPrefixes = @('Authentication', 'UserCenter', 'UserCenter.Abstractions', 'SSO', 'KeyStore')
     foreach ($t in $script:Tags) {
@@ -1287,8 +1665,8 @@ function Invoke-HKF2 {
 # ── 执行 ────────────────────────────────────────────────────────
 $started = Get-Date
 $l0Checks = @('Invoke-HKA1', 'Invoke-HKA2', 'Invoke-HKA3', 'Invoke-HKC1', 'Invoke-HKC2', 'Invoke-HKC4', 'Invoke-HKE1', 'Invoke-HKG2')
-$l1Checks = $l0Checks + @('Invoke-HKA4', 'Invoke-HKA5', 'Invoke-HKA6', 'Invoke-HKA7', 'Invoke-HKB1', 'Invoke-HKB2', 'Invoke-HKB3', 'Invoke-HKB4', 'Invoke-HKB5',
-    'Invoke-HKC3', 'Invoke-HKD1', 'Invoke-HKD2', 'Invoke-HKD3', 'Invoke-HKD4', 'Invoke-HKD5', 'Invoke-HKE2', 'Invoke-HKE3', 'Invoke-HKE4', 'Invoke-HKF3', 'Invoke-HKG1', 'Invoke-HKG3', 'Invoke-HKG4')
+$l1Checks = $l0Checks + @('Invoke-HKA4', 'Invoke-HKA5', 'Invoke-HKA6', 'Invoke-HKA7', 'Invoke-HKB1', 'Invoke-HKB2', 'Invoke-HKB3', 'Invoke-HKB4', 'Invoke-HKB5', 'Invoke-HKB6',
+    'Invoke-HKC3', 'Invoke-HKD1', 'Invoke-HKD2', 'Invoke-HKD3', 'Invoke-HKD4', 'Invoke-HKD5', 'Invoke-HKD6', 'Invoke-HKE2', 'Invoke-HKE3', 'Invoke-HKE4', 'Invoke-HKF3', 'Invoke-HKG1', 'Invoke-HKG3', 'Invoke-HKG4')
 $checks = if ($Mode -eq 'L0') { $l0Checks } else { $l1Checks }
 if ($WithBuild) { $checks += 'Invoke-HKF1' }
 if ($WithTests) { $checks += 'Invoke-HKF2' }
@@ -1397,7 +1775,7 @@ $duration = [Math]::Round(((Get-Date) - $started).TotalSeconds, 1)
 # 控制台摘要
 Write-Host ''
 Write-Host '=== TKWF.Extensions 健康自检 ===' -ForegroundColor Cyan
-Write-Host "模式 $Mode | 范围 $(if ($ScopeList) { $Scope } else { '全仓' }) | 分支 $branch @ $gitHead | 耗时 ${duration}s"
+Write-Host "模式 $Mode | 范围 $scopeSource | 分支 $branch @ $gitHead | 耗时 ${duration}s"
 foreach ($s in $sevOrder) {
     $color = switch ($s) { 'P0' { 'Red' } 'P1' { 'Yellow' } 'P2' { 'Gray' } default { 'DarkGray' } }
     Write-Host ("{0,-4}: {1}" -f $s, $counts[$s]) -ForegroundColor $color
@@ -1437,7 +1815,7 @@ if (-not $NoWrite) {
     $sb = [System.Text.StringBuilder]::new()
     [void]$sb.AppendLine('# 扩展模块健康自检报告')
     [void]$sb.AppendLine()
-    [void]$sb.AppendLine("> 生成：$reportDate | 模式 **$Mode** | 范围 **$(if ($ScopeList) { $Scope } else { '全仓' })** | 分支 ``$branch`` @ ``$gitHead`` | 耗时 ${duration}s")
+    [void]$sb.AppendLine("> 生成：$reportDate | 模式 **$Mode** | 范围 **$scopeSource** | 分支 ``$branch`` @ ``$gitHead`` | 耗时 ${duration}s")
     [void]$sb.AppendLine('> 机制文档：`docs/扩展模块健康自检与优化机制.md`；本报告由 `build/build-ext-healthcheck.ps1` 生成（只读巡检）。')
     $refsForReport = if ($env:TKWFDeployPath) { Join-Path $env:TKWFDeployPath 'build\refs' } else { Join-Path $Repo 'build\refs' }
     $refsState = if (Test-Path -LiteralPath $refsForReport) { '存在' } else { '缺失（E3/D2 受限）' }
@@ -1571,8 +1949,9 @@ if (-not $NoWrite) {
     Write-Host "摘要: $(Get-RelPath $jsonPath)" -ForegroundColor Green
 }
 
-# 退出码：P0=2；棘轮新增=1；否则 0（-UpdateBaseline 成功恒 0；基线被拒绝=3）
+# 退出码：P0=2；棘轮新增=1；-StrictP1 且存在 P1=4；否则 0（-UpdateBaseline 成功恒 0；基线被拒绝=3）
 if ($UpdateBaseline) { exit 0 }
 if ($counts['P0'] -gt 0) { exit 2 }
 if ($newRatchet -gt 0) { exit 1 }
+if ($StrictP1 -and $counts['P1'] -gt 0) { exit 4 }
 exit 0

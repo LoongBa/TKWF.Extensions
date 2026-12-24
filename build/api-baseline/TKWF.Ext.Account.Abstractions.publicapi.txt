@@ -1,0 +1,4 @@
+# public-api-surface v1 package=TKWF.Ext.Account.Abstractions
+type interface public TKWF.Ext.Account.IAccountPasswordManager
+  method Task < bool > SetPasswordAsync(string userName, string newClientHash, string salt, CancellationToken ct = default)
+  method Task < bool > UserExistsAsync(string userName, CancellationToken ct = default)

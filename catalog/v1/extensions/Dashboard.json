@@ -58,11 +58,14 @@
       "tag": "Dashboard/v0.1.3",
       "date": "2026-12-24",
       "frameworkBaseline": "4.10.189",
-      "breaking": false,
+      "breaking": true,
       "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
+        "required": true,
+        "axes": [
+          "contract",
+          "config"
+        ],
+        "doc": "docs/适配通知/v0.3.0-Metrics-边界定案与正确性收口-适配通知.md",
         "summary": null
       }
     },
@@ -107,11 +110,16 @@
     }
   ],
   "latestAdaptation": {
-    "required": "unknown",
-    "breaking": false,
-    "axes": []
+    "required": true,
+    "breaking": true,
+    "axes": [
+      "contract",
+      "config"
+    ]
   },
-  "notes": [],
+  "notes": [
+    "V0.1.3（2026-12-24，已 tag Dashboard/v0.1.3，本地已部署，未在线发布）：DashboardSpecFileProvider.LoadMetricsSpec 增加 D20 manifest 状态校验（复用框架 AnalyticsSpecValidator/SpecStaleException，与 Metrics V0.3.0 同源；不引 Metrics 扩展项目，ADR50 L2 不变）"
+  ],
   "assemblyRole": "core",
   "maturity": "beta",
   "categories": [

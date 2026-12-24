@@ -1,0 +1,14 @@
+# public-api-surface v1 package=TKWF.Ext.BlobStoring.Abstractions
+type class public TKWF.Ext.BlobStoring.BlobInfo
+  property public long Size { get; set; }
+  property public string ? ContentType { get; set; }
+  property public string Name { get; set; }
+  property public string Path { get; set; }
+type class public TKWF.Ext.BlobStoring.BlobStoringOptions
+  property public bool IsEnabled { get; set; }
+  property public string RootPath { get; set; }
+type interface public TKWF.Ext.BlobStoring.IBlobStorageService
+  method Task < BlobInfo ? > UploadAsync(string name, Stream content, string ? contentType = null, CancellationToken ct = default)
+  method Task < Stream ? > DownloadAsync(string path, CancellationToken ct = default)
+  method Task < bool > DeleteAsync(string path, CancellationToken ct = default)
+  method Task < bool > ExistsAsync(string path, CancellationToken ct = default)

@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
+using TKW.Framework.Utility.Analytics;
 using TKW.Framework.Utility.Metrics;
 
 namespace TKWF.Ext.Dashboard
@@ -88,10 +89,12 @@ namespace TKWF.Ext.Dashboard
 
         /// <summary>
         /// 按域 + specKey 加载 Metrics 指标定义（<c>{TKWF:Metrics:SpecRoot}/{domain}/{specKey}/metric-definitions.json</c>）。
-        /// <para>结构校验由 <see cref="MetricDefinitionLoader"/> 完成；SpecRoot 经 <see cref="IConfiguration"/> 直读。
-        /// domain/specKey 为可信标识符（git-tracked 定义），纵深防御拒绝路径穿越段。</para>
+        /// <para>结构校验由 <see cref="MetricDefinitionLoader"/> 完成；同目录 D20 <c>manifest.json</c> 状态门控复用框架
+        /// <see cref="AnalyticsSpecValidator"/> 单一事实源（与 Metrics 扩展 <c>MetricsSpecFileProvider</c> 同源；不引 Metrics 扩展项目）。
+        /// SpecRoot 经 <see cref="IConfiguration"/> 直读。domain/specKey 为可信标识符（git-tracked 定义），纵深防御拒绝路径穿越段。</para>
         /// </summary>
         /// <exception cref="MetricDefinitionException">规格文件缺失/损坏（MetricDefinitionLoader 语义）。</exception>
+        /// <exception cref="SpecStaleException">manifest.json 缺失/损坏/stale（需重跑 tkwf-analytics-view）。</exception>
         public IReadOnlyList<MetricDefinition> LoadMetricsSpec(string domain, string specKey)
         {
             if (string.IsNullOrWhiteSpace(domain))
@@ -111,10 +114,54 @@ namespace TKWF.Ext.Dashboard
             if (string.IsNullOrWhiteSpace(metricsSpecRoot))
                 metricsSpecRoot = DefaultMetricsSpecRoot;
 
-            var path = Path.Combine(metricsSpecRoot, domain, specKey, "metric-definitions.json");
+            var specDir = Path.Combine(metricsSpecRoot, domain, specKey);
+            var path = Path.Combine(specDir, "metric-definitions.json");
             if (!File.Exists(path))
                 throw new MetricDefinitionException(specKey, null, $"Metrics 规格文件不存在：{path}");
-            return MetricDefinitionLoader.Load(path);
+            var definitions = MetricDefinitionLoader.Load(path);
+            ValidateManifestStatus(specDir, specKey);
+            return definitions;
+        }
+
+        /// <summary>
+        /// D20 manifest 状态校验（单一事实源 = 框架 <see cref="AnalyticsSpecValidator"/>；与 Metrics 扩展同源语义）。
+        /// </summary>
+        private static void ValidateManifestStatus(string specDir, string specKey)
+        {
+            var manifestPath = Path.Combine(specDir, AnalyticsSpecConstants.ManifestFileName);
+            if (!File.Exists(manifestPath))
+                throw new SpecStaleException(specKey,
+                    "manifest.json 缺失——spec 状态不可用，需重跑 tkwf-analytics-view");
+
+            string manifestJson;
+            try
+            {
+                manifestJson = File.ReadAllText(manifestPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                throw new SpecStaleException(specKey,
+                    $"manifest.json 读取失败（需重跑 tkwf-analytics-view）：{ex.Message}");
+            }
+
+            JsonDocument manifest;
+            try
+            {
+                manifest = JsonDocument.Parse(manifestJson);
+            }
+            catch (JsonException ex)
+            {
+                throw new SpecStaleException(specKey,
+                    $"manifest.json 非法 JSON（需重跑 tkwf-analytics-view）：{ex.Message}");
+            }
+
+            using (manifest)
+            {
+                if (manifest.RootElement.ValueKind != JsonValueKind.Object)
+                    throw new SpecStaleException(specKey,
+                        "manifest.json 根必须为 JSON 对象（需重跑 tkwf-analytics-view）");
+                AnalyticsSpecValidator.ValidateSpecStatus(manifest.RootElement, specKey);
+            }
         }
 
         /// <summary>解析 Dashboard 定义文件路径（dashKey 含 '/' 时视为 group/dashKey 子路径，拒绝路径穿越段）。</summary>

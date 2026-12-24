@@ -1,0 +1,10 @@
+# public-api-surface v1 package=TKWF.Ext.Captcha.Abstractions
+type record public sealed TKWF.Ext.Captcha.CaptchaChallenge (string ChallengeId, string Payload, int TtlSeconds)
+type record public sealed TKWF.Ext.Captcha.CaptchaVerifyResult (bool Passed, double ? Score = null)
+type interface public TKWF.Ext.Captcha.ICaptchaProvider : IDomainService
+  method Task < CaptchaChallenge > IssueAsync(string scene, CancellationToken ct = default)
+  method Task < CaptchaVerifyResult > VerifyAsync(string challengeId, string answer, CancellationToken ct = default)
+  property string Type { get; }
+type interface public TKWF.Ext.Captcha.ICaptchaService : IDomainService
+  method Task < CaptchaChallenge > IssueAsync(string scene, CancellationToken ct = default)
+  method Task < CaptchaVerifyResult > VerifyAsync(string challengeId, string answer, CancellationToken ct = default)

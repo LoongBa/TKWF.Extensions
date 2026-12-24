@@ -1,0 +1,40 @@
+name: healthcheck-weekly
+
+# 批 C · 仓库健康自检定时门禁（L1 全仓 + -StrictP1：P1 参与退出码，防假绿）
+# 手动触发：workflow_dispatch（合并到默认分支后可首次实跑验证）
+on:
+  schedule:
+    - cron: '0 2 * * 1'   # 每周一 02:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  healthcheck:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0      # HK-D1/E1/E4/G4 依赖完整 tag/历史
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Prebuild API surface tool (keeps L1 timing bounded)
+        shell: pwsh
+        run: dotnet build build/ApiSurfaceTool/TKWF.Extensions.ApiSurfaceTool.csproj -c Release --nologo -v q
+
+      - name: Run healthcheck (L1, read-only, StrictP1)
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File build/build-ext-healthcheck.ps1 -NoWrite -StrictP1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: API surface selftest
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File build/api-surface-selftest.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

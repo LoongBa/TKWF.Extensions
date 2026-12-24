@@ -14,6 +14,7 @@
 | 日期 | 转达 | 状态 | 关联方案 |
 |------|------|------|----------|
 | 2026-12-24 | `转达-ExposeGraphqlQuery默认fail-open敏感视图-请框架组评估.md` | 🔴 活跃 | `docs/Notifications/v0.7.0-私密面与本地化存储模型定案-开发方案.md` §Oracle C7（Notifications v0.8.0 / Identity v0.7.0） |
+| 2026-12-24 | `转达-Metrics-Funnel时间缺失与AnalyticsSpecValidator未知status-请框架组实施.md` | 🔴 活跃 | `docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md` §3.2/§3.3 |
 
 ## 规则
 

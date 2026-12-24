@@ -1,0 +1,18 @@
+# public-api-surface v1 package=TKWF.Ext.Navigation.Abstractions
+type interface public TKWF.Ext.Navigation.IMenuContributor
+  method void ConfigureMenu(MenuConfigurationContext context)
+type class public TKWF.Ext.Navigation.MenuConfigurationContext
+  method public void Add(MenuItemDefinition menuItem)
+  property public IReadOnlyList < MenuItemDefinition > MenuItems { get; }
+type class public TKWF.Ext.Navigation.MenuItemDefinition
+  property public PermissionLogic Logic { get; set; }
+  property public bool IsEnabled { get; set; }
+  property public bool IsVisible { get; set; }
+  property public int Order { get; set; }
+  property public string ? Icon { get; set; }
+  property public string ? Parent { get; set; }
+  property public string ? Url { get; set; }
+  property public string DisplayName { get; set; }
+  property public string MenuName { get; init; }
+  property public string Name { get; init; }
+  property public string [  ] ? RequiredPermissions { get; set; }

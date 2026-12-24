@@ -1,0 +1,3 @@
+# public-api-surface v1 package=TKWF.Ext.UI.Abstractions
+type interface public TKWF.Ext.UI.IPageContributor
+  method IReadOnlyList < PageDescriptor > GetPages()

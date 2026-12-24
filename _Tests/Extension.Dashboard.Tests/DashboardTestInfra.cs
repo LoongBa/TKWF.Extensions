@@ -74,13 +74,18 @@ internal static class DashboardTestInfra
         return path;
     }
 
-    /// <summary>写 Metrics 规格文件：{metricsSpecRoot}/{domain}/{specKey}/metric-definitions.json。</summary>
-    public static string WriteMetricsSpec(string metricsSpecRoot, string domain, string specKey, string json)
+    /// <summary>默认合法 D20 manifest（active）。</summary>
+    public const string DefaultManifestJson = """{"specKey":"payment-metrics","version":"1.0.0","status":"active"}""";
+
+    /// <summary>写 Metrics 规格文件：{metricsSpecRoot}/{domain}/{specKey}/metric-definitions.json（默认同时写合法 manifest.json）。</summary>
+    public static string WriteMetricsSpec(string metricsSpecRoot, string domain, string specKey, string json, string? manifestJson = DefaultManifestJson)
     {
         var dir = Path.Combine(metricsSpecRoot, domain, specKey);
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "metric-definitions.json");
         File.WriteAllText(path, json);
+        if (manifestJson is not null)
+            File.WriteAllText(Path.Combine(dir, "manifest.json"), manifestJson);
         return path;
     }
 

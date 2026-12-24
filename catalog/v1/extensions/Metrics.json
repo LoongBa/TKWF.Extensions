@@ -57,11 +57,14 @@
       "tag": "Metrics/v0.3.0",
       "date": "2026-12-24",
       "frameworkBaseline": "4.10.189",
-      "breaking": false,
+      "breaking": true,
       "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
+        "required": true,
+        "axes": [
+          "contract",
+          "config"
+        ],
+        "doc": "docs/适配通知/v0.3.0-Metrics-边界定案与正确性收口-适配通知.md",
         "summary": null
       }
     },
@@ -119,11 +122,16 @@
     }
   ],
   "latestAdaptation": {
-    "required": "unknown",
-    "breaking": false,
-    "axes": []
+    "required": true,
+    "breaking": true,
+    "axes": [
+      "contract",
+      "config"
+    ]
   },
-  "notes": [],
+  "notes": [
+    "V0.3.0（2026-12-24，已 tag Metrics/v0.3.0，本地已部署，未在线发布）：边界定案与正确性收口——IMetricResultStore DimensionFilter fail-loud（MetricResultFilterNotSupportedException + MetricResultFilter Validate/Create/Matches；null 不过滤零回归）；MetricsSpecFileProvider.Load 激活 D20 manifest 状态校验（复用框架 AnalyticsSpecValidator/SpecStaleException）；自定义计算器全链路验证；Funnel 时间缺失定案=显式报错（主框架计算器，已转达框架组，生效待框架版本）"
+  ],
   "assemblyRole": "core",
   "maturity": "beta",
   "categories": [

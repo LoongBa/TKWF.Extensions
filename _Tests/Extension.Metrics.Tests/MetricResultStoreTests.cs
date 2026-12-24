@@ -110,11 +110,11 @@ public class MetricResultStoreTests
     }
 
     [Fact]
-    public async Task Query_DimensionFilter_NotImplemented_ReturnsUnfiltered()
+    public async Task Query_DimensionFilter_UnsupportedStore_ThrowsNotSupported()
     {
-        // P1 兼容降级：测试 Store 不实现 DimensionFilter——传入维度过滤条件仍返回未按维度过滤的结果
+        // 契约（P7 fail-loud）：Store 不支持维度过滤时传 DimensionFilter 必须抛可识别异常，不得静默返回未过滤结果
         using var fsql = MetricResultStoreTestHost.CreateInMemoryFreeSql();
-        var store = MetricResultStoreTestHost.CreateStore(fsql);
+        var store = MetricResultStoreTestHost.CreateStore(fsql); // supportsDimensionFilter=false
 
         await store.SaveAsync(new List<MetricResultRow>
         {
@@ -122,8 +122,88 @@ public class MetricResultStoreTests
             Row("m2", 2m, dimensionsJson: """{"bucket":"2026-09"}"""),
         }, Ct);
 
-        var queried = await store.QueryAsync(new MetricResultQuery(DimensionFilter: """{"bucket":"2026-08"}"""), Ct);
-        Assert.Equal(2, queried.Count);   // 降级：维度过滤被忽略，返回全量
+        var ex = await Assert.ThrowsAsync<MetricResultFilterNotSupportedException>(() =>
+            store.QueryAsync(new MetricResultQuery(SpecKey: "sales", DimensionFilter: """{"bucket":"2026-08"}"""), Ct));
+        Assert.Equal("sales", ex.SpecKey);
+
+        await Assert.ThrowsAsync<MetricResultFilterNotSupportedException>(() =>
+            store.CountAsync(new MetricResultQuery(DimensionFilter: """{"bucket":"2026-08"}"""), Ct));
+
+        // 不传 filter 既有调用零回归
+        Assert.Equal(2, (await store.QueryAsync(new MetricResultQuery(Take: 100), Ct)).Count);
+        Assert.Equal(2, await store.CountAsync(new MetricResultQuery(), Ct));
+    }
+
+    [Fact]
+    public async Task Query_DimensionFilter_InvalidFilter_ThrowsArgumentException_EvenWhenEmptyOrUnsupported()
+    {
+        // 契约顺序：先校验 filter 合法性（空表/不支持 Store 也不得漏校验）→ 再判能力
+        using var fsql = MetricResultStoreTestHost.CreateInMemoryFreeSql();
+        var store = MetricResultStoreTestHost.CreateStore(fsql); // 空表 + 不支持 Store
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            store.QueryAsync(new MetricResultQuery(DimensionFilter: ""), Ct));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            store.QueryAsync(new MetricResultQuery(DimensionFilter: "{not-json"), Ct));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            store.CountAsync(new MetricResultQuery(DimensionFilter: "[]"), Ct));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            store.CountAsync(new MetricResultQuery(DimensionFilter: "   "), Ct));
+    }
+
+    [Fact]
+    public async Task Query_DimensionFilter_SupportedStore_FiltersByDimensions_QueryAndCountConsistent()
+    {
+        using var fsql = MetricResultStoreTestHost.CreateInMemoryFreeSql();
+        var store = MetricResultStoreTestHost.CreateStore(fsql, supportsDimensionFilter: true);
+
+        await store.SaveAsync(new List<MetricResultRow>
+        {
+            Row("m1", 1m, dimensionsJson: """{"bucket":"2026-08","segment":"vip"}"""),
+            Row("m2", 2m, dimensionsJson: """{"bucket":"2026-09"}"""),
+            Row("m3", 3m, dimensionsJson: """{"bucket":"2026-08"}"""),
+            Row("m4", 4m, dimensionsJson: null),
+        }, Ct);
+
+        var filtered = await store.QueryAsync(
+            new MetricResultQuery(DimensionFilter: """{"bucket":"2026-08"}""", Take: 100), Ct);
+        Assert.Equal(2, filtered.Count);
+        Assert.All(filtered, r => Assert.Contains("\"2026-08\"", r.DimensionsJson));
+        Assert.Equal(2, await store.CountAsync(
+            new MetricResultQuery(DimensionFilter: """{"bucket":"2026-08"}"""), Ct));
+
+        // 子集匹配：多键交集
+        var vip = await store.QueryAsync(
+            new MetricResultQuery(DimensionFilter: """{"bucket":"2026-08","segment":"vip"}"""), Ct);
+        Assert.Equal("m1", Assert.Single(vip).Name);
+
+        // "{}" 匹配全部（含 null 维度行）
+        Assert.Equal(4, (await store.QueryAsync(new MetricResultQuery(DimensionFilter: "{}", Take: 100), Ct)).Count);
+        Assert.Equal(4, await store.CountAsync(new MetricResultQuery(DimensionFilter: "{}"), Ct));
+
+        // 分页在过滤后生效
+        var page2 = await store.QueryAsync(
+            new MetricResultQuery(DimensionFilter: """{"bucket":"2026-08"}""", Skip: 1, Take: 10), Ct);
+        Assert.Single(page2);
+
+        // 无 filter 零回归
+        Assert.Equal(4, (await store.QueryAsync(new MetricResultQuery(Take: 100), Ct)).Count);
+    }
+
+    [Fact]
+    public async Task Query_DimensionFilter_SupportedStore_NumericValueEquivalence()
+    {
+        using var fsql = MetricResultStoreTestHost.CreateInMemoryFreeSql();
+        var store = MetricResultStoreTestHost.CreateStore(fsql, supportsDimensionFilter: true);
+        await store.SaveAsync(new List<MetricResultRow>
+        {
+            Row("m1", 1m, dimensionsJson: """{"n":1.0}"""),
+            Row("m2", 2m, dimensionsJson: """{"n":2}"""),
+        }, Ct);
+
+        var hit = await store.QueryAsync(new MetricResultQuery(DimensionFilter: """{"n":1}"""), Ct);
+        Assert.Equal("m1", Assert.Single(hit).Name);
+        Assert.Equal(1, await store.CountAsync(new MetricResultQuery(DimensionFilter: """{"n":1e0}"""), Ct));
     }
 
     [Fact]

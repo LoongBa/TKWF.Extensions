@@ -1,0 +1,9 @@
+# public-api-surface v1 package=TKWF.Ext.Emailing.Abstractions
+type class public TKWF.Ext.Emailing.EmailMessage
+  property public bool IsHtml { get; set; }
+  property public string ? Body { get; set; }
+  property public string ? From { get; set; }
+  property public string Subject { get; set; }
+  property public string To { get; set; }
+type interface public TKWF.Ext.Emailing.IEmailSender
+  method Task SendAsync(EmailMessage message, CancellationToken ct = default)

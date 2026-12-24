@@ -667,6 +667,20 @@ public class WechatCodeMfaMethodTests
         Assert.Equal(DateTimeKind.Utc, normalized.Kind);
         Assert.Equal(utcPivot, normalized);
     }
+
+    // ── 22. MfaWeChatCodeMessage.ToString 遮蔽口令（防日志/诊断泄露明文） ──
+
+    [Fact]
+    public void MfaWeChatCodeMessage_ToString_MasksCode()
+    {
+        var message = new MfaWeChatCodeMessage("u1", "123456", 5);
+
+        var text = message.ToString();
+
+        Assert.DoesNotContain("123456", text);
+        Assert.Contains("***", text);
+        Assert.Contains("u1", text);
+    }
 }
 
 /// <summary>构造型 sender 的探针（单例 DI 依赖——捕获发送消息）。</summary>

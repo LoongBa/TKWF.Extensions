@@ -10,7 +10,7 @@
 | 项 | 说明 |
 |----|------|
 | 包名 | `TKWF.Ext.MFA` |
-| 版本 | V0.4.0（历史线：V0.1.2 V4.10.53 领域自治根治 / V0.1.3 V4.10.55 ADR92——IMfaMethod 双实现 TryAddEnumerableConstructible 集合版守卫工厂 / V0.2.0 E4 密钥管理抽象——删 `MfaSecretKeyStore`、`TotpMfaMethod` 注入 keyed `ISymmetricKeyProvider` / V0.2.1 v4.10.67 IRateLimitCheck 迁移 / V0.2.2 v4.10.66 表名前缀 `TKWF_*` / V0.3.0 安全加固） |
+| 版本 | V0.4.1（历史线：V0.1.2 V4.10.53 领域自治根治 / V0.1.3 V4.10.55 ADR92——IMfaMethod 双实现 TryAddEnumerableConstructible 集合版守卫工厂 / V0.2.0 E4 密钥管理抽象——删 `MfaSecretKeyStore`、`TotpMfaMethod` 注入 keyed `ISymmetricKeyProvider` / V0.2.1 v4.10.67 IRateLimitCheck 迁移 / V0.2.2 v4.10.66 表名前缀 `TKWF_*` / V0.3.0 安全加固 / V0.4.0 微信口令通道 / V0.4.1 补丁加固：`MfaWeChatCodeMessage.ToString` 遮蔽口令 + 清理失败 `LogWarning` + `MaxPerHour <= 0` 按 1） |
 | 依赖 | 主框架 `TKWF.Domain`（CPM）+ SG1（框架既有）；**零扩展间依赖**（短信渠道经消费方抽象 `IMfaSmsSender` 注入；微信口令渠道经消费方抽象 `IMfaWeChatCodeSender` 注入） |
 | 数据 | 表 `TKWF_MfaSecret` + `TKWF_MfaChallenge` + `TKWF_MfaRecoveryCode`（框架 `SyncTables` 统一建表） |
 | 职责 | 第二因素验证服务（绑定管理 + 挑战验证 + 频控 + 恢复码）；**不签发令牌、不维护登录状态、不做主认证** |
@@ -280,6 +280,7 @@ await mfa.DisableAsync(userId, "totp");   // 级联删除：绑定 + 未消费�
 
 | 日期 | 版本 | 变更内容 |
 |------|------|---------|
+| 2026-12-24 | V0.4.1 | **补丁加固（非破坏）**：`MfaWeChatCodeMessage.ToString()` 遮蔽口令 `***`（防日志/诊断泄露明文）；`WechatCodeMfaMethod`/`SmsMfaMethod` 增可选 `ILogger`——孤儿挑战行清理失败 `LogWarning`（不含手机号/验证码/口令）不覆盖原异常；`WeChatCode:MaxPerHour <= 0` 按 1 处理；`extension.manifest.json` 修正 `tables=3` / `entryPoints=["IMfaService"]`；测试 **104 用例全绿**（+1 `MfaWeChatCodeMessage_ToString_MasksCode`） |
 | 2026-12-24 | V0.4.0 | **微信口令 MFA 通道（`wechat_code`——方案 `docs/MFA/v0.4.0-微信口令MFA通道-开发方案.md` + ADR-MFA-微信口令通道）**：新增 `WechatCodeMfaMethod`（6 位 CSPRNG 口令 + SHA256 落库 + TTL 复用 `ChallengeTtlSeconds` + 单次消费）与消费方端口 `IMfaWeChatCodeSender`/`MfaWeChatCodeMessage`/`MfaWeChatNotBoundException`；门控 `TKWF:Mfa:WeChatCode:Enabled` 默认 false fail-closed（`GetEnabledMethodsAsync` 先门控后查库 + 过滤；直调拒绝；`DisableAsync` 允许解绑）；发码小时频控 `mfa:wechat_code:user:{userId}`（`MaxPerHour` 默认 5）；TTL 内重发文案带剩余秒「微信口令已发送——请 N 秒后重试」；发送失败/取消清理孤儿挑战行（`CancellationToken.None`）；`MfaMockForbiddenException` 构造改 `(string message, Exception? innerException = null)`；**同迭代顺手修 `SmsMfaMethod` 孤儿清理取消令牌**（`ct`→`CancellationToken.None`，补取消/失败回归测试）；无新表/新列/DDL；测试 **103 用例全绿**（含微信口令 25 项 + SMS 取消回归） |
 | 2026-11-09 | V0.3.0 | **安全加固（三 P0 闭环——方案 `docs/MFA/v0.3.0-MFA安全加固-开发方案.md`）**：①**TOTP 同窗重放防护**——`MfaSecretEntity` 增 `last_used_totp_step`（RFC 6238 §5.2 last-used-step 记账，CAS 条件更新）——**同一时间步码只接受一次**（存量 NULL 零迁移首验放行）；②**pending 滞留重绑替换语义**——再 Enroll 自动物理删未确认 pending 行（不再撞 UX 唯一约束 500）；⚠️ SMS 发码成功后 5min TTL 内重绑仍被"验证码已发送"拦截（TTL 过后或发送未成功时替换生效）；③**SMS 挑战手机恒为绑定手机**——`MfaChallengeContext.Phone` 废弃（`[Obsolete]` 传入忽略），换号走 Disable+Enroll |
 | 2026-11-08 | V0.2.2 | **表名前缀对齐（v4.10.66 框架批次）**：实体表名 `MfaSecret`/`MfaChallenge`/`MfaRecoveryCode` → `TKWF_MfaSecret`/`TKWF_MfaChallenge`/`TKWF_MfaRecoveryCode`，索引 `UX_*`/`IX_*` → `TKWFIX_*`——消费方零配置变更（框架 `SyncTables` 统一建表） |

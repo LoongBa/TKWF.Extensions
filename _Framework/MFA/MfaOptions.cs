@@ -50,6 +50,6 @@ public class MfaWeChatCodeOptions
     /// <summary>微信口令通道总开关（默认 false fail-closed——关闭时 GetEnabledMethodsAsync 不列出 wechat_code，直调 Enroll/ConfirmEnroll/RequestChallenge/VerifyChallenge 拒绝）。</summary>
     public bool Enabled { get; set; }
 
-    /// <summary>每用户每小时发送上限（默认 5——IRateLimitCheck key mfa:wechat_code:user:{userId}）。</summary>
+    /// <summary>每用户每小时发送上限（默认 5——IRateLimitCheck key mfa:wechat_code:user:{userId}；&lt;=0 时按 1 处理）。</summary>
     public int MaxPerHour { get; set; } = 5;
 }

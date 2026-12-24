@@ -257,8 +257,8 @@ internal sealed class MfaTestHost : IDisposable
         IEnumerable<IMfaMethod> methods =
         [
             new TotpMfaMethod(stub, keys, opt),
-            new SmsMfaMethod(stub, opt, stub.ServiceProvider!, rateLimit),
-            new WechatCodeMfaMethod(stub, opt, rateLimit),
+            new SmsMfaMethod(stub, opt, stub.ServiceProvider!, rateLimit, NullLogger<SmsMfaMethod>.Instance),
+            new WechatCodeMfaMethod(stub, opt, rateLimit, NullLogger<WechatCodeMfaMethod>.Instance),
         ];
         return new MfaService(stub, methods, opt, rateLimit, NullLogger<MfaService>.Instance);
     }

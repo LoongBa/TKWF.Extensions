@@ -10,6 +10,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using TKW.Framework.Domain.Exceptions;
 
 namespace TKWF.Federation.WeChat;
@@ -62,7 +63,7 @@ public sealed class WeChatApiClient
     {
         _httpClient = httpClient;
         _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
-        _logger = logger;
+        _logger = logger ?? NullLogger<WeChatApiClient>.Instance;
     }
 
     /// <summary>

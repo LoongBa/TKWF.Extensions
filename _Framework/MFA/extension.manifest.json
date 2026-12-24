@@ -52,7 +52,7 @@
         "domain-service"
       ],
       "entryPoints": [
-        "IMfaWeChatCodeSender"
+        "IMfaService"
       ]
     }
   ],
@@ -64,7 +64,7 @@
   },
   "cost": {
     "setup": "medium",
-    "tables": 1,
+    "tables": 3,
     "migrations": true,
     "externalServices": []
   },

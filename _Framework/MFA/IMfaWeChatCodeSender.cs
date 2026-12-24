@@ -21,8 +21,14 @@ public interface IMfaWeChatCodeSender : IDomainService
     Task SendAsync(MfaWeChatCodeMessage message, CancellationToken ct = default);
 }
 
-/// <summary>微信口令消息载荷（openid 与模板映射由消费方 sender 按 UserId 解析；MFA 不感知 openid）。</summary>
-public sealed record MfaWeChatCodeMessage(string UserId, string Code, int ExpiresInMinutes);
+/// <summary>微信口令消息载荷（openid 与模板映射由消费方 sender 按 UserId 解析；MFA 不感知 openid）。
+/// <para><see cref="ToString"/> 遮蔽口令，禁止记录明文（口令泄露风险——日志/诊断/异常消息不得输出 Code）。</para></summary>
+public sealed record MfaWeChatCodeMessage(string UserId, string Code, int ExpiresInMinutes)
+{
+    /// <inheritdoc />
+    public override string ToString()
+        => $"MfaWeChatCodeMessage {{ UserId = {UserId}, Code = ***, ExpiresInMinutes = {ExpiresInMinutes} }}";
+}
 
 /// <summary>用户未绑定公众号 openid（业务提示，非 5xx、非频控——消费方 sender 抛出，MFA 层不拦截原样传播）。</summary>
 public sealed class MfaWeChatNotBoundException : InvalidOperationException

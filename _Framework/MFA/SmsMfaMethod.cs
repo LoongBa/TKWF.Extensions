@@ -5,6 +5,8 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
@@ -38,6 +40,7 @@ internal sealed class SmsMfaMethod : DomainServiceBase, IMfaMethod
     private readonly IOptions<MfaOptions> _options;
     private readonly IServiceProvider _serviceProvider;
     private readonly IRateLimitCheck _rateLimit;
+    private readonly ILogger<SmsMfaMethod> _logger;
 
     private MfaSecretEntityDataService Secrets => _secrets ??= User.Use<MfaSecretEntityDataService>();
     private MfaChallengeEntityDataService Challenges => _challenges ??= User.Use<MfaChallengeEntityDataService>();
@@ -46,12 +49,14 @@ internal sealed class SmsMfaMethod : DomainServiceBase, IMfaMethod
         IDomainUser user,
         IOptions<MfaOptions> options,
         IServiceProvider serviceProvider,
-        IRateLimitCheck rateLimit)
+        IRateLimitCheck rateLimit,
+        ILogger<SmsMfaMethod>? logger = null)
         : base(user)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
         _rateLimit = rateLimit ?? throw new ArgumentNullException(nameof(rateLimit));
+        _logger = logger ?? NullLogger<SmsMfaMethod>.Instance;
     }
 
     /// <inheritdoc />
@@ -224,9 +229,10 @@ internal sealed class SmsMfaMethod : DomainServiceBase, IMfaMethod
             {
                 await Challenges.DeleteAsync(created.Id, CancellationToken.None);
             }
-            catch
+            catch (Exception ex)
             {
-                // 清理失败不覆盖原异常（挑战行残留至 TTL 过期自然失效）
+                // 清理失败不覆盖原异常（挑战行残留至 TTL 过期自然失效）；LogWarning 不含手机号/验证码
+                _logger.LogWarning(ex, "MFA 短信孤儿挑战行清理失败（challengeId={ChallengeId}）——残留行将由 TTL 过期自然失效", created.Id);
             }
             throw; // 异常自然传播（消费方可感知失败并重试）
         }

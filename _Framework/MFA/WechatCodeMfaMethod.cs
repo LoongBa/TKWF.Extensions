@@ -4,6 +4,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
@@ -35,6 +37,7 @@ internal sealed class WechatCodeMfaMethod : DomainServiceBase, IMfaMethod
     private MfaChallengeEntityDataService? _challenges;
     private readonly IOptions<MfaOptions> _options;
     private readonly IRateLimitCheck _rateLimit;
+    private readonly ILogger<WechatCodeMfaMethod> _logger;
 
     private MfaSecretEntityDataService Secrets => _secrets ??= User.Use<MfaSecretEntityDataService>();
     private MfaChallengeEntityDataService Challenges => _challenges ??= User.Use<MfaChallengeEntityDataService>();
@@ -42,11 +45,13 @@ internal sealed class WechatCodeMfaMethod : DomainServiceBase, IMfaMethod
     public WechatCodeMfaMethod(
         IDomainUser user,
         IOptions<MfaOptions> options,
-        IRateLimitCheck rateLimit)
+        IRateLimitCheck rateLimit,
+        ILogger<WechatCodeMfaMethod>? logger = null)
         : base(user)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _rateLimit = rateLimit ?? throw new ArgumentNullException(nameof(rateLimit));
+        _logger = logger ?? NullLogger<WechatCodeMfaMethod>.Instance;
     }
 
     /// <inheritdoc />
@@ -173,10 +178,11 @@ internal sealed class WechatCodeMfaMethod : DomainServiceBase, IMfaMethod
             throw new InvalidOperationException($"微信口令已发送——请 {waitSeconds} 秒后重试");
         }
 
-        // ② per-user 小时窗口（key 独立于 sms：mfa:wechat_code:user:{userId}；MaxPerHour 默认 5）
+        // ② per-user 小时窗口（key 独立于 sms：mfa:wechat_code:user:{userId}；MaxPerHour 默认 5，<=0 按 1 处理）
         var limiterKey = $"mfa:wechat_code:user:{userId}";
         var hourWindow = TimeSpan.FromHours(1);
-        if (!_rateLimit.TryAcquire(limiterKey, opt.WeChatCode.MaxPerHour, hourWindow, out _))
+        var maxPerHour = Math.Max(1, opt.WeChatCode.MaxPerHour);
+        if (!_rateLimit.TryAcquire(limiterKey, maxPerHour, hourWindow, out _))
         {
             var retryAfter = _rateLimit.GetRetryAfter(limiterKey, hourWindow);
             throw new InvalidOperationException($"微信口令发送过于频繁——请 {Math.Max(1, (int)retryAfter.TotalSeconds)} 秒后重试");
@@ -234,9 +240,10 @@ internal sealed class WechatCodeMfaMethod : DomainServiceBase, IMfaMethod
         {
             await Challenges.DeleteAsync(challengeId, CancellationToken.None);
         }
-        catch
+        catch (Exception ex)
         {
-            // 清理失败不覆盖原异常（挑战行残留至 TTL 过期自然失效，不阻塞长期）
+            // 清理失败不覆盖原异常（挑战行残留至 TTL 过期自然失效，不阻塞长期）；LogWarning 不含口令/手机号
+            _logger.LogWarning(ex, "MFA 微信口令孤儿挑战行清理失败（challengeId={ChallengeId}）——残留行将由 TTL 过期自然失效", challengeId);
         }
     }
 

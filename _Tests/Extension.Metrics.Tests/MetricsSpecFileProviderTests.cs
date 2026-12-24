@@ -163,30 +163,48 @@ public class MetricsSpecFileProviderTests : IDisposable
     }
 
     [Fact]
-    public void Load_ManifestMismatchedSpecKey_Passes()
+    public void Load_ManifestMismatchedSpecKey_ThrowsSpecStale()
     {
-        // 目录名即权威（与框架 AnalyticsSpecLoader 同源口径，不做 manifest.specKey 一致性检查）
+        // 框架 v4.10.191：ValidateSpecStatus 校验 manifest.specKey 与请求 specKey（目录名）Ordinal 一致性
         WriteSpecAt("merchant", "PaymentLogStatView--daily-sales-trend",
             """{ "specKey": "OtherView--other-intent", "status": "active" }""");
         var provider = CreateProvider(_tempDir);
 
-        var definitions = provider.Load("merchant", "PaymentLogStatView--daily-sales-trend");
+        var ex = Assert.Throws<SpecStaleException>(() =>
+            provider.Load("merchant", "PaymentLogStatView--daily-sales-trend"));
 
-        Assert.Single(definitions);
+        Assert.Contains("specKey", ex.Message);
     }
 
     [Fact]
-    public void Load_ManifestUnknownStatus_DelegateFramework()
+    public void Load_ManifestUnknownStatus_ThrowsSpecStale()
     {
-        // 当前与框架 AnalyticsSpecValidator 同源放行（P2 单源）；转达议题② 框架收紧后本用例须翻转为
-        // Assert.Throws<SpecStaleException> 并同步更新指南异常表/三态说明。
+        // 框架 v4.10.191：status 白名单收紧为 active|deprecated；draft 等未知值 fail-closed
         WriteSpecAt("merchant", "PaymentLogStatView--daily-sales-trend",
             """{ "specKey": "PaymentLogStatView--daily-sales-trend", "status": "draft" }""");
         var provider = CreateProvider(_tempDir);
 
-        var definitions = provider.Load("merchant", "PaymentLogStatView--daily-sales-trend");
+        var ex = Assert.Throws<SpecStaleException>(() =>
+            provider.Load("merchant", "PaymentLogStatView--daily-sales-trend"));
 
-        Assert.Single(definitions);
+        Assert.Contains("draft", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("""{ "status": "active" }""")]
+    [InlineData("""{ "specKey": "   ", "status": "active" }""")]
+    [InlineData("""{ "specKey": 123, "status": "active" }""")]
+    [InlineData("""{ "specKey": "paymentlogstatview--daily-sales-trend", "status": "active" }""")]
+    public void Load_ManifestMissingOrInvalidSpecKey_ThrowsSpecStale(string manifestJson)
+    {
+        // 框架 v4.10.191：manifest.specKey 缺失/非字符串/空白/Ordinal 不等 → SpecStaleException
+        WriteSpecAt("merchant", "PaymentLogStatView--daily-sales-trend", manifestJson);
+        var provider = CreateProvider(_tempDir);
+
+        var ex = Assert.Throws<SpecStaleException>(() =>
+            provider.Load("merchant", "PaymentLogStatView--daily-sales-trend"));
+
+        Assert.Contains("specKey", ex.Message);
     }
 
     [Fact]

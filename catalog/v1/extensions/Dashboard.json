@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "framework": {
-      "baseline": "4.10.190",
+      "baseline": "4.10.191",
       "packages": [
         "TKWF.Domain",
         "TKWF.Utility"
@@ -118,7 +118,7 @@
     ]
   },
   "notes": [
-    "V0.1.3（2026-12-24，已 tag Dashboard/v0.1.3，本地已部署，未在线发布）：DashboardSpecFileProvider.LoadMetricsSpec 增加 D20 manifest 状态校验（复用框架 AnalyticsSpecValidator/SpecStaleException，与 Metrics V0.3.0 同源；不引 Metrics 扩展项目，ADR50 L2 不变）"
+    "V0.1.3（2026-12-24，已 tag Dashboard/v0.1.3，本地已部署，未在线发布）：DashboardSpecFileProvider.LoadMetricsSpec 增加 D20 manifest 状态校验（复用框架 AnalyticsSpecValidator/SpecStaleException，与 Metrics V0.3.0 同源；不引 Metrics 扩展项目，ADR50 L2 不变）；框架 v4.10.191 起 status 白名单（仅 active|deprecated）与 manifest.specKey 一致性收紧同源生效（零代码改动）"
   ],
   "assemblyRole": "core",
   "maturity": "beta",

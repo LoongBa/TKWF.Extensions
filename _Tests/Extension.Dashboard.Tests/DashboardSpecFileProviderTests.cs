@@ -226,23 +226,32 @@ public class DashboardSpecFileProviderTests
     }
 
     [Fact]
-    public void LoadMetricsSpec_ManifestDeprecatedOrUnknownOrMismatchedSpecKey_Passes()
+    public void LoadMetricsSpec_ManifestDeprecated_Passes()
     {
-        foreach (var manifest in new[]
-        {
-            """{"specKey":"payment-metrics","status":"deprecated"}""",
-            """{"specKey":"payment-metrics","status":"draft"}""",
-            """{"specKey":"other-spec","status":"active"}""",
-        })
-        {
-            using var root = DashboardTestInfra.CreateTempRoot();
-            DashboardTestInfra.WriteMetricsSpec(root.Path, "merchant", "payment-metrics",
-                DashboardTestInfra.MetricsSpecJson(), manifestJson: manifest);
-            var provider = CreateProvider(root.Path, root.Path);
+        using var root = DashboardTestInfra.CreateTempRoot();
+        DashboardTestInfra.WriteMetricsSpec(root.Path, "merchant", "payment-metrics",
+            DashboardTestInfra.MetricsSpecJson(),
+            manifestJson: """{"specKey":"payment-metrics","status":"deprecated"}""");
+        var provider = CreateProvider(root.Path, root.Path);
 
-            var definitions = provider.LoadMetricsSpec("merchant", "payment-metrics");
-            Assert.Equal(2, definitions.Count);
-        }
+        var definitions = provider.LoadMetricsSpec("merchant", "payment-metrics");
+        Assert.Equal(2, definitions.Count);
+    }
+
+    [Theory]
+    [InlineData("""{"specKey":"payment-metrics","status":"draft"}""")]
+    [InlineData("""{"specKey":"payment-metrics","status":"bogus"}""")]
+    [InlineData("""{"specKey":"other-spec","status":"active"}""")]
+    [InlineData("""{"status":"active"}""")]
+    public void LoadMetricsSpec_ManifestUnknownStatusOrMismatchedSpecKey_ThrowsSpecStale(string manifest)
+    {
+        // 框架 v4.10.191：status 白名单仅 active|deprecated；manifest.specKey 缺失/不一致 → SpecStaleException
+        using var root = DashboardTestInfra.CreateTempRoot();
+        DashboardTestInfra.WriteMetricsSpec(root.Path, "merchant", "payment-metrics",
+            DashboardTestInfra.MetricsSpecJson(), manifestJson: manifest);
+        var provider = CreateProvider(root.Path, root.Path);
+
+        Assert.Throws<SpecStaleException>(() => provider.LoadMetricsSpec("merchant", "payment-metrics"));
     }
 
     [Fact]

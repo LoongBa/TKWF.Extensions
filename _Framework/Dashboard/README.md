@@ -146,8 +146,8 @@ Metrics v0.1.0 已提供复合业务指标计算能力（复购率/留存/漏斗
 - 已发布：tag `Dashboard/v0.1.1` / `Dashboard/v0.1.2`
 
 ### V0.1.3（2026-12-24 已 tag `Dashboard/v0.1.3`、本地已部署、未在线发布——Metrics spec manifest 门控同源收口）
-- `DashboardSpecFileProvider.LoadMetricsSpec` 在 `MetricDefinitionLoader.Load` 后校验同目录 `manifest.json`：缺失/读取失败/非法 JSON/根非对象/`status` 缺失或 `stale` → `SpecStaleException`（框架 `TKW.Utility.Analytics`）；`active`/`deprecated`/未知值行为与框架同源；目录名即 specKey 权威（不做 manifest.specKey 检查）；定义文件缺失/损坏仍先抛 `MetricDefinitionException`（零回归）。
-- 测试：`WriteMetricsSpec` 夹具默认写合法 manifest + manifest 缺失/stale/损坏负例；Dashboard 33 用例全绿（合并后全量 L2 3170 通过 / 4 既有跳过 / 0 失败）。
+- `DashboardSpecFileProvider.LoadMetricsSpec` 在 `MetricDefinitionLoader.Load` 后校验同目录 `manifest.json`（框架 `AnalyticsSpecValidator.ValidateSpecStatus` 单一事实源）：缺失/读取失败/非法 JSON/根非对象 → `SpecStaleException`；框架 v4.10.191 收紧同源生效——`status` 仅 `active`/`deprecated` 放行（缺失/空白/`stale`/未知值 → `SpecStaleException`）、`manifest.specKey` 须与目录名 Ordinal 一致（缺失/非字符串/不一致 → `SpecStaleException`）；扩展 provider 零代码改动；定义文件缺失/损坏仍先抛 `MetricDefinitionException`（零回归）。
+- 测试：`WriteMetricsSpec` 夹具默认写合法 manifest + manifest 缺失/stale/损坏负例；框架 v4.10.191 适配翻转锚点：仅 `deprecated` 放行，`draft`/`bogus`/mismatch/缺失 `specKey`（Theory 4 例）→ `SpecStaleException`；Dashboard **37** 用例全绿（适配后全量 L2：51 测试程序集 **3182 通过 / 4 既有跳过 / 0 失败**）。
 - 与 Metrics V0.3.0 同批（内部测试期）；适配通知覆盖 Dashboard 配置/接线轴。
 
 ### V0.2.0（候选，能力完善）

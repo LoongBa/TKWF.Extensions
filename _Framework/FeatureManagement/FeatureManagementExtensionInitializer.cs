@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Core.Features;
 using TKW.Framework.Domain;
@@ -22,9 +24,10 @@ namespace TKWF.Ext.FeatureManagement;
 /// </list>
 /// <para>V4.10.53（领域自治根治，正确路线——ADR90）三态注册：</para>
 /// <list type="bullet">
-/// <item><b>门面（AddConstructibleService）</b>——`IFeatureValueStore` / <see cref="IFeatureManager"/>
+/// <item><b>门面（AddConstructibleService）</b>——<see cref="IFeatureManager"/>
 ///     （接口 : IDomainService）：接口可构造守卫工厂（CurrentAopUser 守卫）+ 实现类 throw-factory；
-///     消费方经 <c>User.Use&lt;IFeatureValueStore&gt;()</c> / <c>User.Use&lt;IFeatureManager&gt;()</c> 解析。
+///     消费方经 <c>User.Use&lt;IFeatureManager&gt;()</c> 解析（A5 Store-debt cleanup 已删除 `IFeatureValueStore`，
+///     读写经 `FeatureValueEntityDataService` 由 Manager 直组）。
 ///     旧形态 TryAddScoped 构造注入 <see cref="IDomainUser"/>（永不注册 DI——D01）生产解析必失败（v0.3.3 同根缺陷）。</item>
 /// <item><b>接线型（TryAddScoped 普通 DI）</b>——<see cref="IFeatureChecker"/>（主框架 Core 契约，非 IDomainService
 ///     不可修改）：框架 <c>FeatureFilterAttribute</c> 经 <c>context.ServiceProvider.GetService&lt;IFeatureChecker&gt;()</c>
@@ -49,6 +52,8 @@ public class FeatureManagementExtensionInitializer<TUserInfo> : ExtensionInitial
     /// <summary>扩展名称。</summary>
     public override string Name => "FeatureManagement";
 
+    private readonly List<Exception> _contributorFailures = new();
+
     /// <summary>扩展描述。</summary>
     public override string Description => "功能管理扩展——编译期 Feature 定义声明 + 分层值（Global/Tenant/Role/User）+ IFeatureChecker 实现（接入框架 [RequireFeature] 过滤器）+ 管理 API";
 
@@ -67,23 +72,7 @@ public class FeatureManagementExtensionInitializer<TUserInfo> : ExtensionInitial
         var contributors3 = ctx3 != null && ctx3.Contributors.ContainsKey(ContributorTargetKinds.Feature)
             ? ctx3.CreateContributorInstances(ContributorTargetKinds.Feature)
             : Array.Empty<object>();
-        foreach (var contributor in contributors3)
-        {
-            if (contributor is IFeatureDefinitionContributor featureContributor)
-            {
-                try
-                {
-                    featureContributor.Define(context);
-                }
-                catch (Exception ex)
-                {
-                    // 单个贡献者失败不阻塞整体——记录警告（对齐扩展机制容错语义）
-                    Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(
-                        services.BuildServiceProvider().GetService<ILoggerFactory>()?.CreateLogger("FeatureManagement") ?? null!,
-                        ex, "Feature 贡献者 Define 失败");
-                }
-            }
-        }
+        CollectDefinitionContributors(context, contributors3, _contributorFailures.Add);
         repository.AddRange(context.Definitions);
 
         services.TryAddScoped<IFeatureDefinitionRepository>(_ => repository);
@@ -111,10 +100,49 @@ public class FeatureManagementExtensionInitializer<TUserInfo> : ExtensionInitial
         //    Development ValidateOnBuild 校验构造时抛异常（DMP-Lite 2026-10-21 上报）；删除后消费方由 SG#2 接管。
     }
 
+    /// <summary>
+    /// 执行 Feature 定义贡献者收集——<see cref="FeatureDefinitionValidationException"/>（声明非法）**重抛**
+    /// 使宿主启动期 fail-loud（避免吞定义后"未定义 Feature 全层可写"的 fail-open）；其余贡献者异常维持容错（LogWarning）。
+    /// </summary>
+    internal static void CollectDefinitionContributors(
+        FeatureDefinitionContext context, IEnumerable<object> contributors, Action<Exception>? onNonValidationException = null)
+    {
+        foreach (var contributor in contributors)
+        {
+            if (contributor is IFeatureDefinitionContributor featureContributor)
+            {
+                try
+                {
+                    featureContributor.Define(context);
+                }
+                catch (FeatureDefinitionValidationException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    // 单个贡献者异常不阻塞整体（声明非法除外——见上）；不在 ConfigureServices 内构建临时容器，
+                    // 交由宿主构建完成后在 InitializeAsync 用真实 ILogger 记录（无日志注册则静默降级，绝不二次抛出）
+                    onNonValidationException?.Invoke(ex);
+                }
+            }
+        }
+    }
+
     /// <summary>接入框架 [RequireFeature] 过滤器（不自建——V4.9.50 ADR19 P4 基座）。</summary>
     public override void ConfigureFilters(FilterBuilder<TUserInfo> builder)
         => builder.AddFeatureCheck();
 
-    /// <summary>系统就绪后初始化（空实现——无种子数据）。</summary>
-    public override Task InitializeAsync(System.IServiceProvider sp) => Task.CompletedTask;
+    /// <summary>系统就绪后初始化——记录贡献者收集阶段捕获的非致命异常（有 ILogger 则 LogWarning，无日志注册则静默降级）。</summary>
+    public override Task InitializeAsync(System.IServiceProvider sp)
+    {
+        if (_contributorFailures.Count == 0) return Task.CompletedTask;
+        var logger = sp.GetService<ILogger<FeatureManagementExtensionInitializer<TUserInfo>>>()
+            ?? sp.GetService<ILoggerFactory>()?.CreateLogger("FeatureManagement")
+            ?? NullLogger.Instance;
+        foreach (var ex in _contributorFailures)
+            logger.LogWarning(ex, "Feature 贡献者 Define 失败");
+        _contributorFailures.Clear();
+        return Task.CompletedTask;
+    }
 }

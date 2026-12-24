@@ -12,7 +12,7 @@ internal sealed class RoleFeatureValueProvider : DomainServiceBase, IFeatureValu
 {
     private FeatureValueEntityDataService? _store;
 
-    // ADR92/DI004：IFeatureValueStore 懒加载经基类 User.Use（TryAddEnumerableConstructible 帧内供给）
+    // ADR92/DI004：FeatureValueEntityDataService 懒加载经基类 User.Use（TryAddEnumerableConstructible 帧内供给）
     private FeatureValueEntityDataService Store => _store ??= User.Use<FeatureValueEntityDataService>();
 
     public RoleFeatureValueProvider(IDomainUser user) : base(user)

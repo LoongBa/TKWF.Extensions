@@ -74,7 +74,7 @@ public class WeChatOperationsReplyHandler : WechatTemplateEventReplyHandler
     /// 与 V0.2.1 Options 默认一致；勿用 IsEnabledAsync——其对未定义/未存值恒 fail-closed false，不读 DefaultValue）</b>。
     /// <b>V0.11.0 T40：Feature 定义声明 <c>AllowedProviders = ["Global"]</c></b>——读侧强制跳过 User/Role/Tenant 层，
     /// 本方法的分层调用在任意帧（匿名/认证）均解析为 Global，与管理门面 <see cref="IMessageBusinessService"/> 单一权威
-    /// （写侧不拒绝非 Global 写，属死值；定义级约束见 <see cref="WeChatOperationsFeatureDefinitionContributor"/>）。
+    /// （写侧 v0.5.0 起 fail-closed 拒绝非 Global 层写：`FEATURE_PROVIDER_NOT_ALLOWED`；读侧只认 Global；存量历史非 Global 行可经 Delete 或 SQL 清理）；定义级约束见 <see cref="WeChatOperationsFeatureDefinitionContributor"/>）。
     /// <b>前提</b>：消费方 SG1 已聚合该 Feature 定义；定义缺失时读侧回退分层解析（生产微信回调为匿名帧，
     /// 匿名短路仍只查 Global——功能不回退）。
     /// fail-closed：FeatureManager 域外解析 / 读源异常 → 关闭（维护提示兜底，不静默放开）。</para>

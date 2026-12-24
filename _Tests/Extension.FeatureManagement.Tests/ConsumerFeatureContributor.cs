@@ -15,6 +15,7 @@ namespace TKWF.Ext.FeatureManagement.Tests;
 /// <item><c>App.Rate</c>——Decimal，默认 <c>1.5</c>（v0.3.0）</item>
 /// <item><c>App.MaintenanceWindow</c>——DateTime，默认 <c>2026-10-01T00:00:00Z</c>（v0.3.0，ISO8601）</item>
 /// <item><c>App.GrayConfig</c>——Json，默认 <c>{"percent":20}</c>（v0.3.0，合法 JSON）</item>
+/// <item><c>Test.RestrictedGlobalOnly</c> / <c>Test.MultiProvider</c>——AllowedProviders 声明用例（v0.5.0）</item>
 /// </list></para>
 /// </summary>
 public class ConsumerFeatureContributor : IFeatureDefinitionContributor
@@ -36,6 +37,12 @@ public class ConsumerFeatureContributor : IFeatureDefinitionContributor
 
     /// <summary>Json 测试 Feature 名（默认 {"percent":20}——v0.3.0，合法 JSON）。</summary>
     public const string JsonFeature = "App.GrayConfig";
+
+    /// <summary>v0.5.0 声明用例：仅 Global 层可写（AllowedProviders=[Global]）。</summary>
+    public const string RestrictedGlobalOnlyFeature = "Test.RestrictedGlobalOnly";
+
+    /// <summary>v0.5.0 声明用例：多 Provider 白名单（AllowedProviders=[Global, Tenant, Edition]——Edition 为自定义 Provider）。</summary>
+    public const string MultiProviderFeature = "Test.MultiProvider";
 
     public void Define(FeatureDefinitionContext context)
     {
@@ -90,6 +97,24 @@ public class ConsumerFeatureContributor : IFeatureDefinitionContributor
             Group = "App",
             ValueType = FeatureValueType.Json,
             DefaultValue = """{"percent":20}"""
+        });
+        context.Add(new FeatureDefinition
+        {
+            Name = RestrictedGlobalOnlyFeature,
+            DisplayName = "仅全局层可写（v0.5.0 声明用例）",
+            Group = "Test",
+            ValueType = FeatureValueType.Boolean,
+            DefaultValue = "false",
+            AllowedProviders = [FeatureProviders.Global]
+        });
+        context.Add(new FeatureDefinition
+        {
+            Name = MultiProviderFeature,
+            DisplayName = "多 Provider 白名单（v0.5.0 声明用例）",
+            Group = "Test",
+            ValueType = FeatureValueType.Boolean,
+            DefaultValue = "false",
+            AllowedProviders = [FeatureProviders.Global, FeatureProviders.Tenant, "Edition"]
         });
     }
 }

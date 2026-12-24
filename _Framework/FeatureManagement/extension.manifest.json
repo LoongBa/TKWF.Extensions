@@ -7,7 +7,7 @@
   "title": {
     "zh": "功能开关"
   },
-  "summary": "特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API。",
+  "summary": "特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API（写侧 AllowedProviders fail-closed 校验）。",
   "categories": [
     "infrastructure"
   ],
@@ -27,13 +27,14 @@
     {
       "id": "check",
       "title": "开关判定",
-      "summary": "[RequireFeature] 与检查器。",
+      "summary": "[RequireFeature] 与检查器；写侧按定义 AllowedProviders 与 Provider 注册集合 fail-closed 校验（FEATURE_PROVIDER_*），DeleteValueAsync 保留清理通道。",
       "surface": [
         "domain-service",
         "aop-filter"
       ],
       "entryPoints": [
-        "IFeatureChecker"
+        "IFeatureChecker",
+        "IFeatureManager"
       ]
     }
   ],
@@ -52,5 +53,7 @@
   "docs": {
     "guide": "docs/FeatureManagement/功能管理扩展-使用指南.md"
   },
-  "notes": []
+  "notes": [
+    "v0.5.0 行为收严：SetValueAsync 写未注册 Provider 抛 FEATURE_PROVIDER_UNKNOWN、写不在 AllowedProviders 内的 Provider 抛 FEATURE_PROVIDER_NOT_ALLOWED；DeleteValueAsync 不校验（清理可达）；无 schema/配置变更。"
+  ]
 }

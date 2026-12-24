@@ -182,15 +182,13 @@ public class MessageBusinessSwitchTests : WeChatOperationsTestHost
         Assert.True(state.OptionsOverride);
     }
 
-    /// <summary>读语义锁定 Global 层：User 层写入同 feature 干扰值不影响门面状态（与微信回调匿名读路径一致）。</summary>
+    /// <summary>读语义锁定 Global 层：User 层历史值（绕过写侧校验直写 DataService 造数）不影响门面状态。</summary>
     [Fact]
     public async Task Facade_Read_IgnoresNonGlobalLayers()
     {
         using var _ = this;
         var (_, user) = BindScope();
-        await user.Use<IFeatureManager>().SetValueAsync(
-            WeChatOperationsFeatureNames.MessageBusiness, "false", FeatureProviders.User, "user-42",
-            TestContext.Current.CancellationToken);
+        await SeedMessageBusinessLayerAsync(user, "false", FeatureProviders.User, "user-42");
 
         var state = await user.Use<IMessageBusinessService>().GetMessageBusinessAsync(TestContext.Current.CancellationToken);
 
@@ -250,7 +248,7 @@ public class MessageBusinessSwitchTests : WeChatOperationsTestHost
         Assert.False(state.EffectiveEnabled);
     }
 
-    /// <summary>handler 忽略非 Global 层（定义级 AllowedProviders=["Global"]）——User 层写 false 不影响实际回复。</summary>
+    /// <summary>handler 忽略非 Global 层（定义级 AllowedProviders=["Global"]）——User 层历史值（直写 DataService 造数）不影响实际回复。</summary>
     [Fact]
     public async Task Handler_IgnoresNonGlobalLayers()
     {
@@ -258,9 +256,7 @@ public class MessageBusinessSwitchTests : WeChatOperationsTestHost
         using var _ = this;
         var (_, user) = BindScope();
         await SeedReplyRuleAsync(user, ChA, WeChatReplySceneTypes.Keyword, triggerKey: "你好", matchMode: 1, replyText: "你好呀！");
-        await user.Use<IFeatureManager>().SetValueAsync(
-            WeChatOperationsFeatureNames.MessageBusiness, "false", FeatureProviders.User, "user-42",
-            TestContext.Current.CancellationToken);
+        await SeedMessageBusinessLayerAsync(user, "false", FeatureProviders.User, "user-42");
 
         var reply = await HandlerFor(user).HandleAsync(Ctx(("msg_type", "text"), ("content", "你好"),
             ("from_user_name", OpenId), ("channel_id", ChA)), CancellationToken.None);
@@ -280,9 +276,7 @@ public class MessageBusinessSwitchTests : WeChatOperationsTestHost
         await SeedReplyRuleAsync(user, ChA, WeChatReplySceneTypes.Keyword, triggerKey: "你好", matchMode: 1, replyText: "你好呀！");
         await user.Use<IMessageBusinessService>()
             .SetMessageBusinessEnabledAsync(new SetMessageBusinessEnabledRequest(false), TestContext.Current.CancellationToken);
-        await user.Use<IFeatureManager>().SetValueAsync(
-            WeChatOperationsFeatureNames.MessageBusiness, "true", FeatureProviders.User, "user-42",
-            TestContext.Current.CancellationToken);
+        await SeedMessageBusinessLayerAsync(user, "true", FeatureProviders.User, "user-42");
 
         var state = await user.Use<IMessageBusinessService>().GetMessageBusinessAsync(TestContext.Current.CancellationToken);
         var reply = await HandlerFor(user).HandleAsync(Ctx(("msg_type", "text"), ("content", "你好"),
@@ -305,6 +299,84 @@ public class MessageBusinessSwitchTests : WeChatOperationsTestHost
 
         Assert.NotNull(definition.AllowedProviders);
         Assert.Equal(new[] { FeatureProviders.Global }, definition.AllowedProviders);
+    }
+
+    // ═══════════════════ v0.5.0 写侧校验（FeatureManagement fail-closed） ═══════════════════
+
+    /// <summary>写侧拒绝非 Global 层（User/Role/Tenant）→ FEATURE_PROVIDER_NOT_ALLOWED 且无行落库；Global 允许。</summary>
+    [Fact]
+    public async Task Write_NonGlobalLayers_ThrowsProviderNotAllowed_GlobalAllowed()
+    {
+        using var _ = this;
+        var (_, user) = BindScope();
+        var manager = user.Use<IFeatureManager>();
+
+        foreach (var (provider, key) in new[]
+                 {
+                     (FeatureProviders.User, "user-42"),
+                     (FeatureProviders.Role, "admin"),
+                     (FeatureProviders.Tenant, "1"),
+                 })
+        {
+            var ex = await Assert.ThrowsAsync<FeatureManagementException>(() =>
+                manager.SetValueAsync(WeChatOperationsFeatureNames.MessageBusiness, "false", provider, key,
+                    TestContext.Current.CancellationToken));
+            Assert.Equal(FeatureManagementErrorCodes.ProviderNotAllowed, ex.ErrorCode);
+            Assert.Contains(provider, ex.Message);
+        }
+
+        Assert.Empty(await manager.GetFeatureValuesAsync(null, null, TestContext.Current.CancellationToken));
+
+        await manager.SetValueAsync(
+            WeChatOperationsFeatureNames.MessageBusiness, "false", FeatureProviders.Global, null,
+            TestContext.Current.CancellationToken);
+        var row = Assert.Single(await manager.GetFeatureValuesAsync(null, null, TestContext.Current.CancellationToken));
+        Assert.Equal(FeatureProviders.Global, row.ProviderName);
+    }
+
+    /// <summary>写侧拒绝未注册 Provider → FEATURE_PROVIDER_UNKNOWN。</summary>
+    [Fact]
+    public async Task Write_UnknownProvider_ThrowsProviderUnknown()
+    {
+        using var _ = this;
+        var (_, user) = BindScope();
+
+        var ex = await Assert.ThrowsAsync<FeatureManagementException>(() =>
+            user.Use<IFeatureManager>().SetValueAsync(
+                WeChatOperationsFeatureNames.MessageBusiness, "false", "Nope", "k",
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal(FeatureManagementErrorCodes.ProviderUnknown, ex.ErrorCode);
+    }
+
+    /// <summary>历史非允许层行清理通道：DeleteValueAsync 不校验 AllowedProviders。</summary>
+    [Fact]
+    public async Task DeleteValue_NonGlobalHistoricalRow_StillReachable()
+    {
+        using var _ = this;
+        var (_, user) = BindScope();
+        await SeedMessageBusinessLayerAsync(user, "false", FeatureProviders.User, "user-42");
+
+        await user.Use<IFeatureManager>().DeleteValueAsync(
+            WeChatOperationsFeatureNames.MessageBusiness, FeatureProviders.User, "user-42",
+            TestContext.Current.CancellationToken);
+
+        Assert.Empty(await user.Use<IFeatureManager>().GetFeatureValuesAsync(null, null, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>历史非允许层行造数（绕过 Manager 写侧校验，直写 FeatureValue DataService——仅测试模拟存量脏数据）。</summary>
+    private static async Task SeedMessageBusinessLayerAsync(
+        DomainUser<TestUserInfo> user, string value, string providerName, string providerKey)
+    {
+        await user.Use<FeatureValueEntityDataService>().SetAsync(new FeatureValueEntity
+        {
+            Name = WeChatOperationsFeatureNames.MessageBusiness,
+            Value = value,
+            ProviderName = providerName,
+            ProviderKey = providerKey,
+            CreateTime = DateTime.UtcNow,
+            UpdateTime = DateTime.UtcNow,
+        }, TestContext.Current.CancellationToken);
     }
 
     // ═══════════════════ 辅助 ═══════════════════

@@ -20,7 +20,7 @@ public class FeatureDefinitionTests
 
         var definitions = host.DefinitionRepository.GetAll();
 
-        Assert.Equal(6, definitions.Count);
+        Assert.Equal(8, definitions.Count);
         Assert.Contains(definitions, d => d.Name == ConsumerFeatureContributor.BooleanFeature);
         Assert.Contains(definitions, d => d.Name == ConsumerFeatureContributor.StringFeature);
         Assert.Contains(definitions, d => d.Name == ConsumerFeatureContributor.IntFeature);
@@ -155,6 +155,68 @@ public class FeatureDefinitionTests
         Assert.Equal(FeatureValueType.Boolean, context.Definitions[0].ValueType);
         Assert.Equal("true", context.Definitions[0].DefaultValue);
         Assert.Equal("B", context.Definitions[1].Name);
+    }
+
+    // ── v0.5.0 定义声明校验（AllowedProviders） ──
+
+    [Fact]
+    public void Context_Add_AllowedProvidersEmpty_ThrowsFeatureDefinitionValidationException()
+    {
+        var context = new FeatureDefinitionContext();
+
+        var ex = Assert.Throws<FeatureDefinitionValidationException>(() =>
+            context.Add(new FeatureDefinition { Name = "A", AllowedProviders = [] }));
+        Assert.IsAssignableFrom<ArgumentException>(ex);
+        Assert.Contains("AllowedProviders", ex.Message);
+    }
+
+    [Fact]
+    public void Context_Add_AllowedProvidersBlankItem_ThrowsFeatureDefinitionValidationException()
+    {
+        var context = new FeatureDefinitionContext();
+
+        var ex = Assert.Throws<FeatureDefinitionValidationException>(() =>
+            context.Add(new FeatureDefinition { Name = "A", AllowedProviders = [FeatureProviders.Global, "  "] }));
+        Assert.Contains("空白项", ex.Message);
+    }
+
+    [Fact]
+    public void Context_Add_AllowedProvidersDuplicate_ThrowsFeatureDefinitionValidationException()
+    {
+        var context = new FeatureDefinitionContext();
+
+        var ex = Assert.Throws<FeatureDefinitionValidationException>(() =>
+            context.Add(new FeatureDefinition { Name = "A", AllowedProviders = [FeatureProviders.Global, FeatureProviders.Global] }));
+        Assert.Contains("重复项", ex.Message);
+    }
+
+    [Fact]
+    public void Context_Add_AllowedProvidersNull_IsValid()
+    {
+        var context = new FeatureDefinitionContext();
+        context.Add(new FeatureDefinition { Name = "A", AllowedProviders = null });
+
+        Assert.Null(Assert.Single(context.Definitions).AllowedProviders);
+    }
+
+    [Fact]
+    public void Context_Add_AllowedProvidersValid_IsCollected()
+    {
+        var context = new FeatureDefinitionContext();
+        context.Add(new FeatureDefinition { Name = "A", AllowedProviders = [FeatureProviders.Global, "Edition"] });
+
+        Assert.Equal([FeatureProviders.Global, "Edition"], Assert.Single(context.Definitions).AllowedProviders);
+    }
+
+    [Fact]
+    public void HostRepository_AllowedProvidersDefinitions_MetadataCollected()
+    {
+        using var host = FeatureManagementTestHost.Create();
+
+        Assert.Equal([FeatureProviders.Global],
+            host.DefinitionRepository.GetAll().Single(d => d.Name == ConsumerFeatureContributor.RestrictedGlobalOnlyFeature).AllowedProviders);
+        Assert.Equal([FeatureProviders.Global, FeatureProviders.Tenant, "Edition"],
+            host.DefinitionRepository.GetAll().Single(d => d.Name == ConsumerFeatureContributor.MultiProviderFeature).AllowedProviders);
     }
 
     // ── 定义默认值语义 ──

@@ -265,6 +265,151 @@ public class FeatureManagementInitializerTests
         Assert.Equal(typeof(FeatureManagementExtensionInitializer<>), attr!.InitializerType);
     }
 
+    // ── v0.5.0 定义声明 fail-loud（FeatureDefinitionValidationException 重抛；其余异常维持容错） ──
+
+    [Fact]
+    public void CollectDefinitionContributors_InvalidDeclaration_Rethrows()
+    {
+        var context = new FeatureDefinitionContext();
+
+        var ex = Assert.Throws<FeatureDefinitionValidationException>(() =>
+            FeatureManagementExtensionInitializer<FeatureManagementUserInfo>.CollectDefinitionContributors(
+                context, [new InvalidDeclarationContributor()]));
+
+        Assert.Contains("AllowedProviders", ex.Message);
+    }
+
+    [Fact]
+    public void CollectDefinitionContributors_OtherException_CapturedAndContinues()
+    {
+        var context = new FeatureDefinitionContext();
+        var errors = new List<Exception>();
+
+        FeatureManagementExtensionInitializer<FeatureManagementUserInfo>.CollectDefinitionContributors(
+            context, [new ThrowingContributor(), new ValidContributor()], errors.Add);
+
+        Assert.IsType<InvalidOperationException>(Assert.Single(errors));
+        Assert.Equal("Test.Valid", Assert.Single(context.Definitions).Name);
+    }
+
+    [Fact]
+    public async Task InitializeAsync_OtherContributorException_NoLoggingRegistered_DoesNotThrow_AndKeepsValid()
+    {
+        var original = ProjectMetaContextBase.Instance;
+        try
+        {
+            ThrowingContributorMetaContext.Install();
+            var services = new ServiceCollection();
+            services.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(
+                new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+            var initializer = new FeatureManagementExtensionInitializer<FeatureManagementUserInfo>();
+            initializer.ConfigureServices(services);   // 无 AddLogging()——须不二次抛出
+
+            using var sp = services.BuildServiceProvider();
+            await initializer.InitializeAsync(sp);
+
+            using var scope = sp.CreateScope();
+            var repo = scope.ServiceProvider.GetRequiredService<IFeatureDefinitionRepository>();
+            Assert.Contains(repo.GetAll(), d => d.Name == "Test.Valid");
+        }
+        finally
+        {
+            FeatureTestMetaContext.Restore(original);
+        }
+    }
+
+    [Fact]
+    public void ConfigureServices_InvalidDeclaration_ThrowsAtRegistrationTime()
+    {
+        var original = ProjectMetaContextBase.Instance;
+        try
+        {
+            InvalidContributorMetaContext.Install();
+            var services = new ServiceCollection();
+            services.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(
+                new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+
+            Assert.Throws<FeatureDefinitionValidationException>(() =>
+                new FeatureManagementExtensionInitializer<FeatureManagementUserInfo>().ConfigureServices(services));
+        }
+        finally
+        {
+            FeatureTestMetaContext.Restore(original);
+        }
+    }
+
+    private sealed class InvalidDeclarationContributor : IFeatureDefinitionContributor
+    {
+        public void Define(FeatureDefinitionContext context)
+            => context.Add(new FeatureDefinition { Name = "Test.Invalid", AllowedProviders = [] });
+    }
+
+    private sealed class ThrowingContributor : IFeatureDefinitionContributor
+    {
+        public void Define(FeatureDefinitionContext context)
+            => throw new InvalidOperationException("contributor-down");
+    }
+
+    private sealed class ValidContributor : IFeatureDefinitionContributor
+    {
+        public void Define(FeatureDefinitionContext context)
+            => context.Add(new FeatureDefinition { Name = "Test.Valid" });
+    }
+
+    private sealed class InvalidContributorMetaContext : ProjectMetaContextBase
+    {
+        public static void Install() => Instance = new InvalidContributorMetaContext();
+
+        public override IReadOnlyDictionary<string, IReadOnlyList<ContributorDescriptor>> Contributors =>
+            new Dictionary<string, IReadOnlyList<ContributorDescriptor>>
+            {
+                [ContributorTargetKinds.Feature] = new[]
+                {
+                    new ContributorDescriptor(
+                        "TKWF.Ext.FeatureManagement.Tests.InvalidDeclarationContributor",
+                        "InvalidDeclarationContributor",
+                        typeof(InvalidDeclarationContributor),
+                        ContributorTargetKinds.Feature)
+                }
+            };
+
+        public override IReadOnlyList<object> CreateContributorInstances(string targetKind)
+            => targetKind == ContributorTargetKinds.Feature
+                ? new object[] { new InvalidDeclarationContributor() }
+                : Array.Empty<object>();
+
+        public override ProjectConfiguration Configuration => null!;
+        public override MetadataChangeLog ChangeLog => null!;
+        public override string MetadataSchemaVersion => "test";
+    }
+
+    private sealed class ThrowingContributorMetaContext : ProjectMetaContextBase
+    {
+        public static void Install() => Instance = new ThrowingContributorMetaContext();
+
+        public override IReadOnlyDictionary<string, IReadOnlyList<ContributorDescriptor>> Contributors =>
+            new Dictionary<string, IReadOnlyList<ContributorDescriptor>>
+            {
+                [ContributorTargetKinds.Feature] = new[]
+                {
+                    new ContributorDescriptor(
+                        "TKWF.Ext.FeatureManagement.Tests.ThrowingContributor",
+                        "ThrowingContributor",
+                        typeof(ThrowingContributor),
+                        ContributorTargetKinds.Feature)
+                }
+            };
+
+        public override IReadOnlyList<object> CreateContributorInstances(string targetKind)
+            => targetKind == ContributorTargetKinds.Feature
+                ? new object[] { new ThrowingContributor(), new ValidContributor() }
+                : Array.Empty<object>();
+
+        public override ProjectConfiguration Configuration => null!;
+        public override MetadataChangeLog ChangeLog => null!;
+        public override string MetadataSchemaVersion => "test";
+    }
+
     // ── 测试专用消费方实现（后注册覆盖 / TryAdd 不覆盖语义） ──
 
     private sealed class ConsumerFeatureManager : IFeatureManager

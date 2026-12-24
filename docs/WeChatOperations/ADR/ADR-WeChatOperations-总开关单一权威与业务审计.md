@@ -22,7 +22,7 @@
 |---|---|
 | AdminUI 读写开关 | `GET/POST /api/wechat-ops/message-business`（Query/Manage；body `SetMessageBusinessEnabledRequest`；返回 `MessageBusinessStateDto` 含 `OptionsOverride`） |
 | 微信事件回调（匿名游客帧） | handler 的 `IsMessageBusinessEnabledAsync` 读同一 feature；`AllowedProviders=["Global"]` 对所有帧生效 |
-| 已认证帧（测试/管理端直调） | 读侧同样 Global-only；非 Global 层同名行即使存在也不生效（写侧不拒绝，属死值） |
+| 已认证帧（测试/管理端直调） | 读侧同样 Global-only；非 Global 层同名行即使存在也不生效（**FeatureManagement v0.5.0 起写侧亦 fail-closed 拒绝非 Global 层：`FEATURE_PROVIDER_NOT_ALLOWED`**；存量死值行可经 `DeleteValueAsync` 或巡检 SQL 清理） |
 | 未启用 AuditLogging 的宿主 | `IBusinessAuditWriter` 未注册 → WARN 跳过，不影响开关生效（按需启用 AuditLogging） |
 | 存量库升级 | 巡检 `SELECT * FROM "TKWF_FeatureValue" WHERE "Name"='WeChatOperations.MessageBusiness' AND "ProviderName" <> 'Global';`，存量行对匿名回调本就从未生效，可清理 |
 
@@ -36,7 +36,7 @@
 2. **写路径**：`SetValueAsync(name, "true"/"false", FeatureProviders.Global, null, ct)`；写后读回 + 业务审计；**审计严格失败 → 补偿恢复旧值 + 抛错**（`SaveStrictAsync`，对齐 P7"不静默降级"）；补偿用 `CancellationToken.None`（防止请求取消导致补偿失效）。
 3. **审计**：`IBusinessAuditWriter.SaveStrictAsync(BusinessAuditEntry)`（Actor/Target/Before/After/ActionType=Configured）；不手工写 `IAuditLogStore`（避免与宿主全局调用级审计重复）。
 4. **单一权威**：在 `WeChatOperationsFeatureDefinitionContributor` 的 `FeatureDefinition` 声明 `AllowedProviders = [FeatureProviders.Global]`——由 FeatureManagement 读侧过滤 `ResolveViaProvidersAsync` 强制跳过 User/Role/Tenant（及自定义 Provider），对所有帧生效且保留版本号缓存；handler/门面代码不改。
-5. **文档约束**：指南/回执写明"非 Global 行读侧无效、写侧不拒绝属死值"与定义存在前提（定义缺失时读侧回退分层，但生产匿名回调帧仍 Global-only）；`Definition_DeclaresGlobalOnlyAllowedProviders` 测试锁定定义形状，防 SG1 聚合漂移。
+5. **文档约束**：指南/回执写明"非 Global 行读侧无效"与定义存在前提（定义缺失时读侧回退分层，但生产匿名回调帧仍 Global-only）；**FeatureManagement v0.5.0 起写侧 fail-closed 拒绝非 Global 层（`FEATURE_PROVIDER_NOT_ALLOWED`）**，`DeleteValueAsync` 保留清理通道；`Definition_DeclaresGlobalOnlyAllowedProviders` 测试锁定定义形状，防 SG1 聚合漂移。
 
 ## 影响面
 

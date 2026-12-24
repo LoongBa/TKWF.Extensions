@@ -28,7 +28,7 @@ namespace TKWF.Ext.FeatureManagement;
 /// <para>数据访问红线：不注入 IFreeSql/IEntityDAC——只经 <see cref="FeatureValueEntityDataService"/>（委托 DataService）。</para>
 /// <para>V4.10.53（领域自治根治，正确路线）：继承 <see cref="DomainServiceBase"/>——经基类 <c>User</c> 获取用户上下文
 /// （<b>IDomainUser 永不注册 DI</b>，D01；旧 Initializer 工厂 lambda 内 <c>sp.GetRequiredService&lt;IDomainUser&gt;()</c>
-/// 生产解析必失败——v0.3.3 同根缺陷）；<c>[DiContractIgnore]</c> 豁免 DI001；域服务（IFeatureValueStore/
+/// 生产解析必失败——v0.3.3 同根缺陷）；<c>[DiContractIgnore]</c> 豁免 DI001；域服务（FeatureValueEntityDataService /
 /// IFeatureDefinitionRepository）经基类 <c>User.Use&lt;T&gt;()</c> 懒加载（DI004 零豁免）；注册形态改
 /// <c>AddConstructibleService&lt;IFeatureManager, FeatureManager&gt;</c>（其余参数 IEnumerable&lt;IFeatureValueProvider&gt;/
 /// IMemoryCache/IOptions/ITransactionManager/ILocalEventBus/ILogger 由 ActivatorUtilities 从 DI 解析）。</para>
@@ -52,7 +52,7 @@ public sealed class FeatureManager : DomainServiceBase, IFeatureManager
     private readonly ILocalEventBus _eventBus;
     private readonly ILogger<FeatureManager> _logger;
 
-    // ADR88/DI004：域服务（IFeatureValueStore/IFeatureDefinitionRepository）懒加载经基类 User.Use<T>()
+    // ADR88/DI004：域服务（FeatureValueEntityDataService / IFeatureDefinitionRepository）懒加载经基类 User.Use<T>()
     private FeatureValueEntityDataService Store => _store ??= User.Use<FeatureValueEntityDataService>();
     private IFeatureDefinitionRepository DefinitionRepository => _definitionRepository ??= User.Use<IFeatureDefinitionRepository>();
 
@@ -116,8 +116,11 @@ public sealed class FeatureManager : DomainServiceBase, IFeatureManager
         if (providerName != FeatureProviders.Global && string.IsNullOrWhiteSpace(providerKey))
             throw new ArgumentException($"Provider 层 {providerName} 必须提供 ProviderKey", nameof(providerKey));
 
-        // v0.3.0 写时校验（对齐定义 ValueType——写错类型立即暴露，不再延迟到读时；未定义 Feature → 跳过校验向后兼容）
-        ValidateValueForDefinition(name, value);
+        // 写侧 Provider 校验（v0.5.0 fail-closed：未注册 Provider / 不在定义 AllowedProviders 内 → 结构化业务异常）
+        // + ValueType 校验（同一份定义查找，单源）
+        var definition = DefinitionRepository.GetAll().FirstOrDefault(d => d.Name == name);
+        ValidateProviderForWrite(name, providerName, definition);
+        ValidateValueForDefinition(name, value, definition);
 
         string? oldValue;
         if (providerName == FeatureProviders.Global)
@@ -401,13 +404,28 @@ public sealed class FeatureManager : DomainServiceBase, IFeatureManager
         }
     }
 
+    /// <summary>
+    /// 写侧 Provider 校验（v0.5.0 fail-closed）——与读侧共用同一 Provider 链（<see cref="GetOrderedProviders"/>）与
+    /// 同一定义仓库（<see cref="FeatureDefinition.AllowedProviders"/>，P2 单一事实源）：
+    /// ① 未注册 Provider（不在已注册 Provider 链）→ <see cref="FeatureManagementErrorCodes.ProviderUnknown"/>（恒死值，未定义 Feature 亦拒绝）；
+    /// ② 定义有 AllowedProviders 且不含该 Provider → <see cref="FeatureManagementErrorCodes.ProviderNotAllowed"/>。
+    /// </summary>
+    private void ValidateProviderForWrite(string name, string providerName, FeatureDefinition? definition)
+    {
+        var ordered = GetOrderedProviders();
+        if (!ordered.Any(p => string.Equals(p.Name, providerName, StringComparison.Ordinal)))
+            throw FeatureManagementException.ProviderUnknown(name, providerName, ordered.Select(p => p.Name));
+
+        if (definition?.AllowedProviders is { } allowed && !allowed.Contains(providerName))
+            throw FeatureManagementException.ProviderNotAllowed(name, providerName, allowed);
+    }
+
     /// <summary>写时校验（对齐定义 ValueType）：Boolean→bool.TryParse；Int→int.TryParse（InvariantCulture）；
     /// Decimal→decimal.TryParse；DateTime→DateTime.TryParse（RoundtripKind——ISO8601 可往返）；
     /// Json→JsonDocument.TryParse（合法 JSON 文档）；String→恒通过（长度由列限制兜底）。
     /// <b>未定义 Feature → 跳过校验</b>（v0.2.0 无定义可写语义向后兼容）。违反 → <see cref="ArgumentException"/>。</summary>
-    private void ValidateValueForDefinition(string name, string value)
+    private void ValidateValueForDefinition(string name, string value, FeatureDefinition? definition)
     {
-        var definition = DefinitionRepository.GetAll().FirstOrDefault(d => d.Name == name);
         if (definition == null)
             return;
 

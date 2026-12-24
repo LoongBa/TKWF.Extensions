@@ -64,6 +64,7 @@
     "guide": "docs/AuditLogging/审计日志扩展-使用指南.md"
   },
   "notes": [
-    "V0.10.0：审计敏感操作接入 Permissions（AuditLogging.QueryAll/Detail/Export/Delete/Purge 权限定义贡献者；IPermissionChecker 权威判定）与 IAuditActorProvider 接线（空 Actor 派生/fail-closed）"
+    "V0.10.0：审计敏感操作接入 Permissions（AuditLogging.QueryAll/Detail/Export/Delete/Purge 权限定义贡献者；IPermissionChecker 权威判定）与 IAuditActorProvider 接线（空 Actor 派生/fail-closed）",
+    "V0.10.0 后修复（未打 tag）：GetStatsAsync 显式 POST /audit-log-entity/get-stats（REST002 闭环；路由与 GraphQL getStats 不变）"
   ]
 }

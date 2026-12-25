@@ -62,7 +62,7 @@ internal sealed class WechatCodeMfaMethod : DomainServiceBase, IMfaMethod
     /// <inheritdoc />
     public async Task<MfaEnrollRequest?> EnrollAsync(MfaUser user, MfaEnrollContext context, CancellationToken ct)
     {
-        // 绑定不要求手机号（忽略 context.Phone——openid 归消费方 sender 按 UserId 解析）
+        // 绑定不要求手机号（MfaEnrollContext.Phone 不用于本方法——openid 归消费方 sender 按 UserId 解析）
         var opt = _options.Value;
         var now = DateTime.UtcNow;
         var enrollToken = RandomToken(32);

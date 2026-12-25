@@ -19,7 +19,8 @@ namespace TKWF.Federation.WeChat;
 /// + <see cref="WeChatEventCrypto.DecryptMsg"/> AES 解密——漏验 = 可伪造任意 openid = 体系崩溃。
 /// 验签失败返回 <see cref="SsoChannelAuthResult"/>（FailReason=WECHAT_SIGNATURE_INVALID）。</para>
 /// <para>Context 参数（装配层接收端点传入——微信推送 URL query + body）：</para>
-/// <para>① 安全模式验签：<c>Parameters["signature"]</c>/<c>["timestamp"]</c>/<c>["nonce"]</c>/<c>["msg_encrypt"]</c>；
+/// <para>① 安全模式验签：<c>Parameters["msg_signature"]</c>/<c>["timestamp"]</c>/<c>["nonce"]</c>/<c>["msg_encrypt"]</c>；
+/// 明文模式验签：<c>Parameters["signature"]</c>/<c>["timestamp"]</c>/<c>["nonce"]</c>/<c>["__raw"]</c>；
 /// ② 解密后 FromUserName 即 openid。</para>
 /// <para>边界：本通道只管"验签+解密+取 openid"，不负责事件业务处理/被动回复（归装配层/编排层——
 /// 设计文档 §9：各公众号后端事件接收器自实现，本库提供服务端验签解密能力）。</para>
@@ -107,16 +108,12 @@ public sealed class WeChatEventChannel : DomainServiceBase, ISsoChannel, IFollow
             return Task.FromResult(new SsoChannelAuthResult(false, null, "WECHAT_EVENT_PARAMS_MISSING", 0));
         }
 
-        // 双模式解析（P1-1 DMP-Lite 反馈——明文/兼容模式事件推送支持）：
-        //   msg_encrypt 是否可得裁定签名语义（有密文=安全/兼容模式 4 参验签+AES 解密；
-        //   无密文=明文模式 3 参验签+body 即明文 XML）；签名键兼容 msg_signature/signature 双命名。
-        string? signature = null;
+        // 双模式解析：msg_encrypt 是否可得裁定签名语义（有密文=安全模式 4 参验签+AES 解密；
+        //   无密文=明文模式 3 参验签+body 即明文 XML）；签名键按模式严格区分（安全仅 msg_signature / 明文仅 signature）。
         string? timestamp = null;
         string? nonce = null;
         string? msgEncrypt = null;
         string? rawBody = null;
-        if (!context.Parameters.TryGetValue("msg_signature", out signature))
-            context.Parameters.TryGetValue("signature", out signature);
         context.Parameters.TryGetValue("timestamp", out timestamp);
         context.Parameters.TryGetValue("nonce", out nonce);
         context.Parameters.TryGetValue("msg_encrypt", out msgEncrypt);
@@ -144,8 +141,9 @@ public sealed class WeChatEventChannel : DomainServiceBase, ISsoChannel, IFollow
 
         if (!string.IsNullOrEmpty(msgEncrypt))
         {
-            // 安全/兼容模式：4 参验签 + AES 解密
-            if (string.IsNullOrEmpty(signature) || string.IsNullOrEmpty(timestamp) || string.IsNullOrEmpty(nonce))
+            // 安全模式：4 参验签 + AES 解密（仅 msg_signature）
+            if (!context.Parameters.TryGetValue("msg_signature", out var signature)
+                || string.IsNullOrEmpty(signature) || string.IsNullOrEmpty(timestamp) || string.IsNullOrEmpty(nonce))
             {
                 _logger.LogWarning("微信事件验签拒绝：签名参数缺失 ChannelId={ChannelId}", _channel.ChannelId);
                 return Task.FromResult(new SsoChannelAuthResult(false, null, "WECHAT_EVENT_PARAMS_MISSING", 0));
@@ -171,8 +169,9 @@ public sealed class WeChatEventChannel : DomainServiceBase, ISsoChannel, IFollow
             }
         }
 
-        // 明文模式：3 参验签 + body 即明文 XML
-        if (string.IsNullOrEmpty(signature) || string.IsNullOrEmpty(timestamp)
+        // 明文模式：3 参验签 + body 即明文 XML（仅 signature）
+        if (!context.Parameters.TryGetValue("signature", out var plainSignature)
+            || string.IsNullOrEmpty(plainSignature) || string.IsNullOrEmpty(timestamp)
             || string.IsNullOrEmpty(nonce) || string.IsNullOrEmpty(rawBody))
         {
             _logger.LogWarning("微信事件验签拒绝：明文模式参数缺失（signature/timestamp/nonce/__raw）ChannelId={ChannelId}", _channel.ChannelId);
@@ -180,7 +179,7 @@ public sealed class WeChatEventChannel : DomainServiceBase, ISsoChannel, IFollow
         }
 
         // 信任根一票否决：3 参验签失败 → 拒绝（明文消息体不参与签名，验签为唯一伪造防线）
-        if (!WeChatEventCrypto.VerifySignature3(token!, timestamp!, nonce!, signature!))
+        if (!WeChatEventCrypto.VerifySignature3(token!, timestamp!, nonce!, plainSignature!))
         {
             _logger.LogWarning("微信事件验签失败：signature 校验不通过（明文模式——信任根一票否决）ChannelId={ChannelId}", _channel.ChannelId);
             return Task.FromResult(new SsoChannelAuthResult(false, null, "WECHAT_SIGNATURE_INVALID", 0));
@@ -265,7 +264,7 @@ public sealed class WeChatEventChannel : DomainServiceBase, ISsoChannel, IFollow
                 return Task.FromResult<string?>(plain);
             }
 
-            // 明文模式：3 参 signature（signature 优先；兼容装配层透传命名）
+            // 明文模式：3 参 signature
             if (!context.Parameters.TryGetValue("signature", out var signature) || string.IsNullOrEmpty(signature))
             {
                 _logger.LogWarning("微信 URL 验证拒绝：无 msg_signature 且无 signature ChannelId={ChannelId}", _channel.ChannelId);
@@ -309,15 +308,12 @@ public sealed class WeChatEventChannel : DomainServiceBase, ISsoChannel, IFollow
         if (context.Parameters == null)
             return Task.FromResult(ChannelEventOutcome.Rejected);
 
-        // 双模式解析（P1-1——与 AuthenticateAsync 同款逻辑：msg_encrypt 可得=安全/兼容模式 4 参验签
-        // +AES 解密；无 msg_encrypt=明文模式 3 参验签+body（__raw）即明文 XML。签名键兼容双命名）。
-        string? signature = null;
+        // 双模式解析（与 AuthenticateAsync 同款逻辑：msg_encrypt 可得=安全模式 4 参验签
+        // +AES 解密；无 msg_encrypt=明文模式 3 参验签+body（__raw）即明文 XML；签名键按模式严格区分）。
         string? timestamp = null;
         string? nonce = null;
         string? msgEncrypt = null;
         string? rawBody = null;
-        if (!context.Parameters.TryGetValue("msg_signature", out signature))
-            context.Parameters.TryGetValue("signature", out signature);
         context.Parameters.TryGetValue("timestamp", out timestamp);
         context.Parameters.TryGetValue("nonce", out nonce);
         context.Parameters.TryGetValue("msg_encrypt", out msgEncrypt);
@@ -347,7 +343,8 @@ public sealed class WeChatEventChannel : DomainServiceBase, ISsoChannel, IFollow
         string xml;
         if (!string.IsNullOrEmpty(msgEncrypt))
         {
-            if (string.IsNullOrEmpty(signature) || string.IsNullOrEmpty(timestamp) || string.IsNullOrEmpty(nonce))
+            if (!context.Parameters.TryGetValue("msg_signature", out var signature)
+                || string.IsNullOrEmpty(signature) || string.IsNullOrEmpty(timestamp) || string.IsNullOrEmpty(nonce))
                 return Task.FromResult(ChannelEventOutcome.Rejected);
 
             if (!WeChatEventCrypto.VerifySignature(token!, timestamp!, nonce!, msgEncrypt, signature!))
@@ -365,7 +362,8 @@ public sealed class WeChatEventChannel : DomainServiceBase, ISsoChannel, IFollow
         }
         else
         {
-            if (string.IsNullOrEmpty(signature) || string.IsNullOrEmpty(timestamp)
+            if (!context.Parameters.TryGetValue("signature", out var signature)
+                || string.IsNullOrEmpty(signature) || string.IsNullOrEmpty(timestamp)
                 || string.IsNullOrEmpty(nonce) || string.IsNullOrEmpty(rawBody))
                 return Task.FromResult(ChannelEventOutcome.Rejected);
 

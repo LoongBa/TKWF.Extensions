@@ -29,7 +29,7 @@
 - **批次切分语义（核心）**：Provider 流式返回行 → Service 累积每 `BatchSize` 行触发一次 `onBatch`（含 batchIndex + startRowIndex）；末批余数显式 flush（空文件 → 0 批 0 回调）；批次回调异常 → `BatchFailure` 收集 + `StopOnBatchFailure` 终止/继续；`ImportResult.SuccessCount` = 验证通过数（独立于批次持久化，Oracle C3）。
 - **模板方法模式（R2'）**：`ImportAdapterBase<T>` 基类——不同导入各一派生类（如 `PaymentImportAdapter : ImportAdapterBase<PaymentLog>`），便于管理与维护；改善 ExcelTools 静态工具类 + 接口混职责问题。
 - **幂等检查（R3）**：`FileHash`（SHA256）唯一索引——同文件二次导入 → Processing/Succeeded 返回已有批次（拒绝）；Failed 批次 → 重置为 Processing 允许重导。`BatchNo` 为消费方回滚钩子入口。
-- **幂等语义（V0.1.5 DP-04 批次级重放）**：PartiallySucceeded 重导 = **仅重放"失败 ∪ 未尝试尾部"批次**（definition 模式 onBatch 过滤——跳过已成功批次回调，消费方零重复写、零数据丢失）；Failed 保持全量重导。重放判据 = `FailedBatchIndexes`（JSON 数组）+ `MaxAttemptedBatchIndex`（统一覆盖 continue/早停/Terminate：尾部纳入重放防丢失、前缀跳过零重复写）；`BatchSize` 首跑落库 + 重放一致性校验（不一致拒绝，防索引错位）；三列均 null 的旧记录按全量重导（升级零破坏）。**v0.2.0**：框架 v4.10.189 起 `ImportAdapterBase<T>.BuildImportDefinition()` 已 public——源代码**编译期直调**接入 definition 模式（反射提取与降级分支已删除，零反射）。
+- **幂等语义（V0.1.5 DP-04 批次级重放）**：PartiallySucceeded 重导 = **仅重放"失败 ∪ 未尝试尾部"批次**（definition 模式 onBatch 过滤——跳过已成功批次回调，消费方零重复写、零数据丢失）；Failed 保持全量重导。重放判据 = `FailedBatchIndexes`（JSON 数组）+ `MaxAttemptedBatchIndex`（统一覆盖 continue/早停/Terminate：尾部纳入重放防丢失、前缀跳过零重复写）；`BatchSize` 首跑落库 + 重放一致性校验（不一致拒绝，防索引错位）；**PartiallySucceeded 缺有效 `FailedBatchIndexes`（null/空数组/非法 JSON）→ 抛 `DataImportException` fail-loud**（不降级全量重导，记录保持 PartiallySucceeded 原值）。**v0.2.0**：框架 v4.10.189 起 `ImportAdapterBase<T>.BuildImportDefinition()` 已 public——源代码**编译期直调**接入 definition 模式（反射提取与降级分支已删除，零反射）。
 - **CreatedBy 写入（V0.2.0）**：新建记录时快照当前用户上下文——`User.IsAuthenticated == true` → `User.UserId`（去首尾空白）；未认证帧（含游客 `guest`，即使携带 UserId）→ `null`；System 帧经框架 System 身份默认 `"system"`（消费方自定义系统身份如实记录）；去空白后为空 → `null`；超过列宽 128 字符 → **fail-loud 抛 `ArgumentException`**（记录不落库，不静默截断）。重放 / Failed 重导复用既有记录，**保留首次创建人**（不覆盖）。
 - **状态跟踪**：Processing → Succeeded / Failed / PartiallySucceeded（`BatchFailures.Count > 0`），错误摘要取前 5 个批次失败消息拼接。
 - **Processing 超时治理（V0.1.5 DP-05）**：进程崩溃 → 记录冻结 Processing → 同文件永远无法再导入（无解锁路径）。新增 `IStaleImportRecoveryService` 门面（CAS 重置超时 Processing → Failed + "stale recovery" 标记）+ **导入心跳**（onBatch 内周期条件 touch `UpdateTime`，仅 Processing 态）+ Initializer **启动扫描**兜底（进程崩溃 → 下次启动即治愈）+ 文档周期调度接线示例（对齐 BackgroundJobs `IJobHistoryCleanupService` 先例）；选项 `ProcessingTimeoutMinutes`（默认 60，0 禁用）/`HeartbeatIntervalMinutes`（默认 1）。
@@ -193,7 +193,7 @@ var record = await taskService.GetRecordByBatchNoAsync(batchNo);   // 回滚入�
 | CreatedBy | NVARCHAR(128)? | 创建人（**V0.2.0 起写入**：首次创建时记录当前认证用户 ID，未认证/游客帧 null，System 帧为系统身份如 `"system"`；去首尾空白；超 128 字符 fail-loud 抛 `ArgumentException`；重放/重导保留首次创建人） |
 | CreateTime | DATETIME | 创建时间 |
 | UpdateTime | DATETIME | 更新时间 |
-| FailedBatchIndexes | NVARCHAR(512)? | **V0.1.5** 失败批次索引集合（JSON 数字数组字符串，如 `"[0,2]"`；PartiallySucceeded 时落库，重导判定重放集合；null = 旧记录按全量重导） |
+| FailedBatchIndexes | NVARCHAR(512)? | **V0.1.5** 失败批次索引集合（JSON 非空数字数组字符串，如 `"[0,2]"`；PartiallySucceeded 时必填落库，重导判定重放集合；缺失/空数组/非法 JSON 时重导 fail-loud） |
 | BatchSize | INT? | **V0.1.5** 首跑批次大小（重放时校验一致性——传不同 BatchSize 拒绝，防索引错位） |
 | MaxAttemptedBatchIndex | INT? | **V0.1.5** 首跑已尝试的最大批次索引（重放判定"未尝试尾部"纳集——早停路径不丢数据） |
 
@@ -209,9 +209,9 @@ var record = await taskService.GetRecordByBatchNoAsync(batchNo);   // 回滚入�
 - 文档同步：README + 使用指南 + 审核报告（`docs/DataPort/v0.2.0-*-审核报告.md`）
 
 ### V0.1.5（DP-04 幂等重设计 + DP-05 超时治理，2026-11-09 迭代）
-- **DP-04 批次级幂等**：PartiallySucceeded 重导语义改为**失败批次重放**——新增 `FailedBatchIndexes`/`BatchSize`/`MaxAttemptedBatchIndex` 三结构化列 + definition 模式 onBatch 重放过滤（`ReplayFilter` 统一判据：失败 ∪ 未尝试尾部纳集；continue 模式零重复写、早停模式零丢失）；Failed 全量重导不变、Succeeded/Processing 拒绝不变；重放 BatchSize 一致性校验（拒绝防索引错位）；FailedBatchIndexes 解析失败降级全量（LogWarning）；旧记录（三列 null）全量重导（升级零破坏）。框架 `BuildImportDefinition` internal → 本地反射提取接入（P0-1 方案 B 降级，脆弱性披露于代码注释；框架公开后移除反射）
+- **DP-04 批次级幂等**：PartiallySucceeded 重导语义改为**失败批次重放**——新增 `FailedBatchIndexes`/`BatchSize`/`MaxAttemptedBatchIndex` 三结构化列 + definition 模式 onBatch 重放过滤（`ReplayFilter` 统一判据：失败 ∪ 未尝试尾部纳集；continue 模式零重复写、早停模式零丢失）；Failed 全量重导不变、Succeeded/Processing 拒绝不变；重放 BatchSize 一致性校验（拒绝防索引错位）；框架 `BuildImportDefinition` internal → 本地反射提取接入（P0-1 方案 B 降级，脆弱性披露于代码注释；框架公开后移除反射）。**2026-12-25 兼容断代**：删除「旧记录全量重导 / 脏数据解析失败降级全量」回退，PartiallySucceeded 缺有效 `FailedBatchIndexes` 统一 `DataImportException` fail-loud（记录保持 PartiallySucceeded；见 §二.2）
 - **DP-05 超时治理**：新门面 `IStaleImportRecoveryService` + `StaleImportRecoveryService`（CAS 恢复：条件更新 WHERE Status='Processing' AND UpdateTime<阈值，影响行数判竞态）+ 导入心跳（onBatch 内周期 `TouchProcessingAsync` 仅 Processing 刷新 UpdateTime）+ Initializer `InitializeAsync` 启动扫描（SystemUser，异常静默不阻断启动）+ 文档周期调度接线示例（对齐 `IJobHistoryCleanupService` 先例）；恢复为 Failed（保留元数据/BatchNo 回滚钩子）+ **恢复后全量重导双写警示**
-- 测试 33 用例全绿（既有 6 适配三新列 + T1-T11：重放批次/零重复写/多失败/兼容边界/早停/BatchSize 拒绝/脏数据降级 + 超时恢复/未超时/启动扫描/恢复重导闭环/CAS/心跳）
+- 测试全绿（既有适配三新列 + T1-T12：重放批次/零重复写/多失败/重放边界/早停/BatchSize 拒绝/fail-loud（缺失/空数组/非法 JSON）+ 超时恢复/未超时/启动扫描/恢复重导闭环/CAS/心跳）
 - 文档同步：README + 使用指南（幂等/状态/超时治理小节 + 恢复与重导警示 P1-4）+ 变更记录
 
 ### V0.1.4（V4.10.53 领域自治根治，ADR90——正确路线）

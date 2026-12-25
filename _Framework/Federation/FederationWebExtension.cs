@@ -405,8 +405,8 @@ public sealed class FederationWebExtension<TUserInfo> : IWebExtension
         //    回跳目标即本端点，天然与授权时一致（RFC 6749 §4.1.3）；最后写覆盖 query——攻击者
         //    query 注入 ?redirect_uri= 不得覆盖服务端权威值（防伪造回调域，QQ-1/AL-1 P0 闭环）。
         parameters["redirect_uri"] = $"{ctx.Request.Scheme}://{ctx.Request.Host}{ctx.Request.PathBase}{ctx.Request.Path}";
-        // ② auth_code 归一：支付宝回调授权码键名 → 通道统一 "code" 键（通道契约语义——通道仅读 code；
-        //    auth_code 原键保留，QQ/OIDC 天然 code 键零影响；Alipay 通道另做 code ?? auth_code 双键防御）
+        // ② auth_code 归一：支付宝回调授权码键名 → 通道统一 "code" 键（通道契约语义——通道只读 code；
+        //    auth_code 原键保留；QQ/OIDC 天然 code 键零影响）
         if (parameters.TryGetValue("auth_code", out var authCode)
             && !string.IsNullOrWhiteSpace(authCode)
             && !parameters.ContainsKey("code"))
@@ -489,8 +489,8 @@ public sealed class FederationWebExtension<TUserInfo> : IWebExtension
 
     /// <summary>测试端点 HTML 展示页（图文卡片点击落点——内联样式零依赖，微信内置浏览器可渲染；
     /// 字段 HTML 转义防注入——externalUserId 来自微信回调外部输入；D03 1.3：载荷改
-    /// <see cref="FederatedTicketPayload"/>——channel_type 显示协议类型（Extensions["protocol_type"]，兼容回退
-    /// 形态映射），并附平台/通道形态字段）。</summary>
+    /// <see cref="FederatedTicketPayload"/>——channel_type 显示协议类型（Extensions["protocol_type"]，缺省按
+    /// 形态映射回退），并附平台/通道形态字段）。</summary>
     private static string BuildTestTicketHtml(FederatedTicketPayload payload)
     {
         static string Esc(string? v) => System.Net.WebUtility.HtmlEncode(v ?? "");

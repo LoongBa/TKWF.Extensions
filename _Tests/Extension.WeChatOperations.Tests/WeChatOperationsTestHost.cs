@@ -453,11 +453,25 @@ internal static class WeChatOperationsTestSupport
     /// RawPayload 由 <c>__decrypted_xml</c> 键承载——handler <c>WechatEventContext.FromChannelEvent</c> 重建数据源）。</summary>
     public static TKWF.Ext.Federation.ChannelEventDispatch CreateEventContext(params (string Key, string? Value)[] parameters)
     {
-        var dict = new Dictionary<string, string?>(parameters.Select(p => new KeyValuePair<string, string?>(p.Key, p.Value)));
+        // 测试入参可用短键（msg_type/event/...）——映射为生产 Attribute 前缀键（wechat.MsgType/wechat.Event/...）
+        var dict = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var (key, value) in parameters)
+        {
+            var attrKey = key switch
+            {
+                "msg_type" => "wechat.MsgType",
+                "event" => "wechat.Event",
+                "to_user_name" => "wechat.ToUserName",
+                "content" => "wechat.Content",
+                "base_url" => "wechat.base_url",
+                _ => key,
+            };
+            dict[attrKey] = value;
+        }
         dict.TryGetValue("channel_id", out var channelId);
         dict.TryGetValue("from_user_name", out var fromUserName);
         dict.TryGetValue("external_user_id", out var externalUserId);
-        dict.TryGetValue("event", out var eventValue);
+        dict.TryGetValue("wechat.Event", out var eventValue);
         dict.TryGetValue("__decrypted_xml", out var rawXml);
         var evt = new TKWF.Ext.Federation.ChannelEvent
         {

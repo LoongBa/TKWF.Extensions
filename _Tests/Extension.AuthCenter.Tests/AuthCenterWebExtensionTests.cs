@@ -27,7 +27,7 @@ namespace TKWF.Ext.AuthCenter.Tests;
 /// 测试锁定（AuthenticationProductionPathTests）。</para>
 /// <para>B3b（MapGenerated 生成化）：错误响应为 RFC 9457 ProblemDetails 信封——失败断言读
 /// <c>errorCode</c> 扩展字段（读原始 JSON，不用 ReadFromJsonAsync&lt;ErrorResponse&gt;——类型已删）。</para>
-/// <para>RoutePrefix/端点开关的可配性：黑盒需独立宿主（DomainHost 单例不可）——改**配置绑定单测**
+/// <para>端点开关的可配性：黑盒需独立宿主（DomainHost 单例不可）——改**配置绑定单测**
 /// （IConfiguration → AuthCenterEndpointOptions 绑定链路）+ 配置分层断言（Web Options 不镜像领域配置）。</para>
 /// </summary>
 public sealed class AuthCenterWebExtensionTests
@@ -221,23 +221,22 @@ public sealed class AuthCenterWebExtensionTests
     }
 
     [Fact]
-    public async Task TokenResponse_SerializesDocumentedSnakeCaseKeys()
+    public async Task TokenResponse_SerializesOnlySnakeCaseKeys()
     {
-        // 文档契约响应 = {access_token, refresh_token, token_type, expires_in}（V0.6.0 起即如此约定，
-        // 实现此前仅 camelCase）——V0.10.1 双发：snake_case 键 + camelCase 键并存，两类消费方零破坏
+        // 契约响应唯一形态 = {access_token, refresh_token, token_type, expires_in}（无 camelCase 双发）
         var client = AuthCenterEndpointHost.Server.CreateClient();
 
         var resp = await client.PostAsJsonAsync($"{DefaultPrefix}/refresh", new RefreshRequest("rt-1"), cancellationToken: TestContext.Current.CancellationToken);
         var raw = await resp.Content.ReadAsStringAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Contains("\"access_token\":\"at-2\"", raw);
-        Assert.Contains("\"accessToken\":\"at-2\"", raw);
         Assert.Contains("\"refresh_token\":\"rt-2\"", raw);
-        Assert.Contains("\"refreshToken\":\"rt-2\"", raw);
         Assert.Contains("\"token_type\":\"Bearer\"", raw);
-        Assert.Contains("\"tokenType\":\"Bearer\"", raw);
         Assert.Contains("\"expires_in\":7200", raw);
-        Assert.Contains("\"expiresIn\":7200", raw);
+        Assert.DoesNotContain("\"accessToken\"", raw);
+        Assert.DoesNotContain("\"refreshToken\"", raw);
+        Assert.DoesNotContain("\"tokenType\"", raw);
+        Assert.DoesNotContain("\"expiresIn\"", raw);
     }
 
     [Fact]
@@ -282,9 +281,9 @@ public sealed class AuthCenterWebExtensionTests
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         Assert.NotNull(AuthCenterEndpointHost.Ticket.LastRequest);
-        // B3b：snake_case 文档键经 [JsonPropertyName] 别名绑定 → Effective* 生效值读取（camelCase 直通同名键）
-        Assert.Equal("pkce-3", AuthCenterEndpointHost.Ticket.LastRequest!.EffectiveCodeVerifier);
-        Assert.Equal("app-3", AuthCenterEndpointHost.Ticket.LastRequest.EffectiveAppId);
+        // snake_case 单一契约键经 [JsonPropertyName] 直接绑定到 DTO 属性
+        Assert.Equal("pkce-3", AuthCenterEndpointHost.Ticket.LastRequest!.CodeVerifier);
+        Assert.Equal("app-3", AuthCenterEndpointHost.Ticket.LastRequest.AppId);
         Assert.Equal("st-3", AuthCenterEndpointHost.Ticket.LastRequest.State);
     }
 
@@ -619,7 +618,7 @@ public sealed class AuthCenterWebExtensionTests
         }
     }
 
-    // ═══════════════════ 配置绑定（RoutePrefix/端点开关可配性——DomainHost 单例禁多宿主黑盒） ═══════════════════
+    // ═══════════════════ 配置绑定（端点开关可配性——DomainHost 单例禁多宿主黑盒） ═══════════════════
 
     [Fact]
     public void ConfigBinding_EndpointOptions_BindsFromConfiguration()
@@ -676,7 +675,8 @@ public sealed class AuthCenterWebExtensionTests
         Assert.DoesNotContain(webProps, p => p.Name == nameof(AuthCenterOptions.EnabledAuthTypes));
         Assert.DoesNotContain(webProps, p => p.Name == nameof(AuthCenterOptions.LoginProtection));
 
-        // 领域 Options 不得含暴露面属性（RoutePrefix——防双源；V0.12.0 起过时，MapGenerated 组路径由 TKWF:Api:Modules 控制）
+        // 表现层/领域 Options 均不得再含已移除的 RoutePrefix（组路径由 TKWF:Api 控制——旧键无兼容残留）
+        Assert.DoesNotContain(webProps, p => p.Name == "RoutePrefix");
         var domainProps = typeof(AuthCenterOptions).GetProperties();
         Assert.DoesNotContain(domainProps, p => p.Name == "RoutePrefix");
     }

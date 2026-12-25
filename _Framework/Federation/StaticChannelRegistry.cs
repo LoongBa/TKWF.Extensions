@@ -17,7 +17,7 @@ namespace TKWF.Ext.Federation;
 /// <see cref="CompositeChannelRegistry"/> 暴露（组合语义单点预留——P1 内部仅本实现，P2 换 Db 注入零返工）。
 /// 归属 Federation 域（Oracle P2-4 凭证自持边界——不挤 AuthCenter IPlatformCredentialService）。</para>
 /// <para><b>默认选区语义（方案 §3.2 边界）</b>：<see cref="GetDefaultAsync"/> 选区"首个 IsDefault 标记
-/// → 无标记则 Channels 首项"——单实例向后兼容（现状 Channels[0] 行为）；多公众号场景不承诺业务合理默认
+/// → 无标记则 Channels 首项"——单实例默认选区；多公众号场景不承诺业务合理默认
 /// （装配层显式决策 channelId）。</para>
 /// </summary>
 public sealed class StaticChannelRegistry : IChannelRegistry
@@ -58,7 +58,7 @@ public sealed class StaticChannelRegistry : IChannelRegistry
 
     /// <inheritdoc />
     /// <remarks>先 Alias 精确匹配（<see cref="ChannelConfig.Alias"/> 非空才比，Ordinal）→ 未中回退 ChannelId
-    /// 匹配（alias 缺省 = ChannelId——存量零迁移）；key 空白 → null。</remarks>
+    /// 匹配（alias 缺省 = ChannelId）；key 空白 → null。</remarks>
     public Task<ChannelConfig?> GetByAliasOrIdAsync(string key, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(key))
@@ -77,7 +77,7 @@ public sealed class StaticChannelRegistry : IChannelRegistry
             }
         }
 
-        // 第二遍：未中 → ChannelId 匹配（兼容无 alias 通道 / alias=ChannelId 同名）
+        // 第二遍：未中 → ChannelId 匹配（无 alias 通道 / alias=ChannelId 同名）
         foreach (var source in _sources)
         {
             foreach (var cfg in source.GetChannels())
@@ -113,7 +113,7 @@ public sealed class StaticChannelRegistry : IChannelRegistry
     /// <inheritdoc />
     public Task<ChannelConfig?> GetDefaultAsync(CancellationToken ct = default)
     {
-        // 默认选区：显式声明 IsDefault 的通道优先；无声明则各平台来源首项（兼容单实例 Channels[0] 语义）
+        // 默认选区：显式声明 IsDefault 的通道优先；无声明则各平台来源首项
         foreach (var source in _sources)
         {
             foreach (var cfg in source.GetChannels())
@@ -142,6 +142,6 @@ public sealed class StaticChannelRegistry : IChannelRegistry
 /// </summary>
 public class FederationStaticChannelOptions
 {
-    /// <summary>默认通道选区策略（static=无 IsDefault 标记时取首项——现状兼容；<c>null</c> 同 static）。</summary>
+    /// <summary>默认通道选区策略（static=无 IsDefault 标记时取首项；<c>null</c> 同 static）。</summary>
     public string? DefaultSelection { get; set; } = "static";
 }

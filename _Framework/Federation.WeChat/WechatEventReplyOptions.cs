@@ -40,7 +40,7 @@ public class WechatEventReplyOptions
     /// ① <c>Channel.Extra["news_reply"]</c>（per-channel：静态投影 / DB 动态权威层）→
     /// ② 本全局默认 → ③ <see cref="EnableBuiltInTestTemplate"/> 内置测试卡片（开发期）→ ④ null（纯文本模式）。</para>
     /// <para>配置形态：<c>TKWF:Federation:WeChat:EventReply:DefaultNewsReplyTemplate</c> 段——
-    /// 同 <see cref="NewsReplyTemplateV2"/> JSON 结构（enabled/articles/title/...，snake_case 绑定）。</para>
+    /// 同 <see cref="NewsReplyTemplateV2"/> JSON 结构（enabled/articles/ttl_seconds，snake_case 绑定；articles 必填）。</para>
     /// </summary>
     public NewsReplyTemplateV2? DefaultNewsReplyTemplate { get; set; }
 

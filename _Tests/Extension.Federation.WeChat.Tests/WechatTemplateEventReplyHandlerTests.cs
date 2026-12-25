@@ -108,7 +108,20 @@ public class WechatTemplateEventReplyHandlerTests : WeChatChannelTestHost
         Assert.Null(reply);
     }
 
-    /// <summary>模板驱动：模板损坏（非法 JSON）→ null（ReadNewsTemplate JsonException 容错——不拦截）。</summary>
+    /// <summary>模板驱动：无 articles 的单图旧形态 → null（无单图文字段回退）。</summary>
+    [Fact]
+    public async Task Template_LegacySingleImageWithoutArticles_ReturnsNull()
+    {
+        using var _ = this;
+        var (_, user) = BindTestScope();
+        var handler = user.Use<WechatTemplateEventReplyHandler>();
+
+        var reply = await handler.HandleAsync(TemplateEvent("wx-legacy-single"), CancellationToken.None);
+
+        Assert.Null(reply);
+    }
+
+    /// <summary>模板驱动：模板损坏（非法 JSON）→ null（ReadMultiNewsTemplate JsonException 容错——不拦截）。</summary>
     [Fact]
     public async Task Template_CorruptJson_ReturnsNull()
     {
@@ -255,8 +268,9 @@ public class WechatTemplateEventReplyHandlerTests : WeChatChannelTestHost
         using var _ = this;
         var (_, user) = BindTestScope(services =>
             services.Configure<WechatEventReplyOptions>(o => o.DefaultNewsReplyTemplate = new NewsReplyTemplateV2(
-                Enabled: true, Articles: null, Title: "全局默认 {uid}", Description: "global",
-                Link: "https://global.example.com/x", PicUrl: null, TtlSeconds: null)));
+                Enabled: true,
+                Articles: [new NewsReplyArticle("全局默认 {uid}", "global", "https://global.example.com/x", null)],
+                TtlSeconds: null)));
         var handler = user.Use<WechatTemplateEventReplyHandler>();
 
         var reply = await handler.HandleAsync(
@@ -508,10 +522,10 @@ public class WechatTemplateEventReplyHandlerTests : WeChatChannelTestHost
         Assert.Contains("&ticket=ticket-raw-wx-ticket-both", reply.Content);
     }
 
-    /// <summary>仅 <c>{ticket}</c>（存量业务模板）→ 产出 URL 与 Fake IssueTicketAsync.Url 值一致
+    /// <summary>仅 <c>{ticket}</c> → 产出 URL 与 Fake IssueTicketAsync.Url 值一致
     /// （内部核心回归——wx-template link 由 {ticket} 替换为完整 URL 而非裸票）。</summary>
     [Fact]
-    public async Task Template_LegacyTicket_SameAsBuildTicketUrl()
+    public async Task Template_TicketPlaceholder_ResolvesFullUrl()
     {
         var recorded = new RecordingLoginEntryService();
         using var _ = this;
@@ -522,7 +536,7 @@ public class WechatTemplateEventReplyHandlerTests : WeChatChannelTestHost
         var reply = await handler.HandleAsync(TemplateEvent("wx-template"), CancellationToken.None);
 
         Assert.NotNull(reply);
-        Assert.Equal(1, recorded.IssueTicketCallCount);   // 存量 {ticket} 仍一次一票
+        Assert.Equal(1, recorded.IssueTicketCallCount);   // {ticket} 单占位符仍一次一票
         // wx-template link: https://sso.example.com/login?ticket={ticket} → {ticket} 替换为完整 URL（非裸票）
         Assert.Contains("https://sso.example.com/login?ticket=https://ticket.example.com/t?ch=wx-template", reply!.Content);
         Assert.DoesNotContain("ticket_value", reply.Content);
@@ -674,7 +688,7 @@ public class WechatTemplateEventReplyHandlerTests : WeChatChannelTestHost
                 Extra = new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
                     ["news_reply"] =
-                        """{"title":"欢迎 {uid}，openid={openid} 通道={channel_id}","description":"平台={channel_type} 保留ticket={ticket}","link":"https://sso.example.com/login?ticket={ticket}","pic_url":"https://img.example.com/cover.png","ttl_seconds":300,"enabled":true}""",
+                        """{"enabled":true,"articles":[{"title":"欢迎 {uid}，openid={openid} 通道={channel_id}","description":"平台={channel_type} 保留ticket={ticket}","link":"https://sso.example.com/login?ticket={ticket}","pic_url":"https://img.example.com/cover.png"}],"ttl_seconds":300}""",
                 },
             },
             new()
@@ -695,7 +709,7 @@ public class WechatTemplateEventReplyHandlerTests : WeChatChannelTestHost
                 Extra = new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
                     ["news_reply"] =
-                        """{"title":"禁用模板","description":"disabled","link":"https://example.com/x","enabled":false}""",
+                        """{"enabled":false,"articles":[{"title":"禁用模板","description":"disabled","link":"https://example.com/x"}]}""",
                 },
             },
             new()
@@ -706,7 +720,7 @@ public class WechatTemplateEventReplyHandlerTests : WeChatChannelTestHost
                 Extra = new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
                     ["news_reply"] =
-                        """{"title":"无 Enabled 字段","description":"enabled 缺省 null","link":"https://example.com/x"}""",
+                        """{"articles":[{"title":"无 Enabled 字段","description":"enabled 缺省 null","link":"https://example.com/x"}]}""",
                 },
             },
             new()
@@ -717,6 +731,17 @@ public class WechatTemplateEventReplyHandlerTests : WeChatChannelTestHost
                 Extra = new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
                     ["news_reply"] = "{json 损坏",
+                },
+            },
+            new()
+            {
+                ChannelId = "wx-legacy-single",
+                PlatformType = "wechat",
+                IsEnabled = true,
+                Extra = new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    ["news_reply"] =
+                        """{"enabled":true,"title":"单图旧形态","description":"无 articles","link":"https://example.com/x","pic_url":"https://img.example.com/x.png"}""",
                 },
             },
             new()
@@ -749,7 +774,7 @@ public class WechatTemplateEventReplyHandlerTests : WeChatChannelTestHost
                 Extra = new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
                     ["news_reply"] =
-                        """{"title":"裸票注入 {ticket_value}","description":"业务直写落地链路","link":"https://m.loongba.cn/m/yibalian/auth?ticket={ticket_value}","pic_url":"","ttl_seconds":300,"enabled":true}""",
+                        """{"enabled":true,"articles":[{"title":"裸票注入 {ticket_value}","description":"业务直写落地链路","link":"https://m.loongba.cn/m/yibalian/auth?ticket={ticket_value}","pic_url":""}],"ttl_seconds":300}""",
                 },
             },
             new()
@@ -760,7 +785,7 @@ public class WechatTemplateEventReplyHandlerTests : WeChatChannelTestHost
                 Extra = new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
                     ["news_reply"] =
-                        """{"title":"双占位符 {ticket_value}","description":"并存不置空","link":"https://m.loongba.cn/m/yibalian/auth?ticket={ticket_value}&u={ticket}","pic_url":"","ttl_seconds":300,"enabled":true}""",
+                        """{"enabled":true,"articles":[{"title":"双占位符 {ticket_value}","description":"并存不置空","link":"https://m.loongba.cn/m/yibalian/auth?ticket={ticket_value}&u={ticket}","pic_url":""}],"ttl_seconds":300}""",
                 },
             },
         };

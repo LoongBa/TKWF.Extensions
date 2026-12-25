@@ -256,7 +256,7 @@ internal static class AuthCenterEndpointHost
         {
             Invoked = true;
             LastTicket = request.Ticket;
-            LastChannelId = request.EffectiveChannelId;
+            LastChannelId = request.ChannelId;
             if (Throw is not null) throw Throw;
             if (GuardExceptionMessage is not null)
                 throw new ServiceNotConfiguredException("ticket-service", GuardExceptionMessage) { ErrorCode = "TICKET_SERVICE_NOT_CONFIGURED" };
@@ -332,7 +332,7 @@ internal static class AuthCenterEndpointHost
         public Task<TokenResponse> RefreshTokenAsync(RefreshRequest request, CancellationToken ct = default)
         {
             RefreshInvoked = true;
-            LastRefreshToken = request.EffectiveRefreshToken;
+            LastRefreshToken = request.RefreshToken;
             return Task.FromResult(new TokenResponse("at-2", "rt-2", "Bearer", 7200));
         }
 

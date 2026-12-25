@@ -74,7 +74,7 @@ public sealed record WechatEventContext(
     /// MediaId/Scale/Label/Title/Description/Url/群发统计）——CDATA 感知（XElement.Value 自动解包），
     /// 缺节点容错返回 null，非法 XML 抛 <see cref="InvalidOperationException"/>（对齐
     /// <see cref="WeChatEventCrypto"/> 形态）。</para>
-    /// <para><b>容错</b>：<c>__decrypted_xml</c> 缺失 → 未富化字段全 null（不抛——兼容未解密场景）。</para>
+    /// <para><b>容错</b>：<c>__decrypted_xml</c> 缺失 → 未富化字段全 null（不抛——事件属性载体场景）。</para>
     /// </summary>
     /// <param name="parameters">事件参数包（<see cref="ChannelInboundContext.Parameters"/>——装配层/编排层
     /// 构造 Dictionary 实例经 record 传入，通道/编排层原地富化）。</param>
@@ -193,7 +193,7 @@ public sealed record WechatEventContext(
     /// 未富化字段 null（不猜字段）。语义层字段防御性覆盖——防 RawPayload 缺节时 XML 提取值为 null。</para>
     /// <para><b>字段映射（oracle6 C6 前缀键）</b>：<c>Attributes</c> 键为 <c>{platform}.{Name}</c> 前缀（<c>wechat.MsgType</c>/
     /// <c>wechat.Event</c>/<c>wechat.ToUserName</c>/<c>wechat.Content</c>——方案 §3.3 键清单）——<see cref="Parse"/> 读裸键，
-    /// 此处映射回 <c>msg_type</c>/<c>event</c>/<c>to_user_name</c>/<c>content</c>（兼容无前缀旧键——测试/存量）。</para>
+    /// 此处映射回 <c>msg_type</c>/<c>event</c>/<c>to_user_name</c>/<c>content</c>。</para>
     /// <para><b><c>Event</c> 取平台原始事件值</b>（<c>wechat.Event</c> 优先）——二级分发 <c>OnXxxAsync</c> 按
     /// <c>subscribe/unsubscribe/CLICK/SCAN</c> 等<b>原始值</b>匹配（方案 §8.2「MsgType/Event 映射不变」红线——
     /// <c>evt.EventType</c> 为归一契约值（<c>follow/unfollow</c>…），仅作 Attributes 缺失时降级兜底，不覆盖原始值）。</para>
@@ -208,10 +208,9 @@ public sealed record WechatEventContext(
 
         var attrs = evt.Attributes;
         var msgType = attrs is not null
-            ? (attrs.TryGetValue("wechat.MsgType", out var wechatMsgType) && wechatMsgType is not null
+            && attrs.TryGetValue("wechat.MsgType", out var wechatMsgType)
                 ? wechatMsgType
-                : attrs.TryGetValue("msg_type", out var legacyMsgType) ? legacyMsgType : null)
-            : null;
+                : null;
         var hasRawPayload = !string.IsNullOrWhiteSpace(evt.RawPayload);
 
         if (!hasRawPayload && string.IsNullOrWhiteSpace(msgType))
@@ -219,10 +218,9 @@ public sealed record WechatEventContext(
 
         // 平台原始事件值（wechat.Event 优先——二级分发按原始值匹配；evt.EventType 为归一契约值，仅降级兜底）
         var rawEvent = attrs is not null
-            ? (attrs.TryGetValue("wechat.Event", out var wechatEvent) && wechatEvent is not null
+            && attrs.TryGetValue("wechat.Event", out var wechatEvent)
                 ? wechatEvent
-                : attrs.TryGetValue("event", out var legacyEvent) ? legacyEvent : null)
-            : null;
+                : null;
 
         var parameters = new Dictionary<string, string?>
         {

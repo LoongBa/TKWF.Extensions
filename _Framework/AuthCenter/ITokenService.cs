@@ -27,7 +27,7 @@ public interface ITokenService : IDomainService
 
     /// <summary>刷新令牌 rotation——SHA256 查旧 → TokenVersion 校验 → 置 revoked → 签发新对；重用已撤销 → 全撤销 + Warning。
     /// 失败抛 <see cref="TKW.Framework.Domain.Exceptions.DomainException"/>（400，消息 = 原语义码如 REFRESH_NOT_FOUND/REFRESH_EXPIRED/ACCOUNT_FROZEN）。
-    /// <paramref name="request"/>：<c>{refresh_token|refreshToken}</c>（body 绑定——双收别名保留）。</summary>
+    /// <paramref name="request"/>：<c>{"refresh_token":"..."}</c>（body 绑定——单一 snake_case 契约键）。</summary>
     /// <remarks>匿名面声明：Refresh 自携带凭据（EduPlatform 转达 E1）。</remarks>
     [AllowAnonymousFlag]
     Task<TokenResponse> RefreshTokenAsync(RefreshRequest request, CancellationToken ct = default);

@@ -24,8 +24,7 @@ namespace TKWF.Federation.WeChat;
 /// <c>{ticket}</c> 经签票替换为免登链接（完整 URL）；<b>需求 B（2026-11-05）新增 <c>{ticket_value}</c> 占位符</b>
 /// ——替换为<b>裸票据串</b>（落地 URL 由消费方图文模板自拼）；双占位符并存 = 合法场景（一次签票同票双形态，
 /// 不置空任何一方）。</para>
-/// <para><b>多图文升级（V0.4.1，方案 WeChatOperations §3.2.3）</b>：<c>articles</c> 数组优先（多图文 1..8 篇，
-/// 占位符替换逐篇应用），缺省回退单图文字段（title/description/link/pic_url——存量兼容零破坏）。</para>
+/// <para><b>多图文</b>：<c>articles</c> 数组（1..8 篇，占位符替换逐篇应用；必填，无单图文字段回退）。</para>
 /// <para><b>免登链接基址解析链（BuildTicketUrlAsync 内，三级）</b>：
 /// <c>FederationLoginEntryOptions.ChannelBaseUrls[channelId]</c> → <c>FederationEventReplyOptions.TestTicketEndpointBaseUrl</c>
 /// → <c>ctx.BaseUrl</c>（装配层请求 Host 注入 <c>scheme://host</c>——本站点落地，零配置直觉）；
@@ -61,8 +60,8 @@ public class WechatTemplateEventReplyHandler : WechatEventReplyHandlerBase
     /// <para><b>模板缺失/损坏 → null</b>（Oracle P0-2）；<c>Enabled ≠ true</c> → null
     /// （不回复不拦截——业务 handler 正常流转）；<c>Channel</c> 未富化（registry 查不到）→ <c>Channel.Extra</c> 为
     /// null → 模板读取 null → 不回复。</para>
-    /// <para><b>多图文（V0.4.1）</b>：<see cref="ReadMultiNewsTemplate"/> <c>articles</c> 数组优先（1..8 篇，
-    /// 占位符替换逐篇应用），缺省回退单图文字段（存量兼容）；<b>I2-8 / 需求 B {ticket} 支持</b>——模板含
+    /// <para><b>多图文</b>：<see cref="ReadMultiNewsTemplate"/> 读 <c>articles</c> 数组（1..8 篇，
+    /// 占位符替换逐篇应用）；<b>I2-8 / 需求 B {ticket} 支持</b>——模板含
     /// <c>{ticket}</c>（完整 URL）/ <c>{ticket_value}</c>（裸票）时经 <see cref="WechatEventReplyHandlerBase.ResolveTicketAsync"/>
     /// 签免登票据（<c>TtlSeconds</c> 模板 TTL 优先——需求 B 起返回 <see cref="TicketIssueResult"/> 双值，
     /// 两占位符同票同源，<b>双占位符并存不置空</b>）。</para>
@@ -75,7 +74,7 @@ public class WechatTemplateEventReplyHandler : WechatEventReplyHandlerBase
         var template = ReadMultiNewsTemplate(ctx.Channel?.Extra)
             ?? _replyOptions?.Value.DefaultNewsReplyTemplate
             ?? (_replyOptions?.Value.EnableBuiltInTestTemplate == true ? BuiltInTestTemplate : null);
-        if (template is null or { Enabled: not true })
+        if (template is null or { Enabled: not true } || template.Articles is not { Count: > 0 })
             return null;
 
         // v0.7.0 uid 绑定门（RequireUidForTicket=true 且编排层未富化 uid → 不回复——
@@ -117,20 +116,20 @@ public class WechatTemplateEventReplyHandler : WechatEventReplyHandlerBase
     /// link 含 <c>{ticket}</c> 签票占位、pic_url 空 = 图片不存在）。</summary>
     private static readonly NewsReplyTemplateV2 BuiltInTestTemplate = new(
         Enabled: true,
-        Articles: null,
-        Title: "链路测试·{text}",
-        Description: "点击验证完整回复链路（{text}）",
-        Link: "{ticket}",
-        PicUrl: null,
+        Articles:
+        [
+            new NewsReplyArticle(
+                Title: "链路测试·{text}",
+                Description: "点击验证完整回复链路（{text}）",
+                Link: "{ticket}",
+                PicUrl: null),
+        ],
         TtlSeconds: null);
 
     /// <summary>
     /// 多图文模板读取（<c>Channel.Extra["news_reply"]</c> JSON——<see cref="NewsReplyTemplateV2"/>；
     /// <b>缺失/损坏 → null</b>，Oracle P0-2 统一语义——不回退内置模板、不拦截业务 handler；
     /// <c>enabled=false</c> 由调用方判定）。
-    /// <para>⚠️ 平台基类 <see cref="WechatEventReplyHandlerBase.ReadNewsTemplate"/>（单图文
-    /// <see cref="WechatEventReplyHandlerBase.NewsReplyTemplate"/>）V0.4.0 既有不动——本 handler V0.4.1
-    /// 升级走自有解析（<c>articles</c> 数组优先 + 单图文兼容回退）。</para>
     /// </summary>
     private static NewsReplyTemplateV2? ReadMultiNewsTemplate(IReadOnlyDictionary<string, string?>? extra)
     {
@@ -147,8 +146,8 @@ public class WechatTemplateEventReplyHandler : WechatEventReplyHandlerBase
     }
 
     /// <summary>
-    /// 图文条目构建——<see cref="NewsReplyTemplateV2.Articles"/> 数组优先（多图文，微信上限 8 篇——
-    /// <c>Take(8)</c> 钳制；空数组视同缺省回退）；缺省回退单图文字段（Title/Description/Link/PicUrl——存量兼容）。
+    /// 图文条目构建——<see cref="NewsReplyTemplateV2.Articles"/> 数组（多图文，微信上限 8 篇——
+    /// <c>Take(8)</c> 钳制；调用方已校验非空）。
     /// 占位符替换逐篇应用（需求 B 6 参重载：<c>{ticket}</c> → <paramref name="ticketUrl"/>（完整 URL）、
     /// <c>{ticket_value}</c> → <paramref name="ticketValue"/>（裸票，同票双形态）；可空 → 空串替换；
     /// Q1 类型可区分（v0.16.0）：新增 <c>{msg_type}</c>/<c>{event}</c> 占位符 + 合并占位符 <c>{type}</c>（按 MsgType 分流——事件消息显示 Event（CLICK/VIEW 等），普通消息显示 MsgType（text/image 等））——内置"链路测试"卡片标题可体现触发源（如 <c>链路测试·CLICK</c>/<c>链路测试·text</c>），业务模板同受益）。
@@ -173,26 +172,13 @@ public class WechatTemplateEventReplyHandler : WechatEventReplyHandlerBase
                 .Replace("{text}", userText);
         }
 
-        if (template.Articles is { Count: > 0 })
-        {
-            return template.Articles
-                .Take(8)
-                .Select(a => new EventReplyNewsArticle(
-                    Render(a.Title),
-                    Render(a.Description),
-                    Render(a.Link),
-                    a.PicUrl))
-                .ToList();
-        }
-
-        // 单图文兼容回退（缺 articles 字段 / 空数组 → title/description/link/pic_url 单图文字段）
-        return
-        [
-            new EventReplyNewsArticle(
-                Render(template.Title),
-                Render(template.Description),
-                Render(template.Link),
-                template.PicUrl),
-        ];
+        return template.Articles!
+            .Take(8)
+            .Select(a => new EventReplyNewsArticle(
+                Render(a.Title),
+                Render(a.Description),
+                Render(a.Link),
+                a.PicUrl))
+            .ToList();
     }
 }

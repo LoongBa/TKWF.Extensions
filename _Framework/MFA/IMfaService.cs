@@ -67,7 +67,5 @@ public sealed record MfaEnrollResult(string Method, string EnrollToken, string? 
 /// <summary>绑定上下文——TOTP：Issuer/DisplayName 进 provisioning URI；SMS：Phone 绑定。</summary>
 public sealed record MfaEnrollContext(string? Phone = null, string? Issuer = null, string? DisplayName = null);
 
-/// <summary>挑战上下文（历史槽位——<c>Phone</c> 已废弃：挑战目标手机恒为绑定手机，勿再传入；换号走 Disable+Enroll）。</summary>
-public sealed record MfaChallengeContext(
-    [property: Obsolete("挑战目标手机恒为绑定手机——context.Phone 被忽略；换号走 Disable+Enroll")] string? Phone = null,
-    string? DeviceInfo = null);
+/// <summary>挑战上下文（<c>DeviceInfo</c> 为唯一可选挑战上下文；挑战目标手机恒为绑定手机，换号走 Disable+Enroll）。</summary>
+public sealed record MfaChallengeContext(string? DeviceInfo = null);

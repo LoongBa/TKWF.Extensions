@@ -21,8 +21,7 @@ namespace TKWF.Ext.WeChatChannels;
 ///     <see cref="IWeChatChannelCatalogReader"/>（实现 <see cref="WeChatChannelCatalogReader"/>——非 wire，E1）→
 ///     接口可构造守卫工厂 + 实现类 throw-factory；消费方统一经 <c>User.Use&lt;接口&gt;()</c> 解析。</item>
 /// <item><b>E4 密钥管理</b>——keyed <see cref="ISymmetricKeyProvider"/>（键
-///     <see cref="SymmetricKeyProviderKeys.WeChatChannels"/>——过渡常量，主框架
-///     <c>SymmetricKeyProviderKeys.WeChatChannels</c> 并入后切换；FileSymmetricKeyProvider 构造即加载：
+///     <see cref="SymmetricKeyProviderKeys.WeChatChannels"/>——主框架常量，FileSymmetricKeyProvider 构造即加载：
 ///     生产缺密钥 fail-fast / 开发随机兜底）——ChannelConfigService（加密落库）/ DbWeChatCredentialResolver
 ///     （解密出站）/ WeChatChannelRegistrySource（投影解密）ctor 经 [FromKeyedServices] 注入；
 ///     <b>运营扩展网关经同一键消费本 provider（O4——跨扩展同一信任域，本扩展须先注册）</b>。</item>

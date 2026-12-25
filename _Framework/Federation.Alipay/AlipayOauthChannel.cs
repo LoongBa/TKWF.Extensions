@@ -19,7 +19,7 @@ namespace TKWF.Federation.Alipay;
 /// 三授权形态（跳转/扫码/H5 JSAPI）在端点处全部收敛到回调 code）→ 授权回调带 auth_code →
 /// 本通道 <see cref="AuthenticateAsync"/> 经 <see cref="AlipayApiClient"/> auth_code→user_id（RSA2 双向签名换取链，
 /// 用户级 token 不缓存——对齐 QQ P1-5）→ 返回 <see cref="SsoChannelAuthResult"/>（ExternalUserId=user_id，
-/// **应用维度唯一稳定映射键——open_id 灰度过渡兼容，N4 §二**），归一 <c>(channel_id, user_id) → uid</c>
+/// **应用维度唯一稳定映射键，N4 §二**），归一 <c>(channel_id, user_id) → uid</c>
 /// （编排层/装配层）。AuthLevel=2。</para>
 /// <para><b>多通道联邦（v0.3.0 选区机制，Oracle M1/M2/M8）</b>：ctor 收 <see cref="ChannelConfig"/>
 /// （<c>ISsoChannelFactory</c> 预取传入——POCO 非域服务规避 DI004 与 DomainHost 依赖）；凭证
@@ -61,15 +61,11 @@ public sealed class AlipayOauthChannel : DomainServiceBase, ISsoChannel
             return new SsoChannelAuthResult(false, null, "CHANNEL_DISABLED", 0);
 
         // 回调参数：支付宝仅保证 auth_code/app_id/scope 有效（回跳参数本身无签名——N4 §3.2 安全重心在签名换取链 + state）。
-        // auth_code 语义映射为统一 "code" 键（对齐 QQ "code" 先例）：主要路径 = 装配层归一（HandleOAuthCallback
-        // 把 auth_code 复制进 code 键——QQ-1/AL-1 P0 闭环）；本通道再 code ?? auth_code 双键兼容作防御兜底
-        // （零装配直调/装配层归一缺失场景仍可用；双键并存时 code 优先——TryGetValue 短路顺序）。
+        // 装配层归一已把 auth_code 映射为统一 "code" 键（对齐 QQ 先例），通道只认 "code"——不接受其他键名（无别名兜底）。
         if (context.Parameters is null)
             return new SsoChannelAuthResult(false, null, "ALIPAY_CODE_REQUIRED", 0);
 
-        if (!context.Parameters.TryGetValue("code", out var code))
-            context.Parameters.TryGetValue("auth_code", out code);
-        if (string.IsNullOrWhiteSpace(code))
+        if (!context.Parameters.TryGetValue("code", out var code) || string.IsNullOrWhiteSpace(code))
             return new SsoChannelAuthResult(false, null, "ALIPAY_CODE_REQUIRED", 0);
 
         try
@@ -82,7 +78,7 @@ public sealed class AlipayOauthChannel : DomainServiceBase, ISsoChannel
                 return new SsoChannelAuthResult(false, null, "ALIPAY_REDIRECT_URI_REQUIRED", 0);
 
             // 支付宝换取链（RSA2 双向签名，一次性，用户级 token 不缓存 P1-5）：auth_code→access_token
-            // ExternalUserId = user_id（应用维度唯一稳定映射键——open_id 灰度过渡兼容，N4 §二）
+            // ExternalUserId = user_id（应用维度唯一稳定映射键，N4 §二）
             var token = await _api.GetAccessTokenAsync(_channel.AppId!, code, ct);
             return new SsoChannelAuthResult(true, token.UserId, null, 2);  // AuthLevel=2 平台便捷
         }

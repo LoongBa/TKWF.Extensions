@@ -22,7 +22,7 @@ public interface IOAuthTicketService : IDomainService
     /// <summary>换取——校验 TTL/单次/state/verifier/app_id/redirect_uri → 签发 JWT 对 → <see cref="TokenResponse"/>；
     /// 失败抛 <see cref="TKW.Framework.Domain.Exceptions.DomainException"/>（400，错误码见 OAuthTicketErrorCodes——业务失败
     /// 不再抛 AuthenticationException 以免误映射 401）。
-    /// <paramref name="request"/>：<c>{ticket, code_verifier?, app_id, state?}</c>（body 绑定——双收别名保留）。</summary>
+    /// <paramref name="request"/>：<c>{ticket, code_verifier?, app_id, state?}</c>（单一 snake_case wire 键）。</summary>
     /// <remarks>匿名面声明：票换令牌为无会话入口（EduPlatform 转达 E1）。</remarks>
     [AllowAnonymousFlag]
     Task<TokenResponse> ExchangeAsync(TicketExchangeRequest request, CancellationToken ct = default);

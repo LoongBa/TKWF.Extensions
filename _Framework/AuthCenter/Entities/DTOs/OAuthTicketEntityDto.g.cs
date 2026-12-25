@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: b7acecee8dcf571fef2fbd562c9e7fc49b8b6cfde3907fb4e15640255ae53b4c]
 // 模型: OAuthTicketEntity (TKWF.Ext.AuthCenter.OAuthTicketEntity)
-// 生成时间: 2026-12-24 22:36:09
+// 生成时间: 2026-12-25 08:33:26
 // </auto-generated>
 #nullable enable
 using System;
@@ -50,7 +50,7 @@ public partial record OAuthTicketEntityDto : IDomainDto<OAuthTicketEntity>
     public DateTime? ConsumedAt { get; init; }
     /// <summary> 创建时间（UTC）。 </summary>
     public DateTime CreateTime { get; init; }
-    /// <summary> 原始认证方式归因（AC-10 V0.13.1——签发方落票：口令兑换/redeem 等显式传值；     null = 存量票未携带，换发回退 sms——审计归因保留，refresh 链自动继承）。 </summary>
+    /// <summary> 原始认证方式归因（AC-10 V0.13.1——签发方落票必填；缺失/空白记录换发时 fail-loud，     不回退默认登录方式；审计归因保留，refresh 链自动继承）。 </summary>
     public string? AuthType { get; init; }
     #endregion
 

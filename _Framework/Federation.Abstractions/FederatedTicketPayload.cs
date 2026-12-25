@@ -84,7 +84,7 @@ public static class FederatedTicketPayloadExtensions
     public const string IsTestKey = "is_test";
 
     /// <summary>
-    /// 通道形态 → 默认协议类型回退映射（仅兼容旧票/未双写场景——协议类型值缺省时按形态推断）。
+    /// 通道形态 → 默认协议类型回退映射（协议类型值缺省时按形态推断）。
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> ProtocolTypeFallback =
         new Dictionary<string, string>(StringComparer.Ordinal)

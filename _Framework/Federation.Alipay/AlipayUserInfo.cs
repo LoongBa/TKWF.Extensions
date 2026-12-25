@@ -8,7 +8,7 @@ namespace TKWF.Federation.Alipay;
 /// <see cref="AlipayChannelConfig.EnableMobile"/> 可选增强开关，N4 §3.4）；scope=auth_base 调用本接口必报
 /// <c>aop.invalid-auth-token</c>（仅身份场景不调此接口——单独调用方负责 scope=auth_user 保证）。</para>
 /// </summary>
-/// <param name="UserId">user_id（应用维度唯一——external_uid 稳定映射键，N4 §二；open_id 灰度过渡兼容）。</param>
+/// <param name="UserId">user_id（应用维度唯一——external_uid 稳定映射键，N4 §二）。</param>
 /// <param name="OpenId">open_id（启用 openid 配置后返回，否则 null）。</param>
 /// <param name="Nickname">昵称（snake_case <c>nick_name</c> 映射）。</param>
 /// <param name="Avatar">头像 URL。</param>

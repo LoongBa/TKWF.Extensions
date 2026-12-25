@@ -104,7 +104,7 @@ internal static class TotpGenerator
         return otp.ToString("D" + digits);
     }
 
-    /// <summary>时窗验证（委托 <see cref="TryValidateWithStep"/>——签名不变兼容；命中返回 true，丢弃匹配步）。</summary>
+    /// <summary>时窗验证（委托 <see cref="TryValidateWithStep"/>——签名保持不变；命中返回 true，丢弃匹配步）。</summary>
     public static bool Validate(string code, string base32Secret, long unixSeconds, int timeStepSeconds, int digits, int skewWindows)
         => TryValidateWithStep(code, base32Secret, unixSeconds, timeStepSeconds, digits, skewWindows, out _);
 

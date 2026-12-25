@@ -17,7 +17,7 @@ public sealed class OidcPlatformConfig
     public string ChannelId { get; set; } = "";
 
     /// <summary>
-    /// 通道对外别名（方案 §3.7 双键——可空，缺省 null = 对外用 <see cref="ChannelId"/>，存量零迁移）。
+    /// 通道对外别名（可空，缺省 null = 对外用 <see cref="ChannelId"/>）。
     /// <para>语义：alias = 对外名（URL 路径段 /{prefix}/{platformId}/oauth/{alias}/callback / 展示 / 客户端入参），与内部
     /// <see cref="ChannelId"/> 一一对应；可读直观 + 保护内部持久化键。解析统一经
     /// <c>IChannelRegistry.GetByAliasOrIdAsync</c>（先 alias → 再 ChannelId）。</para>
@@ -66,12 +66,4 @@ public sealed class OidcPlatformConfig
 
     /// <summary>private_key_jwt 认证（企业场景证书认证；null = 用 ClientSecret post 认证）。</summary>
     public string? ClientAssertionSigningKeyPath { get; set; }
-
-    /// <summary>
-    /// 【兼容占位·已废弃】是否默认拉取 userinfo（历史死配置——代码审核 2026-11-23 确认零消费，
-    /// 拉不拉取由调用方决定）。
-    /// <para>仅为让既有消费者源码继续编译而保留；读写均无任何行为影响（no-op），新代码禁止使用。</para>
-    /// </summary>
-    [Obsolete("FetchUserInfo 已是死配置（无任何消费逻辑）；仅保留兼容旧消费者编译，请勿使用。")]
-    public bool FetchUserInfo { get; set; } = true;
 }

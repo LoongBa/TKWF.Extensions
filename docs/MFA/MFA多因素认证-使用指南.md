@@ -160,7 +160,7 @@ var enroll = await mfa.EnrollAsync(userId, "sms", new MfaEnrollContext(Phone: ph
 var codes = await mfa.ConfirmEnrollAsync(userId, "sms", enroll.EnrollToken, smsCode);
 
 // 挑战：RequestChallengeAsync(userId, "sms") —— 自动发码（经消费方 IMfaSmsSender）
-//       ⚠️ 挑战手机恒为绑定手机——context.Phone 已废弃（传入被忽略）；换号走 Disable+Enroll（V0.3.0）
+//       ⚠️ 挑战手机恒为绑定手机——MfaChallengeContext 无 Phone 槽位；换号走 Disable+Enroll（V0.3.0）
 // 验证：VerifyChallengeAsync(userId, "sms", challenge.ChallengeId, smsCode)
 ```
 
@@ -223,7 +223,7 @@ await mfa.DisableAsync(userId, "totp");   // 级联删除：绑定 + 未消费�
   `EnrollAsync(userId, method, context)`   发起绑定——TOTP 返回 ProvisioningUri；SMS 存绑手机 + 发码；`wechat_code` 发确认码（不要求 context 字段）；已启用返回统一形态（防枚举）  
   `ConfirmEnrollAsync(userId, method, enrollToken, code)`   确认绑定（校验 EnrollToken 单次消费 + 一次码）→ 激活 + **首次生成恢复码返回**  
   `DisableAsync(userId, method)`   解绑（级联删挑战 + 恢复码）——门控关闭时 `wechat_code` 仍允许解绑  
-  `RequestChallengeAsync(userId, method, context?)`   发起挑战——TOTP 票据句柄 / SMS 发码落库 / `wechat_code` 6 位口令 SHA256 落库 + 经 sender 下发；未启用返回统一"已发起"（防枚举）；**SMS 挑战手机恒为绑定手机（context.Phone 已废弃忽略——换号走 Disable+Enroll）**  
+  `RequestChallengeAsync(userId, method, context?)`   发起挑战——TOTP 票据句柄 / SMS 发码落库 / `wechat_code` 6 位口令 SHA256 落库 + 经 sender 下发；未启用返回统一"已发起"（防枚举）；**SMS 挑战手机恒为绑定手机（MfaChallengeContext 无 Phone 槽位——换号走 Disable+Enroll）**  
   `VerifyChallengeAsync(userId, method, challengeId, code)`   验证挑战——TOTP 时窗 / SMS 与 `wechat_code` 落库比对；失败统一 false；门控校验先于频控  
   `GenerateRecoveryCodesAsync(userId)`   再生成恢复码（全量替换）  
   `VerifyRecoveryCodeAsync(userId, code)`   验证恢复码（SHA256 + 单次消费 + 频控）  
@@ -241,7 +241,7 @@ await mfa.DisableAsync(userId, "totp");   // 级联删除：绑定 + 未消费�
 - **多实例部署 ⚠️（Oracle C8）**：频控为**内存单实例**（验证尝试 + 短信发码 + 微信口令发码，`IRateLimitCheck` 默认 `MemoryRateLimitCheck`）——SMS/微信口令 MFA 多实例 = 5×N 条/小时/用户（计费/骚扰滥用），**须外部限流器（Redis 等）或单实例部署**；TOTP MFA 无此限制（不发码）。
 - **微信口令通道边界（V0.4.0）**：① 门控默认关闭——开启前必须已注册 `IMfaWeChatCodeSender`（否则发送时 503 语义 `MfaMockForbiddenException`）；② 已绑定后关闭门控 → `IsMfaEnabledAsync` 仍 true 但 `wechat_code` 不可验证（恢复路径 = 恢复码 / 换绑 / `DisableAsync("wechat_code")` 允许关闭后解绑）；③ 发送失败/取消清理孤儿挑战行用 `CancellationToken.None`（同型修正 `SmsMfaMethod`）；④ `MfaMockForbiddenException` 构造为 `(string message, Exception? innerException = null)`。
 - **TTL 内重发拒绝（理论 TOCTOU）⚠️**：活动挑战检查与建行非原子——单实例**极端并发**下两请求可同时通过检查、同时创建挑战双发 SMS（理论窗口）；`SmsMaxPerHour` 频控器提供二级防护（至多 5 条/小时/用户）；v0.2.0 拟加 DB 唯一约束无条件消除。
-- **换号路径（V0.3.0）⚠️**：SMS 绑定激活后 `phone` 不可变（`CanUpdate=false`）——挑战手机恒为绑定手机（`context.Phone` 已废弃并忽略，传入不生效）；换绑新手机走 **Disable + Enroll 重绑**（Disable 级联清绑定 + 未消费挑战 + 恢复码，重绑激活后恢复码重新生成）。
+- **换号路径（V0.3.0）⚠️**：SMS 绑定激活后 `phone` 不可变（`CanUpdate=false`）——挑战手机恒为绑定手机（`MfaChallengeContext` 无 Phone 槽位，挑战期不可指定手机）；换绑新手机走 **Disable + Enroll 重绑**（Disable 级联清绑定 + 未消费挑战 + 恢复码，重绑激活后恢复码重新生成）。
 - **密钥 fail-fast**：`SecretEncryptionKeyPath` 生产缺失 → 拒启动（对齐 Authentication 密钥策略）；密钥文件前 32 字节为 AES-GCM 密钥，**不进代码库**。
 - **加密边界（实施注记）**：TOTP secret 的 AES-GCM 加解密在**方法实现层**（`TotpMfaMethod` 注入 keyed `ISymmetricKeyProvider`——框架 TKW.Framework.Domain.KeyManagement v4.10.61，`SymmetricKeyProviderKeys.Mfa`，E4 V0.2.0）；密文落库、DB 无明文、生产缺密钥 fail-fast（`FileSymmetricKeyProvider` 自 `TKWF:Mfa:SecretEncryptionKeyPath` 派生密钥），与方案"DataService 边界"（Oracle C6 意图）安全语义等价。**解密异常语义**：格式非法（单段 blob 结构损坏）/认证失败（tag 不匹配）抛 `CryptographicException`（`AuthenticationTagMismatchException` 为其派生）；非法 base64 抛 `FormatException`。
 - **防枚举**：`VerifyChallengeAsync` 失败统一 `false`（不区分原因）；`RequestChallengeAsync` 对未启用用户返回统一"已发起"——日志层自行区分。
@@ -273,7 +273,7 @@ await mfa.DisableAsync(userId, "totp");   // 级联删除：绑定 + 未消费�
   解绑   级联删绑定 + 未消费挑战 + 恢复码  
   TOTP 同一步码重放（同窗新挑战）   拒绝——`last_used_totp_step` 记账（RFC 6238 §5.2）：同一步码只接受一次（V0.3.0）  
   pending 滞留重绑   替换语义——自动物理删 pending 再发起（不再 500）；**SMS：发码成功后 5min 内重绑被"验证码已发送"拦截（TTL 过后或发送未成功时替换生效）**（V0.3.0）  
-  SMS 挑战手机指定（context.Phone）   忽略——恒发绑定手机（`Phone` 已废弃 CS0618）；换号走 Disable+Enroll（V0.3.0）  
+  SMS 挑战手机指定（context.Phone）   不支持——恒发绑定手机（`MfaChallengeContext` 无 Phone 槽位）；换号走 Disable+Enroll（V0.3.0）  
   多实例 SMS 频控   ⚠️ 内存单实例——外部限流器或单实例部署  
 
 ## 8. 变更记录

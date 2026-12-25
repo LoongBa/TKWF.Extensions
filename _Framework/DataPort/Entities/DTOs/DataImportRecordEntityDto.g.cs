@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: 5108896dfa12fa6da6828873ce23070b7e371eff5dbf10a6bf89f74bfcd277b1]
 // 模型: DataImportRecordEntity (TKWF.Ext.DataPort.DataImportRecordEntity)
-// 生成时间: 2026-12-24 22:36:21
+// 生成时间: 2026-12-25 08:23:09
 // </auto-generated>
 #nullable enable
 using System;
@@ -56,7 +56,7 @@ public partial record DataImportRecordEntityDto : IDomainDto<DataImportRecordEnt
     public DateTime CreateTime { get; init; }
     /// <summary> 更新时间（UTC）——由任务服务显式赋值（SQLite Provider 类型映射缺 DateTimeOffset，时间列统一用 DateTime）。 </summary>
     public DateTime UpdateTime { get; init; }
-    /// <summary> 失败批次索引集合（JSON 数字数组字符串，如 "[0,2]"；PartiallySucceeded 时落库，重导判定重放集合；null 表示兼容旧记录按全量重导）。 </summary>
+    /// <summary> 失败批次索引集合（JSON 非空数字数组字符串，如 "[0,2]"；PartiallySucceeded 时必填落库，重导判定重放集合；缺失/非法时重导 fail-loud）。 </summary>
     public string? FailedBatchIndexes { get; init; }
     /// <summary> 首跑批次大小（重放时校验一致性，P0-2 ①——防重导传不同 BatchSize 致批次索引错位写错行）。 </summary>
     public int? BatchSize { get; init; }

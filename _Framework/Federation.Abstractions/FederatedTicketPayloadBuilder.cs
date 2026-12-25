@@ -17,7 +17,7 @@ namespace TKWF.Ext.Federation;
 public static class FederatedTicketPayloadBuilder
 {
     /// <summary>
-    /// 协议通道类型 → 默认通道形态回退映射（仅当通道配置未存 ChannelForm（存量）时使用——形态推断口径，
+    /// 协议通道类型 → 默认通道形态回退映射（通道配置未存 ChannelForm 时使用——形态推断口径，
     /// 与 <see cref="FederatedTicketPayloadExtensions.ProtocolTypeFallback"/> 成对互逆，测试锁定）。
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> ChannelFormFallback =
@@ -72,7 +72,7 @@ public static class FederatedTicketPayloadBuilder
             channelAlias = resolvedAlias ?? channelAlias;
         }
 
-        // 形态回退（存量通道未配 ChannelForm → 协议类型映射；未映射 → AssertLegal 将拦截）
+        // 形态回退（未配 ChannelForm → 协议类型映射；未映射 → AssertLegal 将拦截）
         channelForm ??= ChannelFormFallback.TryGetValue(protocolChannelType, out var f) ? f : null;
         ChannelTypeRegistry.AssertLegal(provider, channelForm ?? string.Empty);
 

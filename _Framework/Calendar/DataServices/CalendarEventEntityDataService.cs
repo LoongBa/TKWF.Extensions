@@ -27,7 +27,7 @@ partial class CalendarEventEntityDataService(IDomainUser user, IEntityDAC<Calend
     /// <summary>单次事件范围查询（C1 分路：RecurrenceRule==null 且 StartUtc 重叠判定；按 StartUtc → Id 升序）。</summary>
     public Task<List<CalendarEventEntity>> GetSingleByRangeAsync(
         long? calendarId, DateTime? fromUtc, DateTime? toUtc, int skip, int take, CancellationToken ct = default)
-        => EntitySelectAsync(BuildSingleFilterPredicate(calendarId, fromUtc, toUtc), skip, take,
+        => EntitySelectAsync(BuildSingleFilterPredicate(calendarId, toUtc), skip, take,
             q => q.OrderBy(e => e.StartUtc).ThenBy(e => e.Id), ct);
 
     /// <summary>重复事件范围查询（C1 分路：RecurrenceRule!=null 且 RecurrenceEndUtc 预筛；不得混入 EndUtc&gt;from）。</summary>
@@ -54,11 +54,11 @@ partial class CalendarEventEntityDataService(IDomainUser user, IEntityDAC<Calend
 
     /// <summary>单次分支谓词（C1）：RecurrenceRule==null + CalendarId + StartUtc &lt; to。
     /// <para><b>EndUtc 重叠判定不下推（SQLite 参数/列墙钟语义在恰等边界不可靠——AllDay 次日 00:00 边界
-    /// 实测误含入）</b>：fromUtc 参数保留签名兼容，EndUtc &gt; from 判定移至 Manager 内存
+    /// 实测误含入）</b>：EndUtc &gt; from 判定移至 Manager 内存
     /// （Store 已规范化 UTC，精确比较）。SQL 下推仅 StartUtc &lt; to——永不漏事件（跨范围事件含入），
     /// 多取的边界行由 Manager 内存排除。</para></summary>
     private static Expression<Func<CalendarEventEntity, bool>> BuildSingleFilterPredicate(
-        long? calendarId, DateTime? fromUtc, DateTime? toUtc)
+        long? calendarId, DateTime? toUtc)
     {
         Expression<Func<CalendarEventEntity, bool>> predicate = e => e.RecurrenceRule == null;
         if (calendarId.HasValue)

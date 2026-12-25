@@ -88,7 +88,7 @@ namespace TKWF.Ext.DataPort
         [FreeSql.DataAnnotations.Column(Position = 15)]
         public DateTime UpdateTime { get; set; }
 
-        /// <summary>失败批次索引集合（JSON 数字数组字符串，如 "[0,2]"；PartiallySucceeded 时落库，重导判定重放集合；null 表示兼容旧记录按全量重导）。</summary>
+        /// <summary>失败批次索引集合（JSON 非空数字数组字符串，如 "[0,2]"；PartiallySucceeded 时必填落库，重导判定重放集合；缺失/非法时重导 fail-loud）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 16, IsNullable = true)]
         [MaxLength(512)]
         public string? FailedBatchIndexes { get; set; }

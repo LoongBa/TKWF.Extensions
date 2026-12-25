@@ -24,6 +24,6 @@ public interface ISsoLogin : IDomainService
     /// <summary>按 channelId 登录（指定通道——多实例精确选区）。</summary>
     Task<SsoChannelAuthResult> LoginAsync(string channelId, SsoChannelAuthContext context, CancellationToken ct = default);
 
-    /// <summary>默认通道登录（无前缀降级——单实例兼容）。</summary>
+    /// <summary>默认通道登录（无前缀路由的默认选区入口）。</summary>
     Task<SsoChannelAuthResult> LoginDefaultAsync(SsoChannelAuthContext context, CancellationToken ct = default);
 }

@@ -25,7 +25,7 @@
 ### 2. 关键设计
 
 - **命名避让（Oracle P1-1）**：扩展 Options 命名 `HealthCheckEndpointOptions`（非 HealthCheckOptions）——避开 ASP.NET Core 内置 `Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions` 类型名冲突；端点映射内部用内置 `HealthCheckOptions`（全限定）。
-- **响应输出（恒摘要）**：框架 `MapHealthCheckCore` 恒用摘要 writer 输出仅 `{"status":"..."}`——不泄露组件细节；`Detailed` **组件级输出已随方案 A（f8425d4）移除**（v0.3.0），Options 属性为死配置键（保留仅兼容，设置不再生效）。
+- **响应输出（恒摘要）**：框架 `MapHealthCheckCore` 恒用摘要 writer 输出仅 `{"status":"..."}`——不泄露组件细节；`Detailed` 组件级输出已随方案 A（f8425d4）移除（v0.3.0），Options 属性已删除（无配置兼容残留）。
 - **Options 可靠解析**：`HealthCheckWebExtension.ConfigureEndpoints` 优先 `IOptions<HealthCheckEndpointOptions>`（消费方经 ConfigureServices / SG1 [Options] 绑定 / AddOptions 任一注册路径），未注册时兜底 `IConfiguration` 直读 `TKWF:HealthCheck` 节，再兜底默认值。
 - **聚合语义**：消费方注册多个 `IHealthCheck` 后，扩展聚合全部检查项返回 OverallStatus（最差状态胜出：Unhealthy > Degraded > Healthy）；探针异常 → 该项 Unhealthy（不抛 500、不崩溃）；**多探针并行执行，各探针独立 scope 解析 DAC——并发安全**（P2-5）。
 - **`AllowCachingResponses = false`**：健康探测结果实时，不参与 HTTP 缓存。
@@ -108,7 +108,7 @@ e.Add<HealthCheckWebExtension>(x =>
 }
 ```
 
-> 注：`Detailed` 配置键已随 v0.3.0 删除（方案 A f8425d4）——框架恒摘要输出，配置不再生效。
+> 注：`Detailed` 配置键已随 v0.3.0 删除（方案 A f8425d4）——框架恒摘要输出，无此配置键。
 
 | 键 | 默认 | 说明 |
 |----|------|------|

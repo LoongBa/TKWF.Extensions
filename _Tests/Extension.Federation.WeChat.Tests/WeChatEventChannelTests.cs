@@ -69,23 +69,6 @@ public class WeChatEventChannelTests : WeChatChannelTestHost
     }
 
     [Fact]
-    public async Task AuthenticateAsync_SignatureAliasKey_Accepts()
-    {
-        // 兼容 "signature" 参数名（装配层可能透传该命名）
-        using var _ = this;
-        var channel = await Setup();
-        var (msgEncrypt, timestamp, nonce, signature) = BuildValidEvent();
-
-        var result = await channel.AuthenticateAsync(
-            WeChatTestHost.CreateContext(
-                ("signature", signature), ("timestamp", timestamp), ("nonce", nonce), ("msg_encrypt", msgEncrypt)),
-            CancellationToken.None);
-
-        Assert.True(result.Success);
-        Assert.Equal(TestOpenId, result.ExternalUserId);
-    }
-
-    [Fact]
     public async Task AuthenticateAsync_TamperedSignature_Rejected_WECHAT_SIGNATURE_INVALID()
     {
         using var _ = this;
@@ -600,23 +583,6 @@ public class WeChatEventChannelTests : WeChatChannelTestHost
         Assert.Equal(TestOpenId, result.ExternalUserId);
         Assert.Null(result.FailReason);
         Assert.Equal(2, result.AuthLevel);
-    }
-
-    /// <summary>明文模式 POST 推送 AuthenticateAsync：兼容 msg_signature 键承载 3 参签名值（装配层透传命名）。</summary>
-    [Fact]
-    public async Task AuthenticateAsync_PlainTextMode_MsgSignatureKey_Accepts()
-    {
-        using var _ = this;
-        var channel = await Setup();
-        var (timestamp, nonce, signature, rawBody) = BuildValidPlainTextPush();
-
-        var result = await channel.AuthenticateAsync(
-            WeChatTestHost.CreateContext(
-                ("msg_signature", signature), ("timestamp", timestamp), ("nonce", nonce), ("__raw", rawBody)),
-            CancellationToken.None);
-
-        Assert.True(result.Success);
-        Assert.Equal(TestOpenId, result.ExternalUserId);
     }
 
     /// <summary>明文模式 POST 推送 HandleEventAsync：3 参验签 + body 明文 XML → 解析为语义 ChannelEvent

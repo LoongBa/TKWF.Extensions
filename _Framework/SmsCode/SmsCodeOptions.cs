@@ -46,8 +46,7 @@ namespace TKWF.Ext.SmsCode
 
         /// <summary>场景注册表——scene → 策略（门禁开关 + 未来 per-scene 覆盖）。
         /// <para>v0.2.0（Phase 2c）：闭集扩展 login/register/bind/reset。Login 默认 RequiresCaptcha=true（M3 完成态，
-        /// 行为变化需消费方显式配置）；Register/Bind/Reset 默认 false（AuthCenter 旧端点无 captcha 参数兼容；
-        /// 消费方可显式收紧为 true 并要求传入 CaptchaToken）。</para></summary>
+        /// 行为变化需消费方显式配置）；Register/Bind/Reset 默认 false（消费方可显式收紧为 true 并要求传入 CaptchaToken）。</para></summary>
         public Dictionary<string, SmsScenePolicyOptions> Scenes { get; set; } = new()
         {
             [SmsScenes.Login] = new SmsScenePolicyOptions { RequiresCaptcha = true },

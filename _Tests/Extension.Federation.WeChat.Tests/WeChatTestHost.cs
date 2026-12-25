@@ -74,12 +74,26 @@ internal static class WeChatTestHost
     /// <see cref="WechatEventContext.FromChannelEvent"/> 重建数据源）。</summary>
     public static ChannelEventDispatch CreateEventDispatch(params (string Key, string? Value)[] parameters)
     {
-        var dict = new Dictionary<string, string?>(parameters.Select(p => new KeyValuePair<string, string?>(p.Key, p.Value)));
-        dict.TryGetValue("channel_id", out var channelId);
-        dict.TryGetValue("from_user_name", out var fromUserName);
-        dict.TryGetValue("external_user_id", out var externalUserId);
-        dict.TryGetValue("event", out var eventValue);
-        dict.TryGetValue("__decrypted_xml", out var rawXml);
+        // 测试入参可用短键（msg_type/event/...）——统一映射为生产 Attribute 前缀键（wechat.MsgType/wechat.Event/...）
+        var attrs = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var (key, value) in parameters)
+        {
+            var attrKey = key switch
+            {
+                "msg_type" => "wechat.MsgType",
+                "event" => "wechat.Event",
+                "to_user_name" => "wechat.ToUserName",
+                "content" => "wechat.Content",
+                "base_url" => "wechat.base_url",
+                _ => key,
+            };
+            attrs[attrKey] = value;
+        }
+        attrs.TryGetValue("channel_id", out var channelId);
+        attrs.TryGetValue("from_user_name", out var fromUserName);
+        attrs.TryGetValue("external_user_id", out var externalUserId);
+        attrs.TryGetValue("wechat.Event", out var eventValue);
+        attrs.TryGetValue("__decrypted_xml", out var rawXml);
         var evt = new ChannelEvent
         {
             ChannelId = channelId ?? "",
@@ -87,9 +101,9 @@ internal static class WeChatTestHost
             ExternalUserId = externalUserId ?? fromUserName ?? "",
             EventType = eventValue ?? "unknown",
             RawPayload = rawXml,
-            Attributes = dict,
+            Attributes = attrs,
         };
-        dict.TryGetValue("uid", out var uid);
+        attrs.TryGetValue("uid", out var uid);
         return new ChannelEventDispatch(evt, uid);
     }
 

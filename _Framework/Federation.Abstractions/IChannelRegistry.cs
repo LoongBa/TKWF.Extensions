@@ -26,7 +26,7 @@ public interface IChannelRegistry : IDomainService
     /// <see cref="ChannelConfig.ChannelId"/> 匹配 → 未中 null；key 空白 → null。
     /// <para>用途：对外入口（路由段 /{prefix}/{platformId}/oauth/{channelId|alias}/callback 与 {channelId} 并存 /
     /// 客户端入参）解析一次后归一内部 ChannelId——<b>内部消费一律走 <see cref="GetAsync"/>（ChannelId），本方法不承载选区</b>。
-    /// alias 缺省 = ChannelId（存量零迁移：无 alias 通道经本方法仍可按 ChannelId 命中）。
+    /// alias 缺省 = ChannelId（无 alias 通道可按 ChannelId 命中）。
     /// alias 全局解析（跨平台），平台段为额外校验层（Oracle 评审条件 5c——alias 命中平台错配 → CHANNEL_NOT_FOUND）。</para>
     /// </summary>
     Task<ChannelConfig?> GetByAliasOrIdAsync(string key, CancellationToken ct = default);

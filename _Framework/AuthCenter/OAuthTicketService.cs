@@ -68,6 +68,10 @@ public sealed class OAuthTicketService : DomainServiceBase, IOAuthTicketService
         {
             throw new ArgumentException("AppId 不能为空。", nameof(request));
         }
+        if (string.IsNullOrWhiteSpace(request.AuthType))
+        {
+            throw new ArgumentException("AuthType 不能为空。", nameof(request));
+        }
 
         var whitelist = _options.RedirectUriWhitelist;
         if (whitelist is null || whitelist.Length == 0)
@@ -99,7 +103,7 @@ public sealed class OAuthTicketService : DomainServiceBase, IOAuthTicketService
             State = request.State,
             CodeVerifierHash = codeVerifierHash,
             UserId = request.UserId, // V0.8.0 B5：签发即绑定（authorize 时用户已登录带 UId——非空则落库）
-            AuthType = request.AuthType, // AC-10（V0.13.1）：原始认证方式归因落票（口令兑换/redeem 等签发方显式传值；null=存量零破坏）
+            AuthType = request.AuthType, // AC-10（V0.13.1）：原始认证方式归因落票（签发方必填）
             ExpiresAt = DateTime.UtcNow.AddMinutes(_options.TicketExpirationMinutes),
             CreateTime = DateTime.UtcNow
         };
@@ -115,7 +119,7 @@ public sealed class OAuthTicketService : DomainServiceBase, IOAuthTicketService
         try
         {
             var exchangeRequest = new OAuthTicketExchangeRequest(
-                request.Ticket, request.EffectiveCodeVerifier, request.EffectiveAppId, request.State);
+                request.Ticket, request.CodeVerifier, request.AppId, request.State);
             // (a) 票据存在性。
             var entity = await DataService.GetByTicketAsync(exchangeRequest.Ticket, ct);
             if (entity is null)
@@ -169,6 +173,14 @@ public sealed class OAuthTicketService : DomainServiceBase, IOAuthTicketService
                 throw new AuthenticationException("TICKET_NOT_BOUND");
             }
 
+            // (g'') AC-10（V0.13.1）：认证方式沿用票载原始归因（entity.AuthType）——签发方必填落票；
+            // 缺失/空白即 fail-loud（无默认回退），且在消费票据/写授权/签令牌前拒绝（无效记录不产生副作用）。
+            if (string.IsNullOrWhiteSpace(entity.AuthType))
+                throw new DomainException(OAuthTicketErrorCodes.TicketAuthTypeMissing)
+                {
+                    ErrorCode = OAuthTicketErrorCodes.TicketAuthTypeMissing,
+                };
+
             // (g') AC-04（V0.13.1，评审 P1-2）：票据换令牌 = 认证完成路径——禁用/冻结用户不得换发（对齐
             // TokenService.RefreshTokenAsync L240-241 双检语义——禁用双检 + 冻结拦截；票不消耗，解冻后仍可用）。
             // 账号启用经 IAuthAccountQueryService 只读面判定（ACCOUNT_DISABLED 显式语义而非复用 ACCOUNT_NOT_FOUND——
@@ -186,8 +198,6 @@ public sealed class OAuthTicketService : DomainServiceBase, IOAuthTicketService
             }
 
             // (i) 签发 JWT 对。
-            // AC-10（V0.13.1）：认证方式沿用票载原始归因（entity.AuthType）——口令兑换/redeem 等签发方显式传值；
-            // 存量票（AuthType null）回退默认登录方式 sms（与既有语义逐 bit 一致）。
             // V0.21.0：认证强度改由 IAuthFactorService.GetAuthLevelAsync 派生（消除硬编码 AuthLevel.Phone——
             // 对齐 TokenService.Refresh/登录路径；纯手机账号仍 1，含 Active Federated 因素 → 2）。
             // V0.9.0：teacher_verified 声明移除（A.4）。
@@ -195,7 +205,7 @@ public sealed class OAuthTicketService : DomainServiceBase, IOAuthTicketService
             var tokenResult = await TokenService.IssueTokenAsync(
                 new TokenIssueRequest(
                     entity.UserId,
-                    entity.AuthType ?? AuthTypes.Sms,
+                    entity.AuthType,
                     authLevel),
                 ct);
 

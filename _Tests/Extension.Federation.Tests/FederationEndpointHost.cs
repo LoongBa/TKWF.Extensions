@@ -272,7 +272,7 @@ internal static class FederationEndpointHost
             ChannelType = "wechat_event",
             ExternalUserId = "ext-100",
             EventType = "subscribe",
-            Attributes = new System.Collections.Generic.Dictionary<string, string?> { ["msg_type"] = "event", ["event"] = "subscribe" },
+            Attributes = new System.Collections.Generic.Dictionary<string, string?> { ["wechat.MsgType"] = "event", ["wechat.Event"] = "subscribe" },
         });
         public SsoChannelAuthContext? LastContext { get; private set; }
         public ChannelInboundContext? LastEventContext { get; private set; }

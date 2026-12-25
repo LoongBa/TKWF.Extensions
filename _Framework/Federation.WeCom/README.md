@@ -120,7 +120,7 @@ external_uid 选取策略：
 
 ## 五、信任根（通讯录/事件回调——三道闸门一票否决）
 
-`msg_signature = SHA1(sort(token, timestamp, nonce, msg_encrypt))` + AES 解密（EncodingAESKey 43 字符 `Base64Decode` 派生 32 字节 AESKey）+ **ReceiveId 校验**——**漏验 = 可伪造任意员工身份 = 体系崩溃**（M4 方案 §3.4，对齐微信同家族）：
+`msg_signature = SHA1(sort(token, timestamp, nonce, msg_encrypt))` + AES 解密（EncodingAESKey 43 字符 `Base64Decode` 派生 32 字节 AESKey）+ **ReceiveId 校验**——**漏验 = 可伪造任意员工身份 = 体系崩溃**（M4 方案 §3.4，对齐微信同家族；签名键仅官方 `msg_signature`，无 `signature` 别名分支）：
 
 - **闸门 ① 验签失败即拒，无降级无旁路**（一票否决）；
 - **闸门 ② AES 解密**：明文布局 = `random(16) + msg_len(4 网络序) + msg(XML) + receiveid`；

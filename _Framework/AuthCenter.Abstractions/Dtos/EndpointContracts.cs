@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace TKWF.Ext.AuthCenter;
 
 // ─────────────────────────── 请求/响应 DTO（v0.20.0 Phase 3 P3-1：wire 契约归 Abstractions；
-// Web 层协议契约；端点切片 [ApiExpose] 消费，双键 JSON 契约保持） ───────────────────────────
+// Web 层协议契约；端点切片 [ApiExpose] 消费，单一 snake_case JSON 契约） ───────────────────────────
 
 /// <summary>短信验证码发送请求。</summary>
 public sealed record SendSmsCodeRequest(string Phone, string Scene, string? CaptchaToken = null);
@@ -12,47 +12,21 @@ public sealed record SendSmsCodeRequest(string Phone, string Scene, string? Capt
 /// <summary>短信登录请求。</summary>
 public sealed record SmsLoginRequest(string Phone, string Code);
 
-/// <summary>刷新请求（V0.10.1 双收：文档契约 body = <c>{refresh_token}</c>；camelCase <c>refreshToken</c> 亦接受，
-/// 同传时 camelCase 优先——默认 Web JSON 绑定大小写不敏感但不做下划线归一，别名键保证文档契约可用）。</summary>
-public sealed record RefreshRequest(string RefreshToken)
-{
-    /// <summary>文档契约键 <c>refresh_token</c>。</summary>
-    [JsonPropertyName("refresh_token")]
-    public string? RefreshTokenSnakeCase { get; init; }
-
-    /// <summary>生效 refresh token（<c>refreshToken</c> 优先，其次 <c>refresh_token</c>）。</summary>
-    [JsonIgnore]
-    public string EffectiveRefreshToken
-        => !string.IsNullOrWhiteSpace(RefreshToken) ? RefreshToken : RefreshTokenSnakeCase ?? string.Empty;
-}
+/// <summary>刷新请求（wire 契约单一键 <c>refresh_token</c>）。</summary>
+public sealed record RefreshRequest(
+    [property: JsonPropertyName("refresh_token")] string RefreshToken);
 
 /// <summary>业务兑票请求（V0.14.0——POST {prefix}/login/ticket/redeem；DMP ADR05 方案 B 冻结契约 body =
 /// <c>{"ticket": "..."}</c>；单键无 snake_case 变体）。</summary>
 public sealed record ExternalTicketRedeemRequest(string Ticket);
 
-/// <summary>票据换令牌请求（PKCE code_verifier 可选——IssueAsync 时若生成则 Exchange 必传；V0.10.1 双收：
-/// 文档契约 body = <c>{ticket, code_verifier, app_id, state}</c>；camelCase <c>codeVerifier</c>/<c>appId</c> 亦接受，
-/// 同传时 camelCase 优先——别名键保证文档契约可用）。</summary>
-public sealed record TicketExchangeRequest(string Ticket, string? CodeVerifier, string AppId, string? State)
-{
-    /// <summary>文档契约键 <c>code_verifier</c>。</summary>
-    [JsonPropertyName("code_verifier")]
-    public string? CodeVerifierSnakeCase { get; init; }
-
-    /// <summary>文档契约键 <c>app_id</c>。</summary>
-    [JsonPropertyName("app_id")]
-    public string? AppIdSnakeCase { get; init; }
-
-    /// <summary>生效 code_verifier（<c>codeVerifier</c> 优先，其次 <c>code_verifier</c>）。</summary>
-    [JsonIgnore]
-    public string? EffectiveCodeVerifier
-        => !string.IsNullOrWhiteSpace(CodeVerifier) ? CodeVerifier : CodeVerifierSnakeCase;
-
-    /// <summary>生效 app id（<c>appId</c> 优先，其次 <c>app_id</c>）。</summary>
-    [JsonIgnore]
-    public string EffectiveAppId
-        => !string.IsNullOrWhiteSpace(AppId) ? AppId : AppIdSnakeCase ?? string.Empty;
-}
+/// <summary>票据换令牌请求（PKCE code_verifier 可选——IssueAsync 时若生成则 Exchange 必传；wire 契约单一键
+/// <c>{ticket, code_verifier, app_id, state}</c>）。</summary>
+public sealed record TicketExchangeRequest(
+    string Ticket,
+    [property: JsonPropertyName("code_verifier")] string? CodeVerifier,
+    [property: JsonPropertyName("app_id")] string AppId,
+    string? State);
 
 // ─────────────────────────── V0.8.0 认证 API 补全（Web DTO） ───────────────────────────
 

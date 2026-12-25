@@ -58,30 +58,13 @@ public class DingTalkEventChannelTests : DingTalkChannelTestHost
 
         var result = await channel.AuthenticateAsync(
             DingTalkTestHost.CreateContext(
-                ("signature", signature), ("timestamp", timestamp), ("nonce", nonce), ("msg_encrypt", msgEncrypt)),
+                ("signature", signature), ("timestamp", timestamp), ("nonce", nonce), ("encrypt", msgEncrypt)),
             CancellationToken.None);
 
         Assert.True(result.Success);
         Assert.Equal(TestOpenId, result.ExternalUserId); // FromUserId = openId（应用维度）
         Assert.Null(result.FailReason);
         Assert.Equal(2, result.AuthLevel);
-    }
-
-    [Fact]
-    public async Task AuthenticateAsync_SignatureAliasKey_Accepts()
-    {
-        // 兼容 "msg_signature" 参数名（装配层可能透传该命名）
-        using var _ = this;
-        var channel = await Setup();
-        var (msgEncrypt, timestamp, nonce, signature) = BuildValidEvent();
-
-        var result = await channel.AuthenticateAsync(
-            DingTalkTestHost.CreateContext(
-                ("msg_signature", signature), ("timestamp", timestamp), ("nonce", nonce), ("msg_encrypt", msgEncrypt)),
-            CancellationToken.None);
-
-        Assert.True(result.Success);
-        Assert.Equal(TestOpenId, result.ExternalUserId);
     }
 
     [Fact]
@@ -95,7 +78,7 @@ public class DingTalkEventChannelTests : DingTalkChannelTestHost
 
         var result = await channel.AuthenticateAsync(
             DingTalkTestHost.CreateContext(
-                ("signature", tampered), ("timestamp", timestamp), ("nonce", nonce), ("msg_encrypt", msgEncrypt)),
+                ("signature", tampered), ("timestamp", timestamp), ("nonce", nonce), ("encrypt", msgEncrypt)),
             CancellationToken.None);
 
         Assert.False(result.Success);
@@ -112,7 +95,7 @@ public class DingTalkEventChannelTests : DingTalkChannelTestHost
 
         var result = await channel.AuthenticateAsync(
             DingTalkTestHost.CreateContext(
-                ("signature", "short-sig"), ("timestamp", timestamp), ("nonce", nonce), ("msg_encrypt", msgEncrypt)),
+                ("signature", "short-sig"), ("timestamp", timestamp), ("nonce", nonce), ("encrypt", msgEncrypt)),
             CancellationToken.None);
 
         Assert.False(result.Success);
@@ -144,7 +127,7 @@ public class DingTalkEventChannelTests : DingTalkChannelTestHost
 
         var result = await channel.AuthenticateAsync(
             DingTalkTestHost.CreateContext(
-                ("signature", signatureForTampered), ("timestamp", timestamp), ("nonce", nonce), ("msg_encrypt", tamperedCipher)),
+                ("signature", signatureForTampered), ("timestamp", timestamp), ("nonce", nonce), ("encrypt", tamperedCipher)),
             CancellationToken.None);
 
         Assert.False(result.Success);
@@ -162,7 +145,7 @@ public class DingTalkEventChannelTests : DingTalkChannelTestHost
 
         var result = await channel.AuthenticateAsync(
             DingTalkTestHost.CreateContext(
-                ("signature", signature), ("timestamp", timestamp), ("nonce", nonce), ("msg_encrypt", msgEncrypt)),
+                ("signature", signature), ("timestamp", timestamp), ("nonce", nonce), ("encrypt", msgEncrypt)),
             CancellationToken.None);
 
         Assert.False(result.Success);
@@ -335,17 +318,14 @@ public class DingTalkEventChannelTests : DingTalkChannelTestHost
         Assert.Equal(ChannelEventOutcomeState.Rejected, outcome.State);
     }
 
-    /// <summary>D-8：密文参数名兼容（P0-1 双键双位实证）——body JSON 单键 {"encrypt":"..."} 与
-    /// {"msg_encrypt":"..."} 别名样本均 → Parsed（query 无密文 → body JSON 兜底提取）。</summary>
-    [Theory]
-    [InlineData("encrypt")]
-    [InlineData("msg_encrypt")]
-    public async Task HandleEventAsync_EncryptParamName_Compatibility(string bodyKey)
+    /// <summary>D-8：body JSON 单键 {"encrypt":"..."} → Parsed（query 无密文 → body JSON 兜底提取）。</summary>
+    [Fact]
+    public async Task HandleEventAsync_EncryptBodyKey_Parses()
     {
         using var _ = this;
         var channel = await Setup();
         var (msgEncrypt, timestamp, nonce, signature) = BuildValidEvent();
-        var body = $"{{\"{bodyKey}\":\"{msgEncrypt}\"}}";
+        var body = $"{{\"encrypt\":\"{msgEncrypt}\"}}";
 
         var outcome = await channel.HandleEventAsync(
             DingTalkTestHost.CreateEventContext(

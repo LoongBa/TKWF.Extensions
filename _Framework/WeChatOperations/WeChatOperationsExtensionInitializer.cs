@@ -33,8 +33,7 @@ namespace TKWF.Ext.WeChatOperations;
 ///     <see cref="TKWF.Federation.WeChat.WechatTemplateEventReplyHandler"/>）。</item>
 /// <item><b>E4 密钥管理（拆分改造）</b>——keyed <see cref="ISymmetricKeyProvider"/>（键
 ///     <see cref="SymmetricKeyProviderKeys.WeChatChannels"/>——<b>V0.9.0 起不在此注册</b>：
-///     注册归 WeChatChannels Initializer（过渡常量在 WeChatChannels.Abstractions，主框架
-///     <c>SymmetricKeyProviderKeys.WeChatChannels</c> 并入后切换）；本扩展 MessageGatewayService /
+///     注册归 WeChatChannels Initializer（键为主框架常量 <c>SymmetricKeyProviderKeys.WeChatChannels</c>）；本扩展 MessageGatewayService /
 ///     WeChatMessageForwardJob（下游端点令牌加解密）经 [FromKeyedServices] <b>消费同一键</b>——
 ///     跨扩展同一信任域（O4），依赖 WeChatChannels 已注册。</item>
 /// <item><b>网关装配</b>（不变）——DownstreamForwardClient typed client + WeChatCircuitBreaker 单例 +

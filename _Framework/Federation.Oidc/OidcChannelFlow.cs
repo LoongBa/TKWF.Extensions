@@ -29,7 +29,7 @@ public sealed record OidcIdTokenValidationResult(string Sub, string Issuer, stri
 /// <para>③ <c>FetchUserInfoAsync</c>——引擎 <c>OAuthClient.FetchUserInfoAsync</c>（懒加载降级 null 语义保留）；</para>
 /// <para>④ <c>DiscoverAsync</c>——引擎 <c>OidcDiscoveryClient</c>（v4.10.64 A 类边界扩展——discovery 上移；本层保留
 /// 容忍语义：失败降级 null 回退显式端点配置）。</para>
-/// <para><b>保留内联</b>（过渡期 + 终态——引擎无对应能力）：private_key_jwt（RFC 7523——引擎
+/// <para><b>保留内联</b>（当前 + 终态——引擎无对应能力）：private_key_jwt（RFC 7523——引擎
 /// <c>ClientAuthenticationScheme</c> 无 <c>PrivateKeyJwt</c>，OIDC 归并方案 P1-8）。</para>
 /// <para><b>删内联重复</b>：M1 <c>JwksManager</c>/<c>OidcIdTokenValidator</c> 已上移引擎
 /// （<see cref="JwksManager"/>/<see cref="IdTokenDecoder"/>——kid 精确匹配 + 墓园 Dispose + 512KB 钳制 + RSA≥2048 过滤 +
@@ -127,7 +127,7 @@ public sealed class OidcChannelFlow : IDisposable
         var userInfoUri = Resolve(config.UserInfoUri, discovery?.UserInfoUri, null);
         var jwksUri = Resolve(config.JwksUri, discovery?.JwksUri, $"JWKS 端点未配置：平台 {config.Platform}");
 
-        // private_key_jwt（企业证书——RFC 7523）：过渡期 + 终态均内联（引擎 ClientAuthenticationScheme 无 PrivateKeyJwt——OIDC 归并方案 P1-8）
+        // private_key_jwt（企业证书——RFC 7523）：当前 + 终态均内联（引擎 ClientAuthenticationScheme 无 PrivateKeyJwt——OIDC 归并方案 P1-8）
         if (!string.IsNullOrWhiteSpace(config.ClientAssertionSigningKeyPath))
             return await ExchangeCodePrivateKeyJwtAsync(config, discovery, tokenUri, code, redirectUri, codeVerifier, ct);
 

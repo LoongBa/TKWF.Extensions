@@ -22,9 +22,8 @@ namespace TKWF.Federation.DingTalk;
 /// <para><b>1200ms 硬约束（Oracle 评审 P1-2）</b>：本通道 <c>AuthenticateAsync</c> = 验签 + 解密 +
 /// receiveid 校验 + FromUserId 提取（<b>CPU-only，无出站调用，&lt;50ms</b>）；落库即返 success 是装配层职责
 /// （persist-then-ack 模式 + IHostedService/Channel&lt;T&gt; 队列推荐）——1200ms 预算覆盖装配层全链。</para>
-/// <para>Context 参数（装配层接收端点传入——钉钉推送 URL query + body）：<c>Parameters["signature"]</c>（钉钉官方
-/// 主参数名；兼容 "msg_signature" 别名）/<c>["timestamp"]</c>/<c>["nonce"]</c>/<c>["encrypt"]</c>——官方密文参数名
-/// = <b><c>encrypt</c> 主键</b>，兼容 `msg_encrypt` 别名（P0-1 双键双位探查：query 双键 + body JSON 双键任一）。</para>
+/// <para>Context 参数（装配层接收端点传入——钉钉推送 URL query + body）：<c>Parameters["signature"]</c>/<c>["timestamp"]</c>/<c>["nonce"]</c>/
+/// <c>["encrypt"]</c>（或 body JSON <c>{"encrypt":"..."}</c>）——钉钉官方参数名单一映射，无别名兼容。</para>
 /// <para><b>I2-2 契约跟进（2026-11-09，V0.4.2）</b>：<see cref="HandleEventAsync"/> 验签→解密→事件归一→产出
 /// <see cref="ChannelEventOutcome.Parsed(ChannelEvent)"/>（`dingtalk.` 前缀 Attributes / OccurredAt UTC / RawPayload
 /// 明文 JSON——编排链 uid 只读映射 + handler 双桶迭代可达，DT-1 闭环）；<see cref="VerifyUrlAsync"/> 对任意合法入站
@@ -79,8 +78,7 @@ public sealed class DingTalkEventChannel : DomainServiceBase, ISsoChannel
         if (context.Parameters == null)
             return Task.FromResult(new SsoChannelAuthResult(false, null, "DINGTALK_EVENT_PARAMS_MISSING", 0));
 
-        // P0-1 双键双位探查：签名键 signature 官方主/msg_signature 别名；密文 encrypt 官方主/msg_encrypt 别名
-        //（query 双键 + __raw body JSON 双键任一兜底）
+        // 官方参数名单一映射：签名 signature；密文 encrypt（query 或 __raw body JSON）
         var (signature, timestamp, nonce, msgEncrypt) = ExtractVerifyParams(context.Parameters, ct);
         if (string.IsNullOrEmpty(signature) || string.IsNullOrEmpty(timestamp)
             || string.IsNullOrEmpty(nonce) || string.IsNullOrEmpty(msgEncrypt))
@@ -146,7 +144,7 @@ public sealed class DingTalkEventChannel : DomainServiceBase, ISsoChannel
             return Task.FromResult<string?>(null);
         }
 
-        // P0-1 双键双位探查（同 AuthenticateAsync）
+        // 官方参数名单一映射（同 AuthenticateAsync）
         var (signature, timestamp, nonce, msgEncrypt) = ExtractVerifyParams(context.Parameters, ct);
         if (string.IsNullOrEmpty(signature) || string.IsNullOrEmpty(timestamp)
             || string.IsNullOrEmpty(nonce) || string.IsNullOrEmpty(msgEncrypt))
@@ -221,7 +219,7 @@ public sealed class DingTalkEventChannel : DomainServiceBase, ISsoChannel
         if (context.Parameters == null)
             return Task.FromResult(ChannelEventOutcome.Rejected);
 
-        // P0-1 双键双位探查（同 AuthenticateAsync——query 双键 + __raw JSON body 双键任一）
+        // 官方参数名单一映射（同 AuthenticateAsync——query encrypt 或 __raw JSON body）
         var (signature, timestamp, nonce, msgEncrypt) = ExtractVerifyParams(context.Parameters, ct);
         if (string.IsNullOrEmpty(signature) || string.IsNullOrEmpty(timestamp)
             || string.IsNullOrEmpty(nonce) || string.IsNullOrEmpty(msgEncrypt))
@@ -288,7 +286,7 @@ public sealed class DingTalkEventChannel : DomainServiceBase, ISsoChannel
         catch (Exception) when (ct.IsCancellationRequested is false)
         {
             // 解密失败/格式非法/receiveid 不匹配——信任根失败（Rejected——编排短路：不记录、不回复、不回退 handler）
-            _logger.LogWarning("钉钉事件解密失败：msg_encrypt AES 解密/JSON 解析异常 ChannelId={ChannelId}", _channel.ChannelId);
+            _logger.LogWarning("钉钉事件解密失败：encrypt AES 解密/JSON 解析异常 ChannelId={ChannelId}", _channel.ChannelId);
             return Task.FromResult(ChannelEventOutcome.Rejected);
         }
     }
@@ -310,26 +308,22 @@ public sealed class DingTalkEventChannel : DomainServiceBase, ISsoChannel
     }
 
     /// <summary>
-    /// 密文参数双键双位探查（P0-1——钉钉官方事件订阅 HTTP 回调模式）：官方密文参数名 = <c>encrypt</c>。
-    /// <para>① 密文读取（query）：<c>encrypt</c> 优先，<c>msg_encrypt</c> 别名兜底；② 密文读取（body）：query 均无 →
-    /// 从 <c>__raw</c>（body JSON——双键任一：<c>{"encrypt":"..."}</c> 或 <c>{"msg_encrypt":"..."}</c>）提取；
+    /// 密文参数读取（钉钉官方事件订阅 HTTP 回调模式）：官方密文参数名 = <c>encrypt</c>。
+    /// <para>① 密文读取（query）：<c>encrypt</c>；② 密文读取（body）：query 无 →
+    /// 从 <c>__raw</c>（body JSON <c>{"encrypt":"..."}</c>）提取；
     /// <c>__raw</c> 非 JSON → 保持参数缺失语义（fail-closed 不误判业务）。</para>
-    /// <para>签名键兼容：<c>signature</c> 优先（官方），<c>msg_signature</c> 别名兜底；<c>timestamp</c>/<c>nonce</c> 官方键名直取。</para>
+    /// <para>签名键：<c>signature</c>；<c>timestamp</c>/<c>nonce</c> 官方键名直取。</para>
     /// </summary>
     private static (string? Signature, string? Timestamp, string? Nonce, string? MsgEncrypt) ExtractVerifyParams(
         IReadOnlyDictionary<string, string?> parameters, CancellationToken ct)
     {
-        // 签名键兼容（官方 signature 主 / msg_signature 别名）
-        if (!parameters.TryGetValue("signature", out var signature))
-            parameters.TryGetValue("msg_signature", out signature);
+        parameters.TryGetValue("signature", out var signature);
         parameters.TryGetValue("timestamp", out var timestamp);
         parameters.TryGetValue("nonce", out var nonce);
 
-        // 密文 query 双键：encrypt 官方主键 / msg_encrypt 兼容别名
-        if (!parameters.TryGetValue("encrypt", out var msgEncrypt))
-            parameters.TryGetValue("msg_encrypt", out msgEncrypt);
+        parameters.TryGetValue("encrypt", out var msgEncrypt);
 
-        // body JSON 兜底（对齐 WeChat 先例 ExtractEncrypt 从 body 提取的同款补充语义——__raw 非 JSON 保持缺失语义）
+        // body JSON 兜底（钉钉推送 body = {"encrypt":"..."}——__raw 非 JSON 保持缺失语义）
         if (string.IsNullOrEmpty(msgEncrypt)
             && parameters.TryGetValue("__raw", out var rawBody) && !string.IsNullOrEmpty(rawBody))
         {
@@ -341,8 +335,6 @@ public sealed class DingTalkEventChannel : DomainServiceBase, ISsoChannel
                 {
                     if (root.TryGetProperty("encrypt", out var enc) && !string.IsNullOrEmpty(enc.GetString()))
                         msgEncrypt = enc.GetString();
-                    else if (root.TryGetProperty("msg_encrypt", out var encAlias) && !string.IsNullOrEmpty(encAlias.GetString()))
-                        msgEncrypt = encAlias.GetString();
                 }
             }
             catch (Exception) when (ct.IsCancellationRequested is false)

@@ -21,8 +21,8 @@ public interface IRedemptionQueryService : IDomainService
 {
     /// <summary>
     /// 取用户兑换历史（Redeemed 态，按兑换时间倒序；code 已脱敏透传）。
-    /// <para>v0.3.0 T-6：<paramref name="page"/>/<paramref name="pageSize"/> 可空——null=全量（向后兼容）；分页语义=倒序窗口（对齐页序稳定）；
-    /// ⚠️ ct 位置参数位移（第 2 → 第 4 位，A-5 注明——现无位置调用消费方，具名调用兼容，实际影响为零）。</para>
+    /// <para>v0.3.0 T-6：<paramref name="page"/>/<paramref name="pageSize"/> 可空——null = 全量返回；分页语义 = 倒序窗口（对齐页序稳定）；
+    /// 调用方按参数位置/命名传参（<paramref name="ct"/> 位于第 4 位）。</para>
     /// </summary>
     Task<IReadOnlyList<RedemptionRecordDto>> GetRedemptionsAsync(string userId, int? page = null, int? pageSize = null, CancellationToken ct = default);
 

@@ -62,7 +62,7 @@ public sealed class ExternalTicketLoginService : DomainServiceBase, IExternalTic
     public async Task<TokenResponse> LoginAsync(ExternalTicketLoginRequest request, CancellationToken ct = default)
     {
         var ticket = request.Ticket;
-        var channelId = request.EffectiveChannelId;
+        var channelId = request.ChannelId;
         // 频控 IP 维度（B3b 下沉门面）：生成端点无法注入 Web 层参数——经 IHttpContextAccessor 取服务端
         // RemoteIpAddress（不可由客户端伪造——防频控绕过）；非 Web 调用/未注册 → "unknown"（对齐原 handler 语义）
         var ipAddress = _httpContextAccessor?.HttpContext?.Connection?.RemoteIpAddress?.ToString();

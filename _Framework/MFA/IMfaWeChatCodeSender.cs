@@ -12,7 +12,7 @@ namespace TKWF.Ext.MFA;
 /// MFA 只在自身领域帧内经 <c>User.Use&lt;IMfaWeChatCodeSender&gt;()</c> 解析。</para>
 /// <para>实现形态：需要 <c>User.Use&lt;IExternalIdentityService&gt;()</c> 等跨扩展领域依赖时，实现应继承
 /// <c>DomainServiceBase</c> 并经 <c>AddConstructibleService&lt;IMfaWeChatCodeSender, 实现&gt;()</c> 注册（守卫工厂供给
-/// DomainUser）；无领域依赖的实现用普通 <c>TryAddScoped</c> 亦可被 <c>User.Use&lt;T&gt;()</c> 取出（两条路兼容）。</para>
+/// DomainUser）；无领域依赖的实现用普通 <c>TryAddScoped</c> 亦可被 <c>User.Use&lt;T&gt;()</c> 取出（两种注册形态均支持）。</para>
 /// <para>⚠️ 生产未装配/构造失败 → <see cref="MfaMockForbiddenException"/>（503 语义 fail-closed，对齐 IMfaSmsSender）。</para>
 /// </summary>
 public interface IMfaWeChatCodeSender : IDomainService

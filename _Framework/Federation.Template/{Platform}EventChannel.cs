@@ -16,7 +16,7 @@ namespace TKWF.Federation.{Namespace};
 /// （FailReason={PlatformName}_SIGNATURE_INVALID），绝不解密伪造密文。</para>
 /// <para>Context 参数（装配层接收端点传入——平台推送 URL query + body）：</para>
 /// <para>① 验签：<c>Parameters["signature"]</c>/<c>["timestamp"]</c>/<c>["nonce"]</c>/<c>["msg_encrypt"]</c>
-/// （平台参数名差异收敛于此——WeChat 先例兼容 <c>msg_signature</c>/<c>signature</c> 双命名）；
+/// （平台参数名差异收敛于此——WeChat 安全模式 <c>msg_signature</c> / 明文模式 <c>signature</c>）；
 /// ② 解密后 FromUserName 即 external_uid。</para>
 /// <para>边界：本通道只管"验签+解密+取 external_uid"，不负责事件业务处理/被动回复（归装配层/编排层）。</para>
 /// <para>注册：库扩展方法 <c>Add{Platform}FederationChannels()</c> 内 TryAddEnumerableConstructible（ADR92）；
@@ -57,7 +57,7 @@ public sealed class {Platform}EventChannel : DomainServiceBase, ISsoChannel
         if (context.Parameters == null)
             return Task.FromResult(new SsoChannelAuthResult(false, null, $"{PlatformName}_EVENT_PARAMS_MISSING", 0));
 
-        // ⚠️ 平台差异：验签参数名（WeChat msg_signature/signature 双命名兼容；平台特有命名在此收敛）
+        // ⚠️ 平台差异：验签参数名（平台特有命名在此收敛）
         if (!context.Parameters.TryGetValue("msg_signature", out var signature))
             context.Parameters.TryGetValue("signature", out signature);
         if (!context.Parameters.TryGetValue("timestamp", out var timestamp)

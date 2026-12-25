@@ -35,7 +35,7 @@ namespace TKWF.Ext.FeatureManagement;
 /// <para>v0.3.0：类型化读写（<see cref="GetValueAsync{T}(string, IDomainUser?, T, CancellationToken)"/> /
 /// <see cref="SetValueAsync{T}(string, T, string, string, CancellationToken)"/>）——序列化/反序列化映射集中于本类
 /// 私有静态方法（bool/数字/DateTime 规范字符串 + 其他类型 JSON）；写时校验 <see cref="ValidateValueForDefinition"/>
-/// （对齐定义 ValueType，违反 → <see cref="ArgumentException"/>；未定义 Feature → 跳过校验向后兼容）。</para>
+/// （对齐定义 ValueType，违反 → <see cref="ArgumentException"/>；未定义 Feature → 跳过值域校验）。</para>
 /// </summary>
 [DiContractIgnore]
 public sealed class FeatureManager : DomainServiceBase, IFeatureManager
@@ -423,7 +423,7 @@ public sealed class FeatureManager : DomainServiceBase, IFeatureManager
     /// <summary>写时校验（对齐定义 ValueType）：Boolean→bool.TryParse；Int→int.TryParse（InvariantCulture）；
     /// Decimal→decimal.TryParse；DateTime→DateTime.TryParse（RoundtripKind——ISO8601 可往返）；
     /// Json→JsonDocument.TryParse（合法 JSON 文档）；String→恒通过（长度由列限制兜底）。
-    /// <b>未定义 Feature → 跳过校验</b>（v0.2.0 无定义可写语义向后兼容）。违反 → <see cref="ArgumentException"/>。</summary>
+    /// <b>未定义 Feature → 跳过校验</b>（未定义 Feature 按无定义值域约束处理）。违反 → <see cref="ArgumentException"/>。</summary>
     private void ValidateValueForDefinition(string name, string value, FeatureDefinition? definition)
     {
         if (definition == null)

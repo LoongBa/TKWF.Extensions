@@ -30,8 +30,8 @@ namespace TKWF.Federation.WeCom;
 /// echostr URL 验证握手——<b>委托 <see cref="WeComEventCrypto.VerifyAndDecryptEcho"/></b>（验签 + AES 解密 echostr →
 /// 回显明文；失败归一 null——装配层 400 语义）。wecom_event 能力面声明（<c>OAuth | Event</c>，<b>不声明 Follow</b>
 /// ——企微关注应用事件按"记事实不翻状态"原文透传，P1-3）。</para>
-/// <para>Context 参数（装配层接收端点传入——推送 URL query + body）：<c>Parameters["msg_signature"]</c>（企业微信
-/// 官方参数名；兼容 "signature" 别名）/<c>["timestamp"]</c>/<c>["nonce"]</c>/<c>["msg_encrypt"]</c>。</para>
+/// <para>Context 参数（装配层接收端点传入——推送 URL query + body）：<c>Parameters["msg_signature"]</c>/
+/// <c>["timestamp"]</c>/<c>["nonce"]</c>/<c>["msg_encrypt"]</c>（企业微信官方参数名单一映射，无别名兼容）。</para>
 /// <para>注册：库扩展方法 <c>AddWeComFederationChannels()</c> 内 TryAddEnumerableConstructible（ADR92）；
 /// 集合元素 = 模板实例（channel=null），真实实例由工厂帧内 ActivatorUtilities 构造。</para>
 /// </summary>
@@ -77,9 +77,8 @@ public sealed class WeComEventChannel : DomainServiceBase, ISsoChannel
         if (context.Parameters == null)
             return Task.FromResult(new SsoChannelAuthResult(false, null, "WECOM_EVENT_PARAMS_MISSING", 0));
 
-        // 企业微信官方 URL 参数名 = msg_signature；装配层亦可能透传 "signature"（兼容两种命名）
-        if (!context.Parameters.TryGetValue("msg_signature", out var signature))
-            context.Parameters.TryGetValue("signature", out signature);
+        // 企业微信官方 URL 参数名 = msg_signature（单一键）
+        context.Parameters.TryGetValue("msg_signature", out var signature);
         if (!context.Parameters.TryGetValue("timestamp", out var timestamp)
             || !context.Parameters.TryGetValue("nonce", out var nonce)
             || !context.Parameters.TryGetValue("msg_encrypt", out var msgEncrypt)
@@ -145,10 +144,8 @@ public sealed class WeComEventChannel : DomainServiceBase, ISsoChannel
             return Task.FromResult<string?>(null);
         }
 
-        // 企微官方 GET 验证参数（无 signature 明文模式分支——文档以 msg_signature 唯一签名键；signature 别名兼容保留
-        // 对齐库内双命名惯例）——缺任一 → null
-        if (!context.Parameters.TryGetValue("msg_signature", out var msgSignature))
-            context.Parameters.TryGetValue("signature", out msgSignature);
+        // 企微官方 GET 验证参数（文档以 msg_signature 为唯一签名键，无别名分支）——缺任一 → null
+        context.Parameters.TryGetValue("msg_signature", out var msgSignature);
         if (!context.Parameters.TryGetValue("timestamp", out var timestamp)
             || !context.Parameters.TryGetValue("nonce", out var nonce)
             || !context.Parameters.TryGetValue("echostr", out var echostr)
@@ -196,7 +193,7 @@ public sealed class WeComEventChannel : DomainServiceBase, ISsoChannel
         if (context.Parameters == null)
             return Task.FromResult(ChannelEventOutcome.Rejected);
 
-        // msg_signature 官方主/signature 别名 + 密文 msg_encrypt query 或 __raw body XML <Encrypt> 提取（同 AuthenticateAsync）
+        // msg_signature 官方键 + 密文 msg_encrypt query 或 __raw body XML <Encrypt> 提取
         var (signature, timestamp, nonce, msgEncrypt) = ExtractVerifyParams(context.Parameters, ct);
         if (string.IsNullOrEmpty(signature) || string.IsNullOrEmpty(timestamp)
             || string.IsNullOrEmpty(nonce) || string.IsNullOrEmpty(msgEncrypt))
@@ -301,15 +298,14 @@ public sealed class WeComEventChannel : DomainServiceBase, ISsoChannel
     }
 
     /// <summary>
-    /// 密文参数探查：企业微信官方 URL 参数 <c>msg_signature</c>（兼容 "signature" 别名）/timestamp/nonce +
+    /// 密文参数探查：企业微信官方 URL 参数 <c>msg_signature</c>/timestamp/nonce +
     /// 密文 <c>msg_encrypt</c>（query 或 <c>__raw</c> body XML <c>&lt;Encrypt&gt;</c> 提取——对齐微信先例
     /// <c>WeChatEventChannel.cs:127-143</c> 的 <c>ExtractEncrypt</c> 兜底提取模式；<c>__raw</c> 非 XML → 保持缺失语义）。
     /// </summary>
     private static (string? Signature, string? Timestamp, string? Nonce, string? MsgEncrypt) ExtractVerifyParams(
         IReadOnlyDictionary<string, string?> parameters, CancellationToken ct)
     {
-        if (!parameters.TryGetValue("msg_signature", out var signature))
-            parameters.TryGetValue("signature", out signature);
+        parameters.TryGetValue("msg_signature", out var signature);
         parameters.TryGetValue("timestamp", out var timestamp);
         parameters.TryGetValue("nonce", out var nonce);
         if (!parameters.TryGetValue("msg_encrypt", out var msgEncrypt))

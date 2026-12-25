@@ -604,26 +604,7 @@ public class MfaServiceTests
         Assert.True(await host.Mfa.IsMfaEnabledAsync(userId, ct: TestContext.Current.CancellationToken));
     }
 
-    // ── V0.3.0 MF-03：SMS 挑战手机恒为绑定手机（context.Phone 忽略——绑定语义闭合） ──
-
-    [Fact]
-    public async Task SmsChallenge_ContextPhoneOverride_Ignored_SendsToBoundPhone()
-    {
-        // MF-03：context.Phone 覆盖被忽略——激活绑定 A → 挑战传攻击者手机 → 仍发绑定 A（验证码落库发绑定号）
-        using var host = MfaTestHost.Create();
-        var userId = NewUserId();
-        const string phone = "13900000103";
-        await EnableSmsAsync(host, userId, phone);
-
-        var before = host.SmsSender.SendCount;
-        var challenge = await host.Mfa.RequestChallengeAsync(userId, "sms", new MfaChallengeContext(Phone: "attacker-phone"), ct: TestContext.Current.CancellationToken);
-
-        Assert.Equal(before + 1, host.SmsSender.SendCount);
-        Assert.Equal(phone, host.SmsSender.Messages[^1].Phone);   // 不发攻击者手机
-
-        var code = ExtractSmsCode(host.SmsSender.Messages[^1].Content);
-        Assert.True(await host.Mfa.VerifyChallengeAsync(userId, "sms", challenge.ChallengeId, code, ct: TestContext.Current.CancellationToken));
-    }
+    // ── V0.3.0 MF-03：SMS 挑战手机恒为绑定手机（MfaChallengeContext 无 Phone 槽位——绑定语义闭合） ──
 
     [Fact]
     public async Task SmsChallenge_NoContext_SendsToBoundPhone()

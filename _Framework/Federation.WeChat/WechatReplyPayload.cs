@@ -15,7 +15,7 @@ namespace TKWF.Federation.WeChat;
 /// 三者均为 null → 基类返回 null（不占 first-non-null-wins 槽——其它 handler 继续）。</para>
 /// <para>⚠️ V0.4.2 <see cref="RawXml"/> 逃逸口（Oracle P0-1 选 A）：非空时
 /// <see cref="WechatEventReplyHandlerBase.BuildReplyResult"/> <b>直接返回该原始 XML</b>
-/// （跳过 text/news 重组——SyncProxy 下游自组信封 XML 原样回复，防双重信封）；默认 null 存量零破坏。
+/// （跳过 text/news 重组——SyncProxy 下游自组信封 XML 原样回复，防双重信封）；默认 null。
 /// 优先级：<b>RawXml &gt; News &gt; Content</b>。</para>
 /// <para>消费方形态（方案 §3.7）：分支虚方法返回 <see cref="WechatReplyPayload"/> 或 null（不回复）。
 /// 子类构造见 <see cref="EventReplyNewsArticle"/>（Title/Description/Url/PicUrl——微信图文条目）。</para>
@@ -44,16 +44,12 @@ public sealed record NewsReplyArticle(
 
 /// <summary>
 /// 多图文模板 DTO（<c>Channel.Extra["news_reply"]</c> JSON——V0.4.1
-/// <see cref="WechatTemplateEventReplyHandler"/> 升级，方案 §3.2.3）。
-/// <para><b>articles 数组优先</b>（多图文——1..8 篇），<b>缺省回退单图文字段</b>（存量兼容零破坏）：</para>
+/// <see cref="WechatTemplateEventReplyHandler"/>，方案 §3.2.3）。
+/// <para><b>articles 数组必填</b>（多图文——1..8 篇；无文章时模板视为无效不回复）：</para>
 /// <code>
-/// // 多图文形态
 /// { "enabled": true, "articles": [ { "title": "...", "description": "...", "link": "...", "pic_url": "..." }, ... ] }
-/// // 单图文兼容形态（缺 articles 字段）
-/// { "enabled": true, "title": "...", "description": "...", "link": "...", "pic_url": "..." }
 /// </code>
-/// <para><see cref="TtlSeconds"/> 保留字段一致性（无签票时无业务语义，忽略——对齐平台基类
-/// <see cref="WechatEventReplyHandlerBase.NewsReplyTemplate"/>）。</para>
+/// <para><see cref="TtlSeconds"/> 票据 TTL 秒（模板链传入 <see cref="WechatTemplateEventReplyHandler"/>，null = 缺省配置）。</para>
 /// <para>双绑定：<c>JsonPropertyName</c>（JSON 存储面）+ <c>ConfigurationKeyName</c>
 /// （Options 绑定面——<see cref="WechatEventReplyOptions.DefaultNewsReplyTemplate"/> 与
 /// <see cref="WeChatChannelConfig.NewsReplyTemplate"/> 的 appsettings snake_case 配置键一致）。</para>
@@ -61,8 +57,4 @@ public sealed record NewsReplyArticle(
 public sealed record NewsReplyTemplateV2(
     [property: JsonPropertyName("enabled"), ConfigurationKeyName("enabled")] bool? Enabled,
     [property: JsonPropertyName("articles"), ConfigurationKeyName("articles")] IReadOnlyList<NewsReplyArticle>? Articles,
-    [property: JsonPropertyName("title"), ConfigurationKeyName("title")] string? Title,
-    [property: JsonPropertyName("description"), ConfigurationKeyName("description")] string? Description,
-    [property: JsonPropertyName("link"), ConfigurationKeyName("link")] string? Link,
-    [property: JsonPropertyName("pic_url"), ConfigurationKeyName("pic_url")] string? PicUrl,
     [property: JsonPropertyName("ttl_seconds"), ConfigurationKeyName("ttl_seconds")] int? TtlSeconds);

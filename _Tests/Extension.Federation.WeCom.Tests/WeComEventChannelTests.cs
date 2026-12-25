@@ -96,23 +96,6 @@ public class WeComEventChannelTests : WeComChannelTestHost
     }
 
     [Fact]
-    public async Task AuthenticateAsync_SignatureAliasKey_Accepts()
-    {
-        // 兼容 "signature" 参数名（装配层可能透传该命名）
-        using var _ = this;
-        var channel = await Setup();
-        var (msgEncrypt, timestamp, nonce, signature) = BuildValidEvent(userId: TestUserId);
-
-        var result = await channel.AuthenticateAsync(
-            WeComTestHost.CreateContext(
-                ("signature", signature), ("timestamp", timestamp), ("nonce", nonce), ("msg_encrypt", msgEncrypt)),
-            CancellationToken.None);
-
-        Assert.True(result.Success);
-        Assert.Equal($"{TestCorpId}:{TestUserId}", result.ExternalUserId);
-    }
-
-    [Fact]
     public async Task AuthenticateAsync_TamperedSignature_Rejected_WECOM_SIGNATURE_INVALID()
     {
         using var _ = this;

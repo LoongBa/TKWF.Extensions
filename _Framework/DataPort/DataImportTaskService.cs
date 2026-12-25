@@ -84,9 +84,9 @@ namespace TKWF.Ext.DataPort
                     return new DataImportTaskResult(existing.Id, existing.BatchNo, ImportResult.Empty);
                 }
 
-                // V0.1.5（DP-04 方案 B）：PartiallySucceeded + 失败批次索引非空 → 失败批次重放（批次级幂等）
-                // 旧记录（三新列均 null）→ 落 if 之外走全量重导（等效现状，升级零破坏）
-                if (existing.Status is "PartiallySucceeded" && !string.IsNullOrWhiteSpace(existing.FailedBatchIndexes))
+                // V0.1.5（DP-04 方案 B）：PartiallySucceeded → 失败批次重放（批次级幂等）
+                // 缺有效 FailedBatchIndexes（null/空/非法 JSON）→ DataImportException（fail-loud，记录保持 PartiallySucceeded）
+                if (existing.Status is "PartiallySucceeded")
                 {
                     return await ReplayPartiallySucceededAsync(existing, filePath, adapter, effectiveBatchOptions, ct);
                 }
@@ -217,7 +217,7 @@ namespace TKWF.Ext.DataPort
         private async Task<ImportResult> ExecuteCoreImportAsync<T>(
             string filePath,
             ImportAdapterBase<T> adapter,
-            ReplayFilter? replayFilter,                 // null = 全量重放（新建/Failed/旧记录兼容）
+            ReplayFilter? replayFilter,                 // null = 全量重放（新建/Failed）
             ImportBatchOptions batchOptions,
             long recordId,
             int? priorMaxAttemptedBatchIndex,           // 既有 MaxAttemptedBatchIndex（重放/全量路径取 max 防低估首跑覆盖，P0-2 ②）
@@ -307,45 +307,38 @@ namespace TKWF.Ext.DataPort
 
         /// <summary>
         /// P0-2 ② 统一重放判据（判定法，一条规则覆盖 continue/stop/Terminate 一切中断源）：
-        /// <c>replay(batchIndex) = (batchIndex ∈ FailedBatchIndexes) || (batchIndex &gt; MaxAttemptedBatchIndex)</c>
+        /// <c>replay(batchIndex) = (batchIndex ∈ FailedBatchIndexes) || (batchIndex &gt;= ReplayFromBatchIndex)</c>
         /// ——continue 模式 MaxAttempted=末批 → 尾部为空集 → 精确重放失败批次（零重复写）；
         /// 早停 模式 MaxAttempted=中断批次 → 未尝试尾部全部纳入重放（零数据丢失），已成功前缀仍跳过（零重复写）。
         /// </summary>
-        internal sealed record ReplayFilter(HashSet<int>? FailedSet, int? ReplayFromBatchIndex)
+        internal sealed record ReplayFilter(HashSet<int> FailedSet, int? ReplayFromBatchIndex)
         {
-            /// <summary>全量重放（新建/Failed/旧记录/脏数据降级）——FailedSet 与 ReplayFrom 均 null 时全部批次应重放。</summary>
-            public static ReplayFilter Full => new(null, null);
-
             public bool ShouldReplay(int batchIndex)
-                => (FailedSet is null && ReplayFromBatchIndex is null)   // Full：全量重放
-                   || (FailedSet is not null && FailedSet.Contains(batchIndex))
+                => FailedSet.Contains(batchIndex)
                    || (ReplayFromBatchIndex is int from && batchIndex >= from);
         }
 
-        /// <summary>从既有记录构造重放过滤器：FailedBatchIndexes 空/解析失败 → 全量（旧记录兼容 / 脏数据降级）。</summary>
+        /// <summary>从既有记录构造重放过滤器：FailedBatchIndexes 缺失/非法 → <see cref="DataImportException"/>（fail-loud，禁降级全量）。</summary>
         internal ReplayFilter BuildReplayFilter(DataImportRecordEntity existing)
         {
             var failed = ParseFailedBatchIndexes(existing.FailedBatchIndexes);
             if (failed is null)
-            {
-                if (!string.IsNullOrWhiteSpace(existing.FailedBatchIndexes))
-                    _logger.LogWarning($"DataPort: FailedBatchIndexes 解析失败（{existing.FailedBatchIndexes}），降级全量重导");
-                return ReplayFilter.Full;
-            }
+                throw new DataImportException(
+                    $"PartiallySucceeded 记录缺失有效 FailedBatchIndexes（BatchNo={existing.BatchNo}，值={existing.FailedBatchIndexes ?? "null"}），拒绝重导");
 
             return new ReplayFilter(
                 failed,
                 existing.MaxAttemptedBatchIndex is int m && m >= 0 ? m + 1 : null);
         }
 
-        /// <summary>JSON 数字数组字符串 → HashSet（如 "[0,2]" → {0,2}）；null/空白/非法 JSON → null（降级全量）。</summary>
+        /// <summary>JSON 非空数字数组字符串 → HashSet（如 "[0,2]" → {0,2}）；null/空白/空数组/非法 JSON → null（由调用方 fail-loud）。</summary>
         internal static HashSet<int>? ParseFailedBatchIndexes(string? json)
         {
             if (string.IsNullOrWhiteSpace(json)) return null;
             try
             {
                 var arr = JsonSerializer.Deserialize<int[]>(json);
-                return arr is null ? null : new HashSet<int>(arr);
+                return arr is { Length: > 0 } ? new HashSet<int>(arr) : null;
             }
             catch (JsonException)
             {

@@ -133,7 +133,7 @@ public sealed class ChannelConfigService : DomainServiceBase, IChannelConfigServ
             Remark = request.Remark,
             IsEnabled = request.IsEnabled,
             ChannelType = channelType,        // 协议通道类型（whitelist 校验后归一存储——D03 白名单）
-            ChannelForm = channelForm,          // D03 1.2 新列（形态——默认 mp_service 存量兼容）
+            ChannelForm = channelForm,          // D03 1.2 新列（形态——缺省 mp_service）
             Verification = verification,        // D03 1.2 新列（认证状态——默认 none）
             Alias = string.IsNullOrWhiteSpace(request.Alias) ? null : request.Alias.Trim().ToLowerInvariant(),   // D03 1.2 新列（对外别名——1.6 守卫另立）
         };

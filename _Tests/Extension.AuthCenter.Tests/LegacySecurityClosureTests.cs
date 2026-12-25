@@ -70,12 +70,12 @@ public class LegacySecurityClosureTests
         await stub.Use<IAuthFactorService>().BindAsync("u-fed", AuthFactorTypes.Federated, "wechat_mp|openid-fed", ct: TestContext.Current.CancellationToken);
 
         var service = new OAuthTicketService(stub, Options.Create(options), NullLogger<OAuthTicketService>.Instance);
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", "https://app.example.com/callback", UserId: "u-fed"), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", "https://app.example.com/callback", AuthTypes.Sms, UserId: "u-fed"), ct: TestContext.Current.CancellationToken);
         var result = await service.ExchangeAsync(new TicketExchangeRequest(ticket, null, "app-1", null), ct: TestContext.Current.CancellationToken);
 
         var validation = await stub.Use<ITokenService>().ValidateTokenAsync(result.AccessToken, ct: TestContext.Current.CancellationToken);
         Assert.Equal((int)AuthLevel.Federated, validation.AuthLevel);
-        Assert.Equal(AuthTypes.Sms, validation.AuthType);   // 票载 authType 缺省回退 sms（AC-10 保持）
+        Assert.Equal(AuthTypes.Sms, validation.AuthType);   // 票载 authType 原样透传
     }
 
     // ── 3. 批量黑名单撤销 ──

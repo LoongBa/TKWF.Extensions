@@ -142,7 +142,7 @@ public class AuthenticationProductionPathTests
         await user.Use<AuthAccountEntityDataService>().CreateAsync(account, CancellationToken.None);
 
         var ticketService = user.Use<IOAuthTicketService>();
-        var ticket = await ticketService.IssueAsync(new OAuthTicketIssueRequest("app-1", "https://app.example.com/callback", State: "s1"), CancellationToken.None);
+        var ticket = await ticketService.IssueAsync(new OAuthTicketIssueRequest("app-1", "https://app.example.com/callback", AuthTypes.Sms, State: "s1"), CancellationToken.None);
 
         // 绑定用户（签发方绑定后回填）
         var ticketDs = user.Use<OAuthTicketEntityDataService>();

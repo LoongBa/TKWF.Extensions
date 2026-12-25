@@ -70,7 +70,7 @@ services.AddAlipayFederationChannels();   // 内部 TryAddEnumerableConstructibl
 
 - **`[Options("TKWF:Federation:Alipay")]`**：SG1 在消费方生成 GeneratedOptionsBindings，宿主启动期自动绑定；亦可在消费方 ConfigureExtensions 编程覆盖（`AddAlipayFederationChannels(x => x.Channels = ...)`）。
 - **凭证承载形态**（Oracle P2-4）：支付宝无对称 AppSecret——**RSA 私钥/公钥 PEM 文件路径**配置（**私钥文件 chmod 600 不进代码库**；生产 fail-fast 缺钥拒——F7）。支持 KMS/装配注入路径（N4 §六风险）。
-- **open_id 配置启用**（N4 §二）：接入前置须在支付宝控制台启用 openid 配置（灰度阶段）——本库统一读 `open_id` 字段（USER_ID→OPENID_AND_USERID→OPEN_ID 过渡兼容）。
+- **映射键（N4 §二）**：`ExternalUserId = user_id`（应用维度唯一稳定映射键）；不读取 open_id / 不保留旧字段兼容分支。
 
 ### 4. 编排（Federation 白名单 + `/{prefix}/{platformId}/login` 路由——已实现通道 + 装配层编排）
 
@@ -81,7 +81,7 @@ using TKWF.Ext.Federation;
 public class MyDomainInitializer : DomainHostInitializerBase<MyUserInfo> { ... }
 ```
 
-Federation 扩展按 channel 类型路由：`alipay_oauth` → 装配层构造支付宝 authorize URL（`AlipayApiClient.BuildAuthorizeUrl` 或装配层直拼 `openauth.alipay.com/oauth2/publicAppAuthorize.htm`——**authorize 构造归装配层**：state 生成 + 会话绑定 + 回调校验全部归装配层，通道不感知 state——Oracle P1-1）→ 回调 `/{prefix}/{platformId}/oauth/{channelId}/callback?auth_code=&state=`（v0.3.0 多通道带 channelId 段精确选区；无前缀降级默认通道）→ 装配层把 auth_code 映射为 context "code" 键 + redirect_uri 注入 → `AlipayOauthChannel.AuthenticateAsync`。
+Federation 扩展按 channel 类型路由：`alipay_oauth` → 装配层构造支付宝 authorize URL（`AlipayApiClient.BuildAuthorizeUrl` 或装配层直拼 `openauth.alipay.com/oauth2/publicAppAuthorize.htm`——**authorize 构造归装配层**：state 生成 + 会话绑定 + 回调校验全部归装配层，通道不感知 state——Oracle P1-1）→ 回调 `/{prefix}/{platformId}/oauth/{channelId}/callback?auth_code=&state=`（v0.3.0 多通道带 channelId 段精确选区；无前缀降级默认通道）→ 装配层把 auth_code 映射为 context "code" 键 + redirect_uri 注入 → `AlipayOauthChannel.AuthenticateAsync`（通道只认 `code`，无 `auth_code` 别名兜底）。
 
 **redirect_uri 校验（N4 P1-2 防开放重定向）**：支付宝 code→token 换取**不经** redirect_uri（顶层参数无此字段——与 QQ 不同）；redirect_uri 须与支付宝控制台回调配置一致（防开放重定向）——装配层/消费方在授权步骤保证，通道仅校验 context 注入的 redirect_uri 存在。
 

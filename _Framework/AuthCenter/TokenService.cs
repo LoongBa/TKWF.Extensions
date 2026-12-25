@@ -112,7 +112,7 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
             payload["channel_type"] = request.ChannelType;
 
         // Iter-6（2026-10-11 v4.10.71 OAuth 资源服务器中间件配套，A1）：aud claim（AuthCenterOptions.Audience 非空时写——
-        // 框架中间件强校验 aud（缺失 missing_aud 拒），补后独立服务可统一经框架中间件验 AuthCenter token；空 = 向后兼容不写）
+        // 框架中间件强校验 aud（缺失 missing_aud 拒），补后独立服务可统一经框架中间件验 AuthCenter token；空 = 不写 aud claim）
         if (!string.IsNullOrEmpty(_options.Value.Audience))
             payload["aud"] = _options.Value.Audience;
 
@@ -253,7 +253,7 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
     {
         try
         {
-            var refreshToken = request.EffectiveRefreshToken;
+            var refreshToken = request.RefreshToken;
             if (string.IsNullOrWhiteSpace(refreshToken)) throw new AuthenticationException("REFRESH_NOT_FOUND");
 
             var row = await RefreshTokenDataService.GetByTokenHashAsync(Sha256Hex(refreshToken), ct);
@@ -446,7 +446,7 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
     // V0.5.3：private → internal——DevRsaKeyCache（开发模式密钥集进程内缓存）复用同一类型（token 签发/验签一致性密钥对）
     // E4 密钥管理抽象（V0.7.0）：实现 IDisposable——DevKeyCache<TKey> 约束（class, IDisposable）前置条件；
     // ResetForTests 销毁时 Dispose 已缓存密钥集（原 DevRsaKeyCache.ResetForTests 的 Dispose 行为移入类型自身）
-    // 兼容性注记：TokenService 为 public（B3b [GenerateController] 要求），嵌套密钥集随之 public——
+    // 可见性注记：TokenService 为 public（B3b [GenerateController] 要求），嵌套密钥集随之 public——
     // 内部仍仅限本程序集构造（AddConstructibleService 守卫工厂 + Initializer DevKeyCache 注册）
     public sealed record RsaKeySet(string CurrentKid, RSA SigningKey, Dictionary<string, RSA> VerifyKeys) : IDisposable
     {

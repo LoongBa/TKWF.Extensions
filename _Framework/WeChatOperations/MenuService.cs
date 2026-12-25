@@ -321,7 +321,7 @@ public sealed class MenuService : DomainServiceBase, IMenuService, IMenuInternal
         => current is null ? "" : System.Text.Json.JsonSerializer.Serialize(current);
 
     /// <summary>确认拉取失败时以提交结构构造快照承载（<c>{"is_menu_open":1,"selfmenu_info":&lt;raw&gt;}</c>——
-    /// pocoo 兼容形状，<see cref="GetClickKeysAsync"/> 可解析；raw 内 sub_button 数组形状由
+    /// POCO 形状，<see cref="GetClickKeysAsync"/> 可解析；raw 内 sub_button 数组形状由
     /// <see cref="WeChatSubButtonListConverter"/> 接受；极端（raw 非合法 JSON 对象）→ null 空快照，
     /// 版本 AfterJson 仍保 raw 可回滚）。</summary>
     private static WeChatSelfMenuInfoResult? WrapSubmittedMenuJson(string menuJson)

@@ -15,7 +15,7 @@ public class WeChatChannelConfig
     public string ChannelId { get; set; } = "";
 
     /// <summary>
-    /// 通道对外别名（方案 §3.7 双键——可空，缺省 null = 对外用 <see cref="ChannelId"/>，存量零迁移）。
+    /// 通道对外别名（可空，缺省 null = 对外用 <see cref="ChannelId"/>）。
     /// <para>语义：alias = 对外名（URL 路径段 /{prefix}/{platformId}/oauth/{alias}/callback / 展示 / 客户端入参），与内部
     /// <see cref="ChannelId"/> 一一对应；可读直观 + 保护内部持久化键（外部 URL 暴露 alias 不泄露公众号 id）。
     /// 解析统一经 <c>IChannelRegistry.GetByAliasOrIdAsync</c>（先 alias → 再 ChannelId）。</para>

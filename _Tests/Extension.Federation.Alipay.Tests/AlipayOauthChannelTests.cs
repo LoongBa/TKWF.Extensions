@@ -82,10 +82,9 @@ public class AlipayOauthChannelTests : AlipayChannelTestHost
     }
 
     [Fact]
-    public async Task AuthenticateAsync_AuthCodeOnly_DualKeyFallback_Succeeds()
+    public async Task AuthenticateAsync_AuthCodeKeyOnly_WithoutCode_Rejected()
     {
-        // 防御路径（AL-1 建议②三管齐下——装配层归一 + 通道双键）：仅 auth_code 键（无 code）——
-        // 零装配直调/装配层归一缺失场景 → 通道 code ?? auth_code 双键兼容兜底 → 成功（不依赖装配层）。
+        // 无别名兜底：装配层未归一（仅 auth_code 键）→ 通道只认 code → ALIPAY_CODE_REQUIRED
         using var _ = this;
         var (_, channel) = await Setup();
 
@@ -95,9 +94,9 @@ public class AlipayOauthChannelTests : AlipayChannelTestHost
                 ("redirect_uri", AlipayTestHost.TestRedirectUri)),
             CancellationToken.None);
 
-        Assert.True(result.Success);
-        Assert.Equal(AlipayTestHost.TestUserId, result.ExternalUserId);   // auth_code 双键命中 → 换取成功
-        Assert.Null(result.FailReason);
+        Assert.False(result.Success);
+        Assert.Equal("ALIPAY_CODE_REQUIRED", result.FailReason);
+        Assert.Null(result.ExternalUserId);
     }
 
     [Fact]

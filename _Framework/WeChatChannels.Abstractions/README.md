@@ -11,7 +11,7 @@
 | 类型 | 说明 |
 |------|------|
 | `IChannelConfigService : IDomainService` | 通道配置门面契约——`GetAsync(appId)` / `GetByChannelIdAsync(channelId)` / `ListChannelsAsync()` / `SaveChannelAsync(SaveChannelRequest)` / `DeleteChannelAsync(id)`；`[RequirePermission("WeChatChannels.Query/Manage")]` + `[ApiExpose]`（**5 方法全部暴露 REST**：`GET /wechat-channels/channels` 列表 / `POST /wechat-channels/channels` 保存 / `GET /wechat-channels/channels/{channelId}` 单查 / `GET /wechat-channels/channels/by-app/{appId}` 按 AppId 单查 / `DELETE /wechat-channels/channels/{id}` 删除；后三者 `ExposeGraphQL=false` 只开 REST） |
-| `SaveChannelRequest` / `SaveChannelResponse` | wire DTO（AppSecret/Token/EncodingAESKey 明文可选，null = 保持既有密文；经 body 传输） |
+| `SaveChannelRequest` | wire DTO（AppSecret/Token/EncodingAESKey 明文可选，null = 保持既有密文；经 body 传输） |
 | `WeChatChannelConfigDto` | 投影 DTO（**不含凭证**——密文不回显；`HasCredentials` 布尔） |
 | `IChannelUsageGuard` / `ChannelUsageCheck` | 通道在用守卫 SPI（可选）——`DeleteChannelAsync` 枚举全部实现，任一 `InUse` 即拒删（`CHANNEL_IN_USE`）；运营数据属主实现（`WeChatOperationsChannelUsageGuard` / `FollowChannelUsageGuard` / `AuthorizationCodeChannelUsageGuard`），零实现 = 放行。**覆盖范围 = 已注册实现之和**（WeChatOperations 运营配置 + Federation 关注事件/状态 + TrustCenter 授权码；日志类/菜单版本显式放行） |
 | `IWeChatChannelCatalogReader` / `WeChatChannelCatalogEntry` / `WeChatChannelCatalogSources` | **V0.2.0（E1）内部只读目录契约**（非 wire：`: IDomainService`，无 `[RequirePermission]`、无 `[ApiExpose]`、不进 `[GenerateController]` catalog）——`ListCatalogAsync` / `GetCatalogEntryAsync`；条目字段 `ChannelId/DisplayName/Alias/IsEnabled/ChannelForm/HasCredentials/Source`（`Source` = `Db` / `Static`，零凭证明文/密文）；供 `WeChatOperations` 目录门面与状态聚合消费，避免经 `IChannelConfigService` 引入 `WeChatChannels.Query` 权限传递 |

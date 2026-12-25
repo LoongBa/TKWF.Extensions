@@ -36,8 +36,8 @@ namespace TKWF.Ext.AuthCenter;
 /// <para>B3a/B3b（MapGenerated 生成化，Oracle1 2026-10-24 裁定）+ v0.20.0 Phase 3（12 端点契约切片/F3-1）：
 /// REST 端点在 <see cref="DeclareEndpoints"/> 经
 /// <see cref="IExtensionEndpointRegistry"/> 挂载门面全部 [ApiExpose] 端点（组路径 =
-/// <c>TKWF:Api:RestBasePath</c>（缺省 /api）+ 程序集 [assembly: ExtensionModule("AuthCenter","auth")] 前缀 = /api/auth——
-/// <see cref="AuthCenterEndpointOptions.RoutePrefix"/> 不再生效，已标 [Obsolete]）。
+/// <c>TKWF:Api:RestBasePath</c>（缺省 /api）+ 程序集 [assembly: ExtensionModule("AuthCenter","auth")] 前缀 = /api/auth；
+/// 旧 RoutePrefix 配置项已移除）。
 /// 业务失败由门面抛类型化异常（DomainException 400 / RateLimitedException 429 / ServiceNotConfiguredException 503），
     /// 框架 <c>WebExceptionMiddleware</c> 统一映射，handler 内 FailReason→HTTP 重映射删除。</para>
 /// <para>⚠️ 装配约束（V0.5.2 延伸）：须与 <c>UseWebSession</c> 同装配（ContextExtraction 阶段 2 写游客 DomainUser——
@@ -121,8 +121,7 @@ public sealed class AuthCenterWebExtension<TUserInfo> : IWebExtension
     /// v0.20.0 Phase 3 P3-1/P3-2：经窄接口 <see cref="IExtensionEndpointRegistry"/> 按 12 个端点契约切片
     /// （Abstractions，F3-1 显式传主包注册程序集）逐端点挂载 [ApiExpose] 生成端点；每开关一一对应一个切片（无 OR 合并）。
     /// <para>⚠️ 路由前缀：组路径 = <c>TKWF:Api:RestBasePath</c>（缺省 /api）+ <c>TKWF:Api:Modules:AuthCenter:Prefix</c>
-    /// （缺省回退程序集 [assembly: ExtensionModule("AuthCenter","auth")] 默认前缀 auth）——<see cref="AuthCenterEndpointOptions.RoutePrefix"/>
-    /// 不再生效（[Obsolete]，配置绑定保留避免断裂）。</para></summary>
+    /// （缺省回退程序集 [assembly: ExtensionModule("AuthCenter","auth")] 默认前缀 auth）；旧 RoutePrefix 配置项已移除。</para></summary>
     public void DeclareEndpoints(IExtensionEndpointRegistry registry)
     {
         var endpointOptions = ResolveOptions(registry.ServiceProvider);

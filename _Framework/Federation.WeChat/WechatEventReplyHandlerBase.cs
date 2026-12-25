@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -31,8 +29,7 @@ namespace TKWF.Federation.WeChat;
 /// <see cref="WeChatEventChannel"/> 上移 + 携带 ctx）/ <see cref="BuildNewsReply"/>（多图文
 /// <c>&lt;ArticleCount&gt;{n}&lt;/ArticleCount&gt;</c> + <c>&lt;Articles&gt;</c> 遍历，自
 /// <see cref="WeChatEventChannel"/> 上移）/ <see cref="BuildReplyResult"/>（RawXml 原始 XML 透传优先 →
-/// News 优先 text 回退——包 <see cref="EventReplyResult"/>(Content: xml, "text/xml")）/ <see cref="ReadNewsTemplate"/>
-/// （<c>Channel.Extra["news_reply"]</c> JSON 模板——<b>缺失/损坏 → null</b>，Oracle P0-2）/
+/// News 优先 text 回退——包 <see cref="EventReplyResult"/>(Content: xml, "text/xml")）/
 /// <c>ReplacePlaceholders</c>（占位符替换 <c>{uid}/{openid}/{channel_id}/{channel_type}</c>；
 /// <c>{ticket}</c> 不替换——本基类无签票耦合，方案 §3.3）。</para>
 /// <para><b>签票能力边界</b>（方案 §3.2）：签票（<c>ISealedTicketService&lt;T&gt;</c> 图文链接）不再经继承
@@ -79,7 +76,7 @@ public abstract class WechatEventReplyHandlerBase : DomainServiceBase, IEventRep
         if (wechat is null)
             return null;
 
-        // ② 通道配置反查（channel_id → ChannelConfig——ReadNewsTemplate/Channel.Extra 数据源，入口一次查询；
+        // ② 通道配置反查（channel_id → ChannelConfig——Channel.Extra 数据源，入口一次查询；
         //   查不到 → Channel=null，模板读取自然 null——不拦截业务 handler，对齐"无法构造有效回复则 null"语义）
         wechat = wechat with { Channel = await ResolveChannelAsync(wechat.ChannelId, ct) };
 
@@ -275,26 +272,6 @@ public abstract class WechatEventReplyHandlerBase : DomainServiceBase, IEventRep
     }
 
     /// <summary>
-    /// 读取图文模板（<c>Channel.Extra["news_reply"]</c> JSON——方案 §3.2 图文工具表）。
-    /// <para><b>缺失/损坏 → null</b>（Oracle P0-2 统一语义——不回退内置模板、不拦截业务 handler；
-    /// <c>enabled=false</c> 由调用方判定）。模板 JSON 形如
-    /// <c>{ "title": "...", "description": "...", "link": "...", "pic_url": "...", "ttl_seconds": 300, "enabled": true }</c>。</para>
-    /// </summary>
-    protected static NewsReplyTemplate? ReadNewsTemplate(IReadOnlyDictionary<string, string?>? extra)
-    {
-        if (extra is null || !extra.TryGetValue(NewsReplyTemplateKey, out var raw) || string.IsNullOrWhiteSpace(raw))
-            return null;
-        try
-        {
-            return JsonSerializer.Deserialize<NewsReplyTemplate>(raw);
-        }
-        catch (JsonException)
-        {
-            return null;   // 配置损坏 → null（不拦截业务 handler——Oracle P0-2）
-        }
-    }
-
-    /// <summary>
     /// 占位符替换（<c>{uid}/{openid}/{channel_id}/{channel_type}/{ticket}</c>——方案 §3.2 图文工具表；
     /// I2-8 {ticket} 缺口闭环）。
     /// <para><c>{ticket}</c> → <paramref name="ticket"/>（可空 → 空串——免登入口未启用/失败时其余文本照常渲染，
@@ -311,7 +288,7 @@ public abstract class WechatEventReplyHandlerBase : DomainServiceBase, IEventRep
 
     /// <summary>
     /// 占位符替换（<c>{uid}/{openid}/{channel_id}/{channel_type}/{ticket}/{ticket_value}</c>——需求 B 双占位符并立）。
-    /// <para><c>{ticket}</c> → <paramref name="ticketUrl"/>（完整免登 URL——存量语义不变）；
+    /// <para><c>{ticket}</c> → <paramref name="ticketUrl"/>（完整免登 URL）；
     /// <c>{ticket_value}</c> → <paramref name="ticketValue"/>（裸票据串——落地 URL 由业务模板自拼；可空 → 空串）。
     /// <b>双占位符并存 = 合法场景</b>：<paramref name="ticketUrl"/> 与 <paramref name="ticketValue"/> 同票
     /// （<see cref="TicketIssueResult"/> 单次签票双形态——用户裁定"不是二选一"，不置空任何一方）。</para>
@@ -351,7 +328,7 @@ public abstract class WechatEventReplyHandlerBase : DomainServiceBase, IEventRep
     /// </summary>
     /// <param name="ctx">事件上下文（编排富化——ChannelId 选区 + OpenId + BaseUrl 透传基址第三级）。</param>
     /// <param name="ct">取消令牌。</param>
-    /// <param name="ttlSeconds">票据 TTL 秒（可空——调用方按模板 <see cref="NewsReplyTemplate.TtlSeconds"/> 传入，
+    /// <param name="ttlSeconds">票据 TTL 秒（可空——调用方按模板 TtlSeconds 传入，
     /// null = <see cref="FederationLoginEntryOptions.TicketTtlSeconds"/> 缺省）。</param>
     protected async Task<TicketIssueResult?> ResolveTicketAsync(WechatEventContext ctx, CancellationToken ct = default, int? ttlSeconds = null)
     {
@@ -383,23 +360,6 @@ public abstract class WechatEventReplyHandlerBase : DomainServiceBase, IEventRep
             .BuildTestTicketUrlAsync(ctx.ChannelId, platformId: "wechat", ChannelType,
                 ctx.OpenId ?? string.Empty, ttlSeconds, ctx.BaseUrl, ct: ct, uId: ctx.UId);
     }
-
-    /// <summary>
-    /// 图文模板 DTO（<c>Channel.Extra["news_reply"]</c> JSON——Title/Description/Link 占位符模板；
-    /// I2-8 起 <see cref="TtlSeconds"/> 供 <see cref="ResolveTicketAsync"/> 作票据 TTL 来源——
-    /// 模板 TtlSeconds 优先，缺省 <see cref="FederationLoginEntryOptions.TicketTtlSeconds"/>）。
-    /// <para>⚠️ <c>JsonPropertyName</c> 显式映射对齐方案文档化 snake_case 键
-    /// （<c>title/description/link/pic_url/ttl_seconds/enabled</c>——2026-10-17 缺陷修复：
-    /// STJ 默认反序列化大小写敏感 + snake_case 不匹配致模板恒绑定失败，潜伏缺陷自
-    /// <c>TestEventReplyHandler.ReadTemplate</c> 迁移源携入，模板功能从未被真实配置验证）。</para>
-    /// </summary>
-    protected sealed record NewsReplyTemplate(
-        [property: JsonPropertyName("title")] string? Title,
-        [property: JsonPropertyName("description")] string? Description,
-        [property: JsonPropertyName("link")] string? Link,
-        [property: JsonPropertyName("pic_url")] string? PicUrl,
-        [property: JsonPropertyName("ttl_seconds")] int? TtlSeconds,
-        [property: JsonPropertyName("enabled")] bool? Enabled);
 
     /// <summary>通道配置反查（channel_id → ChannelConfig——入口一次查询；查不到/缺 key → null）。</summary>
     private async Task<ChannelConfig?> ResolveChannelAsync(string? channelId, CancellationToken ct)

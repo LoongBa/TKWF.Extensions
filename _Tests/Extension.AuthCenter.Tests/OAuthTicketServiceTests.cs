@@ -73,7 +73,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
         var codeVerifier = "abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz"; // 57 位
 
         // 签发即绑定（V0.8.0 B5——IssueAsync UserId 非空落库，不再手动回填）
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, State: "s1", CodeVerifier: codeVerifier, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms, State: "s1", CodeVerifier: codeVerifier, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
 
         // PKCE 正确换取
         var result = await service.ExchangeAsync(new TicketExchangeRequest(ticket, codeVerifier, "app-1", "s1"), ct: TestContext.Current.CancellationToken);
@@ -90,7 +90,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
     public async Task Exchange_PkceMatrix_HashNonNull_VerifierNull_Rejected()
     {
         var (service, _) = CreateService(AuthenticationTestHost.CreateOptions());
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, CodeVerifier: "abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz", UserId: "u-123"), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms, CodeVerifier: "abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz", UserId: "u-123"), ct: TestContext.Current.CancellationToken);
 
         // hash 非 null + verifier null → 拒绝（防无 verifier 请求绕过——C4）
         var ex = await Assert.ThrowsAsync<DomainException>(() =>
@@ -102,7 +102,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
     public async Task Exchange_WrongAppId_Rejected()
     {
         var (service, _) = CreateService(AuthenticationTestHost.CreateOptions());
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
 
         var ex = await Assert.ThrowsAsync<DomainException>(() =>
             service.ExchangeAsync(new TicketExchangeRequest(ticket, null, "app-2", null), ct: TestContext.Current.CancellationToken));
@@ -114,7 +114,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
     {
         var (service, _) = CreateService(AuthenticationTestHost.CreateOptions());
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            service.IssueAsync(new OAuthTicketIssueRequest("app-1", "https://evil.example.com/callback"), ct: TestContext.Current.CancellationToken));
+            service.IssueAsync(new OAuthTicketIssueRequest("app-1", "https://evil.example.com/callback", AuthTypes.Sms), ct: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -122,7 +122,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
     {
         // C4 第一行：hash null（服务端/trust 签发）+ verifier null（换取）→ 放行（信任服务端路径——依赖 AppId 白名单 + 内网信任）
         var (service, _) = CreateService(AuthenticationTestHost.CreateOptions());
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
 
         var result = await service.ExchangeAsync(new TicketExchangeRequest(ticket, null, "app-1", null), ct: TestContext.Current.CancellationToken);
         Assert.NotNull(result.AccessToken);
@@ -135,7 +135,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
         // C4 第三行：hash 非 null + verifier 非 null 但 SHA256 不匹配 → 拒绝
         var (service, _) = CreateService(AuthenticationTestHost.CreateOptions());
         var codeVerifier = "abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz";
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, CodeVerifier: codeVerifier, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms, CodeVerifier: codeVerifier, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
 
         var wrongVerifier = codeVerifier[..^1] + "A"; // 末位改 A（仍在 unreserved 集合）
         var ex = await Assert.ThrowsAsync<DomainException>(() =>
@@ -172,7 +172,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
     {
         // 主路径：authorize 签发（未绑）→ 登录 → 绑定（已认证帧，userId 取 User.UserId）→ 换取成功
         var (service, _) = CreateServiceWithUser(AuthenticationTestHost.CreateOptions(), new AuthenticatedStubUser("u-123"));
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms), ct: TestContext.Current.CancellationToken);
 
         await service.BindTicketAsync(ticket, ct: TestContext.Current.CancellationToken);
 
@@ -188,7 +188,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
 // 无认证帧（匿名 stub——UserId null）→ 拒绝（业务守卫 InvalidOperationException——防票据劫持绑任意 userId；
         // 非框架守卫抛点，不属 DomainGuardException 类型化面（v4.10.118 F1））
         var (service, _) = CreateService(AuthenticationTestHost.CreateOptions());
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms), ct: TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.BindTicketAsync(ticket, ct: TestContext.Current.CancellationToken));
     }
@@ -199,7 +199,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
         // 已认证帧（否则在认证守卫处即拒绝——无法到达消费判定）
         var (service, stub) = CreateServiceWithUser(AuthenticationTestHost.CreateOptions(), new AuthenticatedStubUser("u-123"));
         var ds = stub.Use<OAuthTicketEntityDataService>();
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms), ct: TestContext.Current.CancellationToken);
         var entity = await ds.GetByTicketAsync(ticket, ct: TestContext.Current.CancellationToken);
         await ds.MarkConsumedAsync(entity!.Id, DateTime.UtcNow, ct: TestContext.Current.CancellationToken);
 
@@ -233,7 +233,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
     {
         // 签发即绑（IssueAsync UserId）后再补绑 → CAS（WHERE Id AND UserId IS NULL）败者 → TICKET_ALREADY_BOUND
         var (service, _) = CreateServiceWithUser(AuthenticationTestHost.CreateOptions(), new AuthenticatedStubUser("u-123"));
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
 
         var ex = await Assert.ThrowsAsync<DomainException>(() => service.BindTicketAsync(ticket, ct: TestContext.Current.CancellationToken));
         Assert.Equal(OAuthTicketErrorCodes.TicketAlreadyBound, ex.Message);
@@ -249,7 +249,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
         {
             var (svc1, _) = CreateFileServiceWithUser(dbPath, new AuthenticatedStubUser("u-1"));
             var (svc2, _) = CreateFileServiceWithUser(dbPath, new AuthenticatedStubUser("u-2"));
-            var ticket = await svc1.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri), ct: TestContext.Current.CancellationToken); // 未绑定签发
+            var ticket = await svc1.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms), ct: TestContext.Current.CancellationToken); // 未绑定签发
 
             var results = await Task.WhenAll(
                 CaptureBind(svc1.BindTicketAsync(ticket, ct: TestContext.Current.CancellationToken)),
@@ -299,7 +299,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
             CreatedAt = DateTime.UtcNow,
         }, ct: TestContext.Current.CancellationToken);
 
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
         var ex = await Assert.ThrowsAsync<DomainException>(() =>
             service.ExchangeAsync(new TicketExchangeRequest(ticket, null, "app-1", null), ct: TestContext.Current.CancellationToken));
         Assert.Equal("ACCOUNT_FROZEN", ex.ErrorCode);
@@ -314,7 +314,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
     {
         // 非冻结正常换发 200（既有语义逐 bit 保持——双守卫仅拦截禁用/冻结）
         var (service, _) = CreateServiceWithUser(AuthenticationTestHost.CreateOptions(), new StubDomainUser());
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
         var result = await service.ExchangeAsync(new TicketExchangeRequest(ticket, null, "app-1", null), ct: TestContext.Current.CancellationToken);
         Assert.NotNull(result.AccessToken);
         Assert.NotNull(result.RefreshToken);
@@ -335,7 +335,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
             CreatedAt = DateTime.UtcNow,
         }, ct: TestContext.Current.CancellationToken);
 
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms), ct: TestContext.Current.CancellationToken);
         await service.BindTicketAsync(ticket, ct: TestContext.Current.CancellationToken);   // 冻结中补绑成功
         var row = await stub.Use<OAuthTicketEntityDataService>().GetByTicketAsync(ticket, ct: TestContext.Current.CancellationToken);
         Assert.Equal("u-123", row!.UserId);
@@ -352,7 +352,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
         account.UpdateTime = DateTime.UtcNow;
         await accountDs.UpdateAsync(account, ct: TestContext.Current.CancellationToken);
 
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
+        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, AuthTypes.Sms, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
         var ex = await Assert.ThrowsAsync<DomainException>(() =>
             service.ExchangeAsync(new TicketExchangeRequest(ticket, null, "app-1", null), ct: TestContext.Current.CancellationToken));
         Assert.Equal("ACCOUNT_DISABLED", ex.ErrorCode);
@@ -382,15 +382,27 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
     }
 
     [Fact]
-    public async Task Exchange_LegacyTicket_FallbackSms()
+    public async Task Exchange_TicketWithMissingAuthType_FailLoud()
     {
-        // 存量票（AuthType null）→ 回退 sms（与既有行为逐 bit 一致——AC-10 兼容性锁定）
+        // 非法记录（AuthType null）→ 换发 fail-loud（TICKET_AUTH_TYPE_MISSING），不静默回退 sms
         var (service, stub) = CreateServiceWithUser(AuthenticationTestHost.CreateOptions(), new StubDomainUser());
-        var ticket = await service.IssueAsync(new OAuthTicketIssueRequest("app-1", RedirectUri, UserId: "u-123"), ct: TestContext.Current.CancellationToken);
+        var rawTicket = TokenService.Base64UrlEncode(new byte[32]);
+        await stub.Use<OAuthTicketEntityDataService>().CreateAsync(new OAuthTicketEntity
+        {
+            Ticket = rawTicket,
+            TicketType = OAuthTicketTypes.Login,
+            AppId = "app-1",
+            RedirectUri = RedirectUri,
+            UserId = "u-123",
+            ExpiresAt = DateTime.UtcNow.AddMinutes(5),
+            CreateTime = DateTime.UtcNow,
+            AuthType = null,
+        }, TestContext.Current.CancellationToken);
 
-        var result = await service.ExchangeAsync(new TicketExchangeRequest(ticket, null, "app-1", null), ct: TestContext.Current.CancellationToken);
-
-        var validation = await stub.Use<ITokenService>().ValidateTokenAsync(result.AccessToken, ct: TestContext.Current.CancellationToken);
-        Assert.Equal(AuthTypes.Sms, validation.AuthType);
+        var ex = await Assert.ThrowsAsync<DomainException>(() => service.ExchangeAsync(
+            new TicketExchangeRequest(rawTicket, null, "app-1", null), TestContext.Current.CancellationToken));
+        Assert.Equal(OAuthTicketErrorCodes.TicketAuthTypeMissing, ex.ErrorCode);
+        var stored = await stub.Use<OAuthTicketEntityDataService>().GetByTicketAsync(rawTicket, ct: TestContext.Current.CancellationToken);
+        Assert.False(stored!.IsConsumed);   // fail-loud 发生在消费票据之前（无副作用）
     }
 }

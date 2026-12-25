@@ -158,8 +158,7 @@ public class HealthCheckEndpointTests
         {
             "Path",             // HTTP 路由
             "Enabled",          // 端点存在性（HTTP 暴露面开关——false 仅不映射端点，非领域能力开关）
-            "AllowAnonymous",   // 仅追加端点 AllowAnonymous 元数据（HTTP 认证面 widen，非领域安全决策）
-            "Detailed"          // [Obsolete] 死配置键（v0.3.0 恒摘要 writer，保留仅兼容）
+            "AllowAnonymous"    // 仅追加端点 AllowAnonymous 元数据（HTTP 认证面 widen，非领域安全决策）
         };
         Assert.Equal(exposureOnly, actual);
 

@@ -132,7 +132,7 @@ public sealed class EventOrchestrator : DomainServiceBase, IEventOrchestrator
 
             // handler 委托（W3 双桶解析——2026-10-16 两级模型）：
             //   桶 1：通道特定绑定（实现 IChannelSpecificEventReplyHandler 且 ChannelId 精确匹配——first-non-null-wins）
-            //   桶 2：ChannelType 匹配（现状语义——默认共用；绑定桶全 null 时回退）
+            //   桶 2：ChannelType 匹配（默认共用；绑定桶全空时回退类型桶）
             //   绑定桶优先（精确覆盖）——消费方为特定 channelId 定制 handler，其余通道走类型桶默认。
             EventReplyResult? reply = null;
             foreach (var handler in _handlers)

@@ -27,7 +27,7 @@ public interface IRedemptionCommandService : IDomainService
     /// <b>绝对 UTC 瞬间</b>覆盖（<c>ExpireAtUtc = expireAtUtc ?? (validity 映射)</c>）；两者同传互斥校验抛 <see cref="ArgumentException"/>。</para>
     /// <para>v0.2.0 核验场景：<paramref name="payload"/> 为<b>核验业务信息明文</b>（如购买人信息/权益明细 JSON——运营侧传入），
     /// 门面经 keyed <see cref="ISymmetricKeyProvider"/> AES-GCM 加密落 <c>PayloadEncrypted</c>——<b>明文不落库</b>；
-    /// null = 无附加信息（兼容 v0.1.0 调用）。<b>payload 容量上限 ≤2800 字符且 UTF-8 字节数 ≤2800</b>（密文列 VARCHAR(4000) 容量保障；<see cref="RedemptionPayloadLimits"/>），超限抛 <see cref="ArgumentException"/>。</para>
+    /// null = 无附加信息（不加密落库）。<b>payload 容量上限 ≤2800 字符且 UTF-8 字节数 ≤2800</b>（密文列 VARCHAR(4000) 容量保障；<see cref="RedemptionPayloadLimits"/>），超限抛 <see cref="ArgumentException"/>。</para>
     /// <para>运营侧调用（装配层管理员上下文；v0.2.0 批次管理端/权限控制）。</para>
     /// </summary>
     Task<string> CreateCodeAsync(string productName, string targetAppId, TimeSpan? validity = null, CancellationToken ct = default, string? payload = null, DateTime? expireAtUtc = null);

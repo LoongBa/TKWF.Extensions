@@ -42,6 +42,24 @@
     "note": "发布新扩展或更新扩展后必须更新扩展清单（2026-12-23 用户裁定；catalog/v1 由 gen-catalog.ps1 生成）"
   },
   {
+    "file": "Agents_TKWF_Ext.md",
+    "mustContain": ["本仓目前阶段不接受兼容、过渡"],
+    "mustNotContain": ["内部测试期（当前）不背历史兼容包袱"],
+    "note": "2026-12-25 用户裁定：本仓目前阶段不接受兼容、过渡（防旧阶段口径回退）"
+  },
+  {
+    "file": "docs/扩展模块机制-设计原理与审核经验.md",
+    "mustContain": ["本仓目前阶段（默认）：不接受任何兼容、过渡"],
+    "mustNotContain": ["内部测试期（当前，默认）"],
+    "note": "2026-12-25 用户裁定：P11 阶段策略同步为目前阶段不接受兼容、过渡"
+  },
+  {
+    "file": "docs/目录结构与版本管理规则.md",
+    "mustContain": ["本仓目前阶段不接受兼容、过渡"],
+    "mustNotContain": ["内部测试期（当前，默认）"],
+    "note": "2026-12-25 用户裁定：版本管理规则须载明目前阶段不接受兼容、过渡"
+  },
+  {
     "file": "docs/AuthCenter/认证中心-使用指南.md",
     "mustContain": ["OAuthPerMinutePerIp[^\\n]*默认\\s*\\*{0,2}10"],
     "note": "关键默认值不变量（批 C）：OAuthPerMinutePerIp 默认 10（事实源 _Framework/AuthCenter/AuthCenterOptions.cs:30）"

@@ -16,14 +16,14 @@ namespace TKWF.Ext.Federation;
 /// <c>ISealedTicketService&lt;FederatedIdentity&gt;</c> → <c>ISealedTicketService&lt;FederatedTicketPayload&gt;</c>）。
 /// <para>单一签票原语 + 单一 URL 组装点（R4 + 需求 B 裸票注入）：签票经 <see cref="ISealedTicketService&lt;FederatedTicketPayload&gt;"/>
 /// （主框架原语——与 <see cref="EventReplyHandlerBase"/> 同一个签票原语，不引入第二套票据实现）；
-/// <see cref="IssueTicketAsync"/>（需求 B——裸票 + 同票 URL 双形态）与 <see cref="BuildTicketUrlAsync"/>（存量 URL 形态）
+/// <see cref="IssueTicketAsync"/>（需求 B——裸票 + 同票 URL 双形态）与 <see cref="BuildTicketUrlAsync"/>（完整 URL 形态）
 /// 共享签票核心 <see cref="IssueTicketCoreAsync"/> 与 URL 组装核心 <see cref="BuildTicketUrlCore"/>（逐字节等价测试锁定）；
 /// 测试端点 URL 拼装经 <see cref="CombineUrl"/> 委托（<see cref="EventReplyHandlerBase"/> 复用）。</para>
 /// <para>载荷组装（D03 §6.1 A7/P2）：经 <see cref="FederatedTicketPayloadBuilder"/> 单点——provider=wechat、
 /// 通道形态（ChannelForm）经 <see cref="IChannelRegistry"/> 反查通道配置（Extra["channel_form"]）双写；
 /// 协议通道类型（入参 channelType）进 <c>Extensions["protocol_type"]</c>（兑付侧适配转换回取）。
 /// ⚠️ 命名碰撞红线（Oracle6 条件 4）：payload.ChannelType = 通道形态（mp_service...）非协议类型（wechat_event）。
-/// 回退：通道未配 ChannelForm（存量）→ 协议类型映射表推断（<c>wechat_event→mp_subscription</c>）。</para>
+/// 回退：通道未配 ChannelForm → 协议类型映射表推断（<c>wechat_event→mp_subscription</c>）。</para>
 /// <para>fail-closed 两层（方案 §3.8 C8）：① 未注册 = 装配错误 → <c>User.Use&lt;&gt;()</c> 守卫抛
 /// （不捕获——Federation 未启用时整个链本不存在）；② 能力未开/基址缺失/签票失败 → null + Warning（不阻断回复）。</para>
 /// <para>注册：Federation 初始器 <c>AddConstructibleService&lt;ILoginEntryService, LoginEntryService&gt;()</c>
@@ -177,7 +177,7 @@ internal sealed class LoginEntryService : DomainServiceBase, ILoginEntryService
     /// <para>载荷 = <see cref="FederatedTicketPayload"/>（null-claimant——免登终端兑票对应 AuthCenter
     /// <c>POST /login/ticket</c> 仅消费 null-claimant 票；uId 可空 = 未绑定 → 签空串，已绑定用户 uId 入载荷——
     /// 落地端 <c>FederatedLoginOrchestrator</c> UId 直读复用，免二次映射；D03 1.3：channelType 入参为协议类型——
-    /// 经 Builder 形态回退/Registry 反查双写）。</para>
+    /// 经 Builder 形态解析/Registry 反查双写）。</para>
     /// <para><b>TTL 安全钳制（审核 #22 裁决——用户裁定实施 clamp）</b>：显式 <paramref name="ttlSeconds"/>
     /// 一律 <c>Math.Clamp(ttl, 1, MaxTicketTtlSeconds)</c>（默认上限 120、下限 1）——模板 <c>ttl_seconds</c> 超限/非正不再透传
     /// （裸票/URL 进图文 link 的票据曝光面受 TTL 上限约束；Options 启动期校验 + 运行时钳制双层护栏）。</para>
@@ -195,7 +195,7 @@ internal sealed class LoginEntryService : DomainServiceBase, ILoginEntryService
 
         try
         {
-            // D03 1.3：载荷 = FederatedTicketPayload（channelType 入参为协议类型——经 Builder 形态回退/Registry 反查双写）
+            // D03 1.3：载荷 = FederatedTicketPayload（channelType 入参为协议类型——经 Builder 形态解析/Registry 反查双写）
             // m4：载荷组装纳入 fail-closed（空 channelId/externalUserId → Builder 内部抛 ArgumentException）
             var payload = FederatedTicketPayloadBuilder.Build(
                 provider: "wechat",

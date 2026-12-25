@@ -40,7 +40,6 @@ public class HealthCheckRegistrationTests
 
         Assert.Equal("/health", options.Path);
         Assert.True(options.Enabled);
-        Assert.False(options.Detailed);
         Assert.True(options.AllowAnonymous);
     }
 
@@ -63,7 +62,6 @@ public class HealthCheckRegistrationTests
         var options = sp.GetRequiredService<IOptions<HealthCheckEndpointOptions>>().Value;
         Assert.Equal("/health", options.Path);
         Assert.True(options.Enabled);
-        Assert.False(options.Detailed);
         Assert.True(options.AllowAnonymous);
     }
 
@@ -76,7 +74,6 @@ public class HealthCheckRegistrationTests
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["TKWF:HealthCheck:Path"] = "/hc",
-                ["TKWF:HealthCheck:Detailed"] = "true",
                 ["TKWF:HealthCheck:AllowAnonymous"] = "false"
             })
             .Build());
@@ -87,7 +84,6 @@ public class HealthCheckRegistrationTests
         var options = sp.GetRequiredService<IOptions<HealthCheckEndpointOptions>>().Value;
 
         Assert.Equal("/hc", options.Path);
-        Assert.True(options.Detailed);
         Assert.False(options.AllowAnonymous);
     }
 
@@ -100,7 +96,6 @@ public class HealthCheckRegistrationTests
             {
                 ["TKWF:HealthCheck:Path"] = "/hc",
                 ["TKWF:HealthCheck:Enabled"] = "false",
-                ["TKWF:HealthCheck:Detailed"] = "true",
                 ["TKWF:HealthCheck:AllowAnonymous"] = "false"
             })
             .Build());
@@ -111,7 +106,6 @@ public class HealthCheckRegistrationTests
 
         Assert.Equal("/hc", options.Path);
         Assert.False(options.Enabled);
-        Assert.True(options.Detailed);
         Assert.False(options.AllowAnonymous);
     }
 }

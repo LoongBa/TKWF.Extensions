@@ -56,7 +56,7 @@ internal sealed class PasswordAuthenticationProvider : DomainServiceBase, IAuthe
 
     public async Task<ProviderAuthenticateResult> AuthenticateAsync(ProviderAuthenticateContext context, CancellationToken ct = default)
     {
-        // ① SecurePassword 验证输入：ClientHash + Salt（客户端算的 PBKDF2 产物）——服务端零明文（Password 字段不再使用，保留兼容）
+        // ① SecurePassword 验证输入：ClientHash + Salt（客户端算的 PBKDF2 产物）——服务端零明文（认证凭据归 AuthFactorEntity，账号表无密码列）
         if (string.IsNullOrWhiteSpace(context.Identifier)
             || string.IsNullOrWhiteSpace(context.ClientHash) || string.IsNullOrWhiteSpace(context.Salt))
             return new ProviderAuthenticateResult(false, null, "PASSWORD_REQUIRED");

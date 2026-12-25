@@ -18,9 +18,9 @@ namespace TKWF.Ext.DataPort.Tests;
 /// 真实 DI（Initializer ConfigureServices + FreeSql 基础设施 + AddLogging）+ <c>DomainUser&lt;TestUserInfo&gt;.BindScope</c>
 /// → 门面经 <c>User.Use&lt;IDataImportTaskService&gt;()</c> AOP 路径解析（AddConstructibleService 守卫工厂）。
 /// 原 StubDomainUser + 手写 DataService 直构已删除——IDomainUser 永不注册 DI 语义在生产路径下自然保持。</para>
-/// <para>V0.1.5（DP-04/DP-05）新增 T1-T4/T9-T11：PartiallySucceeded 失败批次重放（definition 模式 onBatch 过滤——
+/// <para>V0.1.5（DP-04/DP-05）新增 T1-T4/T9-T12：PartiallySucceeded 失败批次重放（definition 模式 onBatch 过滤——
 /// 断言改用 CountingBatchAdapter 的 CalledRowGroups/业务表行数，无包装器内部计数器）+ BatchSize 一致性拒绝 +
-/// 解析失败降级全量；DP-05 T5-T8 见 <see cref="StaleImportRecoveryServiceTests"/>。T1-T4 可观测断言
+/// FailedBatchIndexes 缺失/非法 fail-loud；DP-05 T5-T8 见 <see cref="StaleImportRecoveryServiceTests"/>。T1-T4 可观测断言
 /// （方案 §3.4）：CalledBatchIndexes 由行号组推导（min RowNo / BatchSize），零包装器计数耦合。</para>
 /// </summary>
 public class DataImportTaskServiceTests
@@ -343,9 +343,10 @@ public class DataImportTaskServiceTests
         }
     }
 
-    /// <summary>T4(a)：兼容旧记录——FailedBatchIndexes 手工置 null（模拟 V0.1.4 旧记录）→ 重导全量（CalledBatchIndexes == {0,1}）。</summary>
+    /// <summary>T4(a)：PartiallySucceeded 记录缺失 FailedBatchIndexes（null）→ 重导 fail-loud（DataImportException），
+    /// 不降级全量重导、不触发任何批次写入，记录保持 PartiallySucceeded 原值（可修复后重试）。</summary>
     [Fact]
-    public async Task T4a_Reimport_LegacyPartiallySucceeded_FullReimport()
+    public async Task T4a_Reimport_LegacyPartiallySucceededMissingFailedIndexes_FailLoud()
     {
         using var host = DataPortTestHost.Create();
         var filePath = await ImportServiceTestData.CreateTempDataFileAsync(3);
@@ -355,19 +356,21 @@ public class DataImportTaskServiceTests
             var first = await host.TaskService.ImportAsync(filePath, new CountingBatchAdapter(0),
                 new ImportBatchOptions(BatchSize: 2, StopOnBatchFailure: false), ct: TestContext.Current.CancellationToken);
 
-            // 模拟旧记录：把 FailedBatchIndexes 清空（三新列在 V0.1.4 不存在）→ 重导按全量
+            // 模拟缺失 FailedBatchIndexes：清空后重导必须 fail-loud（不按全量重导兜底）
             var record = await host.TaskService.GetRecordByBatchNoAsync(first.BatchNo, CancellationToken.None);
             record!.FailedBatchIndexes = null;
             await host.DataService.EntityUpdateAsync(record, ct: CancellationToken.None);
 
             var secondAdapter = new CountingBatchAdapter();
-            var second = await host.TaskService.ImportAsync(filePath, secondAdapter,
-                new ImportBatchOptions(BatchSize: 2, StopOnBatchFailure: false), ct: TestContext.Current.CancellationToken);
+            var ex = await Assert.ThrowsAsync<DataImportException>(() => host.TaskService.ImportAsync(
+                filePath, secondAdapter,
+                new ImportBatchOptions(BatchSize: 2, StopOnBatchFailure: false), ct: TestContext.Current.CancellationToken));
+            Assert.Contains("FailedBatchIndexes", ex.Message);
 
-            Assert.Equal(first.BatchNo, second.BatchNo);
-            Assert.Equal(new[] { 0, 1 }, secondAdapter.CalledBatchIndexes(2));   // 全量重导（旧记录兼容，等效现状）
+            Assert.Empty(secondAdapter.CalledBatchIndexes(2));   // 未触发任何批次写入
             var final = await host.TaskService.GetRecordByBatchNoAsync(first.BatchNo, CancellationToken.None);
-            Assert.Equal("Succeeded", final!.Status);
+            Assert.Equal("PartiallySucceeded", final!.Status);  // 记录不被重置
+            Assert.Null(final.FailedBatchIndexes);
         }
         finally
         {
@@ -510,10 +513,9 @@ public class DataImportTaskServiceTests
         }
     }
 
-    /// <summary>T11：FailedBatchIndexes 解析失败降级全量（P1-3）。手工把记录 FailedBatchIndexes 改为非法 JSON（"[0,2"）
-    /// → 二次导入 → LogWarning + 降级全量重导（CalledBatchIndexes=={0,1}、业务表全量、终态 Succeeded，不抛）。</summary>
+    /// <summary>T11：FailedBatchIndexes 非法 JSON → 重导 fail-loud（DataImportException），不降级全量、不重置记录。</summary>
     [Fact]
-    public async Task T11_Reimport_CorruptFailedIndexes_DegradesToFull()
+    public async Task T11_Reimport_CorruptFailedIndexes_FailLoud()
     {
         using var host = DataPortTestHost.Create();
         var filePath = await ImportServiceTestData.CreateTempDataFileAsync(3);
@@ -528,16 +530,47 @@ public class DataImportTaskServiceTests
             record!.FailedBatchIndexes = "[0,2";
             await host.DataService.EntityUpdateAsync(record, ct: CancellationToken.None);
 
-            // 解析失败 → 降级全量重导（不抛）
             var secondAdapter = new CountingBatchAdapter();
-            var second = await host.TaskService.ImportAsync(filePath, secondAdapter,
+            var ex = await Assert.ThrowsAsync<DataImportException>(() => host.TaskService.ImportAsync(
+                filePath, secondAdapter,
+                new ImportBatchOptions(BatchSize: 2, StopOnBatchFailure: false), ct: TestContext.Current.CancellationToken));
+            Assert.Contains("FailedBatchIndexes", ex.Message);
+
+            Assert.Empty(secondAdapter.CalledBatchIndexes(2));
+            var final = await host.TaskService.GetRecordByBatchNoAsync(first.BatchNo, CancellationToken.None);
+            Assert.Equal("PartiallySucceeded", final!.Status);
+            Assert.Equal("[0,2", final.FailedBatchIndexes);
+        }
+        finally
+        {
+            System.IO.File.Delete(filePath);
+        }
+    }
+
+    /// <summary>T12：FailedBatchIndexes 为空数组 → 重导 fail-loud（PartiallySucceeded 必须有失败批次），不静默零重放。</summary>
+    [Fact]
+    public async Task T12_Reimport_EmptyFailedIndexes_FailLoud()
+    {
+        using var host = DataPortTestHost.Create();
+        var filePath = await ImportServiceTestData.CreateTempDataFileAsync(3);
+
+        try
+        {
+            var first = await host.TaskService.ImportAsync(filePath, new CountingBatchAdapter(0),
                 new ImportBatchOptions(BatchSize: 2, StopOnBatchFailure: false), ct: TestContext.Current.CancellationToken);
 
-            Assert.Equal(first.BatchNo, second.BatchNo);
-            Assert.Equal(new[] { 0, 1 }, secondAdapter.CalledBatchIndexes(2));   // 全量（脏数据降级路径）
+            var record = await host.TaskService.GetRecordByBatchNoAsync(first.BatchNo, CancellationToken.None);
+            record!.FailedBatchIndexes = "[]";
+            await host.DataService.EntityUpdateAsync(record, ct: CancellationToken.None);
+
+            var secondAdapter = new CountingBatchAdapter();
+            await Assert.ThrowsAsync<DataImportException>(() => host.TaskService.ImportAsync(
+                filePath, secondAdapter,
+                new ImportBatchOptions(BatchSize: 2, StopOnBatchFailure: false), ct: TestContext.Current.CancellationToken));
+
+            Assert.Empty(secondAdapter.CalledBatchIndexes(2));
             var final = await host.TaskService.GetRecordByBatchNoAsync(first.BatchNo, CancellationToken.None);
-            Assert.Equal("Succeeded", final!.Status);
-            Assert.Equal(3, secondAdapter.BusinessTable.Count);
+            Assert.Equal("PartiallySucceeded", final!.Status);
         }
         finally
         {

@@ -9,9 +9,7 @@ type class public static TKWF.Ext.AuthCenter.AuthCenterPermissionNames
 type record public sealed TKWF.Ext.AuthCenter.ExternalIdentityDto (string UId, string ChannelId, string ExternalUserId, DateTime LinkedAt)
 type record public sealed TKWF.Ext.AuthCenter.ExternalIdpAuthResult (bool Success, string ? ExternalUserId, string ? FailReason, int AuthLevel)
 type record public sealed TKWF.Ext.AuthCenter.ExternalProfile (string ? Nickname, string ? AvatarUrl, string ? Gender, string ? City, string ? Province, string ? Country, string ? Language, int ? SubscribeStatus, DateTime ? SubscribeTime, string ? Phone)
-type record public sealed TKWF.Ext.AuthCenter.ExternalTicketLoginRequest (string Ticket, string ? ChannelId)
-  [JsonIgnore] property public string ? EffectiveChannelId { get; }
-  [JsonPropertyName ( "channel_id" )] property public string ? ChannelIdSnakeCase { get; init; }
+type record public sealed TKWF.Ext.AuthCenter.ExternalTicketLoginRequest (string Ticket, [property ::JsonPropertyName ( "channel_id" )] string ? ChannelId)
 type record public sealed TKWF.Ext.AuthCenter.ExternalTicketRedeemRequest (string Ticket)
 type record public sealed TKWF.Ext.AuthCenter.GrantView (string AppId, IReadOnlyList < string > Scopes, System . DateTime ? ValidUntil, string Source, int Status)
 type record public sealed TKWF.Ext.AuthCenter.GrantsResponse (IReadOnlyList < GrantView > Grants)
@@ -70,12 +68,13 @@ type interface public TKWF.Ext.AuthCenter.IWeakIdentityCleanupService : IDomainS
   method Task < int > PurgeAsync(IReadOnlyList < string > platformUids, PurgeMode mode, CancellationToken ct = default)
 type class public static TKWF.Ext.AuthCenter.OAuthTicketErrorCodes
   field public const string TicketAlreadyBound = "TICKET_ALREADY_BOUND"
+  field public const string TicketAuthTypeMissing = "TICKET_AUTH_TYPE_MISSING"
   field public const string TicketConsumed = "TICKET_CONSUMED"
   field public const string TicketExpired = "TICKET_EXPIRED"
   field public const string TicketStateMismatch = "TICKET_STATE_MISMATCH"
 type record public sealed TKWF.Ext.AuthCenter.OAuthTicketExchangeRequest (string Ticket, string ? CodeVerifier, string AppId, string ? State)
 type record public sealed TKWF.Ext.AuthCenter.OAuthTicketExchangeResult (string AccessToken, string RefreshToken, int ExpiresIn)
-type record public sealed TKWF.Ext.AuthCenter.OAuthTicketIssueRequest (string AppId, string RedirectUri, string ? State = null, string ? CodeVerifier = null, string TicketType = "login", string ? UserId = null, string ? AuthType = null)
+type record public sealed TKWF.Ext.AuthCenter.OAuthTicketIssueRequest (string AppId, string RedirectUri, string AuthType, string ? State = null, string ? CodeVerifier = null, string TicketType = "login", string ? UserId = null)
 type class public static TKWF.Ext.AuthCenter.OAuthTicketTypes
   field public const string Bind = "bind"
   field public const string Login = "login"
@@ -89,27 +88,17 @@ type record public sealed TKWF.Ext.AuthCenter.ProvisionedIdentity (string Platfo
 enum public TKWF.Ext.AuthCenter.PurgeMode
   enum-member #0 SoftDelete = 0
   enum-member #1 PhysicalDelete = 1
-type record public sealed TKWF.Ext.AuthCenter.RefreshRequest (string RefreshToken)
-  [JsonIgnore] property public string EffectiveRefreshToken { get; }
-  [JsonPropertyName ( "refresh_token" )] property public string ? RefreshTokenSnakeCase { get; init; }
+type record public sealed TKWF.Ext.AuthCenter.RefreshRequest ([property ::JsonPropertyName ( "refresh_token" )] string RefreshToken)
 type record public sealed TKWF.Ext.AuthCenter.SendSmsCodeRequest (string Phone, string Scene, string ? CaptchaToken = null)
 type record public sealed TKWF.Ext.AuthCenter.SmsLoginRequest (string Phone, string Code)
 type record public sealed TKWF.Ext.AuthCenter.SmsVerifyRequest (string Phone, string Code, string Scene)
 type record public sealed TKWF.Ext.AuthCenter.SmsVerifyResponse (bool Verified)
 type record public sealed TKWF.Ext.AuthCenter.SsoAccountDto (string UId, string ? Nickname, string ? AvatarUrl, int AuthLevel)
-type record public sealed TKWF.Ext.AuthCenter.TicketExchangeRequest (string Ticket, string ? CodeVerifier, string AppId, string ? State)
-  [JsonIgnore] property public string ? EffectiveCodeVerifier { get; }
-  [JsonIgnore] property public string EffectiveAppId { get; }
-  [JsonPropertyName ( "app_id" )] property public string ? AppIdSnakeCase { get; init; }
-  [JsonPropertyName ( "code_verifier" )] property public string ? CodeVerifierSnakeCase { get; init; }
+type record public sealed TKWF.Ext.AuthCenter.TicketExchangeRequest (string Ticket, [property ::JsonPropertyName ( "code_verifier" )] string ? CodeVerifier, [property ::JsonPropertyName ( "app_id" )] string AppId, string ? State)
 type record public sealed TKWF.Ext.AuthCenter.TokenIssueRequest (string UserId, string AuthType, int AuthLevel, string ? DeviceInfo = null, string ? ChannelType = null, bool IsLongLived = false)
 type record public sealed TKWF.Ext.AuthCenter.TokenIssueResult (string AccessToken, string RefreshToken, int ExpiresIn)
 type record public sealed TKWF.Ext.AuthCenter.TokenRefreshResult (string AccessToken, string RefreshToken, int ExpiresIn)
-type record public sealed TKWF.Ext.AuthCenter.TokenResponse (string AccessToken, string RefreshToken, string TokenType, int ExpiresIn)
-  [JsonPropertyName ( "access_token" )] property public string AccessTokenAlias { get; }
-  [JsonPropertyName ( "expires_in" )] property public int ExpiresInAlias { get; }
-  [JsonPropertyName ( "refresh_token" )] property public string RefreshTokenAlias { get; }
-  [JsonPropertyName ( "token_type" )] property public string TokenTypeAlias { get; }
+type record public sealed TKWF.Ext.AuthCenter.TokenResponse ([property ::JsonPropertyName ( "access_token" )] string AccessToken, [property ::JsonPropertyName ( "refresh_token" )] string RefreshToken, [property ::JsonPropertyName ( "token_type" )] string TokenType, [property ::JsonPropertyName ( "expires_in" )] int ExpiresIn)
 type record public sealed TKWF.Ext.AuthCenter.TokenValidationResult (string UserId, string AuthType, int AuthLevel, string Jti, DateTime ExpiresAtUtc, IReadOnlyDictionary < string , string > Claims, string ? ChannelType = null)
 type record public sealed TKWF.Ext.AuthCenter.VerifyResponse (bool Valid, string UserId, string AuthType, [property ::JsonPropertyName ( "auth_level" )] int AuthLevel, long Exp, string Jti)
 type record public sealed TKWF.Ext.AuthCenter.WeakIdentityCriteria (int InactiveDays, int PageIndex = 1, int PageSize = 50)

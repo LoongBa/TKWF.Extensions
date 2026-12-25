@@ -27,7 +27,6 @@ public sealed class TestMetaContext : IProjectMetaContext
     public IEnumerable<DomainServiceRegistration> GetServiceRegistrations() => [];
     public IEnumerable<EventHandlerRegistration> GetEventHandlerRegistrations() => [];
     public IEnumerable<string> GetTenantScopedEntityClassNames() => [];
-    public void ValidateRuntimeGates(RuntimeGateOptions options) { }
     public MethodMetadata? GetMethodMeta(string classFullName, string methodName) => null;
     /// <summary>V4.9.85 (ADR48 D4): 消费方测试无扩展初始化器实例——返回空。</summary>
     public IReadOnlyList<object> CreateExtensionInstances() => [];

@@ -55,7 +55,6 @@ public sealed class ConsumerMetaContext : IProjectMetaContext
     public IEnumerable<DomainServiceRegistration> GetServiceRegistrations() => [];
     public IEnumerable<EventHandlerRegistration> GetEventHandlerRegistrations() => [];
     public IEnumerable<string> GetTenantScopedEntityClassNames() => [];
-    public void ValidateRuntimeGates(RuntimeGateOptions options) { }
     public MethodMetadata? GetMethodMeta(string classFullName, string methodName) => null;
     public IReadOnlyList<object> CreateExtensionInstances() => [];
     public IReadOnlyDictionary<string, PropertyMetadata> GetPropertyMap(string className)

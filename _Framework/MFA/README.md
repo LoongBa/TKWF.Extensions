@@ -8,7 +8,7 @@
   项   说明  
  ---- ------ 
   包名   `TKWF.Ext.MFA`  
-  版本   v0.1.0（独立起点）+ **V0.1.2（V4.10.53 ADR90 领域自治根治，V0.1.1 已为既有 tag——`MfaService` 继承 `DomainServiceBase`（经基类 `User` 取上下文——IDomainUser 永不注册 DI）+ 注册改 `AddConstructibleService`（接口可构造守卫工厂），消费方统一 `User.Use<IMfaService>()` 解析）** + **V0.1.3（V4.10.55 ADR92/T3 闭环——2 Method 改 `TryAddEnumerableConstructible` + 继承 DomainServiceBase，集合版守卫工厂帧内供给）** + **V0.2.0（E4 密钥管理抽象——删 `MfaSecretKeyStore`；`TotpMfaMethod` 注入 keyed `ISymmetricKeyProvider`（`SymmetricKeyProviderKeys.Mfa`）；MfaService 不再 Initialize 密钥副作用；修正 DataService 陈旧注释；格式统一单段）** + **V0.2.1（v4.10.67 IRateLimitCheck 迁移——频控契约迁 DI 注入 `IRateLimitCheck`，Initializer fallback `MemoryRateLimitCheck`）** + **V0.2.2（v4.10.66 表名前缀——`TKWF_MfaSecret`/`TKWF_MfaChallenge`/`TKWF_MfaRecoveryCode` + `TKWFIX_*` 索引）** + **V0.3.0（安全加固：TOTP 同窗重放防护 `last_used_totp_step` + pending 重绑替换 + SMS 挑战手机恒绑定号）** + **V0.4.0（微信口令通道 `wechat_code`——`WechatCodeMfaMethod` + `IMfaWeChatCodeSender` 消费方端口 + `TKWF:Mfa:WeChatCode` 门控默认 false fail-closed；无新表/新列/DDL；同迭代顺手修 SMS 孤儿清理取消令牌 `CancellationToken.None`）** + **V0.4.1（补丁加固——`MfaWeChatCodeMessage.ToString()` 遮蔽口令 `***` 防明文落日志；`WechatCodeMfaMethod`/`SmsMfaMethod` 增可选 `ILogger`（`NullLogger` 兜底）——孤儿清理失败 `LogWarning` 不再静默吞；`WeChatCode:MaxPerHour <= 0` 夹取为 1；manifest cost 修正 `tables=3` / `entryPoints=IMfaService`）** + **V0.4.2（同源 UTC 归一收口——共享 `MfaUtcNormalizer` 统一三方法 `EnrollExpireAt`/剩余秒 UTC 归一；生成物/骨架注释对齐「三方法一实体」；测试 108）** + **MFA/v0.6.0（破坏性类型化意图，待 tag 授权）：6 处频控由裸 `InvalidOperationException` 升级为框架 `RateLimitedException`（`RetryAfterSeconds`/`Scope`/原中文消息，`ErrorCode` 仍 `RATE_LIMITED` 映射 429 + `Retry-After`；消费方删文案判据桥，非频控 IOE 不变）**  
+  版本   v0.1.0（独立起点）+ **V0.1.2（V4.10.53 ADR90 领域自治根治，V0.1.1 已为既有 tag——`MfaService` 继承 `DomainServiceBase`（经基类 `User` 取上下文——IDomainUser 永不注册 DI）+ 注册改 `AddConstructibleService`（接口可构造守卫工厂），消费方统一 `User.Use<IMfaService>()` 解析）** + **V0.1.3（V4.10.55 ADR92/T3 闭环——2 Method 改 `TryAddEnumerableConstructible` + 继承 DomainServiceBase，集合版守卫工厂帧内供给）** + **V0.2.0（E4 密钥管理抽象——删 `MfaSecretKeyStore`；`TotpMfaMethod` 注入 keyed `ISymmetricKeyProvider`（`SymmetricKeyProviderKeys.Mfa`）；MfaService 不再 Initialize 密钥副作用；修正 DataService 陈旧注释；格式统一单段）** + **V0.2.1（v4.10.67 IRateLimitCheck 迁移——频控契约迁 DI 注入 `IRateLimitCheck`，Initializer fallback `MemoryRateLimitCheck`）** + **V0.2.2（v4.10.66 表名前缀——`TKWF_MfaSecret`/`TKWF_MfaChallenge`/`TKWF_MfaRecoveryCode` + `TKWFIX_*` 索引）** + **V0.3.0（安全加固：TOTP 同窗重放防护 `last_used_totp_step` + pending 重绑替换 + SMS 挑战手机恒绑定号）** + **V0.4.0（微信口令通道 `wechat_code`——`WechatCodeMfaMethod` + `IMfaWeChatCodeSender` 消费方端口 + `TKWF:Mfa:WeChatCode` 门控默认 false fail-closed；无新表/新列/DDL；同迭代顺手修 SMS 孤儿清理取消令牌 `CancellationToken.None`）** + **V0.4.1（补丁加固——`MfaWeChatCodeMessage.ToString()` 遮蔽口令 `***` 防明文落日志；`WechatCodeMfaMethod`/`SmsMfaMethod` 增可选 `ILogger`（`NullLogger` 兜底）——孤儿清理失败 `LogWarning` 不再静默吞；`WeChatCode:MaxPerHour <= 0` 夹取为 1；manifest cost 修正 `tables=3` / `entryPoints=IMfaService`）** + **V0.4.2（同源 UTC 归一收口——共享 `MfaUtcNormalizer` 统一三方法 `EnrollExpireAt`/剩余秒 UTC 归一；生成物/骨架注释对齐「三方法一实体」；测试 108）** + **V0.5.0（兼容断代清理——移除 `MfaChallengeContext.Phone` 废弃槽位 + 生成物 CPM lockstep）** + **MFA/v0.6.0（破坏性类型化意图，待 tag 授权；ADR-MFA-频控异常类型化）：6 处频控由裸 `InvalidOperationException` 升级为框架 `RateLimitedException`（`RetryAfterSeconds` 统一 Ceiling + int 上界裁剪、`Scope` 频控键、原中文消息，`ErrorCode` 保持 `RATE_LIMITED` 映射 429 + `Retry-After`；SMS/微信 TTL 重发按真实剩余秒且先逐项归一 UTC 再取最早；消费方删文案判据桥，非频控 IOE 不变；测试 110）**  
   依赖   `TKWF.Domain`（CPM）+ SG1（框架既有）；**零扩展间依赖**  
   数据   表 `TKWF_MfaSecret` + `TKWF_MfaChallenge` + `TKWF_MfaRecoveryCode`（框架 `SyncTables` 统一建表）  
 
@@ -50,7 +50,7 @@ IRateLimitCheck（框架 Utility v4.10.67）      # 频控契约（DI 注入 + I
 
   API   说明  
  ----- ------ 
-  `RequestChallengeAsync(userId, method, context?)`   发起挑战——TOTP 票据句柄（无码落库）/ SMS 生成码 SHA256 落库 + 发送 / 微信口令（`wechat_code`）生成 6 位 CSPRNG 口令 SHA256 落库 + 经 sender 发送；**未启用返回统一"已发起"（防枚举）**  
+  `RequestChallengeAsync(userId, method, context?)`   发起挑战——TOTP 票据句柄（无码落库）/ SMS 生成码 SHA256 落库 + 发送 / 微信口令（`wechat_code`）生成 6 位 CSPRNG 口令 SHA256 落库 + 经 sender 发送；**未启用返回统一"已发起"（防枚举）**；**SMS/微信口令 TTL 内重发拒绝与小时窗口超限均抛类型化 `RateLimitedException`（429 + `Retry-After`，`Scope` 为频控键）**  
   `VerifyChallengeAsync(userId, method, challengeId, code)`   验证挑战——TOTP RFC 6238 时窗（±1 容差）/ SMS 与微信口令落库比对（恒定时间）；**失败统一 false**；尝试频控（5 次/5min 滑动窗口按用户×方法，超限抛类型化 `RateLimitedException`，429 + `Retry-After`）；**先门控校验后频控（门控关闭拒绝不消耗窗口）**  
 
 ### 微信口令方法（`wechat_code`，V0.4.0）
@@ -58,7 +58,7 @@ IRateLimitCheck（框架 Utility v4.10.67）      # 频控契约（DI 注入 + I
 - **门控默认关闭（fail-closed）**：`TKWF:Mfa:WeChatCode:Enabled` 默认 `false`——关闭时 `GetEnabledMethodsAsync` 不列出、`Enroll`/`ConfirmEnroll`/`RequestChallenge`/`VerifyChallenge` 直调拒绝（`InvalidOperationException` 含「未启用」），`DisableAsync` 仍允许（降低安全面例外）。
 - **绑定**：`EnrollAsync(userId, "wechat_code", new MfaEnrollContext())`（不要求 Phone——openid 归消费方 sender 解析）→ 发 6 位确认码 → `ConfirmEnrollAsync` 激活（`Phone`/`SecretEncrypted` 均 null）。
 - **挑战/验证**：`RequestChallengeAsync(userId, "wechat_code")` 发 6 位 CSPRNG 口令（SHA256 落库、TTL 复用 `ChallengeTtlSeconds`）→ `VerifyChallengeAsync` 单次消费（`MarkConsumedIfActiveAsync`）。
-- **频控**：发码小时频控 `mfa:wechat_code:user:{userId}`（`WeChatCode:MaxPerHour` 默认 5，文案含「微信口令发送过于频繁」+「秒后重试」）；验证频控沿用 `mfa:verify:user:{userId}:wechat_code`。
+- **频控**：发码小时频控 `mfa:wechat_code:user:{userId}`（`WeChatCode:MaxPerHour` 默认 5，文案含「微信口令发送过于频繁」+「秒后重试」）；验证频控沿用 `mfa:verify:user:{userId}:wechat_code`——两者与 TTL 内重发拒绝均抛类型化 `RateLimitedException`（`Scope` 同名频控键，429 + `Retry-After`）。
 - **TTL 内重发拒绝**：不覆盖旧码，抛类型化 `RateLimitedException`（`RetryAfterSeconds=N` 剩余秒数、`Scope=mfa:wechat_code:user:{userId}`，文案「微信口令已发送——请 N 秒后重试」；消费方直接按异常类型处理，无需文案判别）。
 - **发送失败语义**：sender 抛任意异常（含取消）→ 孤儿挑战行清理（`CancellationToken.None`；清理自身异常被吞不覆盖原异常）后原样传播；sender 未装配/构造失败统一为 `DomainGuardException`（v4.10.193 起 `Use<T>()` AOP 路径与 `CreateNoAop` 同口径：未注册及守卫工厂 DI 解析失败均转该异常，`InnerException` 保留原始 IOE；业务 ctor 普通 IOE 原样传播）→ `MfaMockForbiddenException`（503 语义，InnerException=`DomainGuardException`，消息含「IMfaWeChatCodeSender 未装配或构造失败」），孤儿挑战行同步清理。
 - **已知边界**：已绑定后通道被运营关闭 → `IsMfaEnabledAsync` 仍为 true（口径不变），`wechat_code` 不可用于验证；恢复路径 = 恢复码 / 消费方引导换绑 / `DisableAsync("wechat_code")`。
@@ -68,7 +68,7 @@ IRateLimitCheck（框架 Utility v4.10.67）      # 频控契约（DI 注入 + I
   API   说明  
  ----- ------ 
   `GenerateRecoveryCodesAsync(userId)`   生成/再生成（8 位字母数字 × 8 枚，去易混淆字符；全量替换旧码）  
-  `VerifyRecoveryCodeAsync(userId, code)`   验证（SHA256 + 单次消费 + 纳入频控）——凭码解绑重绑  
+  `VerifyRecoveryCodeAsync(userId, code)`   验证（SHA256 + 单次消费 + 纳入频控）——凭码解绑重绑；验证尝试超限抛类型化 `RateLimitedException`（`Scope=mfa:verify:user:{userId}:recovery`）  
 
 ## Options 配置（`TKWF:Mfa`）
 
@@ -90,7 +90,8 @@ IRateLimitCheck（框架 Utility v4.10.67）      # 频控契约（DI 注入 + I
 ## 约束与语义
 
 - **挑战票据模型（ADR-MFA-挑战票据与验证模型）**：`MfaChallengeEntity` 一次性 TTL + `IsConsumed` 原子翻转单次消费（防重放）；TOTP 无码落库（票据仅句柄 + 频控挂点）；不设 Attempts 列（频控归内存窗口）。
-- **防枚举（Oracle Q6）**：验证失败统一 `false`；未启用挑战返回统一"已发起"；已启用重复绑定返回统一形态。
+- **防枚举（Oracle Q6）**：验证失败统一 `false`；未启用挑战返回统一"已发起"；已启用重复绑定返回统一形态。  
+- **频控异常（V0.6.0，ADR-MFA-频控异常类型化）**：6 处频控（`MfaService` 验证/恢复码 `mfa:verify:user:{userId}:{method|recovery}`、`SmsMfaMethod`/`WechatCodeMfaMethod` 的 TTL 内重发拒绝与小时窗口 `mfa:sms:user:{userId}` / `mfa:wechat_code:user:{userId}`）统一抛框架 `RateLimitedException`：`RetryAfterSeconds`（Ceiling，≥1）、`Scope`（频控键，不上 wire）、原中文文案；`ErrorCode` 保持默认 `RATE_LIMITED`（HTTP 429 + `Retry-After`）。非频控 `InvalidOperationException`（门控未启用、`Mfa 绑定确认失败`、上下文不满足、`MfaMockForbiddenException`、`MfaWeChatNotBoundException`、渠道发送故障）保持不变。消费方按类型捕获，禁止再以文案正则识别频控。  
 - **恒定时间比较**：SMS 码/恢复码/TOTP 比对经 `CryptographicOperations.FixedTimeEquals`。
 - **secret 加密（ADR-MFA-TOTP自研与密钥存储）**：TOTP 自研 RFC 6238（HMAC-SHA1 + 30s + 6 位 + Base32 + ±1 窗口，附录 B 向量锚定）；secret AES-GCM 密文落库（`SecretEncryptionKeyPath` 派生密钥，生产缺密钥 fail-fast）；解密异常语义：**格式非法（单段 blob 结构损坏）/认证失败（tag 不匹配）抛 `CryptographicException`（`AuthenticationTagMismatchException` 为其派生）；非法 base64 抛 `FormatException`**。
 - **激活流与验证流记账分离（V0.3.0——安全已知边界披露）**：`ConfirmEnrollAsync` 激活码（确认码）校验**不写 last-used-step**（激活流与验证流语义分离）——激活码为一次性消费挑战码且 TTL 短窗，实时截获激活码仅可作一次首验（窄窗：须在确认流同时截获；激活码一经确认即消费失效）；正常验证路径仍受挑战单次消费 + last-used-step 双守卫，风险极窄。

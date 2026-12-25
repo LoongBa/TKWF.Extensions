@@ -9,7 +9,7 @@
 
   模式：
     L0  快检（秒级）：项目注册/命名(A1)、文档存在(A2)、xCodeGen(A3)、链接(C1)、文档命名/ADR(C2)、路由(C4)、tag规范(E1)、目录卫生(G2)
-    L1  标准（默认）：L0 + 生成物(A4)、红线(A5)、内容列(A6)、测试映射(A7)、依赖方向(B1)、表名(B2)、
+    L1  标准（默认）：L0 + 生成物(A4)、红线(A5)、内容列(A6)、测试映射(A7)、测试宿主生产路径(A8)、依赖方向(B1)、表名(B2)、
         契约包(B3)、权限键(B4)、关键事实断言(C3)、版本一致(D1)、指南类型(D2)、配置键(D3)、CPM(E2)、refs(E3)、README覆盖(E4)、
         机密(F3)、退役(G1)、文档时效(G3)、机制时效(G4)
     L2  全量：L1 + 构建(F1) + 测试(F2)（需显式 -WithBuild / -WithTests，或 -Mode L2 自动开启）
@@ -21,7 +21,7 @@
   只巡检指定扩展（如 AuthCenter）的 A/B 类检查；C/D/E/G 类仍全局执行（成本低）。支持逗号分隔。
 
 .PARAMETER UpdateBaseline
-  将当前存量债务（A5/A6/G2）写入 build/healthcheck-baseline.json（棘轮收紧）。修复后使用。
+  将当前存量债务（A5/A6/G2；A8 自落地即 0 条零容忍）写入 build/healthcheck-baseline.json（棘轮收紧）。修复后使用。
   仅允许全仓 L1/L2；若本轮有"新增存量"默认拒绝，需先修复或 -ForceBaseline。
 
 .PARAMETER ForceBaseline
@@ -279,6 +279,7 @@ $script:CheckCatalog = @(
     @{ Id = 'HK-A5'; Name = '数据访问红线（IFreeSql/IEntityDAC/Store，棘轮）' }
     @{ Id = 'HK-A6'; Name = '内容列 MaxLength(-1)（棘轮）' }
     @{ Id = 'HK-A7'; Name = '测试项目映射' }
+    @{ Id = 'HK-A8'; Name = '测试宿主 FreeSql 生产路径（禁 raw new FreeSqlBuilder，棘轮）' }
     @{ Id = 'HK-B1'; Name = '跨扩展依赖方向（Abstractions/同族）' }
     @{ Id = 'HK-B2'; Name = '表/视图/索引前缀与撞名' }
     @{ Id = 'HK-B3'; Name = '契约包成对与合法性' }
@@ -658,6 +659,128 @@ function Invoke-HKA7 {
         $found = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
         if (-not $found) {
             Add-Finding 'HK-A7' 'P2' '主包缺测试项目' "($($p.Dir))" "_Tests/Extension.$($p.Dir).Tests 不存在" '补测试或在本机制登记豁免'
+        }
+    }
+}
+
+# 剔除 C# 注释与字符串/字符字面量后的代码文本（HK-A8 用；跟踪块注释、常规/逐字/原始字符串跨行状态）
+function Get-CodeLine([string]$line, [ref]$inBlock, [ref]$inString, [ref]$verbatim, [ref]$inRaw) {
+    $sb = New-Object System.Text.StringBuilder
+    $i = 0; $n = $line.Length
+    while ($i -lt $n) {
+        if ($inBlock.Value) {
+            $end = $line.IndexOf('*/', $i)
+            if ($end -lt 0) { return $sb.ToString() }
+            $inBlock.Value = $false; $i = $end + 2; continue
+        }
+        if ($inRaw.Value) {
+            $close = $line.IndexOf('"""', $i)
+            if ($close -lt 0) { return $sb.ToString() }
+            $inRaw.Value = $false; $i = $close + 3; continue
+        }
+        if ($inString.Value) {
+            $c = $line[$i]
+            if ($verbatim.Value) {
+                # 逐字串 $@" / @" 仅 "" 为转义，反斜杠不转义（否则 @"C:\temp\" 会吞掉闭合引号）
+                if ($c -eq '"') {
+                    if ($i + 1 -lt $n -and $line[$i + 1] -eq '"') { $i += 2; continue }
+                    $inString.Value = $false; $verbatim.Value = $false
+                }
+                $i++; continue
+            }
+            if ($c -eq '\') { $i += 2; continue }
+            if ($c -eq '"') { $inString.Value = $false }
+            $i++; continue
+        }
+        if ($i + 1 -lt $n -and $line[$i] -eq '/' -and $line[$i + 1] -eq '/') { break }
+        if ($i + 1 -lt $n -and $line[$i] -eq '/' -and $line[$i + 1] -eq '*') { $inBlock.Value = $true; $i += 2; continue }
+        # 原始字符串字面量 """..."""（可跨行）
+        if ($i + 2 -lt $n -and $line[$i] -eq '"' -and $line[$i + 1] -eq '"' -and $line[$i + 2] -eq '"') {
+            $close = $line.IndexOf('"""', $i + 3)
+            if ($close -lt 0) { $inRaw.Value = $true; return $sb.ToString() }
+            $i = $close + 3; continue
+        }
+        # 逐字字符串 @" / @$" / $@" / $$@"（C# 11 插值逐字串含 $$ 前缀）
+        $verbatimStart = 0
+        if ($i + 1 -lt $n -and $line[$i] -eq '@' -and $line[$i + 1] -eq '"') { $verbatimStart = 2 }
+        elseif ($i + 2 -lt $n -and $line[$i] -eq '@' -and $line[$i + 1] -eq '$' -and $line[$i + 2] -eq '"') { $verbatimStart = 3 }
+        elseif ($i + 2 -lt $n -and $line[$i] -eq '$' -and $line[$i + 1] -eq '@' -and $line[$i + 2] -eq '"') { $verbatimStart = 3 }
+        elseif ($i + 3 -lt $n -and $line[$i] -eq '$' -and $line[$i + 1] -eq '$' -and $line[$i + 2] -eq '@' -and $line[$i + 3] -eq '"') { $verbatimStart = 4 }
+        if ($verbatimStart -gt 0) {
+            $inString.Value = $true; $verbatim.Value = $true; $i += $verbatimStart; continue
+        }
+        # 字符字面量 'x' / '\'' / '\u0041'（避免 '"' 把后续代码误吞进字符串状态）
+        if ($line[$i] -eq "'") {
+            $j = $i + 1
+            while ($j -lt $n) {
+                if ($line[$j] -eq '\') { $j += 2; continue }
+                if ($line[$j] -eq "'") {
+                    if ($j + 1 -lt $n -and $line[$j + 1] -eq "'") { $j += 2; continue }
+                    $j++; break
+                }
+                $j++
+            }
+            $i = [Math]::Min($j, $n)
+            continue
+        }
+        if ($line[$i] -eq '"') { $inString.Value = $true; $verbatim.Value = $false; $i++; continue }
+        [void]$sb.Append($line[$i]); $i++
+    }
+    return $sb.ToString()
+}
+
+function Test-HKA8Lexer {
+    # 机制 §9.1：新增/修改检查项须用已知正例证明会命中、反例证明不误报
+    $cases = @(
+        @{ Line = 'var f = new FreeSqlBuilder();'; Hit = $true },
+        @{ Line = 'var f = new FreeSql.FreeSqlBuilder();'; Hit = $true },
+        @{ Line = 'var f = new global::FreeSql.FreeSqlBuilder();'; Hit = $true },
+        @{ Line = 'var f = new FreeSqlBuilder { UseConnectionString = x };'; Hit = $true },
+        @{ Line = '// new FreeSqlBuilder()'; Hit = $false },
+        @{ Line = '/* new FreeSqlBuilder() */'; Hit = $false },
+        @{ Line = 'var s = "new FreeSqlBuilder()";'; Hit = $false },
+        @{ Line = 'var q = ''"''; var f = new FreeSqlBuilder();'; Hit = $true },
+        @{ Line = 'var s = @"C:\temp\"; var f = new FreeSqlBuilder();'; Hit = $true },
+        @{ Line = 'var s = """new FreeSqlBuilder()""";'; Hit = $false }
+    )
+    $pattern = '\bnew\s+(?:global::)?(?:FreeSql\.)?FreeSqlBuilder\b'
+    foreach ($c in $cases) {
+        $inBlock = $false; $inString = $false; $verbatim = $false; $inRaw = $false
+        $code = Get-CodeLine $c.Line ([ref]$inBlock) ([ref]$inString) ([ref]$verbatim) ([ref]$inRaw)
+        if (($code -match $pattern) -ne $c.Hit) {
+            Add-Finding 'HK-A8' 'P1' 'HK-A8 词法自证失败（检查项自身失效）' 'build/build-ext-healthcheck.ps1:Get-CodeLine' $c.Line '修复 Get-CodeLine 注释/字符串剥离逻辑'
+            return
+        }
+    }
+    # 跨行块注释 / 原始字符串状态延续
+    $inBlock = $false; $inString = $false; $verbatim = $false; $inRaw = $false
+    [void](Get-CodeLine '/*' ([ref]$inBlock) ([ref]$inString) ([ref]$verbatim) ([ref]$inRaw))
+    $code = Get-CodeLine 'new FreeSqlBuilder() */' ([ref]$inBlock) ([ref]$inString) ([ref]$verbatim) ([ref]$inRaw)
+    if ($code -match $pattern) {
+        Add-Finding 'HK-A8' 'P1' 'HK-A8 词法自证失败（跨行块注释未屏蔽）' 'build/build-ext-healthcheck.ps1:Get-CodeLine' '/* ... new FreeSqlBuilder() */' '修复 Get-CodeLine 跨行块注释状态'
+        return
+    }
+}
+
+function Invoke-HKA8 {
+    # D-008：测试宿主须统一经 TestFreeSqlFactory（UseFreeSqlEntityDAC 生产路径，
+    # 含 DateTimeUtcHandler / SQLiteMemoryKeeper / NrtNullabilityConfigurer），禁 raw new FreeSqlBuilder。
+    # -Scope 口径与 A5/A6/A7 一致（从 _Tests/Extension.{Ext}.Tests 推导扩展名）；工厂自身不豁免。
+    Test-HKA8Lexer
+    foreach ($dir in (Get-ChildItem -LiteralPath $TestsRoot -Directory -ErrorAction SilentlyContinue)) {
+        $extName = $dir.Name -replace '^Extension\.', '' -replace '\.Tests$', ''
+        if (-not (Test-InScope $extName)) { continue }
+        foreach ($f in (Get-CsFiles $dir.FullName)) {
+            $rel = Get-RelPath $f.FullName
+            if ($rel -match '(\.g\.cs|\.biz\.cs)$') { continue }
+            $lines = [System.IO.File]::ReadAllLines($f.FullName)
+            $inBlock = $false; $inString = $false; $verbatim = $false; $inRaw = $false
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+                $code = Get-CodeLine $lines[$i] ([ref]$inBlock) ([ref]$inString) ([ref]$verbatim) ([ref]$inRaw)
+                if ($code -match '\bnew\s+(?:global::)?(?:FreeSql\.)?FreeSqlBuilder\b') {
+                    Add-Finding 'HK-A8' 'P2' '测试宿主 raw FreeSqlBuilder（须经 TestFreeSqlFactory）' "${rel}:$($i + 1)" $lines[$i].Trim() '改用 TestFreeSqlFactory.CreateSqlite/CreatePostgreSql（生产路径对齐，D-008）' -Ratchet
+                }
+            }
         }
     }
 }
@@ -1675,7 +1798,7 @@ function Invoke-HKF2 {
 # ── 执行 ────────────────────────────────────────────────────────
 $started = Get-Date
 $l0Checks = @('Invoke-HKA1', 'Invoke-HKA2', 'Invoke-HKA3', 'Invoke-HKC1', 'Invoke-HKC2', 'Invoke-HKC4', 'Invoke-HKE1', 'Invoke-HKG2')
-$l1Checks = $l0Checks + @('Invoke-HKA4', 'Invoke-HKA5', 'Invoke-HKA6', 'Invoke-HKA7', 'Invoke-HKB1', 'Invoke-HKB2', 'Invoke-HKB3', 'Invoke-HKB4', 'Invoke-HKB5', 'Invoke-HKB6',
+$l1Checks = $l0Checks + @('Invoke-HKA4', 'Invoke-HKA5', 'Invoke-HKA6', 'Invoke-HKA7', 'Invoke-HKA8', 'Invoke-HKB1', 'Invoke-HKB2', 'Invoke-HKB3', 'Invoke-HKB4', 'Invoke-HKB5', 'Invoke-HKB6',
     'Invoke-HKC3', 'Invoke-HKD1', 'Invoke-HKD2', 'Invoke-HKD3', 'Invoke-HKD4', 'Invoke-HKD5', 'Invoke-HKD6', 'Invoke-HKE2', 'Invoke-HKE3', 'Invoke-HKE4', 'Invoke-HKF3', 'Invoke-HKG1', 'Invoke-HKG3', 'Invoke-HKG4')
 $checks = if ($Mode -eq 'L0') { $l0Checks } else { $l1Checks }
 if ($WithBuild) { $checks += 'Invoke-HKF1' }
@@ -1761,7 +1884,7 @@ if ($UpdateBaseline) {
     }
     $payload = [ordered]@{
         generatedAt = (Get-Date -Format 'yyyy-MM-dd')
-        note        = '存量债务棘轮基线（A5/A6/G2）。只允许收紧：修复后重跑 -UpdateBaseline；新增条目应修复而非入基线。键不含行号（稳定）。生成：build/build-ext-healthcheck.ps1 -UpdateBaseline'
+        note        = '存量债务棘轮基线（A5/A6/G2；A8 自落地即 0 条零容忍）。只允许收紧：修复后重跑 -UpdateBaseline；新增条目应修复而非入基线。键不含行号（稳定）。生成：build/build-ext-healthcheck.ps1 -UpdateBaseline'
         counts      = @{}
         items       = $items
     }

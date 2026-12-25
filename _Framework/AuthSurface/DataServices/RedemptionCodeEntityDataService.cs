@@ -27,41 +27,55 @@ partial class RedemptionCodeEntityDataService(IDomainUser user, IEntityDAC<Redem
     /// <para>影响 0 行 = 并发双兑败者（重查判定已兑/过期）；谓词含过期判定 = 过期码兑换天然拒绝（免先查）。</para>
     /// </summary>
     public async Task<bool> RedeemCodeAsync(long id, string redeemedByUId, DateTime redeemedAtUtc, CancellationToken ct = default)
-        => await EntityUpdateWhereAsync(
+    {
+        // 捕获 UTC 参数：内联 DateTime.UtcNow 在 FreeSql 表达式中被翻成 SQLite current_timestamp
+        // （空格格式），与 DateTimeUtcHandler 写入的 ISO8601 '...T...Z' TEXT 比较时同日恒判「未过期」（D-008）。
+        var nowUtc = DateTime.UtcNow;
+        return await EntityUpdateWhereAsync(
             where: e => e.Id == id && e.Status == 0
-                && (e.ExpireAtUtc == null || e.ExpireAtUtc > DateTime.UtcNow),
+                && (e.ExpireAtUtc == null || e.ExpireAtUtc > nowUtc),
             setColumns: e => new RedemptionCodeEntity
             {
                 Status = 1,
                 RedeemedByUId = redeemedByUId,
                 RedeemedAtUtc = redeemedAtUtc,
-                UpdateTime = DateTime.UtcNow,
+                UpdateTime = nowUtc,
             },
             ct: ct) > 0;
+    }
 
     /// <summary>惰性过期翻转——查询发现过期顺手标记 Status=2（Expired）。</summary>
     public async Task<bool> MarkExpiredAsync(long id, CancellationToken ct = default)
-        => await EntityUpdateWhereAsync(
+    {
+        var nowUtc = DateTime.UtcNow;
+        return await EntityUpdateWhereAsync(
             where: e => e.Id == id && e.Status == 0,
-            setColumns: e => new RedemptionCodeEntity { Status = 2, UpdateTime = DateTime.UtcNow },
+            setColumns: e => new RedemptionCodeEntity { Status = 2, UpdateTime = nowUtc },
             ct: ct) > 0;
+    }
 
     /// <summary>
     /// 整批吊销（v0.3.0 T-3 码行属主）——单语句条件更新：<c>BatchId==batchId AND Status==0(Available)</c> → 翻 <c>Status=3(Revoked)</c>。
     /// <para>已兑(1)/已吊销(3)天然不命中（幂等）；返回影响行数（门面整批吊销无单码翻失败概念——批次状态机同事务落 REVOKED）。</para>
     /// </summary>
     public async Task<int> RevokeByBatchAsync(long batchId, CancellationToken ct = default)
-        => await EntityUpdateWhereAsync(
+    {
+        var nowUtc = DateTime.UtcNow;
+        return await EntityUpdateWhereAsync(
             where: e => e.BatchId == batchId && e.Status == 0,
-            setColumns: e => new RedemptionCodeEntity { Status = 3, UpdateTime = DateTime.UtcNow },
+            setColumns: e => new RedemptionCodeEntity { Status = 3, UpdateTime = nowUtc },
             ct: ct);
+    }
 
     /// <summary>单码吊销（v0.3.0 T-3）——单语句条件更新：<c>Id==codeId AND Status==0</c> → <c>Status=3</c>；影响 0 行 = 已兑/已吊销/不存在 → 幂等 false（不抛）。</summary>
     public async Task<bool> RevokeSingleAsync(long codeId, CancellationToken ct = default)
-        => await EntityUpdateWhereAsync(
+    {
+        var nowUtc = DateTime.UtcNow;
+        return await EntityUpdateWhereAsync(
             where: e => e.Id == codeId && e.Status == 0,
-            setColumns: e => new RedemptionCodeEntity { Status = 3, UpdateTime = DateTime.UtcNow },
+            setColumns: e => new RedemptionCodeEntity { Status = 3, UpdateTime = nowUtc },
             ct: ct) > 0;
+    }
 
     /// <summary>
     /// 该批「未兑」（status==0）码计数（v0.3.0 T-3 全吊销判定）——SQL COUNT 下推

@@ -309,9 +309,10 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
         {
             // 单语句条件更新未兑码（BatchId==? && Status==0 → Status=3）+ 批次状态机同事务 GENERATED→REVOKED
             _ = await CodeDataService.RevokeByBatchAsync(batchId, ct);
+            var revokedAtUtc = DateTime.UtcNow;
             await BatchDataService.EntityUpdateWhereAsync(
                 where: e => e.Id == batchId && e.Status == 2,
-                setColumns: e => new CodeBatchEntity { Status = 3, UpdateTime = DateTime.UtcNow },
+                setColumns: e => new CodeBatchEntity { Status = 3, UpdateTime = revokedAtUtc },
                 ct: ct);
             await scope.CommitAsync(ct);
         }
@@ -336,9 +337,10 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
             if (code?.BatchId is { } batchId
                 && await CodeDataService.CountActiveByBatchAsync(batchId, ct) == 0)
             {
+                var revokedAtUtc = DateTime.UtcNow;
                 await BatchDataService.EntityUpdateWhereAsync(
                     where: e => e.Id == batchId && e.Status == 2,
-                    setColumns: e => new CodeBatchEntity { Status = 3, UpdateTime = DateTime.UtcNow },
+                    setColumns: e => new CodeBatchEntity { Status = 3, UpdateTime = revokedAtUtc },
                     ct: ct);
             }
             await scope.CommitAsync(ct);

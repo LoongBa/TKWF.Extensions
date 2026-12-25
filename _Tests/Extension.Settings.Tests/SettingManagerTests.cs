@@ -29,10 +29,7 @@ public class SettingManagerTests
 {
     private static IFreeSql CreateInMemoryFreeSql()
     {
-        return new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        return TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
     }
 
     // ──────────────────────────────────────────────

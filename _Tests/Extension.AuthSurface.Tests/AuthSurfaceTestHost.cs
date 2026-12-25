@@ -89,10 +89,7 @@ LEFT JOIN ""TKWF_AuthApp"" a ON g.""AppId"" = a.""AppId""");
     /// <summary>创建使用 SQLite 内存库的 IFreeSql + 建表建视图（每次调用新连接 = 独立内存库）。</summary>
     public static IFreeSql CreateInMemoryFreeSql()
     {
-        var fsql = new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         SyncSchema(fsql);
         return fsql;
     }
@@ -101,10 +98,7 @@ LEFT JOIN ""TKWF_AuthApp"" a ON g.""AppId"" = a.""AppId""");
     public static IFreeSql CreateFileFreeSql(out string dbPath)
     {
         dbPath = Path.Combine(Path.GetTempPath(), "tkwf-authsurface-db-" + Guid.NewGuid().ToString("N") + ".db");
-        var fsql = new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath}")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite($"Data Source={dbPath}", isDevelopment: true);
         SyncSchema(fsql);
         return fsql;
     }

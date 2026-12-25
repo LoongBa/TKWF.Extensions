@@ -21,10 +21,7 @@ internal static class DataPortTestSupport
 {
     /// <summary>创建使用 SQLite 内存库的 IFreeSql 实例（自动同步表结构）。</summary>
     public static IFreeSql CreateInMemoryFreeSql()
-        => new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        => TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
 
     /// <summary>同步 DataImportRecord 表（含 FileHash/BatchNo 唯一索引）。</summary>
     public static void SyncStructure(IFreeSql fsql)

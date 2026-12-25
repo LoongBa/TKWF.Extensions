@@ -27,10 +27,7 @@ public class IdentityProductionPathTests
 {
     private static IFreeSql CreateInMemoryFreeSql()
     {
-        var fsql = new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         IdentityTestHost.SyncSchema(fsql);
         return fsql;
     }

@@ -28,10 +28,7 @@ internal static class ApprovalTestSupport
     /// <summary>创建使用 SQLite 内存库的 IFreeSql 实例。</summary>
     public static IFreeSql CreateInMemoryFreeSql()
     {
-        return new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        return TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
     }
 
     /// <summary>同步五张表结构 + VEntity 真实视图（Flow + Instance + Task + Append + CC + vw_ApprovalTaskView）。</summary>

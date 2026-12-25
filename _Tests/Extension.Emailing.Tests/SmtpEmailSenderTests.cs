@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,10 +35,7 @@ public class SmtpEmailSenderTests
             IsEnabled = isEnabled
         });
 
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<EmailRecordEntity>();
 
         var services = new ServiceCollection();

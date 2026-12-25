@@ -92,17 +92,15 @@ public class WeChatOperationsTestHost : IDisposable
     }
 
     /// <summary>SQLite 文件模式库（每次新建唯一临时文件——对齐 FileManagement CreateFileFreeSql 先例）。
-    /// <para>⚠️ <c>DateTimeKind=Utc</c>：System.Data.SQLite 默认对 Kind=Utc 的 DateTime 转本地墙钟存储
-    /// （UtcNow.Date 00:00 存成 08:00，读回 Unspecified）——生产代码 <c>s.StatDate == statDate</c>（upsert 键）
-    /// 在 SQLite 下恒不匹配（撞唯一约束）。DateTimeKind=Utc 统一 UTC 存储语义消除该错位
-    /// （实现层契约——对齐生产部署 PG 的 timestamp with time zone 语义）。</para></summary>
+    /// <para>⚠️ UTC 语义经 <c>TestFreeSqlFactory</c> → <c>UseFreeSqlEntityDAC</c> 生产路径注册
+    /// <c>SqliteTypeHandlerRegistrar.DateTimeUtcHandler</c>（ISO8601 UTC TEXT 往返）；旧 raw builder
+    /// 无该 handler 时 System.Data.SQLite 会把 Kind=Utc 转本地墙钟存储（UtcNow.Date 00:00 存成 08:00、
+    /// 读回 Unspecified），致 <c>s.StatDate == statDate</c> upsert 键恒不匹配。生产路径消除该错位
+    /// （对齐生产部署 PG 的 timestamp with time zone 语义）。</para></summary>
     private static IFreeSql CreateFileFreeSql(out string dbPath)
     {
         dbPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tkwf-wxops-db-" + Guid.NewGuid().ToString("N") + ".db");
-        return new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath};DateTimeKind=Utc")
-            .UseAutoSyncStructure(true)
-            .Build();
+        return TestFreeSqlFactory.CreateSqlite($"Data Source={dbPath}", isDevelopment: true);
     }
 
     /// <summary>实体表结构同步（全部 7 运营 + 4 新网关实体——扩展数据底座；I2-10 删 SubscriptionStatEntity

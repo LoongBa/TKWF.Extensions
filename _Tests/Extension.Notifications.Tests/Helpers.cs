@@ -62,10 +62,7 @@ internal sealed class NotificationTestHost : IDisposable
     /// 注意：连接需在测试生命周期内保持打开（using），关闭即清空数据库。</summary>
     public static IFreeSql CreateInMemoryFreeSql()
     {
-        return new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        return TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
     }
 
     /// <summary>同步三张通知表结构（Notification / UserNotification / NotificationSubscription）+ VEntity 视图。</summary>

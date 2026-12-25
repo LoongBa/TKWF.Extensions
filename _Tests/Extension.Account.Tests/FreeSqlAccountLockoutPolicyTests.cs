@@ -26,10 +26,7 @@ public class FreeSqlAccountLockoutPolicyTests
 
         public Fixture(AccountOptions? options = null)
         {
-            Fsql = new FreeSql.FreeSqlBuilder()
-                .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-                .UseAutoSyncStructure(true)
-                .Build();
+            Fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
             Fsql.CodeFirst.SyncStructure<AccountLockoutEntity>();
 
             var services = new ServiceCollection();
@@ -108,7 +105,7 @@ public class FreeSqlAccountLockoutPolicyTests
         var rec = await f.DataService.GetByUserNameAsync("alice", CancellationToken.None);
         Assert.NotNull(rec);
         Assert.NotNull(rec!.LockoutEnd);
-        Assert.True(rec.LockoutEnd > DateTime.Now);
+        Assert.True(rec.LockoutEnd > DateTime.UtcNow);
     }
 
     [Fact]
@@ -151,7 +148,7 @@ public class FreeSqlAccountLockoutPolicyTests
         {
             UserName = "alice",
             FailedCount = 1,
-            LockoutEnd = DateTime.Now.AddMinutes(-1)
+            LockoutEnd = DateTime.UtcNow.AddMinutes(-1)
         }, CancellationToken.None);
 
         Assert.False(await f.InFrame(p => p.IsLockedAsync("alice", CancellationToken.None)));
@@ -165,7 +162,7 @@ public class FreeSqlAccountLockoutPolicyTests
         {
             UserName = "alice",
             FailedCount = 1,
-            LockoutEnd = DateTime.Now.AddMinutes(-1)
+            LockoutEnd = DateTime.UtcNow.AddMinutes(-1)
         }, CancellationToken.None);
 
         await f.InFrame(p => p.OnFailedLoginAsync("alice", CancellationToken.None));

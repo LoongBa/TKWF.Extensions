@@ -52,9 +52,10 @@ partial class JobExecutionEntityDataService(IDomainUser user, IEntityDAC<JobExec
     public async Task<JobExecutionStats> GetStatsAsync(
         TimeSpan? window, CancellationToken ct = default)
     {
-        // 时间窗口过滤（独立表达式，逐聚合复用）
-        Expression<Func<JobExecutionEntity, bool>> baseFilter = window.HasValue
-            ? e => e.StartedAtUtc >= DateTime.UtcNow - window.Value
+        // 时间窗口过滤（捕获 UTC 参数，避免内联 DateTime.UtcNow 被翻成 SQLite current_timestamp，D-008）
+        var cutoffUtc = window.HasValue ? DateTime.UtcNow - window.Value : (DateTime?)null;
+        Expression<Func<JobExecutionEntity, bool>> baseFilter = cutoffUtc is { } cutoff
+            ? e => e.StartedAtUtc >= cutoff
             : e => true;
 
         // SQL COUNT（条件分区互斥且完备：成功/失败/取消三分，取消必非成功）——每计数独立查询防 ISelect 串扰

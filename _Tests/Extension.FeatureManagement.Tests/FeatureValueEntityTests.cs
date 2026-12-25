@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
@@ -89,10 +90,7 @@ public class FeatureValueEntityTests
     public void SyncStructure_ExistingVarchar512Table_ObservedBehavior()
     {
         // 模拟 v0.2.0 存量库：Value VARCHAR(512)（C2 评审修正——迁移行为依赖 SyncTables 实现，此处用 SQLite 实测）
-        var fsql = new FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(false)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: false);
         try
         {
             fsql.Ado.ExecuteNonQuery("""

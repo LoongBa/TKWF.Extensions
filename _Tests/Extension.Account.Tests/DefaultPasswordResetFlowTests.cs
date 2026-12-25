@@ -28,10 +28,7 @@ public class DefaultPasswordResetFlowTests
         public Fixture(FakePasswordManager? manager = null)
         {
             Manager = manager;
-            Fsql = new FreeSql.FreeSqlBuilder()
-                .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-                .UseAutoSyncStructure(true)
-                .Build();
+            Fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
             Fsql.CodeFirst.SyncStructure<PasswordResetCodeEntity>();
 
             var services = new ServiceCollection();
@@ -165,7 +162,7 @@ public class DefaultPasswordResetFlowTests
         {
             UserName = "alice",
             ResetCode = "EXPIRED1",
-            ExpireTime = DateTime.Now.AddMinutes(-1)
+            ExpireTime = DateTime.UtcNow.AddMinutes(-1)
         }, CancellationToken.None);
 
         Assert.False((await f.CompleteAsync("alice", "EXPIRED1")).Success);

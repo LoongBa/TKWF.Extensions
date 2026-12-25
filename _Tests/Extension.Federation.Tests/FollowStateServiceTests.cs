@@ -533,4 +533,29 @@ public sealed class FollowStateServiceTests : TestHostBase
         // 幂等：再清一次 0 行
         Assert.Equal(0, await svc.PurgeEventsAsync(before, 500, CancellationToken.None));
     }
+
+    // ── 生产路径 SET 侧 ISO8601 UTC TEXT 回归锁（D-008 二次复审）──
+
+    /// <summary>条件原子更新 SET 侧 <c>UpdateTime</c> 须为捕获的 UTC 局部变量（ISO8601 '...T...Z' TEXT），
+    /// 非 FreeSql 内联 <c>DateTime.UtcNow</c> 翻成的 SQLite <c>current_timestamp</c> 空格格式。</summary>
+    [Fact]
+    public async Task RecordAsync_UpdateNewerState_WritesIso8601UtcText_SetSide()
+    {
+        using var _ = this;
+        var (provider, user) = BindTestScope();
+        var t1 = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
+        var t2 = t1.AddMinutes(1);
+        await user.Use<IFollowStateService>().RecordAsync(Follow("openid-set-iso", t1), CancellationToken.None);
+        var result = await user.Use<IFollowStateService>().RecordAsync(Unfollow("openid-set-iso", t2), CancellationToken.None);
+        Assert.True(result.StateChanged);
+
+        var state = await user.Use<FollowStateEntityDataService>()
+            .EntityGetAsync(s => s.ExternalUserId == "openid-set-iso", CancellationToken.None);
+        Assert.NotNull(state);
+        Assert.Equal(DateTimeKind.Utc, state!.UpdateTime.Kind);
+        var fsql = provider.GetRequiredService<IFreeSql>();
+        var stored = fsql.Ado.ExecuteScalar(
+            "SELECT \"UpdateTime\" FROM \"TKWF_FollowState\" WHERE \"Id\" = " + state.Id)?.ToString();
+        Assert.Equal(state.UpdateTime.ToString("o"), stored);  // '...T...Z'，非 current_timestamp 空格格式
+    }
 }

@@ -29,10 +29,7 @@ internal static class DataDictionaryTestHost
     /// <summary>创建 SQLite 内存库 + 同步两张表结构 + 建 VEntity 视图（每次调用新连接 = 独立内存库）。</summary>
     public static IFreeSql CreateFreeSql()
     {
-        var fsql = new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<DictionaryDefinitionEntity>();
         fsql.CodeFirst.SyncStructure<DictionaryItemEntity>();
         CreateView(fsql);

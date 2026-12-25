@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -16,10 +17,7 @@ namespace TKWF.Ext.AuditLogging.Tests;
 public class BusinessAuditWriterTests
 {
     private static IFreeSql CreateInMemoryFreeSql()
-        => new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        => TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
 
     private static ServiceProvider BuildProvider(IFreeSql fsql, bool registerDataService = true, Action<IServiceCollection>? configure = null)
     {

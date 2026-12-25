@@ -30,10 +30,7 @@ public class LoginHistoryServiceTests
     /// <summary>创建 SQLite 内存库（独立连接）+ 同步 SecurityLogEntity 表。</summary>
     private static IFreeSql CreateInMemoryFreeSql()
     {
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<SecurityLogEntity>();
         return fsql;
     }

@@ -15,7 +15,8 @@ namespace TKWF.Ext.SmsCode.Tests;
 /// <summary>
 /// 短信验证码扩展测试宿主——生产路径（真实 DI + FreeSql SQLite 文件模式 + 真实 <see cref="DomainUser{TUserInfo}"/> BindScope）。
 /// <para>对齐 WeChatChannelsTestHost/WeChatOperationsTestHost 宿主形态（非 Web 实体型扩展）——
-/// 文件模式（DateTimeKind=Utc）规避 :memory: 连接池每连接独立内存库的跨 UoW 写读错乱。</para>
+/// 文件模式规避 :memory: 连接池每连接独立内存库的跨 UoW 写读错乱；UTC 语义经
+/// <c>TestFreeSqlFactory</c> 生产路径注册 <c>DateTimeUtcHandler</c>（ISO8601 UTC TEXT 往返）。</para>
 /// <para><b>M1 状态注记（⚠️[FACADE-M3] 标记）</b>：M1 落地范围 = 骨架 + 引擎 + 实体/DataService + Options + SPI 契约
 /// （方案 §8 M1），<c>SmsCodeExtensionInitializer</c>（方案 §4.7）/ <c>SmsCodeService</c> 门面实现（方案 §4.3）
 /// 属 M3 门面契约里程碑——尚未存在。宿主已按生产形态预接线全部周边设施（FreeSql 基础设施 + Options +
@@ -75,14 +76,11 @@ internal sealed class SmsCodeTestHost : IDisposable
     }
 
     /// <summary>SQLite 文件模式库（每次新建唯一临时文件——对齐 FileManagement/WeChatOperations CreateFileFreeSql 先例；
-    /// DateTimeKind=Utc 统一 UTC 存储语义——方案 §4.1 ExpireAt/CreateTime UTC 契约）。</summary>
+    /// 经 <c>TestFreeSqlFactory</c> 生产路径注册 <c>DateTimeUtcHandler</c> 统一 ISO8601 UTC 存储语义——方案 §4.1 ExpireAt/CreateTime UTC 契约）。</summary>
     private static IFreeSql CreateFileFreeSql(out string dbPath)
     {
         dbPath = Path.Combine(Path.GetTempPath(), "tkfw-smscode-db-" + Guid.NewGuid().ToString("N") + ".db");
-        return new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath};DateTimeKind=Utc")
-            .UseAutoSyncStructure(true)
-            .Build();
+        return TestFreeSqlFactory.CreateSqlite($"Data Source={dbPath}", isDevelopment: true);
     }
 
     /// <summary>宿主注册（生产等价面）。</summary>

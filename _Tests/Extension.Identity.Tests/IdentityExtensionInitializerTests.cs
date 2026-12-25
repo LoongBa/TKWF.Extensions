@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -174,8 +175,5 @@ public class IdentityExtensionInitializerTests
     }
 
     private static IFreeSql CreateFreeSql()
-        => new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        => TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
 }

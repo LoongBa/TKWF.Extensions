@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,10 +35,7 @@ public class TaggingOptionsTests
     /// <summary>构建 SQLite 内存库 + 建表 + 规则 DataService（生产路径：领域模型签名 CRUD）。</summary>
     private static TagRuleEntityDataService NewRuleDataService()
     {
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<TagRuleEntity>();
         return new TagRuleEntityDataService(new StubDomainUser(),
             new FreeSqlEntityDAC<TagRuleEntity>(new UnitOfWorkManager(fsql), new DomainScopeConcurrencyGuard()));

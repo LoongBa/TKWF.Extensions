@@ -31,10 +31,7 @@ internal static class SecurityLogTestHost
     /// <summary>创建 SQLite :memory: 库 + 同步实体表结构。</summary>
     public static IFreeSql CreateInMemoryFreeSql()
     {
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<SecurityLogEntity>();
         return fsql;
     }

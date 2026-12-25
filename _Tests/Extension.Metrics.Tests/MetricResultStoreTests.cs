@@ -16,9 +16,9 @@ public class MetricResultStoreTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    /// <summary>固定测试基准时间——SQLite UTC 存储陷阱（FreeSql 写侧将 Utc 转本地时区 +08h）：
-    /// 固定刻钟用 Unspecified Kind（FreeSql 原样存储/比较），避免 00:00 边界偏移误判（对齐 AuditLogging 测试先例）。</summary>
-    private static DateTime BaseTime => new(2026, 9, 1, 0, 0, 0, DateTimeKind.Unspecified);
+    /// <summary>固定测试基准时间（UTC 契约）——生产路径 DateTimeUtcHandler 以 ISO8601 UTC TEXT 往返，
+    /// 测试输入一律显式 DateTimeKind.Utc，禁止以 Unspecified 规避时区偏移（D-008）。</summary>
+    private static DateTime BaseTime => new(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);
 
     private static MetricResultRow Row(
         string name, object? value, string specKey = "sales", DateTime? atUtc = null,
@@ -57,10 +57,10 @@ public class MetricResultStoreTests
         // 落库：specKey 两档（sales/dashboard）× 指标名 × 时间窗内外
         await store.SaveAsync(new List<MetricResultRow>
         {
-            Row("m1", 1m, specKey: "sales", atUtc: new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Unspecified)),
-            Row("m2", 2m, specKey: "sales", atUtc: new DateTime(2026, 9, 2, 0, 0, 0, DateTimeKind.Unspecified)),
-            Row("m1", 3m, specKey: "sales", atUtc: new DateTime(2026, 8, 15, 0, 0, 0, DateTimeKind.Unspecified)), // 窗外
-            Row("m1", 4m, specKey: "dashboard", atUtc: new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Unspecified)),
+            Row("m1", 1m, specKey: "sales", atUtc: new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc)),
+            Row("m2", 2m, specKey: "sales", atUtc: new DateTime(2026, 9, 2, 0, 0, 0, DateTimeKind.Utc)),
+            Row("m1", 3m, specKey: "sales", atUtc: new DateTime(2026, 8, 15, 0, 0, 0, DateTimeKind.Utc)), // 窗外
+            Row("m1", 4m, specKey: "dashboard", atUtc: new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc)),
         }, Ct);
 
         // SpecKey 精确
@@ -75,13 +75,13 @@ public class MetricResultStoreTests
         // 时间窗闭区间（9/1~9/2 全量含边界，8/15 排除）
         var byWindow = await store.QueryAsync(new MetricResultQuery(
             SpecKey: "sales",
-            FromUtc: new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Unspecified),
-            ToUtc: new DateTime(2026, 9, 2, 0, 0, 0, DateTimeKind.Unspecified),
+            FromUtc: new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc),
+            ToUtc: new DateTime(2026, 9, 2, 0, 0, 0, DateTimeKind.Utc),
             Take: 100), Ct);
         Assert.Equal(2, byWindow.Count);
         // CalculatedAtUtc 降序：9/2 在前
-        Assert.Equal(new DateTime(2026, 9, 2, 0, 0, 0, DateTimeKind.Unspecified), byWindow[0].CalculatedAtUtc);
-        Assert.Equal(new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Unspecified), byWindow[1].CalculatedAtUtc);
+        Assert.Equal(new DateTime(2026, 9, 2, 0, 0, 0, DateTimeKind.Utc), byWindow[0].CalculatedAtUtc);
+        Assert.Equal(new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc), byWindow[1].CalculatedAtUtc);
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public class MetricResultStoreTests
 
         // 落库 250 条
         var rows = Enumerable.Range(0, 250)
-            .Select(i => Row($"metric-{i}", i, atUtc: new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Unspecified).AddMinutes(i)))
+            .Select(i => Row($"metric-{i}", i, atUtc: new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc).AddMinutes(i)))
             .ToList();
         await store.SaveAsync(rows, Ct);
 
@@ -214,9 +214,9 @@ public class MetricResultStoreTests
 
         await store.SaveAsync(new List<MetricResultRow>
         {
-            Row("m1", 1m, specKey: "sales", atUtc: new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Unspecified)),
-            Row("m2", 2m, specKey: "sales", atUtc: new DateTime(2026, 9, 2, 0, 0, 0, DateTimeKind.Unspecified)),
-            Row("m1", 3m, specKey: "dashboard", atUtc: new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Unspecified)),
+            Row("m1", 1m, specKey: "sales", atUtc: new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc)),
+            Row("m2", 2m, specKey: "sales", atUtc: new DateTime(2026, 9, 2, 0, 0, 0, DateTimeKind.Utc)),
+            Row("m1", 3m, specKey: "dashboard", atUtc: new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc)),
         }, Ct);
 
         var all = await store.CountAsync(new MetricResultQuery(), Ct);
@@ -227,7 +227,7 @@ public class MetricResultStoreTests
 
         var bySpecAndWindow = await store.CountAsync(new MetricResultQuery(
             SpecKey: "sales",
-            FromUtc: new DateTime(2026, 9, 2, 0, 0, 0, DateTimeKind.Unspecified)), Ct);
+            FromUtc: new DateTime(2026, 9, 2, 0, 0, 0, DateTimeKind.Utc)), Ct);
         Assert.Equal(1, bySpecAndWindow);
 
         var none = await store.CountAsync(new MetricResultQuery(Name: "no-such-metric"), Ct);

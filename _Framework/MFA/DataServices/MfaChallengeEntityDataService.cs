@@ -24,12 +24,19 @@ partial class MfaChallengeEntityDataService(IDomainUser user, IEntityDAC<MfaChal
 
     /// <summary>按 Id 查挑战票据（challengeId = 主键；未消费 + 未过期——VerifyChallenge 入口）。</summary>
     public Task<MfaChallengeEntity?> GetActiveByIdAsync(long id, CancellationToken ct = default)
-        => EntityGetAsync(f => f.Id == id && !f.IsConsumed && f.ExpireAt > DateTime.UtcNow, ct);
+    {
+        // 捕获 UTC 参数，避免内联 DateTime.UtcNow 被翻成 SQLite current_timestamp 与 ISO8601 TEXT 错配（D-008）。
+        var nowUtc = DateTime.UtcNow;
+        return EntityGetAsync(f => f.Id == id && !f.IsConsumed && f.ExpireAt > nowUtc, ct);
+    }
 
     /// <summary>按用户 + 方法查最新活动挑战（重发拒绝判定 / Disable 级联清理）。</summary>
     public async Task<IReadOnlyList<MfaChallengeEntity>> GetActiveByUserMethodAsync(string userId, string method, CancellationToken ct = default)
-        => await EntitySelectAsync(f => f.UserId == userId && f.Method == method && !f.IsConsumed && f.ExpireAt > DateTime.UtcNow,
+    {
+        var nowUtc = DateTime.UtcNow;
+        return await EntitySelectAsync(f => f.UserId == userId && f.Method == method && !f.IsConsumed && f.ExpireAt > nowUtc,
             0, MaxQuerySize, q => q.OrderByDescending(f => f.CreateTime), ct);
+    }
 
     /// <summary>新增挑战票据（回写自增 Id——即 challengeId）。</summary>
     public Task<MfaChallengeEntity> CreateAsync(MfaChallengeEntity entity, CancellationToken ct = default)

@@ -42,10 +42,8 @@ public class DatabaseHealthCheckTests
         configureServices(builder.Services);
 
         // FreeSql SQLite :memory: 接线——手动注册 Scoped IEntityReadOnlyDAC<TestProbeEntity>
-        // （模拟消费方 UseFreeSqlEntityDAC 的解析路径；对齐其他扩展测试手动 new FreeSqlBuilder 模式）
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, connectionString)
-            .Build();
+        // （经 TestFreeSqlFactory → UseFreeSqlEntityDAC 生产路径；对齐 B-006 接线型探针边界与 D-008）
+        var fsql = TestFreeSqlFactory.CreateSqlite(connectionString, isDevelopment: false);
         fsql.CodeFirst.SyncStructure<TestProbeEntity>();   // 显式建表（FreeSql CodeFirst 不自动建表）
         builder.Services.AddSingleton(fsql);
         builder.Services.AddScoped<IEntityReadOnlyDAC<TestProbeEntity>>(_ =>

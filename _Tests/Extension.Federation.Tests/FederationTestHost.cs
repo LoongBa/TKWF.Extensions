@@ -52,10 +52,7 @@ internal static class FederationTestHost
     /// <summary>创建 SQLite 内存库 + 建表。</summary>
     public static IFreeSql CreateInMemoryFreeSql()
     {
-        var fsql = new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         SyncSchema(fsql);
         return fsql;
     }

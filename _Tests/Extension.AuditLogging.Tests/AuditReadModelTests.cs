@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,10 +23,7 @@ public class AuditReadModelTests
 {
     private static IFreeSql CreateFsql()
     {
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<AuditLogEntity>();
         fsql.CodeFirst.SyncStructure<BusinessAuditEntity>();
         return fsql;

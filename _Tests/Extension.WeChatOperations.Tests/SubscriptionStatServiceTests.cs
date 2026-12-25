@@ -108,7 +108,7 @@ public class SubscriptionStatServiceTests : WeChatOperationsTestHost
         Assert.Empty(trend);
     }
 
-    /// <summary>UTC 午夜种子日期（对齐测试宿主 DateTimeKind=Utc 存储语义）。</summary>
+    /// <summary>UTC 午夜种子日期（对齐测试宿主 DateTimeUtcHandler ISO8601 UTC TEXT 存储语义）。</summary>
     private static DateTime Utc(int year, int month, int day)
         => new(year, month, day, 0, 0, 0, DateTimeKind.Utc);
 

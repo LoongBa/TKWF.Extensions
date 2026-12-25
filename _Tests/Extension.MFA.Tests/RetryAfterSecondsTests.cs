@@ -1,5 +1,6 @@
 using System;
 using TKWF.Ext.Shared;
+using RetryAfterSeconds = TKWF.Ext.Shared.RetryAfterSeconds;
 using Xunit;
 
 namespace TKWF.Ext.MFA.Tests;

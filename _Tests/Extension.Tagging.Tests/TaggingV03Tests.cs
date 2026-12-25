@@ -22,10 +22,7 @@ public class TaggingV03Tests
     /// <summary>创建 SQLite :memory: + 建表（TagRule + TagHit + DataService 链）。</summary>
     private static (IFreeSql fsql, TagRuleEntityDataService ruleDs, TagHitRecordEntityDataService hitDs) CreateHost()
     {
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<TagRuleEntity>();
         fsql.CodeFirst.SyncStructure<TagHitRecordEntity>();
 

@@ -25,14 +25,11 @@ namespace TKWF.Ext.MFA.Tests;
 internal static class MfaTestSupport
 {
     /// <summary>创建使用 SQLite 内存库的 IFreeSql 实例（自动同步表结构）。
-    /// <para>⚠️ <c>DateTimeKind=Utc</c>（对齐 WeChatOperations/SmsCode/WeChatChannels 测试宿主先例）：
-    /// System.Data.SQLite 默认对 Kind=Utc 的 DateTime 转本地墙钟存储、读回 Kind=Unspecified——与生产框架
-    /// G7 TypeHandler（UTC 往返）及 PG/SQL Server 读回语义不一致。统一 UTC 存储语义消除 Kind/偏移错位。</para></summary>
+    /// <para>经 <c>TestFreeSqlFactory</c> → <c>UseFreeSqlEntityDAC</c> 生产路径注册
+    /// <c>SqliteTypeHandlerRegistrar</c>（DateTimeUtcHandler ISO8601 UTC 往返），替代旧 raw builder 时代的
+    /// <c>;DateTimeKind=Utc</c> 连接串规避写法（D-008）。</para></summary>
     public static IFreeSql CreateInMemoryFreeSql()
-        => new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:;DateTimeKind=Utc")
-            .UseAutoSyncStructure(true)
-            .Build();
+        => TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
 
     /// <summary>
     /// 创建使用 SQLite <b>文件模式</b>的 IFreeSql 实例（自动同步表结构）。
@@ -41,15 +38,13 @@ internal static class MfaTestSupport
     /// 用于并发测试（并发挑战单次消费——:memory: 单连接池在 CI 高负载下多线程争用 ObjectPool.Get()
     /// 可能超时 10s，见 FreeSql discussions/1081）。</para>
     /// <param name="dbPath">输出：库文件路径（调用方负责删除清理）。</param>
-    /// <para>连接串同带 <c>DateTimeKind=Utc</c>（与内存模式一致）。</para>
+    /// <para>与 <see cref="CreateInMemoryFreeSql"/> 同经 <c>TestFreeSqlFactory</c> 生产路径注册
+    /// <c>DateTimeUtcHandler</c>（ISO8601 UTC TEXT 往返，非旧连接串参数）。</para>
     /// </summary>
     public static IFreeSql CreateFileFreeSql(out string dbPath)
     {
         dbPath = Path.Combine(Path.GetTempPath(), "tkfw-mfa-db-" + Guid.NewGuid().ToString("N") + ".db");
-        return new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath};DateTimeKind=Utc")
-            .UseAutoSyncStructure(true)
-            .Build();
+        return TestFreeSqlFactory.CreateSqlite($"Data Source={dbPath}", isDevelopment: true);
     }
 
     /// <summary>同步三张表结构（MfaSecret + MfaChallenge + MfaRecoveryCode）。</summary>

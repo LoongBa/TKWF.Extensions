@@ -60,10 +60,7 @@ internal sealed class RateLimitTestHost : IDisposable
 
     /// <summary>创建内存模式宿主（用例隔离）。</summary>
     public static RateLimitTestHost Create()
-        => BuildHost(new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build(), dbPath: null);
+        => BuildHost(TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true), dbPath: null);
 
     /// <summary>创建文件模式宿主（并发用例——多连接共享库文件）。</summary>
     public static RateLimitTestHost CreateFile(out string dbPath)
@@ -80,10 +77,7 @@ internal sealed class RateLimitTestHost : IDisposable
         => Path.Combine(Path.GetTempPath(), "tkfw-rl-db-" + Guid.NewGuid().ToString("N") + ".db");
 
     private static IFreeSql CreateFileFreeSql(string dbPath)
-        => new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath}")
-            .UseAutoSyncStructure(true)
-            .Build();
+        => TestFreeSqlFactory.CreateSqlite($"Data Source={dbPath}", isDevelopment: true);
 
     private static RateLimitTestHost BuildHost(IFreeSql fsql, string? dbPath, bool ownsDbPath = true)
     {

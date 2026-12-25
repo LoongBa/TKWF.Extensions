@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Linq;
 using System.Threading;
@@ -16,10 +17,7 @@ public class UserRoleViewQueryServiceTests
 {
     private static IFreeSql CreateFreeSql()
     {
-        var fsql = new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         IdentityTestHost.SyncSchema(fsql);
         return fsql;
     }

@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Linq;
 using System.Threading;
@@ -17,10 +18,7 @@ public class UserManagerTests
 {
     private static IFreeSql CreateFreeSql()
     {
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         IdentityTestHost.SyncSchema(fsql);
         return fsql;
     }

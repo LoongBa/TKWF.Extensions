@@ -98,7 +98,7 @@ internal sealed class SealedTicketService<T> : DomainServiceBase, ISealedTicketS
         // V4.10.79 ADR110 原子逐次消费：SET UsedCount=UsedCount+1 WHERE UsedCount<MaxRedeems（并发恰 N 次成功，TOCTOU 消除）
         var affected = await DataService.EntityUpdateWhereAsync(
             m => m.CodeHash == row.CodeHash && m.UsedCount < m.MaxRedeems && (m.ExpectedClaimant == null || m.ExpectedClaimant == claimant),
-            m => new { UsedCount = m.UsedCount + 1, UpdateTime = DateTime.UtcNow },
+            m => new { UsedCount = m.UsedCount + 1, UpdateTime = now },
             ct);
         if (affected == 0)
         {

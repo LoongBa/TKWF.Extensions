@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,10 +18,7 @@ public class AuditLogWriterTests
     /// <summary>创建使用 SQLite 内存库的 IFreeSql 实例（每次调用新连接 = 独立内存库）。</summary>
     private static IFreeSql CreateInMemoryFreeSql()
     {
-        return new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        return TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
     }
 
     [Fact]
@@ -58,6 +56,9 @@ public class AuditLogWriterTests
         Assert.Equal("OrderService", entity.ServiceName);
         Assert.Equal("CreateOrder", entity.MethodName);
         Assert.Equal("{\"id\":1}", entity.ArgumentsJson);
+        // +08:00 偏移输入必须落 UTC 02:30（旧 .DateTime 写法在 UTC 主机上误存 10:30，差 8 小时）
+        Assert.Equal(entry.ExecutionTime.UtcDateTime, entity.ExecutionTime);
+        Assert.Equal(DateTimeKind.Utc, entity.ExecutionTime.Kind);
         Assert.Equal(42, entity.DurationMs);
         Assert.True(entity.Success);
         Assert.Null(entity.Exception);

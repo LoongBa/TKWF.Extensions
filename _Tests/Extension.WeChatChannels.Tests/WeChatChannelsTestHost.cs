@@ -14,7 +14,7 @@ namespace TKWF.Ext.WeChatChannels.Tests;
 /// 通道底座测试宿主——生产路径（真实 DI：WeChatChannelsExtensionInitializer ConfigureServices 三态注册 +
 /// FreeSql SQLite <b>文件模式</b> + 真实 BindScope）。对齐 WeChatOperationsTestHost 宿主形态，仅按
 /// 通道底座自身依赖裁剪（无平台库/Federation 门面/FeatureManagement/网关——底座零运营依赖）。
-/// <para>数据库形态：文件模式（DateTimeKind=Utc）——对齐 WeChatOperationsTestHost 先例（SQLite :memory:
+/// <para>数据库形态：文件模式（经 <c>TestFreeSqlFactory</c> 生产路径注册 DateTimeUtcHandler ISO8601 UTC 往返）——对齐 WeChatOperationsTestHost 先例（SQLite :memory:
 /// 连接池下每连接独立内存库，跨 UoW 写读错乱）；共享单 UoW = 单连接单库，裸 fsql.Select 断言同库可读。</para>
 /// <para>测试类继承本类：BindScope() → <c>User.Use&lt;IChannelConfigService&gt;()</c> AOP 解析门面；
 /// <c>using var _ = this</c> 触发 UnBindScope + 清理临时库文件。</para>
@@ -44,14 +44,11 @@ public class WeChatChannelsTestHost : IDisposable
     }
 
     /// <summary>SQLite 文件模式库（每次新建唯一临时文件——对齐 FileManagement/WeChatOperations CreateFileFreeSql 先例；
-    /// DateTimeKind=Utc 统一 UTC 存储语义）。</summary>
+    /// 经 <c>TestFreeSqlFactory</c> 生产路径注册 DateTimeUtcHandler 统一 ISO8601 UTC 存储语义）。</summary>
     private static IFreeSql CreateFileFreeSql(out string dbPath)
     {
         dbPath = Path.Combine(Path.GetTempPath(), "tkwf-wxchannels-db-" + Guid.NewGuid().ToString("N") + ".db");
-        return new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath};DateTimeKind=Utc")
-            .UseAutoSyncStructure(true)
-            .Build();
+        return TestFreeSqlFactory.CreateSqlite($"Data Source={dbPath}", isDevelopment: true);
     }
 
     /// <summary>实体表结构同步（通道底座唯一实体）。</summary>

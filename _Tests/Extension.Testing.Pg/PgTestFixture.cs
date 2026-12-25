@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -97,9 +98,7 @@ public sealed class PgTestFixture : IAsyncLifetime
             MasterConnectionString = WithDatabase(rawConn, "postgres");
             TestConnectionString = WithDatabase(MasterConnectionString, TestDatabaseName);
 
-            _adminFsql = new FreeSqlBuilder()
-                .UseConnectionString(DataType.PostgreSQL, MasterConnectionString)
-                .Build();
+            _adminFsql = TestFreeSqlFactory.CreatePostgreSql(MasterConnectionString, isDevelopment: false);
             await _adminFsql.Ado.ExecuteNonQueryAsync($"CREATE DATABASE \"{TestDatabaseName}\";");
 
             IsAvailable = true;

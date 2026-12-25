@@ -29,10 +29,7 @@ internal static class FileManagementTestSupport
 {
     /// <summary>创建使用 SQLite 内存库的 IFreeSql 实例（自动同步表结构）。</summary>
     public static IFreeSql CreateInMemoryFreeSql()
-        => new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        => TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
 
     /// <summary>
     /// 创建使用 SQLite <b>文件模式</b>的 IFreeSql 实例（自动同步表结构）。
@@ -45,10 +42,7 @@ internal static class FileManagementTestSupport
     public static IFreeSql CreateFileFreeSql(out string dbPath)
     {
         dbPath = Path.Combine(Path.GetTempPath(), "tkfw-fm-db-" + Guid.NewGuid().ToString("N") + ".db");
-        return new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath}")
-            .UseAutoSyncStructure(true)
-            .Build();
+        return TestFreeSqlFactory.CreateSqlite($"Data Source={dbPath}", isDevelopment: true);
     }
 
     /// <summary>同步三张表结构（FileFolder + ManagedFile + ManagedFileVersion——V0.2.0）。</summary>

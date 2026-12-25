@@ -90,7 +90,7 @@ namespace TKWF.Ext.Account
             {
                 UserName = userName,
                 ResetCode = code,
-                ExpireTime = DateTime.Now.AddMinutes(_options.ResetCodeValidityMinutes)
+                ExpireTime = DateTime.UtcNow.AddMinutes(_options.ResetCodeValidityMinutes)
             }, ct);
 
             return true;
@@ -119,7 +119,7 @@ namespace TKWF.Ext.Account
             if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(resetCode)) return new ResetResult(false, "参数无效");
 
             var record = await DataService.GetByUserNameAndCodeAsync(userName, resetCode, ct);
-            if (record == null || record.IsUsed || record.ExpireTime < DateTime.Now)
+            if (record == null || record.IsUsed || record.ExpireTime < DateTime.UtcNow)
                 return new ResetResult(false, "无效或已过期的重置码");
 
             // 先标记已用（幂等消费）——确保码一次性，即使后续改密失败也不可重用

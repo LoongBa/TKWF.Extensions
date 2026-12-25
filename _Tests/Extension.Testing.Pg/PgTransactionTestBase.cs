@@ -83,10 +83,7 @@ public abstract class PgTransactionTestBase : IDisposable
         // 此处再调一次用于宿主初始化路径本身自足（幂等，行为不变）。
         _fx.EnsureAvailable();
 
-        var fsql = new FreeSqlBuilder()
-            .UseConnectionString(DataType.PostgreSQL, _fx.TestConnectionString)
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreatePostgreSql(_fx.TestConnectionString, isDevelopment: true);
         _fsql = fsql;
         SyncStructure(fsql);
 

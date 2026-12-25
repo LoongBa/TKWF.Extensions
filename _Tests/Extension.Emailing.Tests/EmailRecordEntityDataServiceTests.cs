@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,10 +15,7 @@ namespace TKWF.Ext.Emailing.Tests;
 public class EmailRecordEntityDataServiceTests
 {
     private static IFreeSql CreateInMemoryFreeSql()
-        => new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        => TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
 
     private static EmailRecordEntityDataService CreateDataService(IFreeSql fsql, IDomainUser user)
     {
@@ -89,7 +87,7 @@ public class EmailRecordEntityDataServiceTests
 
         var saved = (await store.GetListByStatusAsync(null, ct: CancellationToken.None))[0];
         saved.Status = "Sent";
-        saved.SendTime = DateTime.Now;
+        saved.SendTime = DateTime.UtcNow;
         await store.UpsertAsync(saved, ct: TestContext.Current.CancellationToken);
 
         var list = await store.GetListByStatusAsync(null, ct: CancellationToken.None);

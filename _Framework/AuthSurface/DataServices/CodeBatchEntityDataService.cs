@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Interfaces;
@@ -23,30 +24,39 @@ partial class CodeBatchEntityDataService(IDomainUser user, IEntityDAC<CodeBatchE
     /// <para>影响 0 行 = 并发生成败者（批次已非 DRAFT/已生成过）→ 门面抛 BATCH_NOT_EDITABLE；与码生成同事务——进程崩溃 DB 回滚天然回 DRAFT。</para>
     /// </summary>
     public async Task<bool> CasClaimGeneratingAsync(long id, CancellationToken ct = default)
-        => await EntityUpdateWhereAsync(
+    {
+        var nowUtc = DateTime.UtcNow;
+        return await EntityUpdateWhereAsync(
             where: e => e.Id == id && e.Status == 0 && e.GeneratedCount == 0,
-            setColumns: e => new CodeBatchEntity { Status = 1, UpdateTime = System.DateTime.UtcNow },
+            setColumns: e => new CodeBatchEntity { Status = 1, UpdateTime = nowUtc },
             ct: ct) > 0;
+    }
 
     /// <summary>生成完成落定（GENERATING→GENERATED）——全量成功调用：Status=2 + GeneratedCount=Quantity + ExportedAtUtc=now。</summary>
     public async Task<bool> CompleteGeneratingAsync(long id, int generatedCount, CancellationToken ct = default)
-        => await EntityUpdateWhereAsync(
+    {
+        var nowUtc = DateTime.UtcNow;
+        return await EntityUpdateWhereAsync(
             where: e => e.Id == id && e.Status == 1,
             setColumns: e => new CodeBatchEntity
             {
                 Status = 2,
                 GeneratedCount = generatedCount,
-                ExportedAtUtc = System.DateTime.UtcNow,
-                UpdateTime = System.DateTime.UtcNow,
+                ExportedAtUtc = nowUtc,
+                UpdateTime = nowUtc,
             },
             ct: ct) > 0;
+    }
 
     /// <summary>生成失败/中断回滚（GENERATING→DRAFT）——仅 GENERATING 态可回退，败者=批次已被其他路径消费（抛/忽略由门面裁决）。</summary>
     public async Task<bool> ResetToDraftAsync(long id, CancellationToken ct = default)
-        => await EntityUpdateWhereAsync(
+    {
+        var nowUtc = DateTime.UtcNow;
+        return await EntityUpdateWhereAsync(
             where: e => e.Id == id && e.Status == 1,
-            setColumns: e => new CodeBatchEntity { Status = 0, UpdateTime = System.DateTime.UtcNow },
+            setColumns: e => new CodeBatchEntity { Status = 0, UpdateTime = nowUtc },
             ct: ct) > 0;
+    }
 
     /// <summary>
     /// CAS 删除（仅 DRAFT 物理删——批次状态机：DRAFT 无码，删除安全）——返回是否删成功（非 DRAFT/不存在 → false）。

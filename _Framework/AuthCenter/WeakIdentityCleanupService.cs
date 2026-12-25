@@ -199,9 +199,10 @@ public sealed class WeakIdentityCleanupService : DomainServiceBase, IWeakIdentit
         }
 
         // CAS 条件更新：WHERE UId=@uid AND IsEnabled=true（并发兜底——同 UoW 原子，影响行数=真实翻转数）
+        var nowUtc = DateTime.UtcNow;
         var affected = await AccountDataService.EntityUpdateWhereAsync(
             a => a.UId == uid && a.IsEnabled,
-            a => new AuthAccountEntity { IsEnabled = false, UpdateTime = DateTime.UtcNow },
+            a => new AuthAccountEntity { IsEnabled = false, UpdateTime = nowUtc },
             ct);
         if (affected > 0) return true;
 

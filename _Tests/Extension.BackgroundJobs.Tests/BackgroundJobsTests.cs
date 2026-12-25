@@ -45,10 +45,7 @@ public class BackgroundJobsTests
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
 
         // 2. FreeSql 基础设施（消费方 DomainHost 等价注册）
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<JobExecutionEntity>();
         fsql.CodeFirst.SyncStructure<JobResultEntity>();
         services.AddSingleton<IFreeSql>(fsql);
@@ -67,10 +64,7 @@ public class BackgroundJobsTests
     /// <summary>创建 SQLite :memory: + 建表 + DataService 链（JobExecutionRecorder 边界保留组测试专用）。</summary>
     private static (IFreeSql fsql, JobExecutionEntityDataService execDs, JobResultEntityDataService resultDs) CreateHost()
     {
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<JobExecutionEntity>();
         fsql.CodeFirst.SyncStructure<JobResultEntity>();
 
@@ -688,10 +682,8 @@ public class BackgroundJobsTests
         // 不可用 DataService（未建表 SyncStructure）触发异常 → 异常静默 + Warning，不向上抛
         var services = new ServiceCollection();
         services.AddLogging();
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(false) // 不自动建表——DataService 落库触发 SQL 异常
-            .Build();
+        // isDevelopment: false → 不自动建表——DataService 落库触发 SQL 异常（D-008 生产路径）
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: false);
         services.AddSingleton<IFreeSql>(fsql);
         services.AddSingleton<UnitOfWorkManager>();
         services.AddSingleton<DomainScopeConcurrencyGuard>();

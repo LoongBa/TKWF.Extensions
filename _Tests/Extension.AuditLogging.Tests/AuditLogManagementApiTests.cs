@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Linq;
 using System.Threading;
@@ -16,10 +17,7 @@ namespace TKWF.Ext.AuditLogging.Tests;
 public class AuditLogManagementApiTests
 {
     private static IFreeSql CreateInMemoryFreeSql()
-        => new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        => TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
 
     private static async Task<AuditLogEntity> CreateLogAsync(
         IFreeSql fsql, string? userName = null, bool success = true,

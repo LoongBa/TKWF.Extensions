@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System.Data;
 using System.Threading;
 using FreeSql;
@@ -59,10 +60,7 @@ internal sealed class SignalRTestHost : IDisposable
     /// <summary>创建使用 SQLite 内存库的 IFreeSql 实例（每次调用新连接 = 独立内存库）。</summary>
     public static IFreeSql CreateInMemoryFreeSql()
     {
-        return new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        return TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
     }
 
     /// <summary>同步四张通知表结构（Notification / UserNotification / NotificationSubscription / NotificationPreference）。</summary>

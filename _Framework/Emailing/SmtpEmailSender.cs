@@ -66,7 +66,7 @@ namespace TKWF.Ext.Emailing
                 Body = message.Body,
                 IsHtml = message.IsHtml,
                 Status = "Pending",
-                CreateTime = DateTime.Now
+                CreateTime = DateTime.UtcNow
             };
 
             // V0.2.0：配置化重试（指数退避）——总尝试次数 = RetryCount + 1（首次发送 + 失败后额外重试）
@@ -92,7 +92,7 @@ namespace TKWF.Ext.Emailing
 
                         // 记录发送成功
                         record.Status = "Sent";
-                        record.SendTime = DateTime.Now;
+                        record.SendTime = DateTime.UtcNow;
                         await SaveRecordSafeAsync(record, ct);
 
                         _logger.LogInformation("邮件发送成功: To={To}, Subject={Subject}", message.To, message.Subject);

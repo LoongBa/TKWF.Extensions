@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Collections.Generic;
 using FreeSql;
@@ -19,10 +20,7 @@ internal static class MetricResultStoreTestHost
     /// <summary>创建使用 SQLite 内存库的 IFreeSql + 同步 TestMetricResult 表结构（每次调用新连接 = 独立内存库）。</summary>
     public static IFreeSql CreateInMemoryFreeSql()
     {
-        var fsql = new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<TestMetricResultEntity>();
         return fsql;
     }

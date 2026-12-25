@@ -27,10 +27,7 @@ public class IdentityV03Tests
 {
     private static IFreeSql CreateFreeSql()
     {
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         IdentityTestHost.SyncSchema(fsql);
         return fsql;
     }

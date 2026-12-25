@@ -27,10 +27,7 @@ internal static class FeatureManagementTestSupport
 {
     /// <summary>创建使用 SQLite 内存库的 IFreeSql 实例（每次调用新连接 = 独立内存库，用例隔离）。</summary>
     public static IFreeSql CreateInMemoryFreeSql()
-        => new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        => TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
 
     /// <summary>同步 FeatureValue 表结构。</summary>
     public static void SyncStructure(IFreeSql fsql)

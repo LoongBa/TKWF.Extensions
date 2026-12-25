@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Linq;
 using System.Threading;
@@ -19,10 +20,7 @@ public class AuditLogAnalyticsServiceTests
     /// <summary>创建使用 SQLite 内存库 + 实体同步的 IFreeSql 实例（每次调用新连接 = 独立内存库）。</summary>
     private static IFreeSql CreateInMemoryFreeSql()
     {
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<AuditLogEntity>();
         return fsql;
     }

@@ -24,10 +24,7 @@ public class AuditLogProductionPathTests
 {
     private static IFreeSql CreateInMemoryFreeSql()
     {
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<AuditLogEntity>();
         return fsql;
     }

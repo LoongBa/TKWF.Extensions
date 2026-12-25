@@ -138,7 +138,7 @@ public class WechatCodeMfaMethodTests
         var match = Regex.Match(ex.Message, @"^微信口令已发送——请 (\d+) 秒后重试$");
         Assert.True(match.Success, $"文案不符：{ex.Message}");
         var seconds = int.Parse(match.Groups[1].Value);
-        // 宿主 DateTimeKind=Utc：剩余秒应为真实 TTL 剩余（~300s）——锁定 Unspecified/Local 偏移两种方向不致放大/归零
+        // 生产路径 DateTimeUtcHandler ISO8601 UTC 往返：剩余秒应为真实 TTL 剩余（~300s）——锁定 Unspecified/Local 偏移两种方向不致放大/归零
         Assert.InRange(seconds, 250, 300);
         Assert.Equal(seconds, ex.RetryAfterSeconds);
         Assert.Equal($"mfa:wechat_code:user:{userId}", ex.Scope);
@@ -289,7 +289,7 @@ public class WechatCodeMfaMethodTests
         Assert.NotEmpty(await host.Mfa.ConfirmEnrollAsync(userId, "wechat_code", enroll.EnrollToken, code, ct: ct));
     }
 
-    // ── 7c. 待激活绑定 EnrollExpireAt 过期 → ConfirmEnroll 拒绝（DateTimeKind=Utc 宿主下 TTL 判定） ──
+    // ── 7c. 待激活绑定 EnrollExpireAt 过期 → ConfirmEnroll 拒绝（生产路径 UTC 往返下 TTL 判定） ──
 
     [Fact]
     public async Task WechatCode_ConfirmEnroll_PendingExpired_Rejects()

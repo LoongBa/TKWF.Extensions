@@ -19,10 +19,7 @@ public class AccountProductionPathTests
 {
     private static IFreeSql CreateInMemoryFreeSql()
     {
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<AccountLockoutEntity>();
         fsql.CodeFirst.SyncStructure<PasswordResetCodeEntity>();
         return fsql;
@@ -79,7 +76,7 @@ public class AccountProductionPathTests
         {
             UserName = "alice",
             ResetCode = "ABC12345",
-            ExpireTime = DateTime.Now.AddMinutes(30)
+            ExpireTime = DateTime.UtcNow.AddMinutes(30)
         }, CancellationToken.None);
 
         var loaded = await dataService.GetByUserNameAndCodeAsync("alice", "ABC12345", CancellationToken.None);

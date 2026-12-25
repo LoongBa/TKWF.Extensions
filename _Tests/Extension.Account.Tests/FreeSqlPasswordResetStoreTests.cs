@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,10 +12,7 @@ public class FreeSqlPasswordResetStoreTests
 {
     private static IFreeSql CreateFreeSql()
     {
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<PasswordResetCodeEntity>();
         return fsql;
     }
@@ -32,7 +30,7 @@ public class FreeSqlPasswordResetStoreTests
         {
             UserName = "alice",
             ResetCode = "ABC12345",
-            ExpireTime = DateTime.Now.AddMinutes(30)
+            ExpireTime = DateTime.UtcNow.AddMinutes(30)
         };
         await store.SaveAsync(record, CancellationToken.None);
 
@@ -51,7 +49,7 @@ public class FreeSqlPasswordResetStoreTests
         {
             UserName = "alice",
             ResetCode = "ABC12345",
-            ExpireTime = DateTime.Now.AddMinutes(30)
+            ExpireTime = DateTime.UtcNow.AddMinutes(30)
         };
         await store.SaveAsync(record, CancellationToken.None);
 
@@ -69,7 +67,7 @@ public class FreeSqlPasswordResetStoreTests
         {
             UserName = "alice",
             ResetCode = "ABC12345",
-            ExpireTime = DateTime.Now.AddMinutes(30)
+            ExpireTime = DateTime.UtcNow.AddMinutes(30)
         };
         await store.SaveAsync(record, CancellationToken.None);
 
@@ -87,7 +85,7 @@ public class FreeSqlPasswordResetStoreTests
         {
             UserName = "alice",
             ResetCode = "ABC12345",
-            ExpireTime = DateTime.Now.AddMinutes(30)
+            ExpireTime = DateTime.UtcNow.AddMinutes(30)
         };
         await store.SaveAsync(record, CancellationToken.None);
 

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Utility.Caching;
+using TKWF.Ext.Testing.Shared;
 
 namespace TKWF.Ext.AuthCenter.Tests;
 
@@ -56,10 +57,7 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
     /// <summary>文件模式 SQLite 已认证桩（CAS 并发双绑——两独立连接真实并发；:memory: 单连接池会串行化掩盖竞态）。</summary>
     private static (OAuthTicketService Service, StubDomainUser Stub) CreateFileServiceWithUser(string dbPath, StubDomainUser user)
     {
-        var fsql = new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath}")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite($"Data Source={dbPath}", isDevelopment: true);
         AuthenticationTestHost.SyncSchema(fsql);
         var stub = AuthenticationTestHost.CreateStub(fsql, user); // Bind 路径不消费 ITokenService/grant 门面——免注册
         var service = new OAuthTicketService(stub, Options.Create(AuthenticationTestHost.CreateOptions()), NullLogger<OAuthTicketService>.Instance);

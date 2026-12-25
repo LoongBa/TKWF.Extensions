@@ -138,12 +138,12 @@ namespace TKWF.Ext.AuditLogging
                 ServiceName = entry.ServiceName,
                 MethodName = entry.MethodName,
                 ArgumentsJson = _masking.MaskText(entry.ArgumentsJson),
-                ExecutionTime = entry.ExecutionTime.DateTime,
+                ExecutionTime = entry.ExecutionTime.UtcDateTime,
                 DurationMs = entry.DurationMs,
                 Success = entry.Success,
                 Exception = entry.Exception,
                 CorrelationId = entry.CorrelationId,
-                CreateTime = DateTimeOffset.Now
+                CreateTime = DateTimeOffset.UtcNow
             };
         }
     }

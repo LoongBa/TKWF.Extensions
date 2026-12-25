@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-12-25",
-  "note": "存量债务棘轮基线（A5/A6/G2）。只允许收紧：修复后重跑 -UpdateBaseline；新增条目应修复而非入基线。键不含行号（稳定）。生成：build/build-ext-healthcheck.ps1 -UpdateBaseline",
+  "note": "存量债务棘轮基线（A5/A6/G2；A8 自落地即 0 条零容忍）。只允许收紧：修复后重跑 -UpdateBaseline；新增条目应修复而非入基线。键不含行号（稳定）。生成：build/build-ext-healthcheck.ps1 -UpdateBaseline",
   "counts": {},
   "items": {}
 }

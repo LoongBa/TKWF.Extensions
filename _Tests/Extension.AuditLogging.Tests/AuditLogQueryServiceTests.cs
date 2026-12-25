@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -18,10 +19,7 @@ public class AuditLogQueryServiceTests
     /// <summary>创建使用 SQLite 内存库的 IFreeSql 实例（每次调用新连接 = 独立内存库）。</summary>
     private static IFreeSql CreateInMemoryFreeSql()
     {
-        return new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        return TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
     }
 
     /// <summary>创建 AuditLogQueryService 实例（V4.10.53 生产路径等价——stub 经基类 User 取上下文，

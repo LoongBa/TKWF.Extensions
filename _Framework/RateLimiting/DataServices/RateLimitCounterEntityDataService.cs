@@ -26,7 +26,7 @@ partial class RateLimitCounterEntityDataService(IDomainUser user, IEntityDAC<Rat
     public Task<int> IncrementIfWithinWindowAsync(string key, DateTime now, int max, CancellationToken ct = default)
         => EntityUpdateWhereAsync(
             where: x => x.Key == key && x.WindowEndUtc >= now && x.Count < max,
-            setColumns: x => new RateLimitCounterEntity { Count = x.Count + 1, UpdateTime = DateTime.UtcNow },
+            setColumns: x => new RateLimitCounterEntity { Count = x.Count + 1, UpdateTime = now },
             ct: ct);
 
     /// <summary>
@@ -42,7 +42,7 @@ partial class RateLimitCounterEntityDataService(IDomainUser user, IEntityDAC<Rat
                 Count = 1,
                 WindowStartUtc = now,
                 WindowEndUtc = newWindowEnd,
-                UpdateTime = DateTime.UtcNow,
+                UpdateTime = now,
             },
             ct: ct);
 

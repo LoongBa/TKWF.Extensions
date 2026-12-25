@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,10 +10,7 @@ namespace TKWF.Ext.AuditLogging.Tests;
 public class AuditPurgeTests
 {
     private static IFreeSql CreateInMemoryFreeSql()
-        => new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        => TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
 
     private static async Task SeedExpiredAsync(IFreeSql fsql, int count, int daysAgo)
     {

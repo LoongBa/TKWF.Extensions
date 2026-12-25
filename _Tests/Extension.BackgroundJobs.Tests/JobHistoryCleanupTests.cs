@@ -52,10 +52,7 @@ public class JobHistoryCleanupTests
             });
 
         // 2. FreeSql 基础设施（消费方 DomainHost 等价注册）
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<JobExecutionEntity>();
         fsql.CodeFirst.SyncStructure<JobResultEntity>();
         services.AddSingleton<IFreeSql>(fsql);
@@ -217,10 +214,7 @@ public class JobHistoryCleanupTests
     {
         // JobExecution 表未建（UseAutoSyncStructure(false) + 仅 Sync JobResult）→ 执行侧查询抛异常；
         // 异常静默对齐：LogWarning 记录，JobResult 仍清理
-        var fsql = new FreeSql.FreeSqlBuilder()
-            .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(false)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: false);
         fsql.CodeFirst.SyncStructure<JobResultEntity>(); // 仅建 JobResult
 
         var brokenExecDs = new JobExecutionEntityDataService(new StubDomainUser(),

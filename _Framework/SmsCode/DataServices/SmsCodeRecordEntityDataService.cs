@@ -56,9 +56,14 @@ partial class SmsCodeRecordEntityDataService(IDomainUser user, IEntityDAC<SmsCod
 
     /// <summary>活跃未消费码计数（MaxActiveCodesPerSubject——只统计未失效记录；重发作废旧码机制保证旧码已失效不膨胀计数）。</summary>
     public async Task<int> CountActiveAsync(string subject, string scene, CancellationToken ct = default)
-        => (int)await CountAsync(
-            e => e.Subject == subject && e.Scene == scene && !e.IsVerified && e.ExpireAt > DateTime.UtcNow,
+    {
+        // 捕获 UTC 变量作参数：内联 DateTime.UtcNow 在 FreeSql 表达式中被翻成 SQLite current_timestamp
+        // （空格格式），与 DateTimeUtcHandler 写入的 ISO8601 '...Z' TEXT 的比较语义不一致（D-008）。
+        var nowUtc = DateTime.UtcNow;
+        return (int)await CountAsync(
+            e => e.Subject == subject && e.Scene == scene && !e.IsVerified && e.ExpireAt > nowUtc,
             ct);
+    }
 
     /// <summary>
     /// 最早活跃未消费码的过期时刻（活跃码上限频控的真实剩余秒来源：ExpireAt - nowUtc）。
@@ -102,8 +107,12 @@ partial class SmsCodeRecordEntityDataService(IDomainUser user, IEntityDAC<SmsCod
     /// </summary>
     /// <returns>作废行数。</returns>
     public async Task<int> InvalidateActiveAsync(string subject, string scene, CancellationToken ct = default)
-        => await EntityUpdateWhereAsync(
-            where: e => e.Subject == subject && e.Scene == scene && !e.IsVerified && e.ExpireAt > DateTime.UtcNow,
-            setColumns: e => new SmsCodeRecordEntity { ExpireAt = DateTime.UtcNow },
+    {
+        // 同一 nowUtc 贯穿 WHERE 与 SET，避免两次求值与 current_timestamp 文本格式错配（D-008）。
+        var nowUtc = DateTime.UtcNow;
+        return await EntityUpdateWhereAsync(
+            where: e => e.Subject == subject && e.Scene == scene && !e.IsVerified && e.ExpireAt > nowUtc,
+            setColumns: e => new SmsCodeRecordEntity { ExpireAt = nowUtc },
             ct: ct);
+    }
 }

@@ -72,7 +72,10 @@ internal sealed class FollowStateService : DomainServiceBase, IFollowStateServic
                 // 并发同用户事件：初判基于可能过期的读态，WHERE 守卫保证只有真正更新的事件才覆盖状态；
                 // 影响 0 行 = 被守卫挡下（行必存在——上方刚读到），状态不变但事件行已落库。
                 var isFollowing = IsFollow(evt.EventType);
-                var receivedAt = evt.ReceivedAt == default ? DateTime.UtcNow : evt.ReceivedAt;
+                // 表达式外捕获 UTC 参数：FreeSql 对内联 DateTime.UtcNow 会翻成 SQLite current_timestamp
+                // （空格格式、秒精度），与 DateTimeUtcHandler 的 ISO8601 UTC TEXT 混存同列。
+                var nowUtc = DateTime.UtcNow;
+                var receivedAt = evt.ReceivedAt == default ? nowUtc : evt.ReceivedAt;
                 var affected = await States.EntityUpdateWhereAsync(
                     s => s.Id == state.Id
                          && (s.LastEventAt < evt.OccurredAt
@@ -88,7 +91,7 @@ internal sealed class FollowStateService : DomainServiceBase, IFollowStateServic
                         LastReceivedAt = receivedAt,
                         SubscribedAt = isFollowing ? evt.OccurredAt : s.SubscribedAt,
                         UnsubscribedAt = isFollowing ? s.UnsubscribedAt : evt.OccurredAt,
-                        UpdateTime = DateTime.UtcNow,
+                        UpdateTime = nowUtc,
                     }, ct);
 
                 if (affected > 0)

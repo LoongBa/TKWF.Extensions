@@ -42,10 +42,13 @@ partial class AuthAccountEntityDataService(IDomainUser user, IEntityDAC<AuthAcco
     /// （<c>SET TokenVersion=TokenVersion+1 WHERE UId=@uid</c> 原子递增）。V0.11.0：密码写路径统一经
     /// <c>IAuthAccountService.WritePasswordAsync</c> 调用本方法（因素行 SecretHash 变更后失效旧 refresh）。</para></summary>
     public async Task<int> IncrementTokenVersionAsync(string uid, CancellationToken ct = default)
-        => await EntityUpdateWhereAsync(
+    {
+        var nowUtc = DateTime.UtcNow;
+        return await EntityUpdateWhereAsync(
             a => a.UId == uid,
-            a => new AuthAccountEntity { TokenVersion = a.TokenVersion + 1, UpdateTime = DateTime.UtcNow },
+            a => new AuthAccountEntity { TokenVersion = a.TokenVersion + 1, UpdateTime = nowUtc },
             ct);
+    }
 
     /// <summary>按 Id 物理删除账号（管理删除路径，hasSoftDelete:false）。</summary>
     public async Task<bool> AdminDeleteAsync(long id, CancellationToken ct)

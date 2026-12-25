@@ -41,14 +41,14 @@ namespace TKWF.Ext.Account
         }
 
         /// <summary>
-        /// 检查账户是否锁定（LockoutEnd &gt; Now）。
-        /// <para>注：FreeSql SQLite 将 DateTime 按本地时间存储（读回 Kind=Unspecified），
-        /// 统一用本地时间语义比较。</para>
+        /// 检查账户是否锁定（LockoutEnd &gt; UtcNow）。
+        /// <para>统一 UTC 语义：生产路径 SQLite DateTimeUtcHandler 以 ISO8601 UTC TEXT 往返，
+        /// 本地时间比较会把已写入的 UTC 截止时刻误判为已过期（D-008）。</para>
         /// </summary>
         public async Task<bool> IsLockedAsync(string userName, CancellationToken ct = default)
         {
             var record = await DataService.GetByUserNameAsync(userName, ct);
-            return record?.LockoutEnd is { } end && end > DateTime.Now;
+            return record?.LockoutEnd is { } end && end > DateTime.UtcNow;
         }
 
         /// <summary>登录失败：递增失败计数，超过阈值设置锁定截止时间（默认锁 15 分钟）。</summary>
@@ -58,11 +58,11 @@ namespace TKWF.Ext.Account
                 ?? new AccountLockoutEntity { UserName = userName };
 
             record.FailedCount = record.FailedCount + 1;
-            record.LastFailedTime = DateTime.Now;
+            record.LastFailedTime = DateTime.UtcNow;
 
             if (record.FailedCount >= _options.MaxFailedAttempts)
             {
-                record.LockoutEnd = DateTime.Now.AddMinutes(_options.DefaultLockoutMinutes);
+                record.LockoutEnd = DateTime.UtcNow.AddMinutes(_options.DefaultLockoutMinutes);
                 _logger.LogWarning("账户已锁定: UserName={UserName}, 失败次数={Count}, 解锁时间={End}",
                     userName, record.FailedCount, record.LockoutEnd);
             }

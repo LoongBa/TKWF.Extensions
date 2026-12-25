@@ -33,10 +33,7 @@ internal static class TemplateTestSupport
     /// <summary>创建使用 SQLite 内存库的 IFreeSql 实例（每次调用新连接 = 独立内存库）。</summary>
     public static IFreeSql CreateInMemoryFreeSql()
     {
-        return new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        return TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
     }
 
     /// <summary>同步两张表结构（模板 + 版本，含唯一索引）+ 建 VEntity 视图（SQLite 方言）。</summary>

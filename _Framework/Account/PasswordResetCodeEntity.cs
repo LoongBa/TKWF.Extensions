@@ -30,7 +30,7 @@ namespace TKWF.Ext.Account
 
         /// <summary>
         /// 过期时间。
-        /// <para>注：FreeSql SQLite 对 DateTimeOffset 写入不可靠（读回丢失），统一用 DateTime（本地时间语义）。</para>
+        /// <para>注：FreeSql SQLite 对 DateTimeOffset 写入不可靠（读回丢失），统一用 DateTime（UTC 语义；生产 DateTimeUtcHandler ISO8601 TEXT 往返）。</para>
         /// </summary>
         [FreeSql.DataAnnotations.Column(Position = 4)]
         public DateTime ExpireTime { get; set; }
@@ -41,6 +41,6 @@ namespace TKWF.Ext.Account
 
         /// <summary>创建时间。</summary>
         [FreeSql.DataAnnotations.Column(Position = 6)]
-        public DateTimeOffset CreateTime { get; set; } = DateTimeOffset.Now;
+        public DateTimeOffset CreateTime { get; set; } = DateTimeOffset.UtcNow;
     }
 }

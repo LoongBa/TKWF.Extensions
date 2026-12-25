@@ -1,3 +1,4 @@
+using TKWF.Ext.Testing.Shared;
 using System;
 using System.IO;
 using System.Linq;
@@ -46,10 +47,7 @@ namespace TKWF.Ext.AuthCenter.Tests;
     /// <summary>文件模式 SQLite 独立实例（多连接共享同一库文件——并发测试用；:memory: 单连接池并发争用先例对齐 FileManagement）。</summary>
     private static (StubDomainUser Stub, AuthGrantCommandService Command) CreateFileService(string dbPath)
     {
-        var fsql = new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, $"Data Source={dbPath}")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite($"Data Source={dbPath}", isDevelopment: true);
         AuthenticationTestHost.SyncSchema(fsql);
         var stub = AuthenticationTestHost.CreateStub(fsql);
         return (stub, new AuthGrantCommandService(stub));

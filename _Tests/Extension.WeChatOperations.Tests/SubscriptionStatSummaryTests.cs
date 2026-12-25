@@ -171,7 +171,7 @@ public class SubscriptionStatSummaryTests : WeChatOperationsTestHost
         Assert.Equal(100, other.TotalSubscribe);
     }
 
-    /// <summary>UTC 午夜种子日期（对齐测试宿主 DateTimeKind=Utc 存储语义——范围查询参数化同形不触发 SQLite 字典序错位）。</summary>
+    /// <summary>UTC 午夜种子日期（对齐测试宿主 DateTimeUtcHandler ISO8601 UTC TEXT 存储语义——范围查询参数化同形不触发 SQLite 字典序错位）。</summary>
     private static DateTime Utc(int year, int month, int day)
         => new(year, month, day, 0, 0, 0, DateTimeKind.Utc);
 

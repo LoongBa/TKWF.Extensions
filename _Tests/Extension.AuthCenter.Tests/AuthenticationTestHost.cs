@@ -13,6 +13,7 @@ using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.Web.Authentication;
 using TKWF.Ext.AuthCenter;
 using TKWF.Ext.SecurityLog;
+using TKWF.Ext.Testing.Shared;
 
 namespace TKWF.Ext.AuthCenter.Tests;
 
@@ -79,10 +80,7 @@ internal static class AuthenticationTestHost
     /// <summary>创建使用 SQLite 内存库的 IFreeSql + 建表（每次调用新连接 = 独立内存库）。</summary>
     public static IFreeSql CreateInMemoryFreeSql()
     {
-        var fsql = new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
+        var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         SyncSchema(fsql);
         return fsql;
     }

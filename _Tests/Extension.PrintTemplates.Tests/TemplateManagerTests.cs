@@ -79,7 +79,7 @@ public class TemplateManagerTests
 
         await manager.PublishAsync("Invoice.Standard", "content", "desc", ct: TestContext.Current.CancellationToken);
 
-        // C2：Key 不存在时自动建 PrintTemplate 行，Name = Key
+        // C2：Key 不存在时自动建 TKWF_PrintTemplate 行，Name = Key
         var template = await manager.GetTemplateAsync("Invoice.Standard", ct: TestContext.Current.CancellationToken);
         Assert.NotNull(template);
         Assert.Equal("Invoice.Standard", template!.Key);
@@ -170,7 +170,7 @@ public class TemplateManagerTests
 
     /// <summary>
     /// N3：GetVersionAsync(key, version) 单查询返回视图实体（含 Key/TemplateName——当前返回面缺失的核心收益）。
-    /// <para>预建模板（自定义 Name）→ 证明视图 JOIN 从 PrintTemplate 表取 Key/TemplateName，而非自动建模板的 Name=Key。</para>
+    /// <para>预建模板（自定义 Name）→ 证明视图 JOIN 从 TKWF_PrintTemplate 表取 Key/TemplateName，而非自动建模板的 Name=Key。</para>
     /// </summary>
     [Fact]
     public async Task GetVersionAsync_SingleQuery_ReturnsViewWithKeyAndTemplateName()
@@ -223,7 +223,7 @@ public class TemplateManagerTests
     }
 
     /// <summary>
-    /// N5：RenderAsync 渲染路径单查询（内部 GetActiveVersionAsync 走 vw_PrintTemplateVersionView，读取视图行 Content）。
+    /// N5：RenderAsync 渲染路径单查询（内部 GetActiveVersionAsync 走 TKWFV_PrintTemplateVersionView，读取视图行 Content）。
     /// </summary>
     [Fact]
     public async Task RenderAsync_VEntityPath_RendersContentFromView()
@@ -242,7 +242,7 @@ public class TemplateManagerTests
             Status = PrintTemplateVersionStatus.Active
         }, ct: TestContext.Current.CancellationToken);
 
-        // JOIN 核心收益再确认（渲染取数同源：vw_PrintTemplateVersionView）
+        // JOIN 核心收益再确认（渲染取数同源：TKWFV_PrintTemplateVersionView）
         var active = await manager.GetActiveVersionAsync("k", ct: TestContext.Current.CancellationToken);
         Assert.NotNull(active);
         Assert.Equal("自定义模板名", active!.TemplateName);

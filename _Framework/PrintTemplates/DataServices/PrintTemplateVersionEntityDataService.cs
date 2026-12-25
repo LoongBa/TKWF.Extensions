@@ -32,7 +32,7 @@ namespace TKWF.Ext.PrintTemplates;
      // ── 数据访问红线整改：TemplateManager 门面路径的业务方法 ──
      // 异常自然向上传播（模板为审计关键资产，不静默）。
 
-     /// <summary>按 TemplateId + Version（唯一索引 IX_ptv_template_version）查询单条版本实体。</summary>
+     /// <summary>按 TemplateId + Version（唯一索引 TKWFIX_Ptv_Template_Version）查询单条版本实体。</summary>
      public async Task<PrintTemplateVersionEntity?> GetByTemplateAndVersionAsync(long templateId, string version, CancellationToken ct = default)
          => await EntityGetAsync(v => v.TemplateId == templateId && v.Version == version, ct);
 

@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: 992f7be988ea4e01fa205480abfd94a1aa73255dd8540cec5fc50c8eeb9b73bf]
 // 模型: PrintTemplateVersionView (TKWF.Ext.PrintTemplates.PrintTemplateVersionView)
-// 生成时间: 2026-12-24 22:36:42
+// 生成时间: 2026-12-25 22:39:19
 // </auto-generated>
 #nullable enable
 using System;
@@ -19,7 +19,7 @@ using TKW.Framework.Domain.xCodeGen;
 using TKWF.Ext.PrintTemplates;
 
 namespace TKWF.Ext.PrintTemplates.DTOs;
-/// <summary>打印模板版本视图实体（VEntity）——跨表 JOIN <c>PrintTemplateVersion</c> → <c>PrintTemplate</c>，      携带模板 <c>Key</c>/<c>TemplateName</c>，按 Key 单查询返回版本。      <para>V0.2.0：替代两步查询（先 GetByKeyAsync 取 TemplateId 再查版本）——JOIN 下推 DB，单查询完成，      并补足当前返回面缺失的模板名（免第 3 次往返）。RenderAsync 从 2 次往返降为 1 次。      VEntity 只读：<c>IDomainViewEntity</c> 由 SG1 自动生成，禁 IEntityDAC 写操作。</para>      <para>⚠️ 敏感视图（C4）：含模板正文 <c>Content</c>（商业资产）——<c>ExposeGraphqlQuery = false</c>，      数据访问统一经 <see cref="ITemplateManager"/> 门面（门面内已有状态机/权限语义）。</para></summary>
+/// <summary>打印模板版本视图实体（VEntity）——跨表 JOIN <c>TKWF_PrintTemplateVersion</c> → <c>TKWF_PrintTemplate</c>，      携带模板 <c>Key</c>/<c>TemplateName</c>，按 Key 单查询返回版本。      <para>V0.2.0：替代两步查询（先 GetByKeyAsync 取 TemplateId 再查版本）——JOIN 下推 DB，单查询完成，      并补足当前返回面缺失的模板名（免第 3 次往返）。RenderAsync 从 2 次往返降为 1 次。      VEntity 只读：<c>IDomainViewEntity</c> 由 SG1 自动生成，禁 IEntityDAC 写操作。</para>      <para>⚠️ 敏感视图（C4）：含模板正文 <c>Content</c>（商业资产）——<c>ExposeGraphqlQuery = false</c>，      数据访问统一经 <see cref="ITemplateManager"/> 门面（门面内已有状态机/权限语义）。</para></summary>
 public partial record PrintTemplateVersionViewDto : IDomainDto<PrintTemplateVersionView>
 {
     [System.Text.Json.Serialization.JsonIgnore]
@@ -38,7 +38,7 @@ public partial record PrintTemplateVersionViewDto : IDomainDto<PrintTemplateVers
     public string? TemplateDescription { get; init; }
     /// <summary> 版本号（SemVer 字符串，如 "1.0.0"；Draft 用 "1.{next}.0-draft"）。 </summary>
     public required string Version { get; init; }
-    /// <summary> 模板正文（Scriban 语法，渲染必需——大字段，敏感商业资产）。 </summary>
+    /// <summary> 模板正文（Scriban 语法，渲染必需——透传 Version.Content 无界文本大字段，敏感商业资产）。 </summary>
     public required string Content { get; init; }
     /// <summary> 版本状态（Draft / Active / Archived）。 </summary>
     public required PrintTemplateVersionStatus Status { get; init; }

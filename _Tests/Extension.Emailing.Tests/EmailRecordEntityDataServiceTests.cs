@@ -11,7 +11,7 @@ namespace TKWF.Ext.Emailing.Tests;
 /// <summary>
 /// EmailRecordEntityDataService 测试（A5 Store-debt cleanup 后）——SQLite 内存库真实读写。
 /// </summary>
-public class FreeSqlEmailRecordStoreTests
+public class EmailRecordEntityDataServiceTests
 {
     private static IFreeSql CreateInMemoryFreeSql()
         => new FreeSql.FreeSqlBuilder()

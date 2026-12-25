@@ -1,6 +1,6 @@
 # TKWF.Ext.PrintTemplates 打印模板引擎与版本化扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.3.0（Scriban 沙箱渲染 + 模板版本化 + VEntity 读模型 + 领域自治根治 ADR90） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.4.0（Store 删除差量 + 内容列 `Content` 无界收口） | **框架**: .NET 10
 
 **核心约束**: Scriban 沙箱契约（操作者可编辑安全）、Draft/Active/Archived 版本生命周期、`{Key}@{Version}` 审计固定渲染、存储异常传播不静默（审计关键）、SG1 声明式实体、**V0.2.0 读路径 VEntity 化（`TKWFV_PrintTemplateVersionView` JOIN 单查询 + 敏感视图经门面）**
 
@@ -29,7 +29,7 @@
 
 - **沙箱契约（ADR 决策 2，安全关键）**：仅公共属性可访问（`MemberFilter = m is PropertyInfo p && p.GetMethod?.IsPublic == true`，阻断方法/字段/`GetType`/`ToString`/反射逃逸，对齐 ABP 10.4 Scriban 姿态）；无 TemplateLoader；数据经 `IReadOnlyDictionary<string, object?>` 递归转换（C5：嵌套字典→脚本嵌套对象、集合→脚本数组、原始类型原样、**其余 .NET 类型转字符串**，杜绝业务对象泄漏）；沙箱配置随 `TemplateContext` 每渲染新建。
 - **版本化语义（ADR 决策 3）**：`{Key}@{Version(SemVer)}` 复合身份；V0.1.0 全部 DB 持久化；`TemplateId + Version` 唯一约束（并发发布败者显式异常，C1）；发布自动 minor 递增（首版 `1.0.0`，后续 `max(非 Draft Minor)+1`，M4）；Draft 每模板一个（upsert），不占 Active 槽位，Publish 不提升 Draft（C3）。
-- **发布便捷（C2）**：`PublishAsync`/`DraftAsync` 遇 Key 不存在自动建 `PrintTemplate` 行（`Name=Key`）——消费方无需预建模板即发布首版。
+- **发布便捷（C2）**：`PublishAsync`/`DraftAsync` 遇 Key 不存在自动建 `TKWF_PrintTemplate` 行（`Name=Key`）——消费方无需预建模板即发布首版。
 - **执行限制可调（C4）**：LoopLimit / RecursiveLimit / LimitToString / RegexTimeOut 由 `PrintTemplatesOptions` 绑定 `TKWF:PrintTemplates` 节（默认对齐 Scriban 默认值）。
 - **解析失败显式化（M6）**：`Template.Parse` 返回 `HasErrors`/`Messages` → 抛 `TemplateParseException`（含解析消息列表），编译期错误哲学对齐 Metrics 严格失败姿态。
 
@@ -39,8 +39,8 @@
 |----------|---------|------------|
 | **`ITemplateRenderer`** | Scriban 沙箱渲染（公共属性白名单 + 无 TemplateLoader + 递归转换 + 解析缓存 + 执行限制） | `ScribanTemplateRenderer`（接线型，`TryAddSingleton`——无状态 + 解析缓存线程安全） |
 | **`ITemplateManager`** | 管理门面：版本生命周期 + 发布自动 minor 递增 + 渲染入口 | `TemplateManager`（继承 `DomainServiceBase` + `[DiContractIgnore]`，V0.3.0 `AddConstructibleService` 注册） |
-| **`PrintTemplateEntity`** | 模板定义实体（Key 唯一 + Name + Description + 审计时间） | SG1 声明式实体 → `PrintTemplate` 表 |
-| **`PrintTemplateVersionEntity`** | 版本实体（TemplateId + Version 唯一 + Content + Status + 发布审计） | SG1 声明式实体 → `PrintTemplateVersion` 表 |
+| **`PrintTemplateEntity`** | 模板定义实体（Key 唯一 + Name + Description + 审计时间） | SG1 声明式实体 → `TKWF_PrintTemplate` 表 |
+| **`PrintTemplateVersionEntity`** | 版本实体（TemplateId + Version 唯一 + Content + Status + 发布审计） | SG1 声明式实体 → `TKWF_PrintTemplateVersion` 表（`Content` 无界文本） |
 | **`PrintTemplateVersionStatus`** | 版本状态枚举（Draft / Active / Archived） | 内置 |
 | **`PrintTemplatesOptions`** | 执行限制配置（`TKWF:PrintTemplates` 节） | 内置（默认 Scriban 值） |
 | **`TemplateParseException`** | 模板解析异常（含解析消息列表） | 内置 |
@@ -56,7 +56,7 @@ Draft（草稿）──── Publish ────→ Active（唯一）──�
 ```
 
 - **版本号（M4）**：首版 = `1.0.0`；后续 = `max(现有非 Draft 版本 Minor) + 1`（Draft 版式 `1.{next}.0-draft` 不参与计算）。
-- **唯一约束**：`TemplateId + Version` 唯一（`IX_ptv_template_version`）——并发发布同 Key 版本冲突时败者收到存储层显式异常（C1）。
+- **唯一约束**：`TemplateId + Version` 唯一（`TKWFIX_Ptv_Template_Version`）——并发发布同 Key 版本冲突时败者收到存储层显式异常（C1）。
 - **生命周期规范**：Draft 草稿态不占 Active 槽位；发布即建新 Active 并归档旧 Active；Archived 可追溯渲染但不可再发布；改版不删除历史版本（审计前提）。
 - **渲染解析**：`RenderAsync(key, model)` → 最新 Active；`RenderAsync(key, model, version)` → 精确版本固定渲染（历史单据审计；模板或版本缺失抛 `InvalidOperationException`）。
 - **发布审计**：`PublishedAt` 写入（UTC）；`PublishedBy` 实体含列但 v0.1.0 Manager 未赋值（接消费方当前用户上下文为 v0.2.0 候选）。
@@ -107,16 +107,22 @@ Draft（草稿）──── Publish ────→ Active（唯一）──�
 ### V0.2.0（已发布，VEntity 化）
 - **读路径 VEntity 化（02 倒推优化方案）**：`GetVersionAsync`/`GetActiveVersionAsync`/`ListVersionsAsync`/`RenderAsync` 经 `TKWFV_PrintTemplateVersionView`（JOIN 版本→模板，12 投影列含 **Key/TemplateName 核心收益**）单查询下推 DB——**2 次往返 → 1 次**（真消除往返）；返回类型 `PrintTemplateVersionEntity` → `PrintTemplateVersionView`（C3 签名变更，用户裁定内部测试无历史负担接受）
 - **敏感视图经门面**：`ExposeGraphqlQuery = false`（含模板正文 Content 商业资产；ADR-PrintTemplates-敏感视图经门面暴露策略）；数据访问统一经 `ITemplateManager`
-- **写路径零触碰**：`PublishAsync`/`DraftAsync`/`ArchiveAsync` 仍经 Store 实体读方法（VEntity 只读禁写——Status/Content 回写需实体，oracle3 C-high-2）
+- **写路径零触碰（V0.2.0 时点；V0.4.0 起经 SG1 DataService）**：`PublishAsync`/`DraftAsync`/`ArchiveAsync` 现经 `TemplateManager` 内的 `PrintTemplateEntityDataService`/`PrintTemplateVersionEntityDataService` 实体方法回写（VEntity 只读禁写——Status/Content 回写需实体，oracle3 C-high-2）
 - **生产部署**：`SyncViewsAsync` 仅开发自动建视图；生产需 DBA 手动执行 ViewSql（PG 方言 + SQLite 开发变体）
 - 测试：33/33（原 29 + N3/N4/N5）
 
 ### V0.3.0（已实施，领域自治根治 ADR90——V4.10.53 正确路线）
 - 门面/Store 继承 `DomainServiceBase`（经基类 `User` 获取用户上下文——IDomainUser 永不注册 DI）+ `[DiContractIgnore]` 豁免 DI001
-- 注册形态：`ITemplateManager` 改 `AddConstructibleService`（接口可构造守卫工厂 + 实现类 throw-factory）；`ITemplateRenderer` 接线型 `TryAddSingleton` 保留；V0.4.0 删除纯透传 `ITemplateStore`/`TemplateStore`，门面直组两个 DataService
+- 注册形态：`ITemplateManager` 改 `AddConstructibleService`（接口可构造守卫工厂 + 实现类 throw-factory）；`ITemplateRenderer` 接线型 `TryAddSingleton` 保留；V0.4.0（已实施，2026-12-25）删除纯透传 `ITemplateStore`/`TemplateStore`，门面直组两个 DataService
 - 测试宿主重写走生产路径（真实 DI + `DomainUser<T>.BindScope` + `User.Use<接口>()` AOP；Initializer 注册形态断言守卫工厂/throw-factory/域外抛；Renderer 单测保持现状）
 
-### V0.4.0（候选，能力完善）
+### V0.4.0（已实施，2026-12-25——Store 删除差量与内容列无界收口）
+- **Store 删除差量**：`ITemplateStore`/`TemplateStore` 已随 2026-12-01 Store 红线清理删除（门面 `TemplateManager` 直组 SG1 `PrintTemplateEntityDataService`/`PrintTemplateVersionEntityDataService`；见 `docs/适配通知/Store红线清理-适配通知.md`、`v0.4.0-Emailing与PrintTemplates-差量适配与内容列收口-适配通知.md`）
+- **表/视图/索引前缀**：`TKWF_PrintTemplate` / `TKWF_PrintTemplateVersion` / `TKWFV_PrintTemplateVersionView` / `TKWFIX_*`（`c0319c4`；旧名存量库按 `docs/扩展模块表前缀迁移-消费方通知.md` RENAME）
+- **内容列无界**：`PrintTemplateVersionEntity.Content`（及 VEntity 投影 `PrintTemplateVersionView.Content`）显式 `[MaxLength]`（长度 -1）——Pg/SQLite `text`、SQL Server `nvarchar(max)`，防 Pg 22001；存量库 DDL + PG 视图重建见 `docs/内容列加宽-2026-12-01-DBA脚本.md` 第二批
+- 文档同步（表名/Store 现状/DDL 指引）、测试补齐；`cost.migrations: true`
+
+### V0.5.0（候选，能力完善）
 - 显式 SemVer 版本号指定（当前仅自动 minor 递增；手动版本号允许并发小版本/补丁发布）
 - 设计期 git-tracked 模板文件（embedded/VFS，对齐 ABP `VirtualFileTemplateContentContributor`）+ DB 覆盖模型（租户覆盖默认模板 + 权限门控）
 - 模板启用/禁用管理（`IsEnabled` schema 列 + 管理 API，当前 schema 不含该列）

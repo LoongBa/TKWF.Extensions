@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: c9028a16563b4e9333e1a5553ebe7078af2cef6989729c8f8d3f8caf1989bfdd]
 // 模型: PrintTemplateVersionEntity (TKWF.Ext.PrintTemplates.PrintTemplateVersionEntity)
-// 生成时间: 2026-12-24 22:36:42
+// 生成时间: 2026-12-25 22:39:19
 // </auto-generated>
 #nullable enable
 using System;

@@ -35,8 +35,9 @@ namespace TKWF.Ext.Emailing
         [MaxLength(512)]
         public string Subject { get; set; } = "";
 
-        /// <summary>邮件正文。</summary>
+        /// <summary>邮件正文（无界文本列——`[MaxLength]` 长度 -1，Pg/SQLite=text、SqlServer=nvarchar(max)；存量库加宽 DDL 见 docs/内容列加宽-2026-12-01-DBA脚本.md 第二批）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 5)]
+        [MaxLength(-1)]
         public string? Body { get; set; }
 
         /// <summary>是否为 HTML 格式正文。</summary>

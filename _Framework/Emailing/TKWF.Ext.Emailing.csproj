@@ -56,7 +56,7 @@
     <_XCG_ConfigPath>$(MSBuildProjectDirectory)\..\..\.xCodeGen\extensions\emailing.xCodeGen.json</_XCG_ConfigPath>
   </PropertyGroup>
 
-  <!-- 测试项目访问 internal（FreeSqlEmailRecordStore、SmtpEmailSender） -->
+  <!-- 测试项目访问 internal（EmailRecordEntityDataService 辅助成员、SmtpEmailSender） -->
   <ItemGroup>
     <InternalsVisibleTo Include="TKWF.Ext.Emailing.Tests" />
   </ItemGroup>

@@ -1,11 +1,12 @@
 using System;
+using System.ComponentModel.DataAnnotations;
 using FreeSql.DataAnnotations;
 using TKW.Framework.CodeGeneration;
 
 namespace TKWF.Ext.PrintTemplates
 {
     /// <summary>
-    /// 打印模板版本视图实体（VEntity）——跨表 JOIN <c>PrintTemplateVersion</c> → <c>PrintTemplate</c>，
+    /// 打印模板版本视图实体（VEntity）——跨表 JOIN <c>TKWF_PrintTemplateVersion</c> → <c>TKWF_PrintTemplate</c>，
     /// 携带模板 <c>Key</c>/<c>TemplateName</c>，按 Key 单查询返回版本。
     /// <para>V0.2.0：替代两步查询（先 GetByKeyAsync 取 TemplateId 再查版本）——JOIN 下推 DB，单查询完成，
     /// 并补足当前返回面缺失的模板名（免第 3 次往返）。RenderAsync 从 2 次往返降为 1 次。
@@ -54,8 +55,9 @@ INNER JOIN ""TKWF_PrintTemplate"" t ON v.""TemplateId"" = t.""Id""",
         [FreeSql.DataAnnotations.Column(Position = 6)]
         public string Version { get; set; } = "";
 
-        /// <summary>模板正文（Scriban 语法，渲染必需——大字段，敏感商业资产）。</summary>
+        /// <summary>模板正文（Scriban 语法，渲染必需——透传 Version.Content 无界文本大字段，敏感商业资产）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 7)]
+        [MaxLength(-1)]
         public string Content { get; set; } = "";
 
         /// <summary>版本状态（Draft / Active / Archived）。</summary>

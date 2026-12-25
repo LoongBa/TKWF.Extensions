@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: d0a28ba5d359a1880f710d94d650a51918a8361223ae9350e3cdbd62d924fcc7]
 // 模型: EmailRecordEntity (TKWF.Ext.Emailing.EmailRecordEntity)
-// 生成时间: 2026-12-24 22:36:23
+// 生成时间: 2026-12-25 22:11:49
 // </auto-generated>
 #nullable enable
 using System;

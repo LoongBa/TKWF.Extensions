@@ -29,8 +29,9 @@ namespace TKWF.Ext.PrintTemplates
         [MaxLength(32)]
         public string Version { get; set; } = "";
 
-        /// <summary>模板正文（Scriban 语法）。</summary>
+        /// <summary>模板正文（Scriban 语法；无界文本列——`[MaxLength]` 长度 -1，Pg/SQLite=text、SqlServer=nvarchar(max)；存量库加宽 DDL 见 docs/内容列加宽-2026-12-01-DBA脚本.md 第二批）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 4)]
+        [MaxLength(-1)]
         public string Content { get; set; } = "";
 
         /// <summary>版本状态（Draft / Active / Archived）。</summary>

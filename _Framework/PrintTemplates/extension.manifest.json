@@ -51,7 +51,7 @@
   "cost": {
     "setup": "low",
     "tables": 2,
-    "migrations": false,
+    "migrations": true,
     "externalServices": []
   },
   "docs": {

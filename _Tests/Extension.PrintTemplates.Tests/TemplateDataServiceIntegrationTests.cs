@@ -171,7 +171,7 @@ public class TemplateDataServiceIntegrationTests
     /// <summary>
     /// 唯一约束冲突（同 TemplateId+Version 并发直插）→ 数据库约束异常显式向上传播，不被吞掉（C1）。
     /// <para>模拟并发：绕过 Store 的"先查后插/更"预检，直接对已占用键再次 DataService Create——
-    /// 等价于并发发布双方都过了预检后败者直插，命中 <c>IX_ptv_template_version</c> 唯一索引。</para>
+    /// 等价于并发发布双方都过了预检后败者直插，命中 <c>TKWFIX_Ptv_Template_Version</c> 唯一索引。</para>
     /// </summary>
     [Fact]
     public async Task UpsertVersionAsync_DuplicateTemplateVersion_ThrowsNotSwallowed()

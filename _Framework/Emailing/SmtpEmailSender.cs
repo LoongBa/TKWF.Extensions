@@ -13,7 +13,7 @@ namespace TKWF.Ext.Emailing
     /// <summary>
     /// SMTP 邮件发送器实现——使用 MailKit 的 <see cref="SmtpClient"/> 发送邮件。
     /// <para>异常静默处理：发送失败时记录 Warning 日志，不抛出异常（不阻塞业务调用）。
-    /// 发送成功后调用 `IEmailRecordStore.SaveAsync` 记录。</para>
+    /// 发送成功后经 SG1 自动注册的 <see cref="EmailRecordEntityDataService"/> 保存记录（异常静默）。</para>
     /// <para>V0.2.0：配置化发送重试（指数退避）——<see cref="EmailingOptions.RetryCount"/> 次额外重试，
     /// 每次失败按 <see cref="EmailingOptions.RetryBaseDelayMilliseconds"/> 指数退避；取消时不再重试，
     /// 最终失败仍异常静默（记录 Failed + ErrorMessage + 保存 + Warning，不抛给调用方）。</para>

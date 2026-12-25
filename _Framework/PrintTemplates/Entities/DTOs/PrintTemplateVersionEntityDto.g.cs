@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: 2fe3be219c0aec66ed309101ad46686e8d5904a55d20348c5278ecc099f3b4b7]
 // 模型: PrintTemplateVersionEntity (TKWF.Ext.PrintTemplates.PrintTemplateVersionEntity)
-// 生成时间: 2026-12-24 22:36:42
+// 生成时间: 2026-12-25 22:39:19
 // </auto-generated>
 #nullable enable
 using System;
@@ -32,7 +32,7 @@ public partial record PrintTemplateVersionEntityDto : IDomainDto<PrintTemplateVe
     public long TemplateId { get; init; }
     /// <summary> 版本号（SemVer 字符串，如 "1.0.0"；Draft 用 "1.{next}.0-draft"）。 </summary>
     public required string Version { get; init; }
-    /// <summary> 模板正文（Scriban 语法）。 </summary>
+    /// <summary> 模板正文（Scriban 语法；无界文本列——`[MaxLength]` 长度 -1，Pg/SQLite=text、SqlServer=nvarchar(max)；存量库加宽 DDL 见 docs/内容列加宽-2026-12-01-DBA脚本.md 第二批）。 </summary>
     public required string Content { get; init; }
     /// <summary> 版本状态（Draft / Active / Archived）。 </summary>
     public required PrintTemplateVersionStatus Status { get; init; }

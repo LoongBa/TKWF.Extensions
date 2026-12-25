@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: 153b7fa0a4620d8aee562c34188779378d4de616e24aeaa3e18b9c38c2b47a7a]
 // 模型: EmailRecordEntity (TKWF.Ext.Emailing.EmailRecordEntity)
-// 生成时间: 2026-12-24 22:36:23
+// 生成时间: 2026-12-25 22:11:49
 // </auto-generated>
 #nullable enable
 using System;
@@ -34,7 +34,7 @@ public partial record EmailRecordEntityDto : IDomainDto<EmailRecordEntity>
     public string? From { get; init; }
     /// <summary> 邮件主题。 </summary>
     public required string Subject { get; init; }
-    /// <summary> 邮件正文。 </summary>
+    /// <summary> 邮件正文（无界文本列——`[MaxLength]` 长度 -1，Pg/SQLite=text、SqlServer=nvarchar(max)；存量库加宽 DDL 见 docs/内容列加宽-2026-12-01-DBA脚本.md 第二批）。 </summary>
     public string? Body { get; init; }
     /// <summary> 是否为 HTML 格式正文。 </summary>
     public bool IsHtml { get; init; }

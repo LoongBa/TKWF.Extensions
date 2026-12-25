@@ -22,7 +22,7 @@ namespace TKWF.Ext.PrintTemplates.Tests;
 ///     <c>User.Use&lt;ITemplateManager&gt;()</c> / <c>User.Use&lt;ITemplateManager&gt;()</c> AOP 路径解析；</item>
 /// <item><strong>分层单测</strong>：<see cref="StubDomainUser"/>——可配置用户桩，<c>Use&lt;T&gt;()</c> 按生产
 ///     NoAop 路径等价（ActivatorUtilities 直建，IDomainUser 参数显式传 this，其余从 DI 解析）；</item>
-/// <item>VEntity：建真实视图 <c>vw_PrintTemplateVersionView</c>（SQLite 方言）——不跑宿主 SyncViewsAsync。</item>
+/// <item>VEntity：建真实视图 <c>TKWFV_PrintTemplateVersionView</c>（SQLite 方言）——不跑宿主 SyncViewsAsync。</item>
 /// </list>
 /// <para>⚠️ 测试宿主补注册 <c>PrintTemplatesOptions</c> 裸类型（<c>AddOptions</c> 仅注册 IOptions——而
 /// <see cref="ScribanTemplateRenderer"/> ctor 依赖裸 Options）——生产路径下 ITemplateRenderer 可解析的必要兜底

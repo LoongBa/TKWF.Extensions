@@ -40,7 +40,7 @@ namespace TKWF.Ext.PrintTemplates
         Task<string> RenderAsync(string key, IReadOnlyDictionary<string, object?> model, string? version = null, CancellationToken ct = default);
 
         /// <summary>
-        /// 发布新版本：Key 不存在时自动建 PrintTemplate 行（Name=Key，C2）；自动 minor 递增（首版 1.0.0）；新 Active → 旧 Active 自动 Archived。
+        /// 发布新版本：Key 不存在时自动建 TKWF_PrintTemplate 行（Name=Key，C2）；自动 minor 递增（首版 1.0.0）；新 Active → 旧 Active 自动 Archived。
         /// <para>发布失败显式抛异常（C1）。</para>
         /// </summary>
         Task<PrintTemplateVersionEntity> PublishAsync(string key, string content, string? description = null, CancellationToken ct = default);

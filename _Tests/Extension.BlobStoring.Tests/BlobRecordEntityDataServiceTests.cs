@@ -433,4 +433,40 @@ public class BlobRecordEntityDataServiceTests
         Assert.NotNull(saved);
         Assert.Equal(tags, saved!.Tags);
     }
+
+    [Fact]
+    public async Task ManualProductionSqliteDdl_AddsNullableTimeColumns_AndOldRowsReadDefaultUnspecified()
+    {
+        // 生产宿主（IsDevelopment=false）无结构同步：按适配通知手工补两列（可空 NVARCHAR(255)、无 DEFAULT，
+        // 与框架生产建表 / SyncStructure 自动补列 schema 一致）；旧行读回 default(DateTime)/Kind=Unspecified，
+        // 新写入按 UTC 精确往返。锁定「NOT NULL DEFAULT '0001-01-01 00:00:00' 会读成 Kind=Utc」的分叉。
+        var (_, user, fsql) = CreateProductionHost(syncSchema: false);
+        fsql.Ado.ExecuteNonQuery(
+            "CREATE TABLE \"TKWF_BlobRecord\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_TKWF_BlobRecord\" PRIMARY KEY AUTOINCREMENT, " +
+            "\"Name\" TEXT NOT NULL, \"Path\" TEXT NOT NULL, \"ContentType\" TEXT NULL, \"Size\" INTEGER NOT NULL, " +
+            "\"Tags\" TEXT NULL, \"UploaderName\" TEXT NULL)");
+        fsql.Ado.ExecuteNonQuery("INSERT INTO \"TKWF_BlobRecord\" (\"Name\", \"Path\", \"Size\") VALUES ('legacy.bin', 'legacy/legacy.bin', 7)");
+        fsql.Ado.ExecuteNonQuery("ALTER TABLE \"TKWF_BlobRecord\" ADD COLUMN \"CreateTime\" NVARCHAR(255)");
+        fsql.Ado.ExecuteNonQuery("ALTER TABLE \"TKWF_BlobRecord\" ADD COLUMN \"UpdateTime\" NVARCHAR(255)");
+
+        var cols = fsql.Ado.Query<string>(
+            "SELECT name || ':' || type || ':nn=' || \"notnull\" || ':dflt=' || COALESCE(dflt_value,'<null>') FROM pragma_table_info('TKWF_BlobRecord')");
+        Assert.Contains("CreateTime:NVARCHAR(255):nn=0:dflt=<null>", cols);
+        Assert.Contains("UpdateTime:NVARCHAR(255):nn=0:dflt=<null>", cols);
+
+        var service = user.Use<BlobRecordEntityDataService>();
+        var legacy = await service.GetByNameAsync("legacy.bin", ct: TestContext.Current.CancellationToken);
+        Assert.NotNull(legacy);
+        Assert.Equal(default(DateTime), legacy!.CreateTime);
+        Assert.Equal(DateTimeKind.Unspecified, legacy.CreateTime.Kind);
+        Assert.Equal(default(DateTime), legacy.UpdateTime);
+
+        var newTime = new DateTime(2030, 6, 7, 8, 9, 10, DateTimeKind.Utc).AddTicks(2345678);
+        legacy.UpdateTime = newTime;
+        await service.UpsertAsync(legacy, ct: TestContext.Current.CancellationToken);
+        var reread = await service.GetEntityByIdAsync(legacy.Id, ct: TestContext.Current.CancellationToken);
+        Assert.NotNull(reread);
+        Assert.Equal(newTime, reread!.UpdateTime);
+        Assert.Equal(DateTimeKind.Utc, reread.UpdateTime.Kind);
+    }
 }

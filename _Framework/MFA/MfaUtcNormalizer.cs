@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace TKWF.Ext.MFA;
 
@@ -22,4 +24,8 @@ internal static class MfaUtcNormalizer
             DateTimeKind.Local => value.ToUniversalTime(),
             _ => DateTime.SpecifyKind(value, DateTimeKind.Utc),
         };
+
+    /// <summary>先逐项归一 UTC 再取最早时刻（避免混合 <see cref="DateTimeKind"/> 下按原始 Ticks 误选）。</summary>
+    public static DateTime MinToUtc(IEnumerable<DateTime> values)
+        => values.Min(NormalizeToUtc);
 }

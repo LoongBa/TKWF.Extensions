@@ -260,6 +260,35 @@ public class SmsMfaMethodTests
         Assert.False(string.IsNullOrWhiteSpace(enroll.EnrollToken));
         Assert.Equal(1, host.SmsSender.SendCount);
     }
+
+    // ── 小时发送窗口超限（SmsMaxPerHour）→ 类型化 RateLimitedException ──
+
+    [Fact]
+    public async Task HourLimit_Blocks_WithRateLimitedException()
+    {
+        using var host = MfaTestHost.Create(options: new MfaOptions { SmsMaxPerHour = 1 });
+        var ct = TestContext.Current.CancellationToken;
+        var userId = NewUserId();
+
+        // 绑定确认码占用唯一小时额度 → 确认消费活动挑战
+        var enroll = await host.Mfa.EnrollAsync(userId, "sms", new MfaEnrollContext(Phone: "13900000012"), ct: ct);
+        var enrollCode = ExtractSmsCode(host.SmsSender.Messages[0].Content);
+        await host.Mfa.ConfirmEnrollAsync(userId, "sms", enroll.EnrollToken, enrollCode, ct: ct);
+        Assert.Equal(1, host.SmsSender.SendCount);
+
+        // 第二次发送（无活动挑战，进入小时窗口判定）→ 窗口已满 → 类型化 429 语义
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(
+            () => host.Mfa.RequestChallengeAsync(userId, "sms", ct: ct));
+
+        Assert.Contains("短信发送过于频繁", ex.Message);
+        Assert.Contains("秒后重试", ex.Message);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 3600);
+        Assert.Equal($"mfa:sms:user:{userId}", ex.Scope);
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal("Exception_RateLimited", ex.MessageKey);
+        Assert.Equal(new object[] { ex.RetryAfterSeconds }, ex.MessageArgs);
+        Assert.Equal(1, host.SmsSender.SendCount);   // 未发送
+    }
 }
 
 /// <summary>

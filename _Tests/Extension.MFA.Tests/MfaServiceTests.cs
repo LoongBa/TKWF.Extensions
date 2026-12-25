@@ -273,7 +273,8 @@ public class MfaServiceTests
             () => host.Mfa.VerifyChallengeAsync(userId, "sms", challenge.ChallengeId, code, ct: TestContext.Current.CancellationToken));
 
         Assert.Contains("秒后重试", ex.Message);
-        Assert.True(ex.RetryAfterSeconds >= 1);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 300);
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
         Assert.Equal($"mfa:verify:user:{userId}:sms", ex.Scope);
     }
 
@@ -293,7 +294,7 @@ public class MfaServiceTests
             () => host.Mfa.VerifyRecoveryCodeAsync(userId, codes[0], ct: TestContext.Current.CancellationToken));
 
         Assert.Contains("秒后重试", ex.Message);
-        Assert.True(ex.RetryAfterSeconds >= 1);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 300);
         Assert.Equal($"mfa:verify:user:{userId}:recovery", ex.Scope);
     }
 

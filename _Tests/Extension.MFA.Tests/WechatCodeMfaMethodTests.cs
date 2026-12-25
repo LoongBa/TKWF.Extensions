@@ -162,8 +162,10 @@ public class WechatCodeMfaMethodTests
 
         var ex = await Assert.ThrowsAsync<RateLimitedException>(
             () => host.Mfa.EnrollAsync(userId, "wechat_code", new MfaEnrollContext(), ct: ct));
-        Assert.Matches(@"^微信口令已发送——请 \d+ 秒后重试$", ex.Message);
-        Assert.InRange(ex.RetryAfterSeconds, 1, 300);
+        var match = Regex.Match(ex.Message, @"^微信口令已发送——请 (\d+) 秒后重试$");
+        Assert.True(match.Success, $"文案不符：{ex.Message}");
+        Assert.InRange(ex.RetryAfterSeconds, 250, 300);
+        Assert.Equal(int.Parse(match.Groups[1].Value), ex.RetryAfterSeconds);
         Assert.Equal($"mfa:wechat_code:user:{userId}", ex.Scope);
         Assert.Equal(1, host.WeChatCodeSender.SendCount);
     }
@@ -192,7 +194,7 @@ public class WechatCodeMfaMethodTests
             () => host.Mfa.RequestChallengeAsync(userId, "wechat_code", ct: ct));
         Assert.Contains("微信口令发送过于频繁", ex.Message);
         Assert.Contains("秒后重试", ex.Message);
-        Assert.True(ex.RetryAfterSeconds >= 1);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 3600);
         Assert.Equal($"mfa:wechat_code:user:{userId}", ex.Scope);
         Assert.Equal(2, host.WeChatCodeSender.SendCount);
 
@@ -464,7 +466,7 @@ public class WechatCodeMfaMethodTests
             () => host.Mfa.VerifyChallengeAsync(userId, "wechat_code", challenge.ChallengeId, code, ct: ct));
         Assert.Contains("MFA 验证尝试过于频繁", ex.Message);
         Assert.Contains("秒后重试", ex.Message);
-        Assert.True(ex.RetryAfterSeconds >= 1);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 300);
         Assert.Equal($"mfa:verify:user:{userId}:wechat_code", ex.Scope);
 
         // sms 验证频控互不影响（独立 key——未消耗：剩余额度仍为满）

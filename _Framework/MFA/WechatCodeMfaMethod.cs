@@ -175,8 +175,8 @@ internal sealed class WechatCodeMfaMethod : DomainServiceBase, IMfaMethod
         {
             // 归一为 UTC 再算剩余秒（Unspecified 视为 UTC——对齐框架 UtcKindNormalizer；生产 SQLite G7 handler /
             // PG / SQL Server / 测试宿主 DateTimeKind=Utc 读回语义一致）
-            var expireAt = activeChallenges.Min(c => MfaUtcNormalizer.NormalizeToUtc(c.ExpireAt));
-            var waitSeconds = Math.Max(1, (int)Math.Ceiling((expireAt - now).TotalSeconds));
+            var expireAt = MfaUtcNormalizer.MinToUtc(activeChallenges.Select(c => c.ExpireAt));
+            var waitSeconds = MfaRetryAfter.ToSeconds(expireAt - now);
             throw new RateLimitedException(waitSeconds, $"mfa:wechat_code:user:{userId}",
                 $"微信口令已发送——请 {waitSeconds} 秒后重试");
         }
@@ -187,9 +187,9 @@ internal sealed class WechatCodeMfaMethod : DomainServiceBase, IMfaMethod
         var maxPerHour = Math.Max(1, opt.WeChatCode.MaxPerHour);
         if (!_rateLimit.TryAcquire(limiterKey, maxPerHour, hourWindow, out _))
         {
-            var retryAfter = _rateLimit.GetRetryAfter(limiterKey, hourWindow);
-            throw new RateLimitedException(Math.Max(1, (int)retryAfter.TotalSeconds), limiterKey,
-                $"微信口令发送过于频繁——请 {Math.Max(1, (int)retryAfter.TotalSeconds)} 秒后重试");
+            var retryAfterSeconds = MfaRetryAfter.ToSeconds(_rateLimit.GetRetryAfter(limiterKey, hourWindow));
+            throw new RateLimitedException(retryAfterSeconds, limiterKey,
+                $"微信口令发送过于频繁——请 {retryAfterSeconds} 秒后重试");
         }
 
         // 落挑战行（码 SHA256——明文不落库；TTL 复用 ChallengeTtlSeconds）

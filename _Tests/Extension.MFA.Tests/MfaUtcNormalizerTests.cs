@@ -52,4 +52,18 @@ public class MfaUtcNormalizerTests
         Assert.Contains("MFA 绑定确认失败", ex.Message);
         Assert.False(await host.Mfa.IsMfaEnabledAsync(userId, ct));
     }
+
+    [Fact]
+    public void MinToUtc_NormalizesEachValueBeforeComparing_MixedKinds()
+    {
+        var earliestUtc = new DateTime(2026, 12, 25, 0, 0, 0, DateTimeKind.Utc);
+        var localSameInstant = earliestUtc.ToLocalTime();
+        var laterUtc = earliestUtc.AddMinutes(5);
+        var laterUnspecified = DateTime.SpecifyKind(earliestUtc.AddMinutes(2), DateTimeKind.Unspecified);
+
+        var result = MfaUtcNormalizer.MinToUtc([localSameInstant, laterUtc, laterUnspecified]);
+
+        Assert.Equal(DateTimeKind.Utc, result.Kind);
+        Assert.Equal(earliestUtc, result);
+    }
 }

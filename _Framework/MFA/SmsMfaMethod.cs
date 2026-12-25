@@ -190,8 +190,8 @@ internal sealed class SmsMfaMethod : DomainServiceBase, IMfaMethod
         if (activeChallenges.Count > 0)
         {
             // 先逐项归一 UTC 再取最早过期时刻（避免混合 DateTimeKind 下 Min 按原始 Ticks 误选）
-            var expireAt = activeChallenges.Min(c => MfaUtcNormalizer.NormalizeToUtc(c.ExpireAt));
-            var waitSeconds = Math.Max(1, (int)Math.Ceiling((expireAt - now).TotalSeconds));
+            var expireAt = MfaUtcNormalizer.MinToUtc(activeChallenges.Select(c => c.ExpireAt));
+            var waitSeconds = MfaRetryAfter.ToSeconds(expireAt - now);
             throw new RateLimitedException(waitSeconds, $"mfa:sms:user:{userId}",
                 "短信验证码已发送——请等待当前验证码过期或消费后重试");
         }
@@ -205,9 +205,9 @@ internal sealed class SmsMfaMethod : DomainServiceBase, IMfaMethod
         var maxPerHour = Math.Max(1, opt.SmsMaxPerHour);
         if (!_rateLimit.TryAcquire(limiterKey, maxPerHour, hourWindow, out _))
         {
-            var retryAfter = _rateLimit.GetRetryAfter(limiterKey, hourWindow);
-            throw new RateLimitedException(Math.Max(1, (int)retryAfter.TotalSeconds), limiterKey,
-                $"短信发送过于频繁——请 {Math.Max(1, (int)retryAfter.TotalSeconds)} 秒后重试");
+            var retryAfterSeconds = MfaRetryAfter.ToSeconds(_rateLimit.GetRetryAfter(limiterKey, hourWindow));
+            throw new RateLimitedException(retryAfterSeconds, limiterKey,
+                $"短信发送过于频繁——请 {retryAfterSeconds} 秒后重试");
         }
 
         // 落挑战行（码 SHA256——明文不落库；TTL 对齐 ChallengeTtlSeconds）

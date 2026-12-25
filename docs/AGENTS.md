@@ -36,9 +36,10 @@
 | 文档模板？ | `docs/模板/` |
 | 讨论中未定稿？ | `docs/草稿/` |
 | 扩展测试事务约定（SQLite 物理事务边界 / Noop 限制 / PG 测试容器评估）？ | `docs/测试约定-SQLite物理事务与Noop限制.md` |
-| 评审开发方案？ | **Oracle**（须加载 `tkwf-ext-design-principles`：R1 求最优 / R2 合规复审；Momus 仅评审 `.sisyphus/plans/` 目录工作计划，不评审 TKWF 开发方案） |
+| 评审开发方案？ | **Oracle**（须加载 `tkwf-ext-design-principles`：R1 求最优 / R2 合规复审；Momus 仅评审 `.sisyphus/plans/` 目录工作计划，不评审 TKWF 开发方案）；评审分级 0 免评审 / 1 一轮 / 2 两轮 + 风险面护栏的唯一列举源 = `Agents_TKWF_Ext.md` §3 步 3 |
 | 跨组转达正文落哪里？ | 框架仓 `../_TKWF/docs/03_扩展模块/转达/`（唯一正文落点）；本仓 `docs/转告/README.md` 仅索引，不再新增正文 |
 | 自检 / 优化（文档-代码同步、跨模块一致性、版本表漂移）？ | 说「自检」或「优化」→ `docs/扩展模块健康自检与优化机制.md`（一键：`pwsh build/build-ext-healthcheck.ps1`，报告落 `docs/健康自检/`） |
+| 技术债 / 遗留边界怎么登记、跟踪、清零？ | **`docs/技术债与边界台账.md`（本仓唯一权威）**；纪律见 `Agents_TKWF_Ext.md` §3；审核报告按 `docs/模板/审核报告模板.md` §八逐迭代登记 |
 | 设计扩展 UI 装配面 / 消费方接扩展 UI / UI 拆回？ | 框架 AE-Kit skills（`.agents/skills/tkwf` Junction 即时生效）：`../_TKWF/docs/AE-Kit/skills/tkwf-extension-ui/SKILL.md`、`../_TKWF/docs/AE-Kit/skills/tkwf-use-extension-ui/SKILL.md`、`../_TKWF/docs/AE-Kit/skills/tkwf-ui-split-back/SKILL.md`；契约单一事实源 = tkwf-extension-ui 技能内的 page-contract.md |
 
 ---
@@ -53,5 +54,5 @@
 - **Commit 纪律**：避免频繁，积累后统一提交（一次迭代 1-4 个）
 - **Tag 纪律**：必须有开发方案 + 审核报告且征得同意，才能打 tag
 - **扩展清单更新（2026-12-23 裁定）**：发布新扩展或更新扩展后必须更新扩展清单——改 `_Framework/{Ext}/extension.manifest.json` → `pwsh build/gen-versions.ps1` + `pwsh build/gen-catalog.ps1` → 提交 `catalog/v1/`（git-tracked，`-Check` 零漂移）；只改 README/版本表不更新清单 = 发布未收尾；CI `catalog-check` + HK-D4 兜底
-- **债务纪律（2026-12-25 裁定）**：框架与扩展模块设计开发**不留架构债、技术债**；确需遗留必须**明确登记**（内容/原因/责任去向/解决节点，落方案、审核报告或健康自检基线）并**尽快解决**，禁止以“后续再议/已有先例”长期挂账；棘轮基线只是显式登记载体、不是免债
+- **债务与边界纪律（2026-12-25 裁定，2026-12-26 升级 + 强化）**：框架与扩展模块设计开发**不留架构债、技术债**；**尽可能避免技术债，只有无法避免才记录且需要尽快解决**——**先避免 → 后登记 → 快清零**（本迭代能就地修根因则直接修、不登记；「登记入台账」不是「已处置」，禁归入 B- 规避清零）。确需遗留必须按「债（D-）/显式边界（B-）」定性并**逐条登记于 `docs/技术债与边界台账.md`**（本仓唯一权威，写明内容/原因/责任去向/解决节点/证据锚点，默认下一迭代清零），禁止以“后续再议/已有先例/棘轮基线”长期挂账；**每次迭代收尾审核报告必含「遗留项与债务/边界登记」小节并同步台账**（无遗留亦须显式声明），未登记 = 迭代收尾未完成
 - **扩展初始化器**：继承 `ExtensionInitializer<TUserInfo>` + `[TKWFExtension]` 特性 → SG1 编译期发现（生成能力清单）；**启用须消费方两处声明**：① 领域初始化器上 `[TKWFEnabledExtension(typeof(XxxExtensionInitializer<>))]` 编译期白名单；② `ConfigureExtensions` 内 `registry.Enable("Name")` 运行期启用（`IsEnabled` 默认 false，仅 Enable 后三钩子执行；2026-11-28 机制复核修正）；Web 类扩展另需 `UseWebExtensions(e => e.Add<XxxWebExtension>(...))` 装配（v4.10.45 正交，机制公共内容见 `docs/扩展模块通用指南.md`）

@@ -63,33 +63,42 @@
     "adr": []
   },
   "released": {
-    "version": "0.22.0",
-    "tag": "AuthCenter/v0.22.0",
-    "date": "2026-12-25",
+    "version": "0.23.0",
+    "tag": "AuthCenter/v0.23.0",
+    "date": "2026-12-26",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.22.0",
+    "version": "0.23.0",
     "aheadOfLatestTag": 0,
-    "date": "2026-12-25"
+    "date": "2026-12-26"
   },
   "releases": [
     {
-      "version": "0.22.0",
-      "tag": "AuthCenter/v0.22.0",
-      "date": "2026-12-25",
-      "frameworkBaseline": "4.10.194",
+      "version": "0.23.0",
+      "tag": "AuthCenter/v0.23.0",
+      "date": "2026-12-26",
+      "frameworkBaseline": "4.10.208",
       "breaking": true,
       "adaptation": {
         "required": true,
         "axes": [
-          "contract",
-          "endpoint",
-          "config",
-          "runtime",
-          "data"
+          "contract"
         ],
-        "doc": "docs/适配通知/兼容断代清理-适配通知.md",
+        "doc": "docs/适配通知/频控错误码口径对齐-适配通知.md",
+        "summary": null
+      }
+    },
+    {
+      "version": "0.22.0",
+      "tag": "AuthCenter/v0.22.0",
+      "date": "2026-12-25",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
         "summary": null
       }
     },
@@ -131,30 +140,13 @@
         "doc": null,
         "summary": null
       }
-    },
-    {
-      "version": "0.15.0",
-      "tag": "AuthCenter/v0.15.0",
-      "date": "2026-11-23",
-      "frameworkBaseline": null,
-      "breaking": false,
-      "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
-        "summary": null
-      }
     }
   ],
   "latestAdaptation": {
     "required": true,
     "breaking": true,
     "axes": [
-      "contract",
-      "endpoint",
-      "config",
-      "runtime",
-      "data"
+      "contract"
     ]
   },
   "notes": [

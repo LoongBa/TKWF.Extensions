@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `087d7da` · framework `4.10.208`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `57401cb` · framework `4.10.208`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -11,15 +11,15 @@
 | AuditLogging | main | active | 0.10.1 | 审计日志持久化（FreeSql）+ SG1 实体 + 查询 API + 统计聚合与清理。 |
 | AuditLogging.Abstractions | abstractions | active | 0.2.2 |  |
 | AuditLogging.Web | main | active | 0.1.0 | 业务审计受控 REST 读面（列表安全 DTO + 受控详情），opt-in。 |
-| AuthCenter | main | active | 0.22.0 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌。 |
+| AuthCenter | main | active | 0.23.0 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌。 |
 | AuthCenter.Abstractions | abstractions | active | 0.6.0 |  |
-| AuthSurface | main | active | 0.5.1 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。 |
+| AuthSurface | main | active | 0.6.0 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。 |
 | BackgroundJobs | main | active | 0.4.1 | 执行历史与业务结果追踪 + 历史清理任务。 |
 | BackgroundJobs.Quartz | main | active | 0.1.1 | Quartz AdoJobStore 一键封装（12 表自动建表/集群配置）。 |
 | BlobStoring | main | active | 0.5.0 | 二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。 |
 | BlobStoring.Abstractions | abstractions | active | 0.2.0 |  |
 | Calendar | main | active | 0.4.1 | 日历+事件 CRUD + 重复规则子集（日/周/月/年 + 月末钳制）+ occurrence 查询/合并 + UTC 契约。 |
-| Captcha | main | active | 0.1.0 | SVG 人机验证（零第三方依赖）+ 答案 SHA256 + per-challenge 自锁 + 恒 fail-closed；Provider 扩展点。 |
+| Captcha | main | active | 0.2.0 | SVG 人机验证（零第三方依赖）+ 答案 SHA256 + per-challenge 自锁 + 恒 fail-closed；Provider 扩展点。 |
 | Captcha.Abstractions | abstractions | active | 0.1.0 |  |
 | Dashboard | main | active | 0.1.3 | Metrics 展示层：JSON 描述符 + Widget 数据查询，不引入图表库。 |
 | DataDictionary | main | active | 0.3.0 | 数据字典集中管理（定义 + 项 + 按编码查询），VEntity 读模型联邦。 |
@@ -42,7 +42,7 @@
 | HealthCheck | main | active | 0.4.0 | net10 内置 HealthChecks + /health 端点 + 内置 DB 探针；Web 装配钩子。 |
 | Identity | main | active | 0.7.0 | 用户/角色/用户角色分配 + PasswordHasher 凭据验证 + VEntity 用户角色视图。 |
 | Metrics | main | active | 0.3.0 | 规格文档驱动复合指标计算（复购率/留存/同期群/漏斗/时段桶/比率）+ 指标结果持久化契约。 |
-| MFA | main | active | 0.6.0 | TOTP（RFC6238 自研）、短信验证码与微信口令（wechat_code，门控默认关）三方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。 |
+| MFA | main | active | 0.6.1 | TOTP（RFC6238 自研）、短信验证码与微信口令（wechat_code，门控默认关）三方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。 |
 | Navigation | main | active | 0.1.2 | 菜单数据模型 / 贡献机制 / 权限过滤（从主框架迁出）。 |
 | Navigation.Abstractions | abstractions | active | 0.1.1 |  |
 | Notifications | main | active | 0.8.0 | 站内通知收件箱+订阅+事件驱动通知+多通道（Email/SignalR）+ 用户偏好路由与逐用户权限门控。 |
@@ -59,8 +59,8 @@
 | Sms.Abstractions | abstractions | active | 0.1.0 |  |
 | Sms.Aliyun | platform | active | 0.1.0 | 阿里云短信提供方：ACS3-HMAC-SHA256 V3 签名 + SendSms，纯 HttpClient 零第三方 SDK。 |
 | Sms.TencentCloud | platform | active | 0.1.0 | 腾讯云短信提供方：TC3-HMAC-SHA256 + SendSms 2021-01-11 + 模板/参数映射，纯 HttpClient。 |
-| SmsCode | main | active | 0.2.0 | 短信验证码引擎：SHA256 存储 + 单次消费 CAS + 重发作废旧码 + 频控独立桶 + CAPTCHA 门禁。 |
-| SmsCode.Abstractions | abstractions | active | 0.1.0 |  |
+| SmsCode | main | active | 0.3.0 | 短信验证码引擎：SHA256 存储 + 单次消费 CAS + 重发作废旧码 + 频控独立桶 + CAPTCHA 门禁。 |
+| SmsCode.Abstractions | abstractions | active | 0.2.0 |  |
 | Tagging | main | active | 0.4.6 | 标签存储扩展：批量匹配（AC 自动机 DictMatch）+ Options 配置 + 聚合 SQL 下推。 |
 | TrustCenter | main | active | 0.5.0 | 应用间信任中枢：应用注册（白名单/scope/AES-GCM credential）+ token2（ES256 独立密钥/JWKS）+ accesscode。 |
 | TrustCenter.Abstractions | abstractions | active | 0.4.0 |  |

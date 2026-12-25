@@ -55,9 +55,9 @@
       "created": "2026-11-28"
     },
     "AuthCenter": {
-      "version": "0.22.0",
-      "tag": "AuthCenter/v0.22.0",
-      "created": "2026-12-25"
+      "version": "0.23.0",
+      "tag": "AuthCenter/v0.23.0",
+      "created": "2026-12-26"
     },
     "AuthCenter.Abstractions": {
       "version": "0.6.0",
@@ -70,9 +70,9 @@
       "created": "2026-10-05"
     },
     "AuthSurface": {
-      "version": "0.5.1",
-      "tag": "AuthSurface/v0.5.1",
-      "created": "2026-12-25"
+      "version": "0.6.0",
+      "tag": "AuthSurface/v0.6.0",
+      "created": "2026-12-26"
     },
     "BackgroundJobs": {
       "version": "0.4.1",
@@ -100,9 +100,9 @@
       "created": "2026-12-25"
     },
     "Captcha": {
-      "version": "0.1.0",
-      "tag": "Captcha/v0.1.0",
-      "created": "2026-11-16"
+      "version": "0.2.0",
+      "tag": "Captcha/v0.2.0",
+      "created": "2026-12-26"
     },
     "Captcha.Abstractions": {
       "version": "0.1.0",
@@ -215,9 +215,9 @@
       "created": "2026-12-24"
     },
     "MFA": {
-      "version": "0.6.0",
-      "tag": "MFA/v0.6.0",
-      "created": "2026-12-25"
+      "version": "0.6.1",
+      "tag": "MFA/v0.6.1",
+      "created": "2026-12-26"
     },
     "Navigation": {
       "version": "0.1.2",
@@ -300,14 +300,14 @@
       "created": "2026-12-25"
     },
     "SmsCode": {
-      "version": "0.2.0",
-      "tag": "SmsCode/v0.2.0",
-      "created": "2026-12-25"
+      "version": "0.3.0",
+      "tag": "SmsCode/v0.3.0",
+      "created": "2026-12-26"
     },
     "SmsCode.Abstractions": {
-      "version": "0.1.0",
-      "tag": "SmsCode.Abstractions/v0.1.0",
-      "created": "2026-12-25"
+      "version": "0.2.0",
+      "tag": "SmsCode.Abstractions/v0.2.0",
+      "created": "2026-12-26"
     },
     "Tagging": {
       "version": "0.4.6",

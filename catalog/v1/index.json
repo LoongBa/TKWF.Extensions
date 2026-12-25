@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-26.1",
-  "generatedAt": "2026-12-25T20:07:13Z",
+  "generatedAt": "2026-12-25T21:16:11Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "087d7daeb56ec8ce28a087493c2e53507343d300"
+    "commit": "57401cb66e9101320af482121e6a586a3c48c03f"
   },
   "framework": {
     "baseline": "4.10.208",
@@ -148,7 +148,7 @@
         "security"
       ],
       "released": {
-        "version": "0.22.0"
+        "version": "0.23.0"
       },
       "detail": "extensions/AuthCenter.json"
     },
@@ -188,7 +188,7 @@
         "identity"
       ],
       "released": {
-        "version": "0.5.1"
+        "version": "0.6.0"
       },
       "detail": "extensions/AuthSurface.json"
     },
@@ -286,7 +286,7 @@
         "security"
       ],
       "released": {
-        "version": "0.1.0"
+        "version": "0.2.0"
       },
       "detail": "extensions/Captcha.json"
     },
@@ -600,7 +600,7 @@
         "security"
       ],
       "released": {
-        "version": "0.6.0"
+        "version": "0.6.1"
       },
       "detail": "extensions/MFA.json"
     },
@@ -849,7 +849,7 @@
         "security"
       ],
       "released": {
-        "version": "0.2.0"
+        "version": "0.3.0"
       },
       "detail": "extensions/SmsCode.json"
     },
@@ -859,7 +859,7 @@
       "kind": "abstractions",
       "status": "active",
       "released": {
-        "version": "0.1.0"
+        "version": "0.2.0"
       },
       "detail": "extensions/SmsCode.Abstractions.json"
     },

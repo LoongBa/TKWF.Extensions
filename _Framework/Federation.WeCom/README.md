@@ -169,5 +169,6 @@ external_uid 选取策略：
 | V0.4.0（2026-10-18） | 契约收口：csproj 改引 `Federation.Abstractions`（7 平台库联动改引契约包，依赖拓扑切 Abstractions） |
 | V0.4.1（2026-10-21） | I2 契约迁移联动（Federation I2 复查修复发布） |
 | V0.4.2（2026-11-09，功能线） | **I2-2 契约跟进（C 档——WC-1/WC-2 同批，方案 `docs/Federation/v0.2.0-DingTalkWeCom-I2-2契约跟进-开发方案.md` Oracle PASS WITH CONDITIONS 闭环）**：`WeComEventChannel` 补 `HandleEventAsync`（验签→解密→Event/ChangeType 归一（change_contact 复合保留子类型）→`wecom.` 前缀 Attributes + OccurredAt UTC + RawPayload 明文 XML；**subscribe/unsubscribe 原文透传不翻关注状态（P1-3）**——编排链 uid 映射/handler 双桶可达）+ `VerifyUrlAsync`（echostr 握手**委托 `VerifyAndDecryptEcho`**——验签 + AES 解密回显明文，失败归一 null，装配层 400 语义）；`WeComChannelSource.Capabilities` = `Event\|OAuth`（不声明 Follow）；测试 58 用例全绿 |
+| V0.5.0（2026-12-25） | **兼容断代清理（破坏性）**：事件通道仅接受官方 `msg_signature`/`msg_encrypt`，删除 `signature` 别名分支；文档/测试同步 |
 
 <!-- EOF -->

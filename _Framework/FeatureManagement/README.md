@@ -194,3 +194,7 @@ FeatureValue(id BIGINT PK, name VARCHAR(128), value TEXT NULL, provider_name VAR
 ## 后续演进（v0.5.0+ 候选）
 
 管理 UI（需推翻 v0.1.0「UI 归消费方」裁定）；定时开关/计划切换（`FeatureValueType.DateTime` 已铺路）；Json 值 schema 校验（JsonSchema 集成）。~~`AllowedProviders` Contributor 端声明用例补全~~ → **✅ v0.5.0 已交付**（含写侧 fail-closed 校验与声明期校验）。
+
+## 版本记录补充
+
+- **V0.5.1（2026-12-25）**：**兼容断代清理**：未定义 Feature 值域校验注释/指南同步（行为不变：未定义 Feature 不校验）；无代码行为变更

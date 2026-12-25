@@ -148,3 +148,4 @@ e.Add<HealthCheckWebExtension>(x =>
 
 **版本记录**: v0.1.0（2026-09-09，基础设施三件套）/ v0.2.0（2026-09-11，内置 DB 探针）/ v0.2.1（2026-09-15，CI 修复）/ **v0.3.0（2026-10-02，v4.10.45 Web 装配钩子收敛——`HealthCheckWebExtension`；2026-10-24 方案 A f8425d4：Detailed 组件级输出移除——框架恒摘要 writer）**
 **文档信息**: V0.3.0 | 2026-10-02 | 关联：`v0.2.0-HealthCheck-DB探针-开发方案.md`（主框架私有，Oracle 评审修订 P1-1/2/3 + P2-1~5）、D04 框架生命线
+**v0.4.0（2026-12-25）**：兼容断代清理（破坏性）——删除 `[Obsolete]` 配置属性 `HealthCheckEndpointOptions.Detailed`（无配置兼容残留）；框架恒摘要 writer；文档/测试同步

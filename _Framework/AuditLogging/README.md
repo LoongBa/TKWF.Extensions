@@ -324,3 +324,5 @@ Console.WriteLine($"清理审计日志 {deleted} 条");
 - **事件（E1/E2）**：`AuditLogPersisted`/`AuditLogPersistFailed` 默认关（落库后发布、失败隔离、载荷无原文）。
 - **SecurityLog（V0.5.0）**：`CorrelationId` 64→128（三面同域，存量库需 ALTER）；复用同一失败信号契约（默认 no-op，可 `services.Replace`）。
 - **v0.7 延后项已全部收口**：① E9 既有两查询契约随迁 Abstractions + ② 业务审计 REST/GraphQL 与受控详情 DTO（AuditLogging.Web）+ ⑤ `IAuditIntegrityProvider` 实装（单条 SHA-256 哈希，接口语义为准）+ ⑥ TenantId 存量迁移（v0.9.0 DDL）**于 v0.7.0/v0.9.0 已实现**；③ `IAuditActorProvider` 接线 + ④ Permissions 集成于 **V0.10.0 补齐**（见上 §七）。
+
+- **V0.10.1（2026-12-25）**：**GetStatsAsync REST 动词 POST 化（REST002 闭环）+ 兼容断代清理**：`GetStatsAsync` 改 POST；清理旧兼容注释/文档（无其他行为变更）；测试 161 全绿

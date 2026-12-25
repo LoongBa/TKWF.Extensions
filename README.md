@@ -86,6 +86,7 @@
 | **BlobStoring.Abstractions**| Blob 存储契约抽取（`IBlobStorageService`/`BlobInfo`/`BlobStoringOptions`——ADR50 L2 依赖倒置，FileManagement 消费）| — | —（并入 BlobStoring）|
 | **FeatureManagement**      | 功能管理/特性开关（接口判定编译期定义（v4.10.31 A+ 阶段 3）+ Provider 链分层值（v0.2.0 扩展点）+ IFeatureChecker 实现（接入 [RequireFeature]）+ 复杂 ValueType 类型化读写（v0.3.0）+ 变更事件分布式广播（v0.3.0）+ 管理 API）| [README](./_Framework/FeatureManagement/README.md) | [指南](./docs/FeatureManagement/功能管理扩展-使用指南.md) |
 
+| **SmsCode.Abstractions** | 短信验证码契约包（`ISmsCodeService`/`ISmsSender`/`SmsMessage`/`SmsScenes`/`ISmsCodeScopeResolver`——Phase 2c 自 SmsCode 抽出，AuthCenter 短信委托经此契约；零实体零 SG1） | [README](./_Framework/SmsCode.Abstractions/README.md) | —（并入 SmsCode） |
 | **SmsCode** | 短信验证码引擎（实体型 SG1——SHA256 存储 + 单次消费 CAS + 重发作废旧码 + 频控独立桶 `smscode:` + CAPTCHA 门禁内联守卫；`TKWF_SmsCode` 只增语义） | [README](./_Framework/SmsCode/README.md) | [指南](./docs/SmsCode/SMS验证码扩展-使用指南.md) |
 | **Captcha** | 人机验证（纯内存型——SVG 零第三方依赖 + 答案 SHA256 散列 + per-challengeId 自锁 + 恒 fail-closed；`ICaptchaService` 门面 + Provider 扩展点，端点归消费方） | [README](./_Framework/Captcha/README.md) | [指南](./docs/SmsCode/SMS验证码扩展-使用指南.md)（门禁章节） |
 | **Captcha.Abstractions** | 人机验证契约包（`ICaptchaService`/`ICaptchaProvider`/挑战与结果模型；零实体、零 SG1、零 Initializer） | [README](./_Framework/Captcha.Abstractions/README.md) | —（并入 Captcha/SmsCode） |

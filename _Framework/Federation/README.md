@@ -256,4 +256,8 @@ token2 签发/验签契约（`IToken2Service`/`Token2IssueRequest`/`Token2Valida
 
 > **用户裁定（2026-10-10）**：迁移**不必考虑兼容性**——通知各方适配即可；`SymmetricKeyProviderKeys.TrustCenter` 等框架组适配**发布后统一发布**。
 
+## 版本记录补充
+
+- **V0.20.1（2026-12-25）**：兼容断代清理——注释/文档同步（通道选区/别名/默认选区/协议类型回退语义澄清，无行为变更）
+
 <!-- EOF -->

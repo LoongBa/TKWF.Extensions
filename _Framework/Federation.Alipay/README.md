@@ -153,5 +153,6 @@ Federation 扩展按 channel 类型路由：`alipay_oauth` → 装配层构造�
 | V0.2.0（2026-10-11） | 联动 bump——v4.10.71 OAuth 资源服务器中间件适配 + CPM lockstep（被动） |
 | V0.3.0（2026-10-18） | **契约包切 Abstractions（④ 联动）**——依赖 Federation 主包 → `Federation.Abstractions`（IChannelRegistry/IChannelSource/ChannelConfig 契约收口独立契约包，namespace 不变零 using 迁移；消费方编排另引 Federation 主包） |
 | V0.3.1（2026-10-21） | **I2-1 契约迁移联动**——ISsoChannel 契约迁入 `Federation.Abstractions`（通道契约归属纠正）+ I2 复查修复 bump |
+| V0.4.0（2026-12-25） | **兼容断代清理（破坏性）**：`AlipayOauthChannel` 只认统一 `code` 键，删除 `code ?? auth_code` 双键兜底（装配层仍把回调 `auth_code` 归一为 `code`）；清除 open_id 过渡注释；文档/测试同步 |
 
 <!-- EOF -->

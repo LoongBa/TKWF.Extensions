@@ -151,5 +151,6 @@ QQ **无入站回调**（无事件推送）——P5 一票否决**不适用**（
 | V0.4.0（2026-10-18） | **契约包切 Abstractions（④ 联动）**——依赖 Federation 主包 → `Federation.Abstractions`（IChannelRegistry/IChannelSource/ChannelConfig 契约收口独立契约包，namespace 不变零 using 迁移；消费方编排另引 Federation 主包） |
 | V0.4.1（2026-10-21） | **I2-1 契约迁移联动**——ISsoChannel 契约迁入 `Federation.Abstractions`（通道契约归属纠正，依赖线稳定）+ I2 复查修复 bump |
 | 0.1.1-preview.0.1（2026-10-06） | N1 骨架（T1/T4 注册壳 + 通道骨骼）作为 preview 首发——`AuthenticateAsync` 抛 `NotImplementedException`（协议未实现），N3 落地后稳定版覆盖 |
+| V0.4.2（2026-12-25） | **兼容断代清理**：注释/文档同步（别名语义澄清，无行为变更） |
 
 <!-- EOF -->

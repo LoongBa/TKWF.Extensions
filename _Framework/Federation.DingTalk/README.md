@@ -154,5 +154,6 @@ Federation 扩展按 channel 类型路由：`dingtalk_oauth` → 302 钉钉 auth
 | V0.4.0（2026-10-18） | 契约收口：csproj 改引 `Federation.Abstractions`（7 平台库联动改引契约包，依赖拓扑切 Abstractions） |
 | V0.4.1（2026-10-21） | I2 契约迁移联动（Federation I2 复查修复发布） |
 | V0.4.2（2026-11-09，功能线） | **I2-2 契约跟进（C 档——DT-1/WC-1 同批，方案 `docs/Federation/v0.2.0-DingTalkWeCom-I2-2契约跟进-开发方案.md` Oracle PASS WITH CONDITIONS 闭环）**：`DingTalkEventChannel` 补 `HandleEventAsync`（验签→解密→事件归一→`dingtalk.` 前缀 Attributes + OccurredAt UTC + RawPayload 明文 JSON——编排链 uid 映射/handler 双桶可达）+ `VerifyUrlAsync`（**加密 JSON 应答信封**——复用 `EncryptMsg` + `ComputeSignature` 四字段，非明文 success，P0-2）；`AuthenticateAsync` 密文参数 <c>encrypt</c> 主/<c>msg_encrypt</c> 别名双键双位（P0-1）+ 无 FromUserId（check_url/组织事件）**放行 success(null）**（P1-2）；`DingTalkChannelSource.Capabilities` = `Event\|OAuth`（不声明 Follow）；测试 42 用例全绿 |
+| V0.5.0（2026-12-25） | **兼容断代清理（破坏性）**：事件通道仅接受官方 `signature`/`encrypt`，删除 `msg_signature`/`msg_encrypt` 别名分支；文档/测试同步 |
 
 <!-- EOF -->

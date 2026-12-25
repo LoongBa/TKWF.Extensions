@@ -97,5 +97,6 @@ builder.Services.AddMicrosoftFederationChannels(o =>
 | V0.2.1（2026-10-08） | ChannelAlias 对外别名双键——`MicrosoftChannelConfig.Alias` 可空字段 + `MicrosoftChannelSource` 投影 `ChannelConfig.Alias` + `IChannelRegistry.GetByAliasOrIdAsync` 统一解析 |
 | V0.2.0（2026-10-07） | 多通道联邦 Phase 1 平台库对齐——`MicrosoftChannelSource` 静态通道来源（`IChannelSource`——Options Channels 投影统一 `ChannelConfig`，凭证模型公共列 AppId/AppSecret + Extra）+ ChannelRegistry 集成选区替代 `Channels.FirstOrDefault()` 枚举（6 平台库收敛） |
 | V0.1.0（2026-10-06） | M2 Microsoft 平台网关：MicrosoftOidcChannel（pairwise 复合编码 `microsoft_oidc:{client_id}` + tenant 配置化端点模板 + TokenIssuer 正则白名单）+ MicrosoftOptions/MicrosoftChannelConfig（Tenant 字段）+ AddMicrosoftFederationChannels（经 Oidc 基座）；11 测试全绿（pairwise 复合编码断言/tenant iss 含 GUID 正则匹配/OAuth 正负/evil iss 拒/注册枚举）；slnx 已接线。**OIDC 归并配套（2026-10-06，基座 V0.2.0）**：ctor 类型同步 `OidcAuthFlow` → `OidcChannelFlow`（委托引擎薄层）——API 不变，行为委托 `Utility.OAuthClient` |
+| V0.3.2（2026-12-25） | **兼容断代清理**：注释/文档同步（别名语义澄清，无行为变更） |
 
 <!-- EOF -->

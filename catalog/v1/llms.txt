@@ -1,6 +1,6 @@
 # TKWF.Extensions Catalog (llms.txt)
 
-generatedAt: 2026-12-25T11:26:38Z | commit: a28e3f735f0916bb602d86718293b1b4841e64ed | framework: 4.10.194
+generatedAt: 2026-12-25T13:30:58Z | commit: 651902ed0705fd164170f01cde3219878b862d66 | framework: 4.10.194
 总共 67 条（main 37 / abstractions 15 / platform 11 / tool 1 / retired 3）；详情见 extensions/{id}.json
 
 - Account [active/0.6.0] 账户锁定与密码重置 — 账户锁定/解锁、密码重置流程、登录历史与异常检测（消费 SecurityLog 查询）。
@@ -69,7 +69,7 @@ generatedAt: 2026-12-25T11:26:38Z | commit: a28e3f735f0916bb602d86718293b1b4841e
 - Metrics [active/0.3.0] 指标计算引擎 — 规格文档驱动复合指标计算（复购率/留存/同期群/漏斗/时段桶/比率）+ 指标结果持久化契约。
   keywords: 指标, metrics, 漏斗, 留存, 复购
   detail: extensions/Metrics.json
-- MFA [active/0.5.0] 多因素认证 — TOTP（RFC6238 自研）、短信验证码与微信口令（wechat_code，门控默认关）三方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。
+- MFA [active/0.6.0] 多因素认证 — TOTP（RFC6238 自研）、短信验证码与微信口令（wechat_code，门控默认关）三方法的绑定/解绑 + 挑战-验证流 + 恢复码；secret AES-GCM 落库。
   keywords: MFA, TOTP, 短信验证码, 微信口令, wechat_code
   detail: extensions/MFA.json
 - Navigation [active/0.1.2] 导航菜单 — 菜单数据模型 / 贡献机制 / 权限过滤（从主框架迁出）。

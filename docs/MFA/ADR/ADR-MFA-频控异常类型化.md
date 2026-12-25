@@ -1,7 +1,7 @@
 # ADR-MFA-频控异常类型化
 
 > **版本**：v1.0
-> **状态**：✅ 已实施（`MFA/v0.6.0` 版本意图，待 tag 授权；2026-12-25）
+> **状态**：✅ 已实施（`MFA/v0.6.0` 已打并推送，2026-12-25；在线发布未执行）
 > **关联**：开发方案 `docs/MFA/v0.6.0-MFA频控异常类型化-开发方案.md`；审核报告 `docs/MFA/v0.6.0-MFA频控异常类型化-审核报告.md`；适配通知 `docs/适配通知/v0.6.0-MFA-频控异常类型化-适配通知.md`；被修订 ADR `ADR-MFA-微信口令通道.md`、`ADR-MFA-挑战票据与验证模型.md`
 > **框架依据**：`TKW.Framework.Domain.Exceptions.RateLimitedException`（`_TKWF/_Framework/Core/RateLimitedException.cs`）、`WebExceptionMiddleware`（429 + `Retry-After`）、`PartitionedRateLimiterExtensions`（RetryAfter 取整惯例）
 > **日期**：2026-12-25
@@ -71,7 +71,7 @@
 | D3 | **`Scope` 取频控键**：验证 `mfa:verify:user:{userId}:{method}` / `:recovery`；SMS/微信 TTL 重发与小时窗口共用 `mfa:sms:user:{userId}` / `mfa:wechat_code:user:{userId}` | 与 `IRateLimitCheck` key 单一同源（P2）；`Scope` 不上 wire（仅诊断/编排）；两机制同维度共用可接受（机制区分由文案与调用场景承载；拆 `resend` 子键属过度设计） |
 | D4 | **`RetryAfterSeconds` 统一由 `MfaRetryAfter.ToSeconds` 换算：`Max(1, (int)Min(Ceiling(TotalSeconds), int.MaxValue))`**；消息内嵌秒复用同一局部变量 | 对齐框架 `PartitionedRateLimiterExtensions` 与同提交 TTL 路径（Ceiling 避免客户端提前 <1s 重试再撞 429；下限 1 保证 `Retry-After` 头有效；上界裁剪防溢出退化 1 秒误导）；单一权威避免 6 处口径分叉 |
 | D5 | **TTL 最早过期时刻先逐项归一 UTC 再取 `Min`**（`MfaUtcNormalizer.MinToUtc`） | `NormalizeToUtc` 对混合 `DateTimeKind` 独立单调；旧 `NormalizeToUtc(Min(raw))` 按原始 Ticks 可能误选 Local 钟面最早值；集中 helper 消除 SMS/微信重复表达式（P2） |
-| D6 | **破坏性版本 `MFA/v0.6.0`**（从上一 tag `MFA/v0.5.0` 升 minor）；未打 tag，`extension.manifest.json` 不改内容，`docs/versions.json`/`catalog/v1` 待 tag 后由 `gen-versions.ps1` + `gen-catalog.ps1` 重生成 | 0.x 期破坏性变更 minor 递增（P11 内部测试期直接断代）；manifest 无版本字段（gen 脚本从 tag 派生），能力/选型/成本元数据未变；适配通知 front matter（`versions: ["0.6.0"]`、`breaking: true`）已就位供 tag 后检索 |
+| D6 | **破坏性版本 `MFA/v0.6.0`**（从上一 tag `MFA/v0.5.0` 升 minor）；`extension.manifest.json` 不改内容，`docs/versions.json`/`catalog/v1` 由 `gen-versions.ps1` + `gen-catalog.ps1` 从 tag 重生成（tag `MFA/v0.6.0` 已打并推送，清单已重生成） | 0.x 期破坏性变更 minor 递增（P11 内部测试期直接断代）；manifest 无版本字段（gen 脚本从 tag 派生），能力/选型/成本元数据未变；适配通知 front matter（`versions: ["0.6.0"]`、`breaking: true`）已就位供 tag 后检索 |
 | D7 | **配套：开发方案/审核报告/适配通知/使用指南/README/XML 注释同步 + 旧 ADR 修订注记** | P2 文档与代码同步（F1/F2）；旧 ADR 保留并标注被取代部分（ADR 生命周期：不可删，标废弃/替代） |
 
 ---

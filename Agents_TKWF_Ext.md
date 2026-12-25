@@ -60,6 +60,8 @@
 
 > **主框架扩展模块文档提交（2026-09-16 裁定）**：步骤 6/7 产生的**主框架 `_TKWF/docs/03_扩展模块/` 文档增改由本仓库侧直接提交到主框架 git（含 push，不打 tag）**——不依赖框架组代劳（见 §1 维护/提交归属裁定）。
 
+> **债务纪律（2026-12-25 用户裁定）**：框架与扩展模块设计开发**不留架构债、技术债**；确需遗留的，必须在方案/审核报告/健康自检基线中**明确登记**（内容、原因、责任/去向、解决节点），并**尽快解决**；禁止以“后续再议/已有先例”为由长期挂账，棘轮基线只是显式登记载体、不是免债。
+
 ### 提交纪律
 
 - **不频繁提交**：每个逻辑单元（feature/fix/docs）完成后才提交，一次迭代宜收敛为少量提交（通常 1-4 个），避免逐补丁高频提交。
@@ -376,6 +378,7 @@ _Tests/Extension.{扩展名}.Tests/
 
 | 日期 | 版本 | 变更内容 |
 |------|------|---------|
+| 2026-12-25 | — | **✅ 债务纪律固化（用户裁定）**：框架与扩展模块设计开发**不留架构债、技术债**；确需遗留必须在方案/审核报告/健康自检基线中**明确登记**（内容、原因、责任/去向、解决节点）并**尽快解决**，禁止以“后续再议/已有先例”长期挂账（棘轮基线不是免债）——落 `Agents_TKWF_Ext.md` §3、`docs/AGENTS.md` 核心规则、`docs/扩展模块机制-设计原理与审核经验.md` §2 横向纪律、`docs/扩展模块健康自检与优化机制.md` §4 |
 | 2026-12-23 | — | **✅ 扩展清单纪律固化（用户裁定）**：**发布新扩展或更新扩展后必须更新扩展清单**——落 `Agents_TKWF_Ext.md` §3 步骤 10 + §5 清单更新纪律、`docs/目录结构与版本管理规则.md` §3.3 发布检查清单 4b、`docs/AGENTS.md` 核心规则、`README.md` 机器可读目录节；`docs/扩展模块健康自检与优化机制.md` 补 HK-D4 行；`build/healthcheck-doc-invariants.json` 增不变量（Agents 必含「更新扩展清单」+`gen-catalog.ps1`） |
 | 2026-11-07 | — | **✅ Permissions V0.9.9 — 暴露面收敛补全（DMP-Lite 裁定）**：`GetGrantedNamesByProviderAsync`（`HashSet<string>` 返回，与 V0.9.7 Key 版同型 GraphQL 不可映射）经 `ExcludeMethods` 一并排除——ExtI 6→**5 方法**、消费方控制器 3 生成物双方法 0 命中（清缓存重建实证）；`PermissionChecker` 直调零影响；Permissions 51 + Consumer 5 全绿 + slnx 0 错误；tag `Permissions/v0.9.9` + refs 刷新（0.9.9.0） |
 | 2026-11-06 | — | **✅ CPM lockstep 4.10.112 → 4.10.113（三版合并 v4.10.111+v4.10.112+v4.10.113；CodeGeneration 锁 `4.10.113-local`）——ADR129 SG1b fallback 过滤链单源修复（本仓转达缺陷已根治）+ Permissions 回退纯 ExcludeMethods**：**① 框架内容**——v4.10.111 = CTRB001/PAGE001 判据修正退役；v4.10.112 = ADR128 字段消歧三码（WARN012/013/ERR005）；**v4.10.113 = ADR129** = 本仓 2026-11-06 转达的 fallback 缺陷修复（`ExcludeMethods`/`IncludeMethods`/`[GenerateControllerMethod]` 在非泛型扩展 DataService 生效——此前仅 `[GenerateIgnore]` 有效）+ TKWCTRL007 诊断补齐 + Service 目标 `[GenerateIgnore]` 修复；**② lockstep**——11 正式号 4.10.112→4.10.113 + `TKWF.CodeGeneration`/`TKWF.CodeGeneration.Abstractions` 双锁 4.10.112-local→**4.10.113-local**（local-feed 双包刷新，`project.assets.json` 实证）；⚠️ nuget.org 在线最新仍 4.10.105（非对外期攒批）——NuGet 模式/CI restore 待在线发布；**③ Permissions 回退**——`GetGrantedNamesByProviderKeyAsync` 移除 `[GenerateIgnore]` 回退为**纯 ExcludeMethods**（ADR129 生效实证：ExtI 6 方法、消费方控制器 3 生成物 0 命中）；**④ 诊断核对**——TKWCTRL007/WARN012/WARN013/ERR005/CTRB001/PAGE001/GEN007/WARN007 **全 0**（slnx 0 错误 0 警告）；本仓无其他 Service 目标 `[GenerateIgnore]`（唯一处即 Permissions，已移除，无误标）；**⑤ 验证**——Permissions 51 + Consumer 5 + **L2 全量 45 项目 2569 用例全绿（0 失败 0 跳过）** |

@@ -53,4 +53,5 @@
 - **Commit 纪律**：避免频繁，积累后统一提交（一次迭代 1-4 个）
 - **Tag 纪律**：必须有开发方案 + 审核报告且征得同意，才能打 tag
 - **扩展清单更新（2026-12-23 裁定）**：发布新扩展或更新扩展后必须更新扩展清单——改 `_Framework/{Ext}/extension.manifest.json` → `pwsh build/gen-versions.ps1` + `pwsh build/gen-catalog.ps1` → 提交 `catalog/v1/`（git-tracked，`-Check` 零漂移）；只改 README/版本表不更新清单 = 发布未收尾；CI `catalog-check` + HK-D4 兜底
+- **债务纪律（2026-12-25 裁定）**：框架与扩展模块设计开发**不留架构债、技术债**；确需遗留必须**明确登记**（内容/原因/责任去向/解决节点，落方案、审核报告或健康自检基线）并**尽快解决**，禁止以“后续再议/已有先例”长期挂账；棘轮基线只是显式登记载体、不是免债
 - **扩展初始化器**：继承 `ExtensionInitializer<TUserInfo>` + `[TKWFExtension]` 特性 → SG1 编译期发现（生成能力清单）；**启用须消费方两处声明**：① 领域初始化器上 `[TKWFEnabledExtension(typeof(XxxExtensionInitializer<>))]` 编译期白名单；② `ConfigureExtensions` 内 `registry.Enable("Name")` 运行期启用（`IsEnabled` 默认 false，仅 Enable 后三钩子执行；2026-11-28 机制复核修正）；Web 类扩展另需 `UseWebExtensions(e => e.Add<XxxWebExtension>(...))` 装配（v4.10.45 正交，机制公共内容见 `docs/扩展模块通用指南.md`）

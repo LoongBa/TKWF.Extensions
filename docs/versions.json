@@ -85,14 +85,14 @@
       "created": "2026-09-15"
     },
     "BlobStoring": {
-      "version": "0.3.1",
-      "tag": "BlobStoring/v0.3.1",
-      "created": "2026-11-09"
+      "version": "0.4.0",
+      "tag": "BlobStoring/v0.4.0",
+      "created": "2026-12-25"
     },
     "BlobStoring.Abstractions": {
-      "version": "0.1.1",
-      "tag": "BlobStoring.Abstractions/v0.1.1",
-      "created": "2026-09-15"
+      "version": "0.2.0",
+      "tag": "BlobStoring.Abstractions/v0.2.0",
+      "created": "2026-12-25"
     },
     "Calendar": {
       "version": "0.4.1",
@@ -125,9 +125,9 @@
       "created": "2026-12-25"
     },
     "Emailing": {
-      "version": "0.3.0",
-      "tag": "Emailing/v0.3.0",
-      "created": "2026-10-04"
+      "version": "0.4.0",
+      "tag": "Emailing/v0.4.0",
+      "created": "2026-12-25"
     },
     "Emailing.Abstractions": {
       "version": "0.1.1",
@@ -260,9 +260,9 @@
       "created": "2026-09-15"
     },
     "PrintTemplates": {
-      "version": "0.3.0",
-      "tag": "PrintTemplates/v0.3.0",
-      "created": "2026-10-04"
+      "version": "0.4.0",
+      "tag": "PrintTemplates/v0.4.0",
+      "created": "2026-12-25"
     },
     "RateLimiting": {
       "version": "0.3.1",

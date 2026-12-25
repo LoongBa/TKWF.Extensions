@@ -21,9 +21,9 @@
     "thirdParty": []
   },
   "released": {
-    "version": "0.1.1",
-    "tag": "BlobStoring.Abstractions/v0.1.1",
-    "date": "2026-09-15",
+    "version": "0.2.0",
+    "tag": "BlobStoring.Abstractions/v0.2.0",
+    "date": "2026-12-25",
     "nuget": "unknown"
   }
 }

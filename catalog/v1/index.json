@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-25.1",
-  "generatedAt": "2026-12-25T14:15:45Z",
+  "generatedAt": "2026-12-25T15:26:46Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "584c4535bdaa40c14b824bd099b8f20d0eff9588"
+    "commit": "644957520377dd5327d0e9ebbd11301f61c4a241"
   },
   "framework": {
     "baseline": "4.10.194",
@@ -242,7 +242,7 @@
         "file"
       ],
       "released": {
-        "version": "0.3.1"
+        "version": "0.4.0"
       },
       "detail": "extensions/BlobStoring.json"
     },
@@ -252,7 +252,7 @@
       "kind": "abstractions",
       "status": "active",
       "released": {
-        "version": "0.1.1"
+        "version": "0.2.0"
       },
       "detail": "extensions/BlobStoring.Abstractions.json"
     },
@@ -368,7 +368,7 @@
         "integration"
       ],
       "released": {
-        "version": "0.3.0"
+        "version": "0.4.0"
       },
       "detail": "extensions/Emailing.json"
     },
@@ -737,7 +737,7 @@
         "infrastructure"
       ],
       "released": {
-        "version": "0.3.0"
+        "version": "0.4.0"
       },
       "detail": "extensions/PrintTemplates.json"
     },

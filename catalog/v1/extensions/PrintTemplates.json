@@ -48,22 +48,38 @@
     "adr": []
   },
   "released": {
-    "version": "0.3.0",
-    "tag": "PrintTemplates/v0.3.0",
-    "date": "2026-10-04",
+    "version": "0.4.0",
+    "tag": "PrintTemplates/v0.4.0",
+    "date": "2026-12-25",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.3.0-preview.8",
-    "aheadOfLatestTag": 8,
-    "date": "2026-12-24"
+    "version": "0.4.0",
+    "aheadOfLatestTag": 0,
+    "date": "2026-12-25"
   },
   "releases": [
+    {
+      "version": "0.4.0",
+      "tag": "PrintTemplates/v0.4.0",
+      "date": "2026-12-25",
+      "frameworkBaseline": "4.10.194",
+      "breaking": true,
+      "adaptation": {
+        "required": true,
+        "axes": [
+          "contract",
+          "data"
+        ],
+        "doc": "docs/适配通知/v0.4.0-Emailing与PrintTemplates-差量适配与内容列收口-适配通知.md",
+        "summary": null
+      }
+    },
     {
       "version": "0.3.0",
       "tag": "PrintTemplates/v0.3.0",
       "date": "2026-10-04",
-      "frameworkBaseline": "4.10.54",
+      "frameworkBaseline": null,
       "breaking": false,
       "adaptation": {
         "required": "unknown",
@@ -113,9 +129,12 @@
     }
   ],
   "latestAdaptation": {
-    "required": "unknown",
-    "breaking": false,
-    "axes": []
+    "required": true,
+    "breaking": true,
+    "axes": [
+      "contract",
+      "data"
+    ]
   },
   "notes": [],
   "assemblyRole": "core",

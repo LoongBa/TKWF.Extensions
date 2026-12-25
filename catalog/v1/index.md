@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `584c453` · framework `4.10.194`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `6449575` · framework `4.10.194`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -16,15 +16,15 @@
 | AuthSurface | main | active | 0.5.1 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。 |
 | BackgroundJobs | main | active | 0.4.1 | 执行历史与业务结果追踪 + 历史清理任务。 |
 | BackgroundJobs.Quartz | main | active | 0.1.1 | Quartz AdoJobStore 一键封装（12 表自动建表/集群配置）。 |
-| BlobStoring | main | active | 0.3.1 | 二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。 |
-| BlobStoring.Abstractions | abstractions | active | 0.1.1 |  |
+| BlobStoring | main | active | 0.4.0 | 二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。 |
+| BlobStoring.Abstractions | abstractions | active | 0.2.0 |  |
 | Calendar | main | active | 0.4.1 | 日历+事件 CRUD + 重复规则子集（日/周/月/年 + 月末钳制）+ occurrence 查询/合并 + UTC 契约。 |
 | Captcha | main | active | 0.1.0 | SVG 人机验证（零第三方依赖）+ 答案 SHA256 + per-challenge 自锁 + 恒 fail-closed；Provider 扩展点。 |
 | Captcha.Abstractions | abstractions | active | 0.1.0 |  |
 | Dashboard | main | active | 0.1.3 | Metrics 展示层：JSON 描述符 + Widget 数据查询，不引入图表库。 |
 | DataDictionary | main | active | 0.3.0 | 数据字典集中管理（定义 + 项 + 按编码查询），VEntity 读模型联邦。 |
 | DataPort | main | active | 0.3.0 | 数据导入导出三层架构（核心运行库 + MiniExcel Provider + SG1 持久化），FileHash 幂等，批次重放；CreatedBy 按当前用户写入。 |
-| Emailing | main | active | 0.3.0 | SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。 |
+| Emailing | main | active | 0.4.0 | SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。 |
 | Emailing.Abstractions | abstractions | active | 0.1.1 |  |
 | FeatureManagement | main | active | 0.5.1 | 特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API（写侧 AllowedProviders fail-closed 校验）。 |
 | Federation | main | active | 0.20.1 | 认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。 |
@@ -51,7 +51,7 @@
 | Permissions | main | active | 0.9.10 | 方法级/端点级权限校验，fail-closed，支持多用户批量检查，编译期权限名校验（PERM001）。 |
 | Permissions.Abstractions | abstractions | active | 0.2.2 |  |
 | Permissions.Validation | tool | active | 0.1.1 |  |
-| PrintTemplates | main | active | 0.3.0 | Scriban 沙箱渲染 + 模板版本化（Draft/Active/Archived 生命周期）。 |
+| PrintTemplates | main | active | 0.4.0 | Scriban 沙箱渲染 + 模板版本化（Draft/Active/Archived 生命周期）。 |
 | RateLimiting | main | active | 0.3.1 | ASP.NET Core 限流接线（IP/用户分区 + 429/Retry-After），与 Domain [RateLimit] 双层防护。 |
 | SecurityLog | main | active | 0.5.2 | 登录/登出/改密/重置/锁定/注册/挑战事件记录 + IP/UA/结果 + 异常检测聚合 + 保留清理。 |
 | SecurityLog.Abstractions | abstractions | active | 0.1.1 |  |

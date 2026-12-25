@@ -1,6 +1,6 @@
 # TKWF.Extensions Catalog (llms.txt)
 
-generatedAt: 2026-12-25T14:15:45Z | commit: 584c4535bdaa40c14b824bd099b8f20d0eff9588 | framework: 4.10.194
+generatedAt: 2026-12-25T15:26:46Z | commit: 644957520377dd5327d0e9ebbd11301f61c4a241 | framework: 4.10.194
 总共 67 条（main 37 / abstractions 15 / platform 11 / tool 1 / retired 3）；详情见 extensions/{id}.json
 
 - Account [active/0.6.0] 账户锁定与密码重置 — 账户锁定/解锁、密码重置流程、登录历史与异常检测（消费 SecurityLog 查询）。
@@ -30,7 +30,7 @@ generatedAt: 2026-12-25T14:15:45Z | commit: 584c4535bdaa40c14b824bd099b8f20d0eff
 - BackgroundJobs.Quartz [active/0.1.1] Quartz AdoJobStore 封装 — Quartz AdoJobStore 一键封装（12 表自动建表/集群配置）。
   keywords: Quartz, AdoJobStore, 集群, 调度
   detail: extensions/BackgroundJobs.Quartz.json
-- BlobStoring [active/0.3.1] 二进制存储 — 二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。
+- BlobStoring [active/0.4.0] 二进制存储 — 二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。
   keywords: Blob, 存储, 文件, 流式
   detail: extensions/BlobStoring.json
 - Calendar [active/0.4.1] 日历排程 — 日历+事件 CRUD + 重复规则子集（日/周/月/年 + 月末钳制）+ occurrence 查询/合并 + UTC 契约。
@@ -48,7 +48,7 @@ generatedAt: 2026-12-25T14:15:45Z | commit: 584c4535bdaa40c14b824bd099b8f20d0eff
 - DataPort [active/0.3.0] 数据导入导出 — 数据导入导出三层架构（核心运行库 + MiniExcel Provider + SG1 持久化），FileHash 幂等，批次重放；CreatedBy 按当前用户写入。
   keywords: 导入, 导出, Excel, 幂等
   detail: extensions/DataPort.json
-- Emailing [active/0.3.0] 邮件发送 — SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。
+- Emailing [active/0.4.0] 邮件发送 — SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。
   keywords: 邮件, email, SMTP, 重试
   detail: extensions/Emailing.json
 - FeatureManagement [active/0.5.1] 功能开关 — 特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API（写侧 AllowedProviders fail-closed 校验）。
@@ -87,7 +87,7 @@ generatedAt: 2026-12-25T14:15:45Z | commit: 584c4535bdaa40c14b824bd099b8f20d0eff
 - Permissions [active/0.9.10] 细粒度权限 — 方法级/端点级权限校验，fail-closed，支持多用户批量检查，编译期权限名校验（PERM001）。
   keywords: 权限, permission, RBAC, 批量检查, PERM001
   detail: extensions/Permissions.json
-- PrintTemplates [active/0.3.0] 打印模板 — Scriban 沙箱渲染 + 模板版本化（Draft/Active/Archived 生命周期）。
+- PrintTemplates [active/0.4.0] 打印模板 — Scriban 沙箱渲染 + 模板版本化（Draft/Active/Archived 生命周期）。
   keywords: 打印, 模板, Scriban, 版本
   detail: extensions/PrintTemplates.json
 - RateLimiting [active/0.3.1] 限流 — ASP.NET Core 限流接线（IP/用户分区 + 429/Retry-After），与 Domain [RateLimit] 双层防护。

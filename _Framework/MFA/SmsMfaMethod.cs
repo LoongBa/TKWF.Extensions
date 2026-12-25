@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
+using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.RateLimitChecks;
 
@@ -22,8 +23,9 @@ namespace TKWF.Ext.MFA;
 /// per-user×method vs 首因素 per-phone×scene——Oracle Q1 裁决独立最小化正确）。</para>
 /// <para>短信渠道：<see cref="IMfaSmsSender"/> 经 <see cref="IServiceProvider"/> 惰性解析（<c>GetService</c>——未装配
 /// 返回 null，防 DI 硬失败）；发送时未装配 → <see cref="MfaMockForbiddenException"/>（503 语义 fail-fast）。</para>
-/// <para>发送侧频控（本方法内）：①per-user 小时窗口（<see cref="MfaOptions.SmsMaxPerHour"/>，key <c>mfa:sms:{userId}</c>）
-/// ②TTL 内重发拒绝（活动挑战未过期）；验证尝试频控归 <see cref="MfaService"/>（per-user×method 窗口）。</para>
+/// <para>发送侧频控（本方法内）：①TTL 内重发拒绝（活动挑战未过期，按真实剩余 TTL 秒）
+/// ②per-user 小时窗口（<see cref="MfaOptions.SmsMaxPerHour"/>，key <c>mfa:sms:user:{userId}</c>）——
+/// 均抛类型化 <see cref="RateLimitedException"/>（429 + Retry-After）；验证尝试频控归 <see cref="MfaService"/>（per-user×method 窗口）。</para>
 /// <para>V4.10.55（ADR92，T3 闭环）：继承 <see cref="DomainServiceBase"/>——经基类 <c>User</c> 获取用户上下文
 /// （IDomainUser 永不注册 DI）；DataService 经 <c>User.Use&lt;具体类&gt;()</c> NoAop 懒加载；
 /// 注册改 <c>TryAddEnumerableConstructible&lt;IMfaMethod, SmsMfaMethod&gt;</c>（集合版守卫工厂——
@@ -183,9 +185,16 @@ internal sealed class SmsMfaMethod : DomainServiceBase, IMfaMethod
         var now = DateTime.UtcNow;
 
         // ① TTL 内重发拒绝——用户该方法存在活动（未消费 + 未过期）挑战 → 拒绝重发（对齐方案"沿用挑战 TTL 5min"）
+        //    剩余秒经 MfaUtcNormalizer 归一 UTC（与 WechatCode 同口径），供 429 Retry-After 头使用
         var activeChallenges = await Challenges.GetActiveByUserMethodAsync(userId, MethodName, ct);
         if (activeChallenges.Count > 0)
-            throw new InvalidOperationException("短信验证码已发送——请等待当前验证码过期或消费后重试");
+        {
+            // 先逐项归一 UTC 再取最早过期时刻（避免混合 DateTimeKind 下 Min 按原始 Ticks 误选）
+            var expireAt = activeChallenges.Min(c => MfaUtcNormalizer.NormalizeToUtc(c.ExpireAt));
+            var waitSeconds = Math.Max(1, (int)Math.Ceiling((expireAt - now).TotalSeconds));
+            throw new RateLimitedException(waitSeconds, $"mfa:sms:user:{userId}",
+                "短信验证码已发送——请等待当前验证码过期或消费后重试");
+        }
 
         // ② per-user 小时窗口（V4.10.67 IRateLimitCheck 迁移——DI 注入点检查原语，Initializer fallback MemoryRateLimitCheck；
         //    ⚠️ 多实例不跨实例——Oracle C8 单实例部署或外部限流器前置）
@@ -197,7 +206,8 @@ internal sealed class SmsMfaMethod : DomainServiceBase, IMfaMethod
         if (!_rateLimit.TryAcquire(limiterKey, maxPerHour, hourWindow, out _))
         {
             var retryAfter = _rateLimit.GetRetryAfter(limiterKey, hourWindow);
-            throw new InvalidOperationException($"短信发送过于频繁——请 {Math.Max(1, (int)retryAfter.TotalSeconds)} 秒后重试");
+            throw new RateLimitedException(Math.Max(1, (int)retryAfter.TotalSeconds), limiterKey,
+                $"短信发送过于频繁——请 {Math.Max(1, (int)retryAfter.TotalSeconds)} 秒后重试");
         }
 
         // 落挑战行（码 SHA256——明文不落库；TTL 对齐 ChallengeTtlSeconds）

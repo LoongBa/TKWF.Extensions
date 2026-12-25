@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using TKW.Framework.Domain.Exceptions;
 using TKWF.Ext.MFA;
 
 namespace TKWF.Ext.MFA.Tests;
@@ -97,10 +98,13 @@ public class SmsMfaMethodTests
         var challenge = await host.Mfa.RequestChallengeAsync(userId, "sms", ct: TestContext.Current.CancellationToken);
         Assert.Equal(2, host.SmsSender.SendCount);
 
-        // TTL 内活动挑战未消费 → 重发拒绝（InvalidOperationException 含"短信验证码已发送"）
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        // TTL 内活动挑战未消费 → 重发拒绝（RateLimitedException 含"短信验证码已发送" + 真实剩余 TTL 秒）
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(
             () => host.Mfa.RequestChallengeAsync(userId, "sms", ct: TestContext.Current.CancellationToken));
         Assert.Contains("短信验证码已发送", ex.Message);
+        // 紧接发码后立即重发 → 真实剩余 TTL 应接近配置 300s（锁定真实剩余秒，而非固定上界）
+        Assert.InRange(ex.RetryAfterSeconds, 250, 300);
+        Assert.Equal($"mfa:sms:user:{userId}", ex.Scope);
         Assert.Equal(2, host.SmsSender.SendCount);   // 未重发
 
         // 消费后 → 可重发（SendCount=3）

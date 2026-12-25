@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
+using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.RateLimitChecks;
 
@@ -189,7 +190,8 @@ internal sealed class MfaService : DomainServiceBase, IMfaService
         if (!_rateLimit.TryAcquire(verifyKey, opt.MaxVerifyAttemptsPerWindow, verifyWindow, out _))
         {
             var retryAfter = _rateLimit.GetRetryAfter(verifyKey, verifyWindow);
-            throw new InvalidOperationException($"MFA 验证尝试过于频繁——请 {Math.Max(1, (int)retryAfter.TotalSeconds)} 秒后重试");
+            throw new RateLimitedException(Math.Max(1, (int)retryAfter.TotalSeconds), verifyKey,
+                $"MFA 验证尝试过于频繁——请 {Math.Max(1, (int)retryAfter.TotalSeconds)} 秒后重试");
         }
 
         // 方法验证（失败统一 false 不抛——防枚举；FailReason 内部日志承载）
@@ -239,7 +241,8 @@ internal sealed class MfaService : DomainServiceBase, IMfaService
         if (!_rateLimit.TryAcquire(verifyKey, opt.MaxVerifyAttemptsPerWindow, verifyWindow, out _))
         {
             var retryAfter = _rateLimit.GetRetryAfter(verifyKey, verifyWindow);
-            throw new InvalidOperationException($"恢复码验证尝试过于频繁——请 {Math.Max(1, (int)retryAfter.TotalSeconds)} 秒后重试");
+            throw new RateLimitedException(Math.Max(1, (int)retryAfter.TotalSeconds), verifyKey,
+                $"恢复码验证尝试过于频繁——请 {Math.Max(1, (int)retryAfter.TotalSeconds)} 秒后重试");
         }
 
         var codeHash = Sha256Hex(code);

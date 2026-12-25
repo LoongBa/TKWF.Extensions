@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using TKW.Framework.Domain.Exceptions;
 using TKWF.Ext.MFA;
 
 namespace TKWF.Ext.MFA.Tests;
@@ -267,11 +268,13 @@ public class MfaServiceTests
         // 第 1 次验证（错码）——记录尝试，统一 false
         Assert.False(await host.Mfa.VerifyChallengeAsync(userId, "sms", challenge.ChallengeId, "000000", ct: TestContext.Current.CancellationToken));
 
-        // 第 2 次验证——per-(userId,method) 窗口超限（max=1）→ 抛异常含剩余等待
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        // 第 2 次验证——per-(userId,method) 窗口超限（max=1）→ RateLimitedException 含剩余等待
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(
             () => host.Mfa.VerifyChallengeAsync(userId, "sms", challenge.ChallengeId, code, ct: TestContext.Current.CancellationToken));
 
         Assert.Contains("秒后重试", ex.Message);
+        Assert.True(ex.RetryAfterSeconds >= 1);
+        Assert.Equal($"mfa:verify:user:{userId}:sms", ex.Scope);
     }
 
     [Fact]
@@ -285,11 +288,13 @@ public class MfaServiceTests
         // 第 1 次恢复码验证 → 通过（记录尝试）
         Assert.True(await host.Mfa.VerifyRecoveryCodeAsync(userId, codes[0], ct: TestContext.Current.CancellationToken));
 
-        // 第 2 次——per-(UserId,"recovery") 窗口超限 → 抛异常（Oracle C4：恢复码 8 码 × 无限尝试可枚举，必须限流）
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        // 第 2 次——per-(UserId,"recovery") 窗口超限 → RateLimitedException（Oracle C4：恢复码 8 码 × 无限尝试可枚举，必须限流）
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(
             () => host.Mfa.VerifyRecoveryCodeAsync(userId, codes[0], ct: TestContext.Current.CancellationToken));
 
         Assert.Contains("秒后重试", ex.Message);
+        Assert.True(ex.RetryAfterSeconds >= 1);
+        Assert.Equal($"mfa:verify:user:{userId}:recovery", ex.Scope);
     }
 
     // ── 恢复码：格式/单次消费/错误码/再生成全量替换/明文不落库/并发同码恰一成功 ──
@@ -551,10 +556,12 @@ public class MfaServiceTests
         await host.Mfa.EnrollAsync(userId, "sms", new MfaEnrollContext(Phone: phone), ct: TestContext.Current.CancellationToken);
         Assert.Equal(1, host.SmsSender.SendCount);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(
             () => host.Mfa.EnrollAsync(userId, "sms", new MfaEnrollContext(Phone: phone), ct: TestContext.Current.CancellationToken));
 
         Assert.Contains("短信验证码已发送", ex.Message);
+        Assert.InRange(ex.RetryAfterSeconds, 250, 300);
+        Assert.Equal($"mfa:sms:user:{userId}", ex.Scope);
         Assert.Equal(1, host.SmsSender.SendCount);   // 未重发
     }
 

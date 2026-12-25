@@ -133,13 +133,15 @@ public class WechatCodeMfaMethodTests
         var code = host.WeChatCodeSender.Messages[^1].Code;
         var sendCount = host.WeChatCodeSender.SendCount;
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(
             () => host.Mfa.RequestChallengeAsync(userId, "wechat_code", ct: ct));
         var match = Regex.Match(ex.Message, @"^微信口令已发送——请 (\d+) 秒后重试$");
         Assert.True(match.Success, $"文案不符：{ex.Message}");
         var seconds = int.Parse(match.Groups[1].Value);
         // 宿主 DateTimeKind=Utc：剩余秒应为真实 TTL 剩余（~300s）——锁定 Unspecified/Local 偏移两种方向不致放大/归零
         Assert.InRange(seconds, 250, 300);
+        Assert.Equal(seconds, ex.RetryAfterSeconds);
+        Assert.Equal($"mfa:wechat_code:user:{userId}", ex.Scope);
         Assert.Equal(sendCount, host.WeChatCodeSender.SendCount);   // 未重发
 
         // 旧 challengeId + 旧码仍可验证成功（不覆盖、不作废）
@@ -158,9 +160,11 @@ public class WechatCodeMfaMethodTests
         await host.Mfa.EnrollAsync(userId, "wechat_code", new MfaEnrollContext(), ct: ct);
         Assert.Equal(1, host.WeChatCodeSender.SendCount);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(
             () => host.Mfa.EnrollAsync(userId, "wechat_code", new MfaEnrollContext(), ct: ct));
         Assert.Matches(@"^微信口令已发送——请 \d+ 秒后重试$", ex.Message);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 300);
+        Assert.Equal($"mfa:wechat_code:user:{userId}", ex.Scope);
         Assert.Equal(1, host.WeChatCodeSender.SendCount);
     }
 
@@ -183,11 +187,13 @@ public class WechatCodeMfaMethodTests
         var code = host.WeChatCodeSender.Messages[1].Code;
         Assert.True(await host.Mfa.VerifyChallengeAsync(userId, "wechat_code", challenge.ChallengeId, code, ct: ct));
 
-        // 第三次发送 → 小时窗口已满（MaxPerHour=2）→ 拒绝（文案含「微信口令发送过于频繁」+「秒后重试」）
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        // 第三次发送 → 小时窗口已满（MaxPerHour=2）→ RateLimitedException（文案含「微信口令发送过于频繁」+「秒后重试」）
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(
             () => host.Mfa.RequestChallengeAsync(userId, "wechat_code", ct: ct));
         Assert.Contains("微信口令发送过于频繁", ex.Message);
         Assert.Contains("秒后重试", ex.Message);
+        Assert.True(ex.RetryAfterSeconds >= 1);
+        Assert.Equal($"mfa:wechat_code:user:{userId}", ex.Scope);
         Assert.Equal(2, host.WeChatCodeSender.SendCount);
 
         // 频控 key 独立于 sms——sms 窗口不受影响（未消耗）
@@ -453,11 +459,13 @@ public class WechatCodeMfaMethodTests
         for (var i = 0; i < 5; i++)
             Assert.False(await host.Mfa.VerifyChallengeAsync(userId, "wechat_code", challenge.ChallengeId, WrongCode(code), ct: ct));
 
-        // 第 6 次 → 验证频控拒绝
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        // 第 6 次 → 验证频控拒绝（RateLimitedException）
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(
             () => host.Mfa.VerifyChallengeAsync(userId, "wechat_code", challenge.ChallengeId, code, ct: ct));
         Assert.Contains("MFA 验证尝试过于频繁", ex.Message);
         Assert.Contains("秒后重试", ex.Message);
+        Assert.True(ex.RetryAfterSeconds >= 1);
+        Assert.Equal($"mfa:verify:user:{userId}:wechat_code", ex.Scope);
 
         // sms 验证频控互不影响（独立 key——未消耗：剩余额度仍为满）
         var rateLimit = host.GetRequiredService<IRateLimitCheck>();
@@ -641,9 +649,10 @@ public class WechatCodeMfaMethodTests
             Assert.False(await host.Mfa.VerifyChallengeAsync(userId, "wechat_code", challenge.ChallengeId, WrongCode(code), ct: ct));
 
         // 大小写变体经 GetMethod OrdinalIgnoreCase 命中同一方法 → 频控 key 用 m.Method，共享同一窗口
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(
             () => host.Mfa.VerifyChallengeAsync(userId, "WeChat_Code", challenge.ChallengeId, code, ct: ct));
         Assert.Contains("MFA 验证尝试过于频繁", ex.Message);
+        Assert.Equal($"mfa:verify:user:{userId}:wechat_code", ex.Scope);
     }
 
     // ── 21. NormalizeUtc：Utc 原样 / Local 转 UTC / Unspecified 视为 UTC（对齐框架 UtcKindNormalizer） ──

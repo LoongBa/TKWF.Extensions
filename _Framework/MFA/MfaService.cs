@@ -12,6 +12,7 @@ using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.RateLimitChecks;
+using TKWF.Ext.Shared;
 
 namespace TKWF.Ext.MFA;
 
@@ -189,7 +190,7 @@ internal sealed class MfaService : DomainServiceBase, IMfaService
         var verifyWindow = TimeSpan.FromMinutes(opt.VerifyAttemptWindowMinutes);
         if (!_rateLimit.TryAcquire(verifyKey, opt.MaxVerifyAttemptsPerWindow, verifyWindow, out _))
         {
-            var retryAfterSeconds = MfaRetryAfter.ToSeconds(_rateLimit.GetRetryAfter(verifyKey, verifyWindow));
+            var retryAfterSeconds = RetryAfterSeconds.From(_rateLimit.GetRetryAfter(verifyKey, verifyWindow));
             throw new RateLimitedException(retryAfterSeconds, verifyKey,
                 $"MFA 验证尝试过于频繁——请 {retryAfterSeconds} 秒后重试");
         }
@@ -240,7 +241,7 @@ internal sealed class MfaService : DomainServiceBase, IMfaService
         var verifyWindow = TimeSpan.FromMinutes(opt.VerifyAttemptWindowMinutes);
         if (!_rateLimit.TryAcquire(verifyKey, opt.MaxVerifyAttemptsPerWindow, verifyWindow, out _))
         {
-            var retryAfterSeconds = MfaRetryAfter.ToSeconds(_rateLimit.GetRetryAfter(verifyKey, verifyWindow));
+            var retryAfterSeconds = RetryAfterSeconds.From(_rateLimit.GetRetryAfter(verifyKey, verifyWindow));
             throw new RateLimitedException(retryAfterSeconds, verifyKey,
                 $"恢复码验证尝试过于频繁——请 {retryAfterSeconds} 秒后重试");
         }

@@ -2,6 +2,7 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using TKW.Framework.Domain;
+using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Transactions;
 using TKW.Framework.Utility.RateLimitChecks;
 using TKWF.Ext.Testing.Shared;
@@ -357,9 +358,11 @@ public class AuthSurfaceV050Tests
 
         await Assert.ThrowsAsync<AuthenticationException>(() =>
             cmd.RedeemAsync("u-1001", "EDU-NOPE-0001-0001", TestContext.Current.CancellationToken));   // 1 次失败记入窗口 + 日志
-        var ex = await Assert.ThrowsAsync<AuthenticationException>(() =>
-            cmd.RedeemAsync("u-1001", "EDU-NOPE-0002-0002", TestContext.Current.CancellationToken));   // 频控拒绝
-        Assert.Equal(RedemptionErrorCodes.TooManyAttempts, ex.Message);
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(() =>
+            cmd.RedeemAsync("u-1001", "EDU-NOPE-0002-0002", TestContext.Current.CancellationToken));   // 频控拒绝（429 口径）
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 3600);   // 窗口 60min
+        Assert.Equal("redemption:redeem:u-1001", ex.Scope);
 
         // 频控拒绝不落日志行（防拒绝路径写入放大）
         var row = Assert.Single(await fsql.Select<RedemptionAttemptEntity>().ToListAsync(TestContext.Current.CancellationToken));
@@ -539,10 +542,12 @@ public class AuthSurfaceV050Tests
         Assert.Same(stub, sp.GetRequiredService<IRateLimitCheck>());
         var user = BindUser(sp, "u-1001");
 
-        var ex = await Assert.ThrowsAsync<AuthenticationException>(() =>
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(() =>
             user.Use<IRedemptionCommandService>().RedeemAsync("u-1001", "EDU-NOPE-0001-0001", TestContext.Current.CancellationToken));
 
-        Assert.Equal(RedemptionErrorCodes.TooManyAttempts, ex.Message);
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal(1, ex.RetryAfterSeconds);   // Fake GetRetryAfter=Zero → 共享 helper From 下限 1（fail-closed）
+        Assert.Equal("redemption:redeem:u-1001", ex.Scope);
         Assert.True(stub.GetRemainingCalls >= 1);
         Assert.Equal(0, await fsql.Select<RedemptionAttemptEntity>().CountAsync(TestContext.Current.CancellationToken));   // 频控拒绝不落日志
     }

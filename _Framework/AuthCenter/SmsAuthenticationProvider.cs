@@ -54,10 +54,18 @@ internal sealed class SmsAuthenticationProvider : DomainServiceBase, IAuthentica
         {
             await SmsVerification.VerifyCodeAsync(new SmsVerifyRequest(context.Phone, context.Code, SmsScenes.Login), ct);
         }
+        catch (RateLimitedException)
+        {
+            // 频控 429 原样传播（D-001 口径）：SmsVerificationService 频控抛 RateLimitedException（: DomainException）——
+            // 必须 catch 在 DomainException 之前，否则会被归为 Provider FailReason → 门面转 400 DomainException，
+            // 丢失 429 + Retry-After 头 + errorCode=RATE_LIMITED（WebExceptionMiddleware 按异常类型映射）。
+            // 非频控 DomainException（SMS_CODE_MISMATCH/EXPIRED/NOT_FOUND/...）仍转 Provider FailReason。
+            throw;
+        }
         catch (DomainException ex)
         {
             // v0.19.0 Phase 2c：AuthCenter SmsVerificationService 委托 SmsCode 后以 DomainException(ErrorCode) 表达
-            // 验证码失败（MISMATCH/EXPIRED/NOT_FOUND/RATE_LIMITED/...）→ 归为 Provider FailReason（不再漏出 500）。
+            // 验证码业务失败（MISMATCH/EXPIRED/NOT_FOUND/...）→ 归为 Provider FailReason（不再漏出 500）。
             return new ProviderAuthenticateResult(false, null, ex.ErrorCode ?? ex.Message);
         }
         catch (AuthenticationException ex)

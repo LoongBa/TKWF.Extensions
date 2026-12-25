@@ -22,7 +22,7 @@ enum public TKWF.Ext.SmsCode.SmsCodeSendFailure
   enum-member #4 UnknownScene
   enum-member #5 ScopeMissing
 type record public sealed TKWF.Ext.SmsCode.SmsCodeSendResult (bool Sent, SmsCodeSendFailure ? Failure, int ? RetryAfterSeconds)
-type record public sealed TKWF.Ext.SmsCode.SmsCodeVerifyResult (bool Verified, SmsCodeFailure ? Failure)
+type record public sealed TKWF.Ext.SmsCode.SmsCodeVerifyResult (bool Verified, SmsCodeFailure ? Failure, int ? RetryAfterSeconds = null)
 type record public sealed TKWF.Ext.SmsCode.SmsMessage (string Phone, string Content, string ? Code = null, string ? Scene = null, int ? ExpiresInMinutes = null)
 type class public static TKWF.Ext.SmsCode.SmsScenes
   field public const string Bind = "bind"

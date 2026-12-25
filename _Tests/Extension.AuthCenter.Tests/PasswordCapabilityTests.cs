@@ -354,10 +354,12 @@ public class PasswordCapabilityTests
                 service.LoginAsync(new PasswordLoginRequest("u-fl-1", ClientHash("wrong", Convert.FromHexString(salt)), salt), ct: TestContext.Current.CancellationToken));
         }
 
-        // 第 6 次 → PASSWORD_RATE_LIMITED（锁定=限流，ADR 决策 2/3）
+        // 第 6 次 → RATE_LIMITED + 真实剩余秒（锁定=限流，ADR 决策 2/3）
         var ex = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.RateLimitedException>(() =>
             service.LoginAsync(new PasswordLoginRequest("u-fl-1", ClientHash("wrong", Convert.FromHexString(salt)), salt), ct: TestContext.Current.CancellationToken));
-        Assert.Equal("PASSWORD_RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 600);   // pwd:login 窗口 10min
+        Assert.Equal("pwd:login:u-fl-1", ex.Scope);
     }
 
     // ── AuthLoginAttempt Password 频控分支（B.9/ADR15 COUNT 模式，审计面） ────
@@ -604,10 +606,70 @@ public class PasswordCapabilityTests
         var first = await service.InitiateEmailResetAsync("u-res-rl", ct: TestContext.Current.CancellationToken);
         Assert.Equal("EMAIL_RESET_CODE_SENT", first);
 
-        // 60s 重发间隔窗口内二次发起 → PASSWORD_RESET_RATE_LIMITED（独立 key，不干扰 pwd:reset:{id} 统一频控）
-        var ex = await Assert.ThrowsAsync<System.Security.Authentication.AuthenticationException>(
+        // 60s 重发间隔窗口内二次发起 → RateLimitedException（D-001 口径：429 RATE_LIMITED + 真实剩余秒，
+        // Scope = 三桶中失败键 pwd:reset-email:{uid}——不干扰 pwd:reset:{id} 统一频控）
+        var ex = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.RateLimitedException>(
             () => service.InitiateEmailResetAsync("u-res-rl", ct: TestContext.Current.CancellationToken));
-        Assert.Equal("PASSWORD_RESET_RATE_LIMITED", ex.Message);
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal("pwd:reset-email:u-res-rl", ex.Scope);
+        // 仅已满（阻断）桶计入：首轮发送后 hour/day 各仅 1 次（5/20 上限 = 未满）→ 只计已满的 resend 桶（60s 窗口）。
+        // 上界 60 证伪旧「三桶 GetRetryAfter 全取最大」行为（未满 day 桶亦非零 → 旧行为会返回 ≈86400）。
+        Assert.InRange(ex.RetryAfterSeconds, 1, 60);
+    }
+
+    /// <summary>H-1 回归：hour 桶已满、day 桶未满（但桶内有 1 次历史计数）→ 只计已满桶，
+    /// 不把未满 day 桶的 GetRetryAfter（≈86400s）计为阻断等待。</summary>
+    [Fact]
+    public async Task EmailReset_HourBucketFull_DayBucketNotFull_CountsOnlyFullBuckets()
+    {
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<TKWF.Ext.Emailing.IEmailSender>(new FakeEmailSender());
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+        });
+        await SeedAccountAsync(stub, "u-res-full", "13800000407");
+        await stub.Use<UserProfileEntityDataService>().CreateOrUpdateAsync(new UserProfileEntity { UId = "u-res-full", Email = "full@test.dev" }, ct: TestContext.Current.CancellationToken);
+
+        // 直填频控状态（确定性构造）：hour 桶打满 5/5（阻断）+ day 桶仅 1/20（未满但有历史计数——
+        // 旧实现「三桶 GetRetryAfter 取最大」会误把 day 桶 ≈86400s 计入）。
+        var rateLimit = new MemoryRateLimitCheck();
+        for (var i = 0; i < 5; i++)
+            Assert.True(rateLimit.TryAcquire("pwd:reset-email-hour:u-res-full", 5, TimeSpan.FromHours(1), out _));
+        Assert.True(rateLimit.TryAcquire("pwd:reset-email-day:u-res-full", 20, TimeSpan.FromHours(24), out _));
+
+        var service = new PasswordResetService(stub, stub.ServiceProvider!, rateLimit, Options.Create(new AuthCenterOptions()), NullLogger<PasswordResetService>.Instance);
+
+        var ex = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.RateLimitedException>(
+            () => service.InitiateEmailResetAsync("u-res-full", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal("pwd:reset-email-hour:u-res-full", ex.Scope);           // Scope = 触发失败的桶
+        Assert.InRange(ex.RetryAfterSeconds, 1, 3600);                      // 上界 3600 证伪未满 day 桶 ≈86400 被计入
+    }
+
+    /// <summary>D-001 #9：SMS 找回发起统一频控 pwd:reset:{identifier}（5 次/10min）——
+    /// 第 6 次抛 RateLimitedException（429 RATE_LIMITED + 真实剩余秒 + Scope=频控 key）。</summary>
+    [Fact]
+    public async Task SmsReset_SixthInitiate_ThrowsRateLimited()
+    {
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+            services.AddSingleton<ISmsVerificationService>(new FakeSmsVerificationService(verifyResult: true));
+        });
+        await SeedAccountAsync(stub, "u-sms-rl", "13800000601");
+        var service = new PasswordResetService(stub, stub.ServiceProvider!, CreateRateLimit(), Options.Create(new AuthCenterOptions()), NullLogger<PasswordResetService>.Instance);
+
+        for (var i = 0; i < 5; i++)
+        {
+            var sent = await service.InitiateSmsResetAsync("u-sms-rl", ct: TestContext.Current.CancellationToken);
+            Assert.Equal("SMS_RESET_CODE_SENT", sent);
+        }
+
+        var ex = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.RateLimitedException>(
+            () => service.InitiateSmsResetAsync("u-sms-rl", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal("pwd:reset:u-sms-rl", ex.Scope);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 600);   // pwd:reset 窗口 10min
     }
 
     // ── UserProfile 档案读写（T3） ────────────────────────────────────

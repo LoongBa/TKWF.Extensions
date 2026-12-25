@@ -48,7 +48,7 @@ public class AuthCenterEndpointOptions
     public bool SmsVerifyEndpointEnabled { get; set; } = true;
 
     /// <summary>外部 IdP 票据 SPA 兑现端点开关（POST {prefix}/login/ticket——V0.10.0 独立路由，不挂 external 前缀；
-    /// 事件取 OpenId 链路"票 → token1"匿名兑换面；验票失败 → 400 TICKET_INVALID / 频控 → 429 TICKET_RATE_LIMITED）。</summary>
+    /// 事件取 OpenId 链路"票 → token1"匿名兑换面；验票失败 → 400 TICKET_INVALID / 频控 → 429 RATE_LIMITED + Retry-After）。</summary>
     public bool TicketLoginEndpointEnabled { get; set; } = true;
 
     /// <summary>OIDC Discovery 最小元数据端点开关（GET {prefix}/.well-known/openid-configuration——v0.20.0 P3-4；默认 true）。</summary>

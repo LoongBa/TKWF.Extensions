@@ -12,6 +12,7 @@ using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.Ticket;
 using TKW.Framework.Utility.RateLimitChecks;
 using TKWF.Ext.Federation;
+using TKWF.Ext.Shared;
 
 namespace TKWF.Ext.AuthCenter;
 
@@ -85,8 +86,10 @@ public sealed class ExternalTicketRedeemService : DomainServiceBase, IExternalTi
         var ipAddress = _httpContextAccessor?.HttpContext?.Connection?.RemoteIpAddress?.ToString();
         var ipKey = string.IsNullOrWhiteSpace(ipAddress) ? "unknown" : ipAddress;
         var protection = _options.Value.LoginProtection;
-        if (!_rateLimit.TryAcquire($"ext:ticket-redeem:{ipKey}", protection.TicketRedeemServicePerMinutePerIp, TimeSpan.FromMinutes(1), out _))
-            throw new RateLimitedException(0, $"ext:ticket-redeem:{ipKey}") { ErrorCode = "TICKET_RATE_LIMITED" };
+        var ticketRedeemKey = $"ext:ticket-redeem:{ipKey}";
+        if (!_rateLimit.TryAcquire(ticketRedeemKey, protection.TicketRedeemServicePerMinutePerIp, TimeSpan.FromMinutes(1), out _))
+            throw new RateLimitedException(
+                RetryAfterSeconds.From(_rateLimit.GetRetryAfter(ticketRedeemKey, TimeSpan.FromMinutes(1))), ticketRedeemKey);
 
         try
         {

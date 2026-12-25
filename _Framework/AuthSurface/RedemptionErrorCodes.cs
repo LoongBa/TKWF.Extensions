@@ -18,13 +18,14 @@ public static class RedemptionErrorCodes
     /// <summary>兑换码已被吊销（v0.3.0 批次管理端整批/单码吊销——Status=3，CAS 谓词 Status==0 天然排斥）。</summary>
     public const string RedemptionCodeRevoked = "REDEMPTION_CODE_REVOKED";
 
-    /// <summary>兑换尝试频控超限（窗口内无效码尝试超上限）。</summary>
-    public const string TooManyAttempts = "REDEMPTION_TOO_MANY_ATTEMPTS";
+    // 频控拒绝不属业务错误码（D-001 口径）：兑换尝试频控超限抛框架 RateLimitedException
+    // （429 + RATE_LIMITED + 真实 RetryAfterSeconds + Scope=redemption:redeem:{userId}）——
+    // 旧 REDEMPTION_TOO_MANY_ATTEMPTS（AuthenticationException → 401）已断代删除，不保留别名。
 }
 
 /// <summary>
 /// 兑换尝试日志结果常量（v0.5.0）——与 <see cref="RedemptionErrorCodes"/> 同源（失败态直接取错误码字面量，成功态 <see cref="Redeemed"/>），
-/// 禁止另立第二套结果词汇。频控拒绝（<see cref="RedemptionErrorCodes.TooManyAttempts"/>）不落日志行（防拒绝路径写入放大）。
+/// 禁止另立第二套结果词汇。频控拒绝（<see cref="TKW.Framework.Domain.Exceptions.RateLimitedException"/>）不落日志行（防拒绝路径写入放大）。
 /// </summary>
 public static class RedemptionAttemptResults
 {

@@ -13,6 +13,7 @@ using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.RateLimitChecks;
+using TKWF.Ext.Shared;
 
 namespace TKWF.Ext.MFA;
 
@@ -191,7 +192,7 @@ internal sealed class SmsMfaMethod : DomainServiceBase, IMfaMethod
         {
             // 先逐项归一 UTC 再取最早过期时刻（避免混合 DateTimeKind 下 Min 按原始 Ticks 误选）
             var expireAt = MfaUtcNormalizer.MinToUtc(activeChallenges.Select(c => c.ExpireAt));
-            var waitSeconds = MfaRetryAfter.ToSeconds(expireAt - now);
+            var waitSeconds = RetryAfterSeconds.From(expireAt - now);
             throw new RateLimitedException(waitSeconds, $"mfa:sms:user:{userId}",
                 "短信验证码已发送——请等待当前验证码过期或消费后重试");
         }
@@ -205,7 +206,7 @@ internal sealed class SmsMfaMethod : DomainServiceBase, IMfaMethod
         var maxPerHour = Math.Max(1, opt.SmsMaxPerHour);
         if (!_rateLimit.TryAcquire(limiterKey, maxPerHour, hourWindow, out _))
         {
-            var retryAfterSeconds = MfaRetryAfter.ToSeconds(_rateLimit.GetRetryAfter(limiterKey, hourWindow));
+            var retryAfterSeconds = RetryAfterSeconds.From(_rateLimit.GetRetryAfter(limiterKey, hourWindow));
             throw new RateLimitedException(retryAfterSeconds, limiterKey,
                 $"短信发送过于频繁——请 {retryAfterSeconds} 秒后重试");
         }

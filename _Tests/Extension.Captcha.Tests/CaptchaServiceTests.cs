@@ -220,7 +220,9 @@ public class CaptchaServiceTests
         var ex = await Assert.ThrowsAsync<RateLimitedException>(() =>
             svc.IssueAsync("login", TestContext.Current.CancellationToken));
 
-        Assert.Equal("CAPTCHA_RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 60);
+        Assert.Equal("captcha:issue:unknown", ex.Scope);
     }
 
     [Fact]

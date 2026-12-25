@@ -65,7 +65,9 @@ public class LoginRateLimitIpTests
 
         var ex = await Assert.ThrowsAsync<RateLimitedException>(() =>
             service.LoginAsync(new PasswordLoginRequest("u-ip-burst-3", ClientHash("x", Convert.FromHexString(salt)), salt), ct: TestContext.Current.CancellationToken));
-        Assert.Equal("PASSWORD_RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 3600);   // IP 桶窗口 1h
+        Assert.Equal("login-ip:10.0.0.10", ex.Scope);
     }
 
     [Fact]
@@ -84,7 +86,9 @@ public class LoginRateLimitIpTests
 
         var ex = await Assert.ThrowsAsync<RateLimitedException>(() =>
             service.LoginAsync(new PasswordLoginRequest("u-unknown-2", ClientHash("x", Convert.FromHexString(salt)), salt), ct: TestContext.Current.CancellationToken));
-        Assert.Equal("PASSWORD_RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 3600);   // IP 桶窗口 1h
+        Assert.Equal("login-ip:unknown", ex.Scope);
     }
 
     [Fact]
@@ -105,6 +109,8 @@ public class LoginRateLimitIpTests
 
         var ex = await Assert.ThrowsAsync<RateLimitedException>(() =>
             service.LoginAsync(new PasswordLoginRequest("u-id-rate", ClientHash("x", Convert.FromHexString(salt)), salt), ct: TestContext.Current.CancellationToken));
-        Assert.Equal("PASSWORD_RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 600);   // pwd:login 窗口 10min
+        Assert.Equal("pwd:login:u-id-rate", ex.Scope);
     }
 }

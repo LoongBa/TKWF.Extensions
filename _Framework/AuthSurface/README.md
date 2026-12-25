@@ -48,7 +48,9 @@ RedemptionErrorCodes / BatchErrorCodes                # 兑换/批次业务错�
 | `CreateCodeAsync(productName, targetAppId, validity?, ct, payload?, expireAtUtc?)` | 创建兑换码（单码）——CSPRNG 生成 `EDU-XXXX-XXXX-XXXX`（12 位 base32 去易混淆字符，**熵 60bit**）；**SHA256 无需加盐**；**明文一次性返回**（不落库不日志），库中仅存 `CodeHash`（SHA256 十六进制 64 唯一）+ `CodeMasked`（脱敏展示）；**v0.2.0 核验场景**：`payload` 经 keyed `ISymmetricKeyProvider` AES-GCM 加密落 `PayloadEncrypted`（明文不落库）；**V0.3.0（T-4）**：`expireAtUtc`（末位可选，**绝对 UTC 瞬间**）与 `validity`（**券有效期相对时长**——`ExpireAtUtc = UtcNow + validity`）**互斥**（同传抛 `ArgumentException`）；优先级 `expireAtUtc ?? validity 映射` |
 | `RedeemAsync(userId, codeInput)` | 兑换——**必须已登录**；校验（无效/已兑/过期/**已吊销**）→ **CAS 原子兑换**（`Status==0 && 未过期`）→ 返回 `RedemptionRecordDto`（已脱敏 + `Payload` 明文取回）；**V0.3.0（T-3）**：前置判定与 CAS 败者重查均含 `Status==3 → REDEMPTION_CODE_REVOKED`（403 语义，Revoked 路径同计频控） |
 
-失败业务异常（`AuthenticationException`，错误码见 `RedemptionErrorCodes`）：`REDEMPTION_CODE_INVALID` / `_USED` / `_EXPIRED` / `REDEMPTION_CODE_REVOKED`（V0.3.0 吊销）/ `REDEMPTION_TOO_MANY_ATTEMPTS`（HTTP 映射归装配实例）。
+失败业务异常（`AuthenticationException`，错误码见 `RedemptionErrorCodes`）：`REDEMPTION_CODE_INVALID` / `_USED` / `_EXPIRED` / `REDEMPTION_CODE_REVOKED`（V0.3.0 吊销）（HTTP 映射归装配实例）。
+
+频控拦截（窗口内无效码尝试超上限）抛框架 **`RateLimitedException`**——HTTP 429 + `errorCode=RATE_LIMITED` + `Retry-After` 真实剩余秒，`Scope=redemption:redeem:{userId}`（旧 `REDEMPTION_TOO_MANY_ATTEMPTS` 401 已断代删除）。
 
 ### 批次管理（V0.3.0——批次域整体，转告 T-0~T-3 定稿）
 

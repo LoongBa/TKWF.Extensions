@@ -7,10 +7,12 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
+using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.KeyManagement;
 using TKW.Framework.Domain.Transactions;
 using TKW.Framework.Utility.RateLimitChecks;
+using TKWF.Ext.Shared;
 
 namespace TKWF.Ext.AuthSurface;
 
@@ -33,7 +35,8 @@ public interface IRedemptionCommandService : IDomainService
     Task<string> CreateCodeAsync(string productName, string targetAppId, TimeSpan? validity = null, CancellationToken ct = default, string? payload = null, DateTime? expireAtUtc = null);
 
     /// <summary>
-    /// 兑换（校验 → CAS 原子兑换 → 返回历史 DTO）；失败抛 <see cref="AuthenticationException"/>（错误码见 <see cref="RedemptionErrorCodes"/>）。
+    /// 兑换（校验 → CAS 原子兑换 → 返回历史 DTO）；业务失败抛 <see cref="AuthenticationException"/>（错误码见 <see cref="RedemptionErrorCodes"/>）；
+    /// 频控拒绝抛 <see cref="TKW.Framework.Domain.Exceptions.RateLimitedException"/>（429 `RATE_LIMITED` + 真实 `RetryAfterSeconds`，`Scope=redemption:redeem:{userId}`）。
     /// <para>仅本人：userId 显式参数（装配层强制）。</para>
     /// <para>v0.2.0 核验场景：返回 DTO 含 <see cref="RedemptionRecordDto.Payload"/>（<b>明文取回</b>——门面解密，
     /// 供人工核验展示 / 自动核验匹配；库中仅存密文）。</para>
@@ -128,8 +131,11 @@ internal sealed class RedemptionCommandService : DomainServiceBase, IRedemptionC
 
         // 频控前置（只读拦截——GetRemaining 不计数，防有效兑换误计；窗口满 → 所有尝试被拒直到滑出，对齐 MFA 频控语义）
         // v0.5.0：频控拒绝不落尝试日志行（避免拒绝路径成为无界写入放大面）
+        // D-001 频控口径：统一 RateLimitedException（429 RATE_LIMITED + 真实剩余秒 Retry-After）；
+        // 旧 AuthenticationException(REDEMPTION_TOO_MANY_ATTEMPTS) 401 语义已断代（无效码等业务失败仍走 AuthenticationException）。
         if (_rateLimitCheck.GetRemaining(key, maxAttempts, window) <= 0)
-            throw new AuthenticationException(RedemptionErrorCodes.TooManyAttempts);
+            throw new RateLimitedException(
+                RetryAfterSeconds.From(_rateLimitCheck.GetRetryAfter(key, window)), key);
 
         var hash = RedemptionCodeGenerator.Hash(codeInput);
         var hashPrefix = RedemptionCodeGenerator.HashPrefix(codeInput);

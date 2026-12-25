@@ -17,8 +17,8 @@ namespace TKWF.Ext.Federation.Tests;
 /// <c>User.Use&lt;IFollowStateService&gt;()</c>（AOP 路径——设 CurrentAopUser → GetRequiredService → 守卫工厂）。</para>
 /// <para>实体断言经 <c>User.Use&lt;FollowEventEntityDataService&gt;()</c>/<c>FollowStateEntityDataService</c>
 /// NoAop 直建（数据访问红线合规——零 IFreeSql/IEntityDAC 直注入）。</para>
-/// <para>时间戳约定（SQLite 往返）：用 <see cref="DateTimeKind.Unspecified"/>（对齐 Metrics/Calendar 先例——
-/// SQLite 方言存本地时间，Utc Kind 写入往返变 +8 偏移破坏排序守卫两段比较）；语义即 UTC 值。</para>
+/// <para>时间戳约定（SQLite 往返）：生产路径 <c>SqliteTypeHandlerRegistrar</c> 按 UTC ISO8601 存储——时间值一律
+/// <see cref="DateTimeKind.Utc"/>（写入/读回墙钟与 Kind 一致，排序守卫两段比较不受时区偏移影响）。</para>
 /// </summary>
 public sealed class FollowStateServiceTests : TestHostBase
 {
@@ -83,7 +83,7 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var occurred = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
+        var occurred = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
 
         var result = await user.Use<IFollowStateService>().RecordAsync(Follow("openid-1", occurred), CancellationToken.None);
 
@@ -109,7 +109,7 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var occurred = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
+        var occurred = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
 
         var first = await user.Use<IFollowStateService>().RecordAsync(Follow("openid-2", occurred), CancellationToken.None);
         var second = await user.Use<IFollowStateService>().RecordAsync(Follow("openid-2", occurred), CancellationToken.None);
@@ -129,7 +129,7 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var occurred = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
+        var occurred = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
 
         var result = await user.Use<IFollowStateService>()
             .RecordAsync(ScanFollow("openid-3", occurred, "qr_scene_42"), CancellationToken.None);
@@ -159,8 +159,8 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var t1 = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
-        var t2 = new DateTime(2026, 10, 21, 9, 30, 0, DateTimeKind.Unspecified);
+        var t1 = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
+        var t2 = new DateTime(2026, 10, 21, 9, 30, 0, DateTimeKind.Utc);
 
         await user.Use<IFollowStateService>().RecordAsync(Follow("openid-4", t1), CancellationToken.None);
         var result = await user.Use<IFollowStateService>().RecordAsync(Unfollow("openid-4", t2), CancellationToken.None);
@@ -183,9 +183,9 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var t1 = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
-        var t2 = new DateTime(2026, 10, 21, 9, 30, 0, DateTimeKind.Unspecified);
-        var t3 = new DateTime(2026, 10, 22, 10, 0, 0, DateTimeKind.Unspecified);
+        var t1 = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
+        var t2 = new DateTime(2026, 10, 21, 9, 30, 0, DateTimeKind.Utc);
+        var t3 = new DateTime(2026, 10, 22, 10, 0, 0, DateTimeKind.Utc);
 
         await user.Use<IFollowStateService>().RecordAsync(Follow("openid-5", t1), CancellationToken.None);
         await user.Use<IFollowStateService>().RecordAsync(Unfollow("openid-5", t2), CancellationToken.None);
@@ -206,8 +206,8 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var later = new DateTime(2026, 10, 21, 9, 0, 0, DateTimeKind.Unspecified);
-        var earlier = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
+        var later = new DateTime(2026, 10, 21, 9, 0, 0, DateTimeKind.Utc);
+        var earlier = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
 
         // 先记录较新事件（follow@later）
         var first = await user.Use<IFollowStateService>().RecordAsync(Follow("openid-6", later), CancellationToken.None);
@@ -240,7 +240,7 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var same = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
+        var same = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
 
         // 同秒 follow（ReceivedAt=08:00:01）→ 同秒 unfollow（ReceivedAt=08:00:02）——unfollow 胜出
         var follow = Follow("openid-7", same);
@@ -264,7 +264,7 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var same = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
+        var same = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
 
         // 先 follow（ReceivedAt=08:00:02）→ 后到 unfollow（ReceivedAt=08:00:01，同秒更早接收）——unfollow 被挡
         var follow = Follow("openid-7b", same);
@@ -288,7 +288,7 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var occurred = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
+        var occurred = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
 
         var result = await user.Use<IFollowStateService>().RecordAsync(new ChannelEvent
         {
@@ -323,7 +323,7 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var t1 = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
+        var t1 = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
 
         await user.Use<IFollowStateService>().RecordAsync(Follow("openid-9", t1, channelId: "mp-1"), CancellationToken.None);
         await user.Use<IFollowStateService>().RecordAsync(Follow("openid-9", t1, channelId: "mp-2"), CancellationToken.None);
@@ -350,17 +350,17 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var day1 = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
-        var day1b = new DateTime(2026, 10, 20, 15, 30, 0, DateTimeKind.Unspecified);
-        var day2 = new DateTime(2026, 10, 21, 9, 0, 0, DateTimeKind.Unspecified);
+        var day1 = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
+        var day1b = new DateTime(2026, 10, 20, 15, 30, 0, DateTimeKind.Utc);
+        var day2 = new DateTime(2026, 10, 21, 9, 0, 0, DateTimeKind.Utc);
 
         var svc = user.Use<IFollowStateService>();
         await svc.RecordAsync(ScanFollow("d1-a", day1, "qr_s1"), CancellationToken.None);
         await svc.RecordAsync(ScanFollow("d1-b", day1b, "qr_s2"), CancellationToken.None);
         await svc.RecordAsync(Unfollow("d1-c", day2), CancellationToken.None);
 
-        var from = new DateTime(2026, 10, 20, 0, 0, 0, DateTimeKind.Unspecified);
-        var to = new DateTime(2026, 10, 22, 0, 0, 0, DateTimeKind.Unspecified);
+        var from = new DateTime(2026, 10, 20, 0, 0, 0, DateTimeKind.Utc);
+        var to = new DateTime(2026, 10, 22, 0, 0, 0, DateTimeKind.Utc);
 
         // 全量
         var stats = await svc.GetDailyStatsAsync("mp-1", from, to, null, CancellationToken.None);
@@ -388,7 +388,7 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var day = new DateTime(2026, 10, 22, 8, 0, 0, DateTimeKind.Unspecified);
+        var day = new DateTime(2026, 10, 22, 8, 0, 0, DateTimeKind.Utc);
         var svc = user.Use<IFollowStateService>();
 
         // 同一天 150 条关注（超过默认 limit=100——触发原截断缺陷）+ 10 条取关
@@ -414,7 +414,7 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var day = new DateTime(2026, 10, 22, 8, 0, 0, DateTimeKind.Unspecified);
+        var day = new DateTime(2026, 10, 22, 8, 0, 0, DateTimeKind.Utc);
         var svc = user.Use<IFollowStateService>();
 
         // 120 个用户各 1 条关注（事件行 120 > 默认 limit=100）
@@ -446,7 +446,7 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var day = new DateTime(2026, 10, 22, 8, 0, 0, DateTimeKind.Unspecified);
+        var day = new DateTime(2026, 10, 22, 8, 0, 0, DateTimeKind.Utc);
         var svc = user.Use<IFollowStateService>();
 
         // 同一 openid 在 130 个渠道关注（状态行 130 > 默认 limit=100）
@@ -465,8 +465,8 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var t1 = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
-        var t2 = new DateTime(2026, 10, 21, 9, 0, 0, DateTimeKind.Unspecified);
+        var t1 = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
+        var t2 = new DateTime(2026, 10, 21, 9, 0, 0, DateTimeKind.Utc);
 
         var svc = user.Use<IFollowStateService>();
         await svc.RecordAsync(Follow("openid-10", t1), CancellationToken.None);
@@ -497,7 +497,7 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var t1 = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
+        var t1 = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
 
         var svc = user.Use<IFollowStateService>();
         await svc.RecordAsync(Follow("openid-11", t1), CancellationToken.None);
@@ -514,14 +514,14 @@ public sealed class FollowStateServiceTests : TestHostBase
     {
         using var _ = this;
         var (_, user) = BindTestScope();
-        var old = new DateTime(2026, 10, 1, 8, 0, 0, DateTimeKind.Unspecified);
-        var fresh = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Unspecified);
+        var old = new DateTime(2026, 10, 1, 8, 0, 0, DateTimeKind.Utc);
+        var fresh = new DateTime(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
 
         var svc = user.Use<IFollowStateService>();
         await svc.RecordAsync(Follow("openid-12", old), CancellationToken.None);
         await svc.RecordAsync(Follow("openid-13", fresh), CancellationToken.None);
 
-        var before = new DateTime(2026, 10, 15, 0, 0, 0, DateTimeKind.Unspecified);
+        var before = new DateTime(2026, 10, 15, 0, 0, 0, DateTimeKind.Utc);
         var deleted = await svc.PurgeEventsAsync(before, 500, CancellationToken.None);
         Assert.Equal(1, deleted);
 

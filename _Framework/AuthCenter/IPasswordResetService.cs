@@ -32,7 +32,7 @@ public interface IPasswordResetService : IDomainService
 
     /// <summary>完成找回（SMS 通道统一方法——P1-NEW-1 修订）——校验短信验证码（<c>VerifyCodeAsync(phone, code, SmsScenes.Reset)</c>
     /// 单次消费）→ 设新密码（clientHash+salt，零明文）；校验失败抛 AuthenticationException
-    /// （SMS_CODE_MISMATCH / SMS_CODE_EXPIRED / SMS_VERIFY_ATTEMPT_LIMIT——SmsVerificationService 语义透传）。</summary>
+    /// （SMS_CODE_MISMATCH / SMS_CODE_EXPIRED / RATE_LIMITED——SmsVerificationService 语义透传）。</summary>
     Task CompleteResetSmsAsync(string identifier, string phone, string code, string newClientHash, string newSalt, CancellationToken ct = default);
 
     /// <summary>完成找回（扫码通道前置——已证明身份持有微信）——直接设新密码（clientHash+salt，零明文；OAuthTicket 链路证明归装配层编排）。</summary>

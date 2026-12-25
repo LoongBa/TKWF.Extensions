@@ -237,6 +237,40 @@ public class AuthenticationProductionPathTests
         Assert.Equal("SMS_CODE_NOT_FOUND", ex.ErrorCode);
     }
 
+    /// <summary>D-001 条件 1 安全回归：SmsVerificationService 频控抛 RateLimitedException（: DomainException）——
+    /// SmsAuthenticationProvider 须在 catch (DomainException) 之前原样传播 → SmsLoginService 门面抛出的仍是
+    /// RateLimitedException（429 + RATE_LIMITED + 真实剩余秒 + Scope），不得被归为 Provider FailReason 转 400。</summary>
+    [Fact]
+    public async Task Use_ISmsLoginService_RateLimited_PropagatesRateLimitedException()
+    {
+        using var fsql = CreateInMemoryFreeSql();
+        using var sp = CreateProvider(fsql, services =>
+        {
+            services.AddSingleton<TKWF.Ext.SmsCode.ISmsSender, CapturingSmsSender>();
+            // 校验频控收紧到 1 次/15min：第 1 次错码消耗额度（业务失败），第 2 次触发 SmsCode 校验频控
+            services.Configure<SmsCodeOptions>(o => o.VerifyAttemptsPerWindow = 1);
+        });
+        DomainUser<TestUserInfo>.BindScope(sp);
+        var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo("user-sms-rl", "频控") };
+
+        await user.Use<ISmsVerificationService>().SendCodeAsync(
+            new SendSmsCodeRequest("13800138000", SmsScenes.Login), CancellationToken.None);
+
+        var login = user.Use<ISmsLoginService>();
+
+        // 第 1 次错误码：非频控业务失败——仍转 DomainException（400 SMS_CODE_MISMATCH），不被本改动波及
+        var mismatch = await Assert.ThrowsAsync<DomainException>(
+            () => login.LoginAsync(new SmsLoginRequest("13800138000", "000000"), CancellationToken.None));
+        Assert.Equal("SMS_CODE_MISMATCH", mismatch.ErrorCode);
+
+        // 第 2 次：SmsCode 校验频控触发 → RateLimitedException 原样穿透 Provider / 门面
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(
+            () => login.LoginAsync(new SmsLoginRequest("13800138000", "000000"), CancellationToken.None));
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 900);   // 校验频控窗口 15min
+        Assert.Equal("sms:13800138000:login", ex.Scope);
+    }
+
     /// <summary>v0.19.0 Phase 2c（Oracle 条件 5）：scope 一致性集成测试——消费方自定义端点经 ISmsCodeService 发码
     /// （真实 SmsCode 引擎）→ AuthCenter 登录编排门面校验（同 DI scope resolver 的 merchant:{mid}）跨路径命中成功。</summary>
     [Fact]

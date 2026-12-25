@@ -60,6 +60,20 @@ partial class SmsCodeRecordEntityDataService(IDomainUser user, IEntityDAC<SmsCod
             e => e.Subject == subject && e.Scene == scene && !e.IsVerified && e.ExpireAt > DateTime.UtcNow,
             ct);
 
+    /// <summary>
+    /// 最早活跃未消费码的过期时刻（活跃码上限频控的真实剩余秒来源：ExpireAt - nowUtc）。
+    /// </summary>
+    /// <returns>最早活跃 ExpireAt；无活跃记录则 null。</returns>
+    public async Task<DateTime?> GetEarliestActiveExpireAtAsync(string subject, string scene, DateTime nowUtc, CancellationToken ct = default)
+    {
+        var rows = await EntitySelectAsync(
+            e => e.Subject == subject && e.Scene == scene && !e.IsVerified && e.ExpireAt > nowUtc,
+            0, 1,
+            q => q.OrderBy(e => e.ExpireAt),
+            ct);
+        return rows.Count > 0 ? rows[0].ExpireAt : null;
+    }
+
     /// <summary>标记验证码已消费（IsVerified=true，单次消费——校验成功路径）。</summary>
     /// <returns>标记成功 true；记录不存在/已消费 false。</returns>
     public async Task<bool> MarkVerifiedAsync(long id, CancellationToken ct = default)

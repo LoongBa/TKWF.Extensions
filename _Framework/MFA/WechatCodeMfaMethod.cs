@@ -12,6 +12,7 @@ using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.RateLimitChecks;
+using TKWF.Ext.Shared;
 
 namespace TKWF.Ext.MFA;
 
@@ -176,7 +177,7 @@ internal sealed class WechatCodeMfaMethod : DomainServiceBase, IMfaMethod
             // 归一为 UTC 再算剩余秒（Unspecified 视为 UTC——对齐框架 UtcKindNormalizer；生产 SQLite G7 handler /
             // PG / SQL Server / 测试宿主 DateTimeKind=Utc 读回语义一致）
             var expireAt = MfaUtcNormalizer.MinToUtc(activeChallenges.Select(c => c.ExpireAt));
-            var waitSeconds = MfaRetryAfter.ToSeconds(expireAt - now);
+            var waitSeconds = RetryAfterSeconds.From(expireAt - now);
             throw new RateLimitedException(waitSeconds, $"mfa:wechat_code:user:{userId}",
                 $"微信口令已发送——请 {waitSeconds} 秒后重试");
         }
@@ -187,7 +188,7 @@ internal sealed class WechatCodeMfaMethod : DomainServiceBase, IMfaMethod
         var maxPerHour = Math.Max(1, opt.WeChatCode.MaxPerHour);
         if (!_rateLimit.TryAcquire(limiterKey, maxPerHour, hourWindow, out _))
         {
-            var retryAfterSeconds = MfaRetryAfter.ToSeconds(_rateLimit.GetRetryAfter(limiterKey, hourWindow));
+            var retryAfterSeconds = RetryAfterSeconds.From(_rateLimit.GetRetryAfter(limiterKey, hourWindow));
             throw new RateLimitedException(retryAfterSeconds, limiterKey,
                 $"微信口令发送过于频繁——请 {retryAfterSeconds} 秒后重试");
         }

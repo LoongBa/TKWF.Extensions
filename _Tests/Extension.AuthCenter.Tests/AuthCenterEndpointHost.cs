@@ -236,7 +236,7 @@ internal static class AuthCenterEndpointHost
     /// <summary>
     /// 票据 SPA 兑现门面 Fake（V0.10.0——POST /login/ticket）：Invoked/LastTicket/LastChannelId 捕获 +
     /// 可配置 Result（成功 TokenResponse）/ GuardExceptionMessage（守卫异常——503 TICKET_SERVICE_NOT_CONFIGURED）/
-    /// RateLimitedMessage（频控异常——429 TICKET_RATE_LIMITED）/ Throw（业务失败——400）。
+    /// RateLimitedScope（频控异常——429 RATE_LIMITED + Retry-After，字段作 Scope）/ Throw（业务失败——400）。
     /// </summary>
     internal sealed class FakeExternalTicketLoginService : IExternalTicketLoginService
     {
@@ -247,7 +247,7 @@ internal static class AuthCenterEndpointHost
         public TokenResponse Result { get; set; } = new("at-t", "rt-t", "Bearer", 7200);
 
         public string? GuardExceptionMessage { get; set; }
-        public string? RateLimitedMessage { get; set; }
+        public string? RateLimitedScope { get; set; }
 
         /// <summary>业务失败模拟（B3b——DomainException 400，替代 LoginResult(false)）。</summary>
         public DomainException? Throw { get; set; }
@@ -260,8 +260,8 @@ internal static class AuthCenterEndpointHost
             if (Throw is not null) throw Throw;
             if (GuardExceptionMessage is not null)
                 throw new ServiceNotConfiguredException("ticket-service", GuardExceptionMessage) { ErrorCode = "TICKET_SERVICE_NOT_CONFIGURED" };
-            if (RateLimitedMessage is not null)
-                throw new RateLimitedException(0, "ext:ticket:test") { ErrorCode = RateLimitedMessage };
+            if (RateLimitedScope is not null)
+                throw new RateLimitedException(5, RateLimitedScope);
             // 缺 ticket 校验模拟（保留原 handler 400 INVALID_ARGUMENT 黑盒语义）
             if (string.IsNullOrWhiteSpace(request.Ticket))
                 throw new DomainException("INVALID_ARGUMENT") { ErrorCode = "INVALID_ARGUMENT" };
@@ -272,7 +272,7 @@ internal static class AuthCenterEndpointHost
     /// <summary>
     /// 业务兑票门面 Fake（V0.14.0——POST /login/ticket/redeem）：Invoked/LastTicket 捕获 +
     /// 可配置 Result（成功 <see cref="FederatedTicketPayload"/>）/ GuardExceptionMessage（守卫异常——503
-    /// TICKET_SERVICE_NOT_CONFIGURED）/ RateLimitedMessage（频控异常——429 TICKET_RATE_LIMITED）/
+    /// TICKET_SERVICE_NOT_CONFIGURED）/ RateLimitedScope（频控异常——429 RATE_LIMITED + Retry-After，字段作 Scope）/
     /// Throw（业务失败——400 含 ACCOUNT_FROZEN/ACCOUNT_DISABLED/TICKET_INVALID）。
     /// </summary>
     internal sealed class FakeExternalTicketRedeemService : IExternalTicketRedeemService
@@ -294,7 +294,7 @@ internal static class AuthCenterEndpointHost
             Jti: "jti-test");
 
         public string? GuardExceptionMessage { get; set; }
-        public string? RateLimitedMessage { get; set; }
+        public string? RateLimitedScope { get; set; }
 
         /// <summary>业务失败模拟（B3b——DomainException 400，ErrorCode 按场景：ACCOUNT_FROZEN/ACCOUNT_DISABLED/TICKET_INVALID）。</summary>
         public DomainException? Throw { get; set; }
@@ -306,8 +306,8 @@ internal static class AuthCenterEndpointHost
             if (Throw is not null) throw Throw;
             if (GuardExceptionMessage is not null)
                 throw new ServiceNotConfiguredException("ticket-service", GuardExceptionMessage) { ErrorCode = "TICKET_SERVICE_NOT_CONFIGURED" };
-            if (RateLimitedMessage is not null)
-                throw new RateLimitedException(0, "ext:ticket-redeem:test") { ErrorCode = RateLimitedMessage };
+            if (RateLimitedScope is not null)
+                throw new RateLimitedException(7, RateLimitedScope);
             // 缺 ticket 校验模拟（V0.14.0 生产显式校验语义——与生产同码 TICKET_INVALID，不复制既有
             // FakeExternalTicketLoginService 的 INVALID_ARGUMENT 分裂）
             if (string.IsNullOrWhiteSpace(request.Ticket))

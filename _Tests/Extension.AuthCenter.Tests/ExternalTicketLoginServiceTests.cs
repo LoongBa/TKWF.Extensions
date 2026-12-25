@@ -120,7 +120,7 @@ public class ExternalTicketLoginServiceTests
         Assert.False(orchestrator.Invoked);
     }
 
-    /// <summary>(c) 频控触发（P2-4）：TryAcquire false → TICKET_RATE_LIMITED 异常（429）；orchestrator/验票均不执行。</summary>
+    /// <summary>(c) 频控触发（P2-4）：TryAcquire false → RATE_LIMITED 异常（429 + 真实 RetryAfterSeconds）；orchestrator/验票均不执行。</summary>
     [Fact]
     public async Task Login_RateLimited_Throws_TicketSvcNotTouched()
     {
@@ -130,7 +130,9 @@ public class ExternalTicketLoginServiceTests
         var ex = await Assert.ThrowsAsync<RateLimitedException>(() =>
             service.LoginAsync(Request(Ticket), ct: TestContext.Current.CancellationToken));
 
-        Assert.Equal("TICKET_RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 60);   // 窗口 1min
+        Assert.Equal("ext:ticket:10.0.0.3", ex.Scope);
         Assert.Null(ticketSvc.LastTicket);     // 频控前置——票服务未被触碰
         Assert.False(orchestrator.Invoked);
     }

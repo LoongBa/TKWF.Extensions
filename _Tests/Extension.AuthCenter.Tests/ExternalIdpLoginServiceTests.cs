@@ -92,7 +92,9 @@ public class ExternalIdpLoginServiceTests
         // 第 3 次同 IP → 前置点检查 429（在认证之前；认证器不得被调用；ErrorCode 明确）
         var limited = await Assert.ThrowsAsync<RateLimitedException>(() =>
             service.LoginAsync(ChannelType, Params(), ct: TestContext.Current.CancellationToken));
-        Assert.Equal("EXTERNAL_IDP_RATE_LIMITED", limited.ErrorCode);
+        Assert.Equal("RATE_LIMITED", limited.ErrorCode);
+        Assert.InRange(limited.RetryAfterSeconds, 1, 60);
+        Assert.Equal("ext:login:203.0.113.7", limited.Scope);
         Assert.Equal(2, auth.Calls);
 
         // 换 IP 不受同桶影响

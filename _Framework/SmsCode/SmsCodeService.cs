@@ -11,6 +11,7 @@ using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.RateLimitChecks;
 using TKWF.Ext.Captcha;
+using TKWF.Ext.Shared;
 
 namespace TKWF.Ext.SmsCode;
 
@@ -93,34 +94,44 @@ internal sealed class SmsCodeService : DomainServiceBase, ISmsCodeService
         if (latest is not null
             && now.Subtract(latest.CreateTime).TotalSeconds < options.SmsResendIntervalSeconds)
         {
-            var retryAfter = options.SmsResendIntervalSeconds - (int)now.Subtract(latest.CreateTime).TotalSeconds;
+            var retryAfter = RetryAfterSeconds.From(
+                TimeSpan.FromSeconds(options.SmsResendIntervalSeconds) - now.Subtract(latest.CreateTime));
             return new SmsCodeSendResult(false, SmsCodeSendFailure.RateLimited, retryAfter);
         }
 
         if (await DataService.CountSentAsync(subject, scene, now.AddHours(-1), ct) >= options.SmsHourlyLimitPerSubject)
         {
             var oldest = await DataService.GetOldestInWindowAsync(subject, scene, now.AddHours(-1), ct);
-            var retryAfter = oldest is null ? 3600 : 3600 - (int)now.Subtract(oldest.Value).TotalSeconds;
+            // oldest is null 兜底：COUNT 已达上限却取不到窗口内最早记录 = 不可达/并发竞态（记录刚被统计即删）——
+            // 退回整窗上限 3600s（保守最大值，fail-closed 不返回 0 误导客户端立即重试）
+            var retryAfter = oldest is null ? 3600 : RetryAfterSeconds.From(TimeSpan.FromHours(1) - now.Subtract(oldest.Value));
             return new SmsCodeSendResult(false, SmsCodeSendFailure.RateLimited, retryAfter);
         }
 
         if (await DataService.CountSentAsync(subject, scene, now.AddDays(-1), ct) >= options.SmsDailyLimitPerSubject)
         {
             var oldest = await DataService.GetOldestInWindowAsync(subject, scene, now.AddDays(-1), ct);
-            var retryAfter = oldest is null ? 86400 : 86400 - (int)now.Subtract(oldest.Value).TotalSeconds;
+            // oldest is null 兜底：同小时桶——COUNT 上限已达但最早记录取不到（不可达/并发竞态），退回整窗上限 86400s
+            var retryAfter = oldest is null ? 86400 : RetryAfterSeconds.From(TimeSpan.FromDays(1) - now.Subtract(oldest.Value));
             return new SmsCodeSendResult(false, SmsCodeSendFailure.RateLimited, retryAfter);
         }
 
-        // (1.5) 活跃未消费码上限（防轰炸发送）——超过即频控拒绝
+        // (1.5) 活跃未消费码上限（防轰炸发送）——超过即频控拒绝（真实剩余秒 = 最早活跃码 ExpireAt - now，下限 1）
         if (await DataService.CountActiveAsync(subject, scene, ct) >= options.MaxActiveCodesPerSubject)
-            return new SmsCodeSendResult(false, SmsCodeSendFailure.RateLimited, options.SmsResendIntervalSeconds);
+        {
+            var earliest = await DataService.GetEarliestActiveExpireAtAsync(subject, scene, now, ct);
+            var retryAfter = earliest.HasValue ? RetryAfterSeconds.From(earliest.Value - now) : 1;
+            return new SmsCodeSendResult(false, SmsCodeSendFailure.RateLimited, retryAfter);
+        }
 
-        // (2) IP 维度频控——send + verify 共享单桶（smscode:ip:{scope}:{ip}，fail-closed unknown 桶）
+        // (2) IP 维度频控——send + verify 共享单桶（smscode:ip:{scope}:{ip}，fail-closed unknown 桶；真实剩余秒）
         var ipAddress = _httpContextAccessor?.HttpContext?.Connection?.RemoteIpAddress?.ToString();
         var ipKey = string.IsNullOrWhiteSpace(ipAddress) ? "unknown" : ipAddress;
+        var ipBucketKey = $"smscode:ip:{scope}:{ipKey}";
         if (_rateLimit is not null
-            && !_rateLimit.TryAcquire($"smscode:ip:{scope}:{ipKey}", options.SmsHourlyLimitPerIp, TimeSpan.FromHours(1), out _))
-            return new SmsCodeSendResult(false, SmsCodeSendFailure.RateLimited, options.SmsResendIntervalSeconds);
+            && !_rateLimit.TryAcquire(ipBucketKey, options.SmsHourlyLimitPerIp, TimeSpan.FromHours(1), out _))
+            return new SmsCodeSendResult(false, SmsCodeSendFailure.RateLimited,
+                RetryAfterSeconds.From(_rateLimit.GetRetryAfter(ipBucketKey, TimeSpan.FromHours(1))));
 
         // (3) 生成验证码——加密安全随机（引擎原语）
         var code = VerificationCodeEngine.GenerateCode(options.CodeLength);
@@ -197,15 +208,19 @@ internal sealed class SmsCodeService : DomainServiceBase, ISmsCodeService
         //     与 SendCodeAsync 同一配额（SmsHourlyLimitPerIp），单向打通即双向封口）
         var ipAddress = _httpContextAccessor?.HttpContext?.Connection?.RemoteIpAddress?.ToString();
         var ipKey = string.IsNullOrWhiteSpace(ipAddress) ? "unknown" : ipAddress;
+        var ipBucketKey = $"smscode:ip:{scope}:{ipKey}";
         if (_rateLimit is not null
-            && !_rateLimit.TryAcquire($"smscode:ip:{scope}:{ipKey}", options.SmsHourlyLimitPerIp, TimeSpan.FromHours(1), out _))
-            return new SmsCodeVerifyResult(false, SmsCodeFailure.RateLimited);
+            && !_rateLimit.TryAcquire(ipBucketKey, options.SmsHourlyLimitPerIp, TimeSpan.FromHours(1), out _))
+            return new SmsCodeVerifyResult(false, SmsCodeFailure.RateLimited,
+                RetryAfterSeconds.From(_rateLimit.GetRetryAfter(ipBucketKey, TimeSpan.FromHours(1))));
 
         // (2) 校验频控——verify 调用计数（15min 窗，IRateLimitCheck 点检查——修正 AuthCenter 缺陷落点：
-        //     计数调用而非活跃记录，防"成功消费后换新码无限试"）
+        //     计数调用而非活跃记录，防"成功消费后换新码无限试"；真实剩余秒经 GetRetryAfter 计算）
+        var verifyKey = $"smscode:verify:{scope}:{scene}:{subject}";
         if (_rateLimit is not null
-            && !_rateLimit.TryAcquire($"smscode:verify:{scope}:{scene}:{subject}", options.VerifyAttemptsPerWindow, TimeSpan.FromMinutes(15), out _))
-            return new SmsCodeVerifyResult(false, SmsCodeFailure.RateLimited);
+            && !_rateLimit.TryAcquire(verifyKey, options.VerifyAttemptsPerWindow, TimeSpan.FromMinutes(15), out _))
+            return new SmsCodeVerifyResult(false, SmsCodeFailure.RateLimited,
+                RetryAfterSeconds.From(_rateLimit.GetRetryAfter(verifyKey, TimeSpan.FromMinutes(15))));
 
         // (2) 取最新未消费记录（不过滤过期——区分 NotFound/Expired 语义）
         var record = await DataService.GetLatestUnverifiedAsync(subject, scene, ct);

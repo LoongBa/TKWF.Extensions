@@ -25,7 +25,7 @@ public class LoginProtectionOptions
 
     /// <summary>OAuth/外部 IdP 每分钟每 IP 尝试上限（默认 10）。V0.21.0 起激活为
     /// <c>POST /login/external/{channelType}</c> 领域前置点检查阈值（<c>TKW.Framework.Utility.RateLimitChecks.IRateLimitCheck</c> key
-    /// <c>ext:login:{ip}</c>，1 分钟窗口，fail-closed 429 <c>EXTERNAL_IDP_RATE_LIMITED</c>）；
+    /// <c>ext:login:{ip}</c>，1 分钟窗口，fail-closed 429 <c>RATE_LIMITED</c> + 真实 RetryAfterSeconds）；
     /// 仍保留 AuthLoginAttempt 侧审计计数（后置观察）。</summary>
     public int OAuthPerMinutePerIp { get; set; } = 10;
 

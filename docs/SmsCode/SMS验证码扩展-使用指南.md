@@ -81,7 +81,7 @@ var result = await svc.VerifyCodeAsync(SmsScenes.Login, mobile, code, ct);
 | | `UnknownScene` | 400 `invalid_scene` |
 | | `ScopeMissing` | 400 `invalid_merchant` |
 | `SmsCodeVerifyResult` | `NotFound`/`Mismatch`/`Expired` | 400 `invalid_code`/`code_expired` |
-| | `RateLimited` | 429 `rate_limited` |
+| | `RateLimited`（带 RetryAfterSeconds 真实剩余秒） | 429 `rate_limited` |
 | | `UnknownScene`/`ScopeMissing` | 400 `invalid_scene`/`invalid_merchant` |
 
 > ⚠️ **错误码 delta（DMP 前端）**：`sms_rate_limited` → **`rate_limited`**；send-code 频控 **400 → 429**（既有通道同表）。

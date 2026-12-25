@@ -10,6 +10,7 @@ using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.RateLimitChecks;
+using TKWF.Ext.Shared;
 
 namespace TKWF.Ext.Captcha;
 
@@ -66,8 +67,10 @@ internal sealed class CaptchaService : DomainServiceBase, ICaptchaService
         // （fail-closed，AuthCenter AC-02 同款；IRateLimitCheck TryAdd fallback MemoryRateLimitCheck "始终在"）
         var ip = GetClientIp();
         var ipKey = string.IsNullOrWhiteSpace(ip) ? "unknown" : ip;
-        if (!_rateLimit.TryAcquire($"captcha:issue:{ipKey}", options.IssuePerMinutePerIp, TimeSpan.FromMinutes(1), out _))
-            throw new RateLimitedException(0, $"captcha:issue:{ipKey}") { ErrorCode = "CAPTCHA_RATE_LIMITED" };
+        var issueKey = $"captcha:issue:{ipKey}";
+        if (!_rateLimit.TryAcquire(issueKey, options.IssuePerMinutePerIp, TimeSpan.FromMinutes(1), out _))
+            throw new RateLimitedException(
+                RetryAfterSeconds.From(_rateLimit.GetRetryAfter(issueKey, TimeSpan.FromMinutes(1))), issueKey);
 
         var provider = SelectProvider(options.EnabledProviderType);
         return await provider.IssueAsync(scene, ct);

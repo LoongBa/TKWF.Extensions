@@ -26,42 +26,43 @@ public abstract class TestHostBase : IDisposable
     protected virtual void ConfigureHost(IServiceCollection services) { }
 
     /// <summary>
-    /// 绑定域作用域（生产路径等价）：真实 DI + FreeSql 基础设施 + 真实 <see cref="DomainUser{TUserInfo}"/> BindScope。
-    /// 返回 <c>(ServiceProvider, DomainUser&lt;TestUserInfo&gt;)</c>——经 <c>User.Use&lt;接口&gt;()</c> AOP 路径解析门面。
-    /// <para>⚠️ 已知限制（D-007）：本方法用 raw <c>FreeSqlBuilder</c> + Singleton 注册，绕过框架
-    /// <c>RegisterFreeSqlCore</c>——SQLite TypeHandlers（DateTime UTC 处理器）与 NRT 列可空性挂载均不生效，
-    /// **不得用于断言 SQLite DateTime Kind/墙钟或 NRT 列可空性行为**（v0.4.0 BlobStoring「测试绿、生产红」根因）。
-    /// 需此类断言的测试应走 <c>UseFreeSqlEntityDAC</c> + <c>EntityDACRegistration.ApplyRegistrars</c>
-    /// 生产装配路径（先例：BlobStoring v0.5.0 测试宿主与框架 FreeSqlDacContractTests）。</para>
+    /// 绑定域作用域（生产路径等价）：真实 DI + 框架生产 FreeSql 注册路径（<c>UseFreeSqlEntityDAC</c> +
+    /// <c>EntityDACRegistration.ApplyRegistrars</c> → <c>RegisterFreeSqlCore</c>）+
+    /// 真实 <see cref="DomainUser{TUserInfo}"/> BindScope。返回 <c>(ServiceProvider, DomainUser&lt;TestUserInfo&gt;)</c>
+    /// ——经 <c>User.Use&lt;接口&gt;()</c> AOP 路径解析门面。
+    /// <para>生产路径等价性：<c>RegisterFreeSqlCore</c> 自动触发 <c>SqliteTypeHandlerRegistrar.EnsureRegistered()</c>
+    /// （SQLite DateTime UTC ISO8601 往返处理器）与 <c>NrtNullabilityConfigurer.Attach</c>（NRT 列可空性挂载），
+    /// 并经唯一 provider 的 <c>IFreeSqlCache.GetOrAdd</c> 取框架规范化后的 <see cref="IFreeSql"/>
+    /// （<c>Data Source=:memory:</c> → 临时文件库 <c>%TEMP%\tkwf_mem_&lt;guid&gt;.db</c>，进程退出清理）——
+    /// SQLite DateTime Kind/墙钟与 NRT 列可空性行为可直接断言（对齐生产 / BlobStoring v0.5.0 先例）。</para>
+    /// <para>单 provider 铁律：每次调用**唯一** <c>BuildServiceProvider()</c>（<c>ApplyRegistrars</c> →
+    /// <see cref="ConfigureHost"/> → <c>configure</c> → 构建 → 取 fsql → <see cref="SyncStructure"/> → BindScope）。
+    /// 每个 provider 持独立 <c>IFreeSqlCache</c> 且连接串规范化每次生成新 GUID 临时文件库——二次构建 = 另一物理库（建表丢失）。</para>
+    /// <para><c>IsDevelopment = true</c> 为显式行为契约（等价原 <c>UseAutoSyncStructure(true)</c>：
+    /// <c>RegisterFreeSqlCore</c> 按该开关挂 auto-sync 与 <c>ITableStructureSynchronizer</c>；默认 false 将致未覆写
+    /// <see cref="SyncStructure"/> 的宿主报 no such table）。<c>UnitOfWorkManager</c> / <c>DomainScopeConcurrencyGuard</c>
+    /// 由 <c>RegisterFreeSqlCore</c> 覆盖，不再手工注册。</para>
     /// </summary>
     protected (ServiceProvider Provider, DomainUser<TestUserInfo> User) BindTestScope(
         Action<IServiceCollection>? configure = null)
     {
+        const string connStr = "Data Source=:memory:";
+        var cfg = new DomainOptions { IsDevelopment = true };
+        cfg.UseFreeSqlEntityDAC(DataType.Sqlite, connStr);
+
         var services = new ServiceCollection();
         services.AddLogging();
-        var fsql = CreateInMemoryFreeSql();
-        SyncStructure(fsql);
-        services.AddSingleton<IFreeSql>(fsql);
-        services.AddSingleton<UnitOfWorkManager>();
-        services.AddSingleton<DomainScopeConcurrencyGuard>();
+        EntityDACRegistration.ApplyRegistrars(services, cfg.EntityDACType!, cfg);
         ConfigureHost(services);
         configure?.Invoke(services);
 
         var provider = services.BuildServiceProvider();
+        var fsql = provider.GetRequiredService<IFreeSqlCache>().GetOrAdd(connStr);
+        SyncStructure(fsql);
         DomainUser<TestUserInfo>.BindScope(provider);
         var user = new DomainUser<TestUserInfo> { UserInfo = CreateUser() };
         _provider = provider;
         return (provider, user);
-    }
-
-    /// <summary>SQLite 内存库（每次调用新连接 = 独立内存库）。</summary>
-    protected static IFreeSql CreateInMemoryFreeSql()
-    {
-        var fsql = new FreeSqlBuilder()
-            .UseConnectionString(DataType.Sqlite, "Data Source=:memory:")
-            .UseAutoSyncStructure(true)
-            .Build();
-        return fsql;
     }
 
     /// <summary>模板方法：UnBindScope + OnDispose + Provider 释放（子类跨测试生命周期清理在 <see cref="OnDispose"/>）。</summary>

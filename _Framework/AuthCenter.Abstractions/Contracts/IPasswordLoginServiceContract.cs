@@ -13,7 +13,7 @@ namespace TKWF.Ext.AuthCenter;
 public interface IPasswordLoginServiceContract : IDomainService
 {
     /// <summary>密码登录（凭据校验 → 查账号 → 签发令牌）——返回 TokenResponse；
-    /// 前置频控命中抛 RateLimitedException（PASSWORD_RATE_LIMITED）。</summary>
+    /// 前置频控命中抛 RateLimitedException（RATE_LIMITED + 真实 RetryAfterSeconds）。</summary>
     [AllowAnonymousFlag]
     Task<TokenResponse> LoginAsync(PasswordLoginRequest request, CancellationToken ct = default);
 }

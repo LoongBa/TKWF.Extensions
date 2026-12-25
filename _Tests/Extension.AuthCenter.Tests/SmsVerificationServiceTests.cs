@@ -90,7 +90,23 @@ public class SmsVerificationServiceTests
             service.SendCodeAsync(new SendSmsCodeRequest("13800138000", SmsScenes.Login),
                 TestContext.Current.CancellationToken));
 
-        Assert.Equal("SMS_RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal(42, ex.RetryAfterSeconds);
+        Assert.Equal("sms:13800138000:login", ex.Scope);
+    }
+
+    [Fact]
+    public async Task SendCode_RateLimited_MissingRetryAfter_NormalizesTo1()
+    {
+        var (service, engine) = CreateService();
+        engine.SendResult = new SmsCodeSendResult(false, SmsCodeSendFailure.RateLimited, null);
+
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(() =>
+            service.SendCodeAsync(new SendSmsCodeRequest("13800138000", SmsScenes.Login),
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal(1, ex.RetryAfterSeconds);
     }
 
     [Fact]
@@ -142,13 +158,29 @@ public class SmsVerificationServiceTests
     public async Task VerifyCode_RateLimited_MapsTo429()
     {
         var (service, engine) = CreateService();
+        engine.VerifyResult = new SmsCodeVerifyResult(false, SmsCodeFailure.RateLimited, 15);
+
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(() =>
+            service.VerifyCodeAsync(new SmsVerifyRequest("13800138000", "000000", SmsScenes.Login),
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal(15, ex.RetryAfterSeconds);
+        Assert.Equal("sms:13800138000:login", ex.Scope);
+    }
+
+    [Fact]
+    public async Task VerifyCode_RateLimited_MissingRetryAfter_NormalizesTo1()
+    {
+        var (service, engine) = CreateService();
         engine.VerifyResult = new SmsCodeVerifyResult(false, SmsCodeFailure.RateLimited);
 
         var ex = await Assert.ThrowsAsync<RateLimitedException>(() =>
             service.VerifyCodeAsync(new SmsVerifyRequest("13800138000", "000000", SmsScenes.Login),
                 TestContext.Current.CancellationToken));
 
-        Assert.Equal("SMS_VERIFY_ATTEMPT_LIMIT", ex.ErrorCode);
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal(1, ex.RetryAfterSeconds);
     }
 
     [Fact]

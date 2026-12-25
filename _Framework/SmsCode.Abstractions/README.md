@@ -27,7 +27,7 @@
 | `ISmsCodeScopeResolver` | SPI | 租户维度作用域（DMP：`merchant:{MerchantUId}`；空串=无租户；null=缺失 fail-closed） |
 | `ISmsCodeService` | 服务门面 | `IDomainService`；`SendCodeAsync(scene, subject, deliveryTarget, captchaToken, ct)` / `VerifyCodeAsync(scene, subject, code, ct)`——经 `User.Use<ISmsCodeService>()` 调用（AOP 帧内） |
 | `SmsCodeSendResult` / `SmsCodeSendFailure` | 类型化结果 | `Sent` / `Failure`（`None`/`CaptchaFailed`/`RateLimited`/`SenderUnavailable`/`UnknownScene`/`ScopeMissing`）/ `RetryAfterSeconds` |
-| `SmsCodeVerifyResult` / `SmsCodeFailure` | 类型化结果 | `Verified` / `Failure`（`None`/`NotFound`/`Expired`/`Mismatch`/`RateLimited`/`UnknownScene`/`ScopeMissing`） |
+| `SmsCodeVerifyResult` / `SmsCodeFailure` | 类型化结果 | `Verified` / `Failure`（`None`/`NotFound`/`Expired`/`Mismatch`/`RateLimited`/`UnknownScene`/`ScopeMissing`）/ `RetryAfterSeconds`（频控命中时真实剩余等待秒，≥1；非频控为 null） |
 
 > **错误契约分层**：引擎层返回类型化结果；HTTP 错误码映射归消费方门面/端点层（AuthCenter 映射表见 `docs/AuthCenter/v0.19.0-Phase2c-SMS双引擎收敛-方向评估与方案.md` §六.1）。
 

@@ -20,7 +20,7 @@ namespace TKWF.Ext.AuthCenter;
 /// <para><b>频控强制（P0-2 独立桶）</b>：<see cref="IRateLimitCheck.TryAcquire"/> 点检查（key <c>ext:ticket-redeem:{ip}</c>——
 /// 与登录桶 <c>ext:ticket:{ip}</c> 不互挤；阈值归领域 <see cref="LoginProtectionOptions.TicketRedeemServicePerMinutePerIp"/>
 /// 默认 60——消费方为服务间调用 IP 集中，配额语义「每后端实例」非「每用户」，防重试风暴 + DoS 纵深）。
-/// 命中抛 <see cref="TKW.Framework.Domain.Exceptions.RateLimitedException"/>（429 <c>TICKET_RATE_LIMITED</c>）。</para>
+/// 命中抛 <see cref="TKW.Framework.Domain.Exceptions.RateLimitedException"/>（429 <c>RATE_LIMITED</c> + 真实 RetryAfterSeconds）。</para>
 /// <para><b>fail-hard</b>：<c>ISealedTicketService</c>/L2 检查依赖未装配 → 守卫异常 →
 /// <see cref="TKW.Framework.Domain.Exceptions.ServiceNotConfiguredException"/>（503 <c>TICKET_SERVICE_NOT_CONFIGURED</c>）。</para>
 /// <para>注册：<c>AddConstructibleService&lt;IExternalTicketRedeemService, ExternalTicketRedeemService&gt;</c>。

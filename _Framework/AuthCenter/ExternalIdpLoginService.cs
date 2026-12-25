@@ -10,6 +10,7 @@ using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.RateLimitChecks;
+using TKWF.Ext.Shared;
 
 namespace TKWF.Ext.AuthCenter;
 
@@ -69,8 +70,10 @@ public sealed class ExternalIdpLoginService : DomainServiceBase, IExternalIdpLog
         var ipAddress = _httpContextAccessor?.HttpContext?.Connection?.RemoteIpAddress?.ToString();
         var ipKey = string.IsNullOrWhiteSpace(ipAddress) ? "unknown" : ipAddress;
         var limit = _options.Value.LoginProtection.OAuthPerMinutePerIp;
-        if (!_rateLimit.TryAcquire($"ext:login:{ipKey}", limit, TimeSpan.FromMinutes(1), out _))
-            throw new RateLimitedException(0, $"ext:login:{ipKey}") { ErrorCode = "EXTERNAL_IDP_RATE_LIMITED" };
+        var externalLoginKey = $"ext:login:{ipKey}";
+        if (!_rateLimit.TryAcquire(externalLoginKey, limit, TimeSpan.FromMinutes(1), out _))
+            throw new RateLimitedException(
+                RetryAfterSeconds.From(_rateLimit.GetRetryAfter(externalLoginKey, TimeSpan.FromMinutes(1))), externalLoginKey);
 
         try
         {

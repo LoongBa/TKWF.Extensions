@@ -47,6 +47,11 @@
     <PackageReference Include="FreeSql" />
   </ItemGroup>
 
+  <!-- 频控剩余秒换算共享源码（单一事实源 _Framework/_Shared/RetryAfterSeconds.cs） -->
+  <ItemGroup>
+    <Compile Include="..\_Shared\RetryAfterSeconds.cs" Link="RetryAfterSeconds.cs" />
+  </ItemGroup>
+
   <!-- SG1 化：SG1 生成文件排除物理编译（避免重复 Decorator 冲突） -->
   <PropertyGroup>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>

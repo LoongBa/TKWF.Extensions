@@ -45,6 +45,24 @@ public sealed class AuthCenterWebExtensionTests
         return code.GetString()!;
     }
 
+    /// <summary>D-001 频控 429 信封断言：HTTP 429 + <c>Retry-After</c> 精确等于 <paramref name="expectedRetryAfterSeconds"/> +
+    /// ProblemDetails <c>errorCode=RATE_LIMITED</c> / <c>translationKey=Exception_RateLimited</c> / <c>messageArgs=["{expected}"]</c>
+    /// （框架 RateLimitedException 的 MessageArgs = RetryAfterSeconds，经中间件 ToWireArgs 字符串化）。</summary>
+    private static async Task AssertRateLimitedAsync(HttpResponseMessage resp, int expectedRetryAfterSeconds)
+    {
+        Assert.Equal(HttpStatusCode.TooManyRequests, resp.StatusCode);
+        Assert.True(resp.Headers.TryGetValues("Retry-After", out var retryAfterValues), "429 响应缺 Retry-After 头");
+        Assert.Equal(expectedRetryAfterSeconds.ToString(), retryAfterValues.Single());
+
+        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+        var root = doc.RootElement;
+        Assert.Equal("RATE_LIMITED", root.GetProperty("errorCode").GetString());
+        Assert.Equal("Exception_RateLimited", root.GetProperty("translationKey").GetString());
+        var messageArgs = root.GetProperty("messageArgs");
+        Assert.Equal(JsonValueKind.Array, messageArgs.ValueKind);
+        Assert.Equal(expectedRetryAfterSeconds.ToString(), messageArgs[0].GetString());
+    }
+
     // ═══════════════════ 端点冒烟（共享宿主） ═══════════════════
 
     [Fact]
@@ -87,6 +105,24 @@ public sealed class AuthCenterWebExtensionTests
 
             Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
             Assert.Equal("SMS_CODE_MISMATCH", await ReadErrorCodeAsync(resp.Content));
+        }
+        finally
+        {
+            AuthCenterEndpointHost.SmsLogin.Throw = null;
+        }
+    }
+
+    [Fact]
+    public async Task SmsLogin_RateLimited_429()
+    {
+        // D-001 条件 1 Web 冒烟：频控异常（RateLimitedException）经 SmsLoginService 直达中间件 → 429 + Retry-After + RATE_LIMITED 信封
+        AuthCenterEndpointHost.SmsLogin.Throw = new RateLimitedException(30, "sms:13800138000:login");
+        try
+        {
+            var client = AuthCenterEndpointHost.Server.CreateClient();
+            var resp = await client.PostAsJsonAsync($"{DefaultPrefix}/login/sms", new SmsLoginRequest("13800138000", "000000"), cancellationToken: TestContext.Current.CancellationToken);
+
+            await AssertRateLimitedAsync(resp, expectedRetryAfterSeconds: 30);
         }
         finally
         {
@@ -412,7 +448,7 @@ public sealed class AuthCenterWebExtensionTests
     {
         // 匿名游客帧 + 独立路由：body = {ticket, channel_id?} → 门面成功 → TokenResponse（官方形态）
         AuthCenterEndpointHost.TicketLogin.GuardExceptionMessage = null;
-        AuthCenterEndpointHost.TicketLogin.RateLimitedMessage = null;
+        AuthCenterEndpointHost.TicketLogin.RateLimitedScope = null;
         var client = AuthCenterEndpointHost.Server.CreateClient();
 
         var resp = await client.PostAsJsonAsync($"{DefaultPrefix}/login/ticket",
@@ -432,7 +468,7 @@ public sealed class AuthCenterWebExtensionTests
     public async Task TicketLogin_SnakeCaseChannelId_BindsChannelId()
     {
         AuthCenterEndpointHost.TicketLogin.GuardExceptionMessage = null;
-        AuthCenterEndpointHost.TicketLogin.RateLimitedMessage = null;
+        AuthCenterEndpointHost.TicketLogin.RateLimitedScope = null;
         var client = AuthCenterEndpointHost.Server.CreateClient();
 
         using var content = new StringContent(
@@ -479,20 +515,19 @@ public sealed class AuthCenterWebExtensionTests
     [Fact]
     public async Task TicketLogin_RateLimited_429()
     {
-        // 频控（P2-4→B3b）：RateLimitedException TICKET_RATE_LIMITED → 429 + ProblemDetails.errorCode
-        AuthCenterEndpointHost.TicketLogin.RateLimitedMessage = "TICKET_RATE_LIMITED";
+        // 频控（P2-4→B3b）：RateLimitedException 默认 RATE_LIMITED → 429 + ProblemDetails.errorCode + Retry-After 头
+        AuthCenterEndpointHost.TicketLogin.RateLimitedScope = "ext:ticket:test";
         try
         {
             var client = AuthCenterEndpointHost.Server.CreateClient();
             var resp = await client.PostAsJsonAsync($"{DefaultPrefix}/login/ticket",
                 new ExternalTicketLoginRequest("ticket-32B-base64url-abcdefghijklmnop", null), cancellationToken: TestContext.Current.CancellationToken);
 
-            Assert.Equal(HttpStatusCode.TooManyRequests, resp.StatusCode);
-            Assert.Equal("TICKET_RATE_LIMITED", await ReadErrorCodeAsync(resp.Content));
+            await AssertRateLimitedAsync(resp, expectedRetryAfterSeconds: 5);   // Fake 设定 RetryAfterSeconds=5 — Retry-After 头精确透传
         }
         finally
         {
-            AuthCenterEndpointHost.TicketLogin.RateLimitedMessage = null;
+            AuthCenterEndpointHost.TicketLogin.RateLimitedScope = null;
         }
     }
 
@@ -524,7 +559,7 @@ public sealed class AuthCenterWebExtensionTests
         // 匿名游客帧 + 独立路由：body = {ticket} → 门面成功 → FederatedTicketPayload 明文
         // 11 契约键逐字吻合（camelCase）+ extensions 第 12 键容忍（P1-3——Federation 契约原样透传）
         AuthCenterEndpointHost.TicketRedeem.GuardExceptionMessage = null;
-        AuthCenterEndpointHost.TicketRedeem.RateLimitedMessage = null;
+        AuthCenterEndpointHost.TicketRedeem.RateLimitedScope = null;
         AuthCenterEndpointHost.TicketRedeem.Throw = null;
         var client = AuthCenterEndpointHost.Server.CreateClient();
 
@@ -548,7 +583,7 @@ public sealed class AuthCenterWebExtensionTests
         // /login/ticket Fake 的 INVALID_ARGUMENT 分裂——P1-4）
         AuthCenterEndpointHost.TicketRedeem.Throw = null;
         AuthCenterEndpointHost.TicketRedeem.GuardExceptionMessage = null;
-        AuthCenterEndpointHost.TicketRedeem.RateLimitedMessage = null;
+        AuthCenterEndpointHost.TicketRedeem.RateLimitedScope = null;
         var client = AuthCenterEndpointHost.Server.CreateClient();
 
         var resp = await client.PostAsJsonAsync($"{DefaultPrefix}/login/ticket/redeem",
@@ -581,20 +616,19 @@ public sealed class AuthCenterWebExtensionTests
     [Fact]
     public async Task TicketRedeem_RateLimited_429()
     {
-        // 频控（P0-2 独立桶）：RateLimitedException TICKET_RATE_LIMITED → 429 + ProblemDetails.errorCode
-        AuthCenterEndpointHost.TicketRedeem.RateLimitedMessage = "TICKET_RATE_LIMITED";
+        // 频控（P0-2 独立桶）：RateLimitedException 默认 RATE_LIMITED → 429 + ProblemDetails.errorCode + Retry-After 头
+        AuthCenterEndpointHost.TicketRedeem.RateLimitedScope = "ext:ticket-redeem:test";
         try
         {
             var client = AuthCenterEndpointHost.Server.CreateClient();
             var resp = await client.PostAsJsonAsync($"{DefaultPrefix}/login/ticket/redeem",
                 new ExternalTicketRedeemRequest("ticket-32B-base64url-abcdefghijklmnop"), cancellationToken: TestContext.Current.CancellationToken);
 
-            Assert.Equal(HttpStatusCode.TooManyRequests, resp.StatusCode);
-            Assert.Equal("TICKET_RATE_LIMITED", await ReadErrorCodeAsync(resp.Content));
+            await AssertRateLimitedAsync(resp, expectedRetryAfterSeconds: 7);   // Fake 设定 RetryAfterSeconds=7 — Retry-After 头精确透传
         }
         finally
         {
-            AuthCenterEndpointHost.TicketRedeem.RateLimitedMessage = null;   // 共享宿主还原
+            AuthCenterEndpointHost.TicketRedeem.RateLimitedScope = null;   // 共享宿主还原
         }
     }
 

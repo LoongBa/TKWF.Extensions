@@ -114,7 +114,8 @@ public enum SmsCodeSendFailure
 /// <summary>校验结果（引擎层类型化——X' 冻结项 2）。</summary>
 /// <param name="Verified">是否校验通过。</param>
 /// <param name="Failure">失败判别（Verified=false 时非 null）。</param>
-public sealed record SmsCodeVerifyResult(bool Verified, SmsCodeFailure? Failure);
+/// <param name="RetryAfterSeconds">频控命中时的真实剩余等待秒数（≥1；非频控失败为 null）。</param>
+public sealed record SmsCodeVerifyResult(bool Verified, SmsCodeFailure? Failure, int? RetryAfterSeconds = null);
 
 /// <summary>校验失败判别——消费方端点映射 invalid_code(400)/code_expired(400)/rate_limited(429)。</summary>
 public enum SmsCodeFailure

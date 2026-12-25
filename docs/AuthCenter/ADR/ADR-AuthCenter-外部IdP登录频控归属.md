@@ -60,3 +60,9 @@
 | 日期 | 变更 |
 |---|---|
 | 2026-12-24 | 初版——AC-02 遗留 `/login/external/{channelType}` IP 频控领域层补齐；Federation 边界单源 |
+
+---
+
+## 修订注记（2026-12-26）
+
+> 横向治理切片 1（D-001，`docs/横向治理/ADR-横向治理-频控错误码口径对齐.md`）：本文正文所述 `RateLimitedException(0, key) { ErrorCode = "EXTERNAL_IDP_RATE_LIMITED" }` 已断代——现已改为框架默认 `ErrorCode=RATE_LIMITED`，秒数取 `IRateLimitCheck.GetRetryAfter("ext:login:{ip}", 1min)` 真实剩余秒（Ceiling + 下限 1 + `int.MaxValue` 上界裁剪），`Scope` 保持 `ext:login:{ip}` 作诊断维度。桶 key、阈值、窗口与边界归属裁定不变。

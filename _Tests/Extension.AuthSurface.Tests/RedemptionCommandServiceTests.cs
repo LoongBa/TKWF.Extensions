@@ -216,7 +216,7 @@ public class RedemptionCommandServiceTests
     // ── UC-7：频控——窗口满 → 拦截（防无效码爆破） ──
 
     [Fact]
-    public async Task Redeem_FrequencyBlocked_ThrowsTooManyAttempts()
+    public async Task Redeem_FrequencyBlocked_ThrowsRateLimited()
     {
         using var fsql = CreateInMemoryFreeSql();
         using var sp = CreateProvider(fsql, services => services.Configure<AuthSurfaceOptions>(o =>
@@ -227,15 +227,17 @@ public class RedemptionCommandServiceTests
         var user = BindUser(sp, "u-1001");
         var cmd = user.Use<IRedemptionCommandService>();
 
-        // 前 2 次无效码——记失败（窗口满）
+        // 前 2 次无效码——记失败（窗口满）；业务失败仍为 AuthenticationException（REDEMPTION_CODE_INVALID）
         var ex1 = await Assert.ThrowsAsync<AuthenticationException>(() => cmd.RedeemAsync("u-1001", "EDU-NOPE-0001-0001", CancellationToken.None));
         Assert.Equal(RedemptionErrorCodes.CodeInvalid, ex1.Message);
         var ex2 = await Assert.ThrowsAsync<AuthenticationException>(() => cmd.RedeemAsync("u-1001", "EDU-NOPE-0002-0002", CancellationToken.None));
         Assert.Equal(RedemptionErrorCodes.CodeInvalid, ex2.Message);
 
-        // 第 3 次——频控拦截（GetRemaining 前置）
-        var ex3 = await Assert.ThrowsAsync<AuthenticationException>(() => cmd.RedeemAsync("u-1001", "EDU-NOPE-0003-0003", CancellationToken.None));
-        Assert.Equal(RedemptionErrorCodes.TooManyAttempts, ex3.Message);
+        // 第 3 次——频控拦截（GetRemaining 前置）→ D-001 口径：RateLimitedException（429 RATE_LIMITED + 真实剩余秒）
+        var ex3 = await Assert.ThrowsAsync<RateLimitedException>(() => cmd.RedeemAsync("u-1001", "EDU-NOPE-0003-0003", CancellationToken.None));
+        Assert.Equal("RATE_LIMITED", ex3.ErrorCode);
+        Assert.InRange(ex3.RetryAfterSeconds, 1, 3600);   // 窗口 60min
+        Assert.Equal("redemption:redeem:u-1001", ex3.Scope);
     }
 
     // ── 成功兑换不污染频控窗口（连续有效兑换不被误拦） ──

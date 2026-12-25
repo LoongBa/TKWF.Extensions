@@ -11,6 +11,7 @@ using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.RateLimitChecks;
+using TKWF.Ext.Shared;
 
 namespace TKWF.Ext.AuthCenter;
 
@@ -25,7 +26,7 @@ namespace TKWF.Ext.AuthCenter;
 /// <para>V0.9.0（ADR-密码策略与口令协议 决策 2/3——锁定=限流）：登录前置 <see cref="IRateLimitCheck.TryAcquire"/>
 /// 点检查（key <c>pwd:login:{uid}</c>——未启用扩展限流时 Initializer fallback <c>MemoryRateLimitCheck</c> 兜底；
 /// 消费方显式注册 <c>SqlCountRateLimitCheck</c> 得 DB 跨实例版）；失败 = 锁定阻断（抛
-/// <see cref="RateLimitedException"/> PASSWORD_RATE_LIMITED 429，不落账号状态）。
+/// <see cref="RateLimitedException"/> 默认错误码 RATE_LIMITED 429 + 真实 RetryAfterSeconds，不落账号状态）。
 /// <c>RecordAttemptAsync</c> 审计保留（与锁定解耦——审计表 COUNT 双目的）。</para>
 /// </summary>
 [DiContractIgnore]
@@ -82,16 +83,20 @@ public sealed class PasswordLoginService : DomainServiceBase, IPasswordLoginServ
         //（fail-closed 不空放——非 Web 调用路径与多实例单桶退化见 README；反代未配 ForwardedHeaders 时退化为代理单桶）。
         var ipAddressPassword = _httpContextAccessor?.HttpContext?.Connection?.RemoteIpAddress?.ToString();
         var ipKeyPassword = string.IsNullOrWhiteSpace(ipAddressPassword) ? "unknown" : ipAddressPassword;
-        if (!_rateLimit.TryAcquire($"login-ip:{ipKeyPassword}",
+        var loginIpKey = $"login-ip:{ipKeyPassword}";
+        if (!_rateLimit.TryAcquire(loginIpKey,
                 _options.Value.LoginProtection.PasswordPerHourPerIp, TimeSpan.FromHours(1), out _))
-            throw new RateLimitedException(0, $"login-ip:{ipKeyPassword}") { ErrorCode = "PASSWORD_RATE_LIMITED" };
+            throw new RateLimitedException(
+                RetryAfterSeconds.From(_rateLimit.GetRetryAfter(loginIpKey, TimeSpan.FromHours(1))), loginIpKey);
 
         // V0.9.0（ADR 决策 2/3——锁定=限流）：登录前置点检查（key 规范 pwd:login:{identifier}）——
-        // TryAcquire 失败 = 锁定阻断（fail-closed）→ RateLimitedException 429（PASSWORD_RATE_LIMITED）
+        // TryAcquire 失败 = 锁定阻断（fail-closed）→ RateLimitedException 429（RATE_LIMITED + 真实剩余秒）
         // AC-05（B 档）：窗口对齐文档声明 5 次/10min（镜像 PasswordResetService 同款 5 次/10min 约定；
         // PasswordPerMinutePerSubject 保留作 AuthLoginAttempt 60s 滑窗审计从域额度，不再作 pwd:login 点检查额窗）
-        if (!_rateLimit.TryAcquire($"pwd:login:{identifier}", 5, TimeSpan.FromMinutes(10), out _))
-            throw new RateLimitedException(0, $"pwd:login:{identifier}") { ErrorCode = "PASSWORD_RATE_LIMITED" };
+        var identifierKey = $"pwd:login:{identifier}";
+        if (!_rateLimit.TryAcquire(identifierKey, 5, TimeSpan.FromMinutes(10), out _))
+            throw new RateLimitedException(
+                RetryAfterSeconds.From(_rateLimit.GetRetryAfter(identifierKey, TimeSpan.FromMinutes(10))), identifierKey);
 
         var result = await provider.AuthenticateAsync(
             new ProviderAuthenticateContext(Identifier: identifier, ClientHash: clientHash, Salt: salt),

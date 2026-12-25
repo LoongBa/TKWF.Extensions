@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Security.Authentication;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,9 +8,11 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
+using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.RateLimitChecks;
 using TKWF.Ext.Emailing;
+using TKWF.Ext.Shared;
 using TKWF.Ext.SmsCode;
 
 namespace TKWF.Ext.AuthCenter;
@@ -67,9 +70,13 @@ internal sealed class PasswordResetService : DomainServiceBase, IPasswordResetSe
     /// <inheritdoc />
     public async Task<string> InitiateSmsResetAsync(string identifier, CancellationToken ct = default)
     {
-        // V0.9.0（ADR 决策 2——找回频控）：前置点检查（key 规范 pwd:reset:{identifier}）——TryAcquire 失败 = 锁定阻断
-        if (!_rateLimit.TryAcquire($"pwd:reset:{identifier}", 5, TimeSpan.FromMinutes(10), out _))
-            throw new AuthenticationException("PASSWORD_RESET_RATE_LIMITED");
+        // V0.9.0（ADR 决策 2——找回频控）：前置点检查（key 规范 pwd:reset:{identifier}）——TryAcquire 失败 = 锁定阻断。
+        // 频控统一 429（D-001）：RateLimitedException（RATE_LIMITED + 真实剩余秒）；旧 AuthenticationException
+        // PASSWORD_RESET_RATE_LIMITED（401）已断代，不保留别名。
+        var resetKey = $"pwd:reset:{identifier}";
+        if (!_rateLimit.TryAcquire(resetKey, 5, TimeSpan.FromMinutes(10), out _))
+            throw new RateLimitedException(
+                RetryAfterSeconds.From(_rateLimit.GetRetryAfter(resetKey, TimeSpan.FromMinutes(10))), resetKey);
 
         var account = await ResolveAccountAsync(identifier, ct);
         await EnsureNotFrozenAsync(account, ct);   // v0.9.1 裁定④：冻结与找回互斥——冻结中禁止自助找回（fail-closed）
@@ -100,10 +107,31 @@ internal sealed class PasswordResetService : DomainServiceBase, IPasswordResetSe
 
         var uid = account.UId;
         var resendSeconds = Math.Max(_authOptions.Value.PasswordPolicy.ResetEmailResendIntervalSeconds, 1);
-        if (!_rateLimit.TryAcquire($"pwd:reset-email:{uid}", 1, TimeSpan.FromSeconds(resendSeconds), out _)
-            || !_rateLimit.TryAcquire($"pwd:reset-email-hour:{uid}", 5, TimeSpan.FromHours(1), out _)
-            || !_rateLimit.TryAcquire($"pwd:reset-email-day:{uid}", 20, TimeSpan.FromHours(24), out _))
-            throw new AuthenticationException("PASSWORD_RESET_RATE_LIMITED");
+        // 三桶逐个 TryAcquire（D-001 收口口径）：成功路径三桶各计入一次；任一失败抛 RateLimitedException
+        // （429 RATE_LIMITED，Scope=触发失败的 bucketKey）。
+        var emailBuckets = new (string Key, int Max, TimeSpan Window)[]
+        {
+            ($"pwd:reset-email:{uid}", 1, TimeSpan.FromSeconds(resendSeconds)),
+            ($"pwd:reset-email-hour:{uid}", 5, TimeSpan.FromHours(1)),
+            ($"pwd:reset-email-day:{uid}", 20, TimeSpan.FromHours(24)),
+        };
+        foreach (var (bucketKey, max, window) in emailBuckets)
+        {
+            if (!_rateLimit.TryAcquire(bucketKey, max, window, out _))
+            {
+                // 仅已满（阻断）桶计入：未满桶 GetRetryAfter 亦可能非零（桶内有历史计数即返回非零，
+                // 与 maxAttempts 正交——框架实现现状，本处不依赖「未满→Zero」假设）。
+                // 客户端须等所有已满桶腾出额度 → 取已满桶（GetRemaining <= 0）真实剩余秒的最大值；
+                // 并发竞态下若此刻无已满桶（全部刚排空）→ 回退当前失败桶的 GetRetryAfter。
+                var fullBuckets = emailBuckets
+                    .Where(b => _rateLimit.GetRemaining(b.Key, b.Max, b.Window) <= 0)
+                    .ToList();
+                var retryAfterSeconds = fullBuckets.Count > 0
+                    ? fullBuckets.Select(b => RetryAfterSeconds.From(_rateLimit.GetRetryAfter(b.Key, b.Window))).Max()
+                    : RetryAfterSeconds.From(_rateLimit.GetRetryAfter(bucketKey, window));
+                throw new RateLimitedException(retryAfterSeconds, bucketKey);
+            }
+        }
 
         var profile = await AccountQuery.GetProfileByUIdAsync(uid, ct);
         var email = profile?.Email;

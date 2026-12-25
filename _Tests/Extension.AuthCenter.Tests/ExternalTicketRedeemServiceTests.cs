@@ -218,7 +218,7 @@ public class ExternalTicketRedeemServiceTests
         Assert.Equal("TICKET_INVALID", ex.ErrorCode);
     }
 
-    /// <summary>(j) 频控触发（P0-2 独立桶）：TryAcquire false → TICKET_RATE_LIMITED（429）；验票不执行。</summary>
+    /// <summary>(j) 频控触发（P0-2 独立桶）：TryAcquire false → RATE_LIMITED + 真实 RetryAfterSeconds（429）；验票不执行。</summary>
     [Fact]
     public async Task Redeem_RateLimited_ThrowsTicketRateLimited_TicketSvcNotTouched()
     {
@@ -228,7 +228,9 @@ public class ExternalTicketRedeemServiceTests
         var ex = await Assert.ThrowsAsync<RateLimitedException>(() =>
             service.RedeemAsync(Request(Ticket), ct: TestContext.Current.CancellationToken));
 
-        Assert.Equal("TICKET_RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 60);   // 窗口 1min
+        Assert.Equal("ext:ticket-redeem:10.0.0.10", ex.Scope);
         Assert.Null(ticketSvc.LastTicket);                 // 频控前置——票服务未被触碰
     }
 

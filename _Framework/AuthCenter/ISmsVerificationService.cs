@@ -13,7 +13,7 @@ namespace TKWF.Ext.AuthCenter;
 /// <see cref="ISmsCodeService"/>（SmsCode.Abstractions）；本扩展不再自带 <c>ISmsSender</c>/<c>SmsRecordEntity</c>
 /// /短信频控配置；场景使用 <see cref="SmsScenes"/>（login/register/bind/reset）。</para>
 /// <para>错误映射（fail-closed）：缺少 SmsCode 扩展 → <c>SMS_CODE_ENGINE_NOT_ENABLED</c>（503）；频控 → 429
-/// （<c>SMS_RATE_LIMITED</c>/<c>SMS_VERIFY_ATTEMPT_LIMIT</c>，带 RetryAfterSeconds）；场景非法/作用域缺失/门禁失败 → 400；
+/// （<c>RATE_LIMITED</c>，带真实 RetryAfterSeconds）；场景非法/作用域缺失/门禁失败 → 400；
 /// 验证码不匹配/过期/未找到 → 400（<c>SMS_CODE_MISMATCH</c>/<c>SMS_CODE_EXPIRED</c>/<c>SMS_CODE_NOT_FOUND</c>）。</para>
 /// </summary>
 public interface ISmsVerificationService : IDomainService

@@ -5,6 +5,7 @@ using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
+using TKWF.Ext.Shared;
 using TKWF.Ext.SmsCode;
 
 namespace TKWF.Ext.AuthCenter;
@@ -15,8 +16,8 @@ namespace TKWF.Ext.AuthCenter;
 /// 场景/存储/发送渠道由 SmsCode 扩展拥有（单源）。本服务只做：引擎解析（<c>User.Use&lt;ISmsCodeService&gt;()</c> 帧内懒加载）、
 /// SmsCode 类型化结果 → AuthCenter 公开异常契约映射（见下表）。</para>
 /// <para>错误映射：CaptchaFailed→<c>CAPTCHA_FAILED</c>(400)；UnknownScene→<c>INVALID_SCENE</c>(400)；
-/// ScopeMissing→<c>SCOPE_MISSING</c>(400)；RateLimited→429（<c>SMS_RATE_LIMITED</c> / <c>SMS_VERIFY_ATTEMPT_LIMIT</c>，
-/// 透传 RetryAfterSeconds）；SenderUnavailable→<c>SMS_SENDER_NOT_CONFIGURED</c>(503)；
+/// ScopeMissing→<c>SCOPE_MISSING</c>(400)；RateLimited→429（<c>RATE_LIMITED</c>，透传真实 RetryAfterSeconds）；
+/// SenderUnavailable→<c>SMS_SENDER_NOT_CONFIGURED</c>(503)；
 /// NotFound/Expired/Mismatch→<c>SMS_CODE_NOT_FOUND</c>/<c>SMS_CODE_EXPIRED</c>/<c>SMS_CODE_MISMATCH</c>(400)；
 /// SmsCode 未启用（守卫异常）→<c>SMS_CODE_ENGINE_NOT_ENABLED</c>(503)。</para>
 /// <para>V4.10.53（领域自治，ADR90）：继承 <see cref="DomainServiceBase"/>；<c>[DiContractIgnore]</c> 豁免 SG1a DI001。</para>
@@ -64,8 +65,9 @@ public sealed class SmsVerificationService : DomainServiceBase, ISmsVerification
             case SmsCodeSendFailure.CaptchaFailed:
                 throw new DomainException("CAPTCHA_FAILED") { ErrorCode = "CAPTCHA_FAILED" };
             case SmsCodeSendFailure.RateLimited:
-                throw new RateLimitedException(result.RetryAfterSeconds ?? 0, $"sms:{request.Phone}:{request.Scene}")
-                    { ErrorCode = "SMS_RATE_LIMITED" };
+                throw new RateLimitedException(
+                    RetryAfterSeconds.From(TimeSpan.FromSeconds(result.RetryAfterSeconds ?? 0)),
+                    $"sms:{request.Phone}:{request.Scene}");
             case SmsCodeSendFailure.SenderUnavailable:
                 throw new ServiceNotConfiguredException("sms-sender", "SMS_SENDER_NOT_CONFIGURED")
                     { ErrorCode = "SMS_SENDER_NOT_CONFIGURED" };
@@ -93,8 +95,9 @@ public sealed class SmsVerificationService : DomainServiceBase, ISmsVerification
             case SmsCodeFailure.Mismatch:
                 throw new DomainException("SMS_CODE_MISMATCH") { ErrorCode = "SMS_CODE_MISMATCH" };
             case SmsCodeFailure.RateLimited:
-                throw new RateLimitedException(0, $"sms:{request.Phone}:{request.Scene}")
-                    { ErrorCode = "SMS_VERIFY_ATTEMPT_LIMIT" };
+                throw new RateLimitedException(
+                    RetryAfterSeconds.From(TimeSpan.FromSeconds(result.RetryAfterSeconds ?? 0)),
+                    $"sms:{request.Phone}:{request.Scene}");
             case SmsCodeFailure.UnknownScene:
                 throw new DomainException("INVALID_SCENE") { ErrorCode = "INVALID_SCENE" };
             case SmsCodeFailure.ScopeMissing:

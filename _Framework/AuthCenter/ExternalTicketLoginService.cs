@@ -12,6 +12,7 @@ using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.Ticket;
 using TKW.Framework.Utility.RateLimitChecks;
 using TKWF.Ext.Federation;
+using TKWF.Ext.Shared;
 
 namespace TKWF.Ext.AuthCenter;
 
@@ -69,8 +70,10 @@ public sealed class ExternalTicketLoginService : DomainServiceBase, IExternalTic
         // ① 频控（P2-4 强制——IP 维度，纵深防御；票 32B 高熵不可枚举但防暴力试探）——失败抛 429
         var protection = _options.Value.LoginProtection;
         var ipKey = string.IsNullOrWhiteSpace(ipAddress) ? "unknown" : ipAddress;
-        if (!_rateLimit.TryAcquire($"ext:ticket:{ipKey}", protection.TicketRedeemPerMinutePerIp, TimeSpan.FromMinutes(1), out _))
-            throw new RateLimitedException(0, $"ext:ticket:{ipKey}") { ErrorCode = "TICKET_RATE_LIMITED" };
+        var ticketKey = $"ext:ticket:{ipKey}";
+        if (!_rateLimit.TryAcquire(ticketKey, protection.TicketRedeemPerMinutePerIp, TimeSpan.FromMinutes(1), out _))
+            throw new RateLimitedException(
+                RetryAfterSeconds.From(_rateLimit.GetRetryAfter(ticketKey, TimeSpan.FromMinutes(1))), ticketKey);
 
         try
         {

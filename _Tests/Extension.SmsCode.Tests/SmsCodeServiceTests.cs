@@ -140,6 +140,8 @@ public class SmsCodeServiceTests
 
         Assert.False(fourth.Sent);
         Assert.Equal(SmsCodeSendFailure.RateLimited, fourth.Failure);
+        Assert.NotNull(fourth.RetryAfterSeconds);
+        Assert.InRange(fourth.RetryAfterSeconds!.Value, 1, 3600);
         Assert.Equal(3, sender.Sent.Count);
     }
 
@@ -181,6 +183,9 @@ public class SmsCodeServiceTests
 
         Assert.False(third.Sent);
         Assert.Equal(SmsCodeSendFailure.RateLimited, third.Failure);
+        // 真实剩余秒 = 最早活跃码 ExpireAt - now（≈5min），不是策略常量 SmsResendIntervalSeconds(=0)
+        Assert.NotNull(third.RetryAfterSeconds);
+        Assert.InRange(third.RetryAfterSeconds!.Value, 280, 300);
     }
 
     [Fact]
@@ -203,6 +208,9 @@ public class SmsCodeServiceTests
 
         Assert.False(third.Sent);
         Assert.Equal(SmsCodeSendFailure.RateLimited, third.Failure);
+        // 真实剩余秒 = GetRetryAfter(1h 窗)（≈3600），不是策略常量 SmsResendIntervalSeconds(=0)
+        Assert.NotNull(third.RetryAfterSeconds);
+        Assert.InRange(third.RetryAfterSeconds!.Value, 3500, 3600);
     }
 
     [Fact]
@@ -228,6 +236,9 @@ public class SmsCodeServiceTests
 
         Assert.False(verify.Verified);
         Assert.Equal(SmsCodeFailure.RateLimited, verify.Failure);
+        // IP 桶 1h 窗真实剩余秒（≈3600）
+        Assert.NotNull(verify.RetryAfterSeconds);
+        Assert.InRange(verify.RetryAfterSeconds!.Value, 3500, 3600);
     }
 
     [Fact]
@@ -401,6 +412,9 @@ public class SmsCodeServiceTests
         var limited = await svc.VerifyCodeAsync(SmsScenes.Login, "13800000001", "000000", TestContext.Current.CancellationToken);
 
         Assert.Equal(SmsCodeFailure.RateLimited, limited.Failure);
+        // 校验频控 15min 窗真实剩余秒（≈900）
+        Assert.NotNull(limited.RetryAfterSeconds);
+        Assert.InRange(limited.RetryAfterSeconds!.Value, 800, 900);
     }
 
     private static string ExtractCode(string content)

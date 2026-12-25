@@ -20,7 +20,7 @@ namespace TKWF.Ext.AuthCenter;
 public interface IPasswordLoginService : IPasswordLoginServiceContract
 {
     /// <summary>密码登录（凭据校验 → 查账号 → 签发令牌）——返回 <see cref="TokenResponse"/>；
-    /// 前置频控命中抛 <see cref="TKW.Framework.Domain.Exceptions.RateLimitedException"/>（PASSWORD_RATE_LIMITED）。
+    /// 前置频控命中抛 <see cref="TKW.Framework.Domain.Exceptions.RateLimitedException"/>（<c>RATE_LIMITED</c> + 真实 RetryAfterSeconds）。
     /// <paramref name="request"/>：<c>{identifier, clientHash, salt}</c>（body 绑定——SecurePassword 协议）。</summary>
     [AllowAnonymousFlag]
     new Task<TokenResponse> LoginAsync(PasswordLoginRequest request, CancellationToken ct = default);

@@ -41,6 +41,11 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
+  <!-- 频控剩余秒换算共享源码（单一事实源 _Framework/_Shared/RetryAfterSeconds.cs） -->
+  <ItemGroup>
+    <Compile Include="..\_Shared\RetryAfterSeconds.cs" Link="RetryAfterSeconds.cs" />
+  </ItemGroup>
+
   <!-- 测试项目访问 internal（M4 测试里程碑） -->
   <ItemGroup>
     <InternalsVisibleTo Include="TKWF.Ext.Captcha.Tests" />

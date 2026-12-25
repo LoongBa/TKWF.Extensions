@@ -47,22 +47,41 @@
     "adr": []
   },
   "released": {
-    "version": "0.2.0",
-    "tag": "DataPort/v0.2.0",
-    "date": "2026-12-24",
+    "version": "0.3.0",
+    "tag": "DataPort/v0.3.0",
+    "date": "2026-12-25",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.2.0-preview.2",
-    "aheadOfLatestTag": 2,
-    "date": "2026-12-24"
+    "version": "0.3.0",
+    "aheadOfLatestTag": 0,
+    "date": "2026-12-25"
   },
   "releases": [
+    {
+      "version": "0.3.0",
+      "tag": "DataPort/v0.3.0",
+      "date": "2026-12-25",
+      "frameworkBaseline": "4.10.194",
+      "breaking": true,
+      "adaptation": {
+        "required": true,
+        "axes": [
+          "contract",
+          "endpoint",
+          "config",
+          "runtime",
+          "data"
+        ],
+        "doc": "docs/适配通知/兼容断代清理-适配通知.md",
+        "summary": null
+      }
+    },
     {
       "version": "0.2.0",
       "tag": "DataPort/v0.2.0",
       "date": "2026-12-24",
-      "frameworkBaseline": "4.10.191",
+      "frameworkBaseline": null,
       "breaking": false,
       "adaptation": {
         "required": "unknown",
@@ -109,25 +128,18 @@
         "doc": null,
         "summary": null
       }
-    },
-    {
-      "version": "0.1.2",
-      "tag": "DataPort/v0.1.2",
-      "date": "2026-09-15",
-      "frameworkBaseline": null,
-      "breaking": false,
-      "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
-        "summary": null
-      }
     }
   ],
   "latestAdaptation": {
-    "required": "unknown",
-    "breaking": false,
-    "axes": []
+    "required": true,
+    "breaking": true,
+    "axes": [
+      "contract",
+      "endpoint",
+      "config",
+      "runtime",
+      "data"
+    ]
   },
   "notes": [
     "v0.2.0：DataImportTaskService 编译期直调 ImportAdapterBase.BuildImportDefinition（框架 v4.10.189 起 public，零反射）；CreatedBy 首次创建写入（未认证帧 null / System 身份如实记录，超 128 字符 fail-loud，重放保留首次创建人）；无 schema/配置变更。"

@@ -58,31 +58,40 @@
     "adr": []
   },
   "released": {
-    "version": "0.20.0",
-    "tag": "Federation/v0.20.0",
+    "version": "0.20.1",
+    "tag": "Federation/v0.20.1",
     "date": "2026-12-25",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.20.0",
+    "version": "0.20.1",
     "aheadOfLatestTag": 0,
     "date": "2026-12-25"
   },
   "releases": [
     {
+      "version": "0.20.1",
+      "tag": "Federation/v0.20.1",
+      "date": "2026-12-25",
+      "frameworkBaseline": "4.10.194",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
       "version": "0.20.0",
       "tag": "Federation/v0.20.0",
       "date": "2026-12-25",
-      "frameworkBaseline": "4.10.194",
-      "breaking": true,
+      "frameworkBaseline": null,
+      "breaking": false,
       "adaptation": {
-        "required": true,
-        "axes": [
-          "contract",
-          "wiring",
-          "data"
-        ],
-        "doc": "docs/适配通知/v0.20.0-Federation-E9注册表断代移除与E8守卫覆盖-适配通知.md",
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
         "summary": null
       }
     },
@@ -124,29 +133,12 @@
         "doc": null,
         "summary": null
       }
-    },
-    {
-      "version": "0.15.0",
-      "tag": "Federation/v0.15.0",
-      "date": "2026-10-26",
-      "frameworkBaseline": null,
-      "breaking": false,
-      "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
-        "summary": null
-      }
     }
   ],
   "latestAdaptation": {
-    "required": true,
-    "breaking": true,
-    "axes": [
-      "contract",
-      "wiring",
-      "data"
-    ]
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
   },
   "notes": [
     "V0.20.0：E9 断代整批移除 Federation DB 通道注册表系（ISsoChannelRegistryService/SsoChannelRegistryService/SsoChannelRegistryEntity/DbChannelRegistry；禁 [Obsolete]/无兼容过渡，微信通道 DB 权威唯一归 WeChatChannels）；E8 新增 FollowChannelUsageGuard（FollowEvent/FollowState 按 ChannelId 引用即拒删，IChannelUsageGuard SPI）；csproj 增 WeChatChannels.Abstractions 契约引用"

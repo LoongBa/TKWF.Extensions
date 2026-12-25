@@ -40,9 +40,9 @@
       "created": "2026-10-04"
     },
     "AuditLogging": {
-      "version": "0.10.0",
-      "tag": "AuditLogging/v0.10.0",
-      "created": "2026-12-24"
+      "version": "0.10.1",
+      "tag": "AuditLogging/v0.10.1",
+      "created": "2026-12-25"
     },
     "AuditLogging.Abstractions": {
       "version": "0.2.2",
@@ -55,14 +55,14 @@
       "created": "2026-11-28"
     },
     "AuthCenter": {
-      "version": "0.21.0",
-      "tag": "AuthCenter/v0.21.0",
-      "created": "2026-12-24"
+      "version": "0.22.0",
+      "tag": "AuthCenter/v0.22.0",
+      "created": "2026-12-25"
     },
     "AuthCenter.Abstractions": {
-      "version": "0.5.0",
-      "tag": "AuthCenter.Abstractions/v0.5.0",
-      "created": "2026-12-24"
+      "version": "0.6.0",
+      "tag": "AuthCenter.Abstractions/v0.6.0",
+      "created": "2026-12-25"
     },
     "Authentication": {
       "version": "0.5.4",
@@ -70,9 +70,9 @@
       "created": "2026-10-05"
     },
     "AuthSurface": {
-      "version": "0.5.0",
-      "tag": "AuthSurface/v0.5.0",
-      "created": "2026-12-24"
+      "version": "0.5.1",
+      "tag": "AuthSurface/v0.5.1",
+      "created": "2026-12-25"
     },
     "BackgroundJobs": {
       "version": "0.4.1",
@@ -95,9 +95,9 @@
       "created": "2026-09-15"
     },
     "Calendar": {
-      "version": "0.4.0",
-      "tag": "Calendar/v0.4.0",
-      "created": "2026-10-04"
+      "version": "0.4.1",
+      "tag": "Calendar/v0.4.1",
+      "created": "2026-12-25"
     },
     "Captcha": {
       "version": "0.1.0",
@@ -120,9 +120,9 @@
       "created": "2026-10-04"
     },
     "DataPort": {
-      "version": "0.2.0",
-      "tag": "DataPort/v0.2.0",
-      "created": "2026-12-24"
+      "version": "0.3.0",
+      "tag": "DataPort/v0.3.0",
+      "created": "2026-12-25"
     },
     "Emailing": {
       "version": "0.3.0",
@@ -135,54 +135,54 @@
       "created": "2026-09-15"
     },
     "FeatureManagement": {
-      "version": "0.5.0",
-      "tag": "FeatureManagement/v0.5.0",
-      "created": "2026-12-24"
+      "version": "0.5.1",
+      "tag": "FeatureManagement/v0.5.1",
+      "created": "2026-12-25"
     },
     "Federation": {
-      "version": "0.20.0",
-      "tag": "Federation/v0.20.0",
+      "version": "0.20.1",
+      "tag": "Federation/v0.20.1",
       "created": "2026-12-25"
     },
     "Federation.Abstractions": {
-      "version": "0.7.0",
-      "tag": "Federation.Abstractions/v0.7.0",
-      "created": "2026-11-05"
+      "version": "0.7.1",
+      "tag": "Federation.Abstractions/v0.7.1",
+      "created": "2026-12-25"
     },
     "Federation.Alipay": {
-      "version": "0.3.1",
-      "tag": "Federation.Alipay/v0.3.1",
-      "created": "2026-10-21"
+      "version": "0.4.0",
+      "tag": "Federation.Alipay/v0.4.0",
+      "created": "2026-12-25"
     },
     "Federation.DingTalk": {
-      "version": "0.4.2",
-      "tag": "Federation.DingTalk/v0.4.2",
-      "created": "2026-11-09"
+      "version": "0.5.0",
+      "tag": "Federation.DingTalk/v0.5.0",
+      "created": "2026-12-25"
     },
     "Federation.Google": {
-      "version": "0.3.1",
-      "tag": "Federation.Google/v0.3.1",
-      "created": "2026-10-21"
+      "version": "0.3.2",
+      "tag": "Federation.Google/v0.3.2",
+      "created": "2026-12-25"
     },
     "Federation.Microsoft": {
-      "version": "0.3.1",
-      "tag": "Federation.Microsoft/v0.3.1",
-      "created": "2026-10-21"
+      "version": "0.3.2",
+      "tag": "Federation.Microsoft/v0.3.2",
+      "created": "2026-12-25"
     },
     "Federation.Oidc": {
-      "version": "0.3.1",
-      "tag": "Federation.Oidc/v0.3.1",
-      "created": "2026-10-21"
+      "version": "0.4.0",
+      "tag": "Federation.Oidc/v0.4.0",
+      "created": "2026-12-25"
     },
     "Federation.QQ": {
-      "version": "0.4.1",
-      "tag": "Federation.QQ/v0.4.1",
-      "created": "2026-10-21"
+      "version": "0.4.2",
+      "tag": "Federation.QQ/v0.4.2",
+      "created": "2026-12-25"
     },
     "Federation.WeChat": {
-      "version": "0.19.2",
-      "tag": "Federation.WeChat/v0.19.2",
-      "created": "2026-12-24"
+      "version": "0.20.0",
+      "tag": "Federation.WeChat/v0.20.0",
+      "created": "2026-12-25"
     },
     "Federation.WeChat.MessageGateway": {
       "version": "0.1.1",
@@ -190,9 +190,9 @@
       "created": "2026-10-18"
     },
     "Federation.WeCom": {
-      "version": "0.4.2",
-      "tag": "Federation.WeCom/v0.4.2",
-      "created": "2026-11-09"
+      "version": "0.5.0",
+      "tag": "Federation.WeCom/v0.5.0",
+      "created": "2026-12-25"
     },
     "FileManagement": {
       "version": "0.4.1",
@@ -200,9 +200,9 @@
       "created": "2026-10-07"
     },
     "HealthCheck": {
-      "version": "0.3.0",
-      "tag": "HealthCheck/v0.3.0",
-      "created": "2026-10-02"
+      "version": "0.4.0",
+      "tag": "HealthCheck/v0.4.0",
+      "created": "2026-12-25"
     },
     "Identity": {
       "version": "0.7.0",
@@ -215,9 +215,9 @@
       "created": "2026-12-24"
     },
     "MFA": {
-      "version": "0.4.3",
-      "tag": "MFA/v0.4.3",
-      "created": "2026-12-24"
+      "version": "0.5.0",
+      "tag": "MFA/v0.5.0",
+      "created": "2026-12-25"
     },
     "Navigation": {
       "version": "0.1.2",
@@ -225,9 +225,9 @@
       "created": "2026-09-15"
     },
     "Navigation.Abstractions": {
-      "version": "0.1.0",
-      "tag": "Navigation.Abstractions/v0.1.0",
-      "created": "2026-09-18"
+      "version": "0.1.1",
+      "tag": "Navigation.Abstractions/v0.1.1",
+      "created": "2026-12-25"
     },
     "Notifications": {
       "version": "0.8.0",
@@ -284,10 +284,30 @@
       "tag": "Settings/v0.3.1",
       "created": "2026-10-07"
     },
-    "SmsCode": {
+    "Sms.Abstractions": {
       "version": "0.1.0",
-      "tag": "SmsCode/v0.1.0",
-      "created": "2026-11-16"
+      "tag": "Sms.Abstractions/v0.1.0",
+      "created": "2026-12-25"
+    },
+    "Sms.Aliyun": {
+      "version": "0.1.0",
+      "tag": "Sms.Aliyun/v0.1.0",
+      "created": "2026-12-25"
+    },
+    "Sms.TencentCloud": {
+      "version": "0.1.0",
+      "tag": "Sms.TencentCloud/v0.1.0",
+      "created": "2026-12-25"
+    },
+    "SmsCode": {
+      "version": "0.2.0",
+      "tag": "SmsCode/v0.2.0",
+      "created": "2026-12-25"
+    },
+    "SmsCode.Abstractions": {
+      "version": "0.1.0",
+      "tag": "SmsCode.Abstractions/v0.1.0",
+      "created": "2026-12-25"
     },
     "Tagging": {
       "version": "0.4.6",
@@ -320,18 +340,18 @@
       "created": "2026-10-01"
     },
     "WeChatChannels": {
-      "version": "0.2.0",
-      "tag": "WeChatChannels/v0.2.0",
+      "version": "0.2.1",
+      "tag": "WeChatChannels/v0.2.1",
       "created": "2026-12-25"
     },
     "WeChatChannels.Abstractions": {
-      "version": "0.2.0",
-      "tag": "WeChatChannels.Abstractions/v0.2.0",
+      "version": "0.3.0",
+      "tag": "WeChatChannels.Abstractions/v0.3.0",
       "created": "2026-12-25"
     },
     "WeChatOperations": {
-      "version": "0.13.0",
-      "tag": "WeChatOperations/v0.13.0",
+      "version": "0.13.1",
+      "tag": "WeChatOperations/v0.13.1",
       "created": "2026-12-25"
     }
   }

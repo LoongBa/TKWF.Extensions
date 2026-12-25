@@ -197,7 +197,7 @@ public sealed record WechatEventContext(
     /// <para><b><c>Event</c> 取平台原始事件值</b>（<c>wechat.Event</c> 优先）——二级分发 <c>OnXxxAsync</c> 按
     /// <c>subscribe/unsubscribe/CLICK/SCAN</c> 等<b>原始值</b>匹配（方案 §8.2「MsgType/Event 映射不变」红线——
     /// <c>evt.EventType</c> 为归一契约值（<c>follow/unfollow</c>…），仅作 Attributes 缺失时降级兜底，不覆盖原始值）。</para>
-    /// <para><b>fail-closed 边界</b>：RawPayload 缺失 <b>且</b> Attributes 无 <c>msg_type</c>（无法区分事件/消息形态）→
+    /// <para><b>fail-closed 边界</b>：RawPayload 缺失 <b>且</b> Attributes 无 <c>wechat.MsgType</c>（无法区分事件/消息形态）→
     /// 返回 null（编排跳过 handler，不猜字段——方案 §8.2 第 3 条）。</para>
     /// </summary>
     /// <param name="evt">语义事件（<c>ChannelEventDispatch.Event</c>）。</param>
@@ -214,7 +214,7 @@ public sealed record WechatEventContext(
         var hasRawPayload = !string.IsNullOrWhiteSpace(evt.RawPayload);
 
         if (!hasRawPayload && string.IsNullOrWhiteSpace(msgType))
-            return null;   // RawPayload 缺失且无 msg_type——无法判断事件/消息形态（fail-closed）
+            return null;   // RawPayload 缺失且无 wechat.MsgType——无法判断事件/消息形态（fail-closed）
 
         // 平台原始事件值（wechat.Event 优先——二级分发按原始值匹配；evt.EventType 为归一契约值，仅降级兜底）
         var rawEvent = attrs is not null

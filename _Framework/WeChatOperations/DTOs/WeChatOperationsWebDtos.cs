@@ -7,8 +7,8 @@ namespace TKWF.Ext.WeChatOperations.DTOs;
    ------------------------------------------------------------------
    ⚠️ 安全裁定（Oracle P1 DTO 投影）：请求 DTO 承载凭证明文（AuthToken）
    经 [FromBody] JSON body 传输——不走 query string（防 URL 日志泄漏）。
-   ⚠️ V0.9.0 拆分（2026-11-05）：SaveChannelRequest/SaveChannelResponse 已随通道面下沉
-   WeChatChannels.Abstractions（namespace TKWF.Ext.WeChatChannels）——本文件仅保留运营面 DTO。
+   ⚠️ V0.9.0 拆分（2026-11-05）：SaveChannelRequest 已随通道面下沉
+   WeChatChannels.Abstractions（namespace TKWF.Ext.WeChatChannels）；SaveChannelResponse 已删除——本文件仅保留运营面 DTO。
    ============================================================ */
 
 /// <summary>发布菜单请求（raw JSON 透传——编辑器自由形态）。

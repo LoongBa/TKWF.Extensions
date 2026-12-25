@@ -222,12 +222,26 @@ try {
             }
             $exts = $obj['extensions']
             if (-not $exts) { continue }
+            # 可选逐扩展版本映射（多包多版本适配通知防扁平 versions 交叉误配；未提供则以扁平 versions 兜底）
+            $versByExt = $null
+            if ($obj['versionsByExtension']) {
+                try {
+                    $versByExt = $obj['versionsByExtension'] | ConvertFrom-Json -AsHashtable
+                }
+                catch {
+                    throw "适配通知 front matter versionsByExtension 非法 JSON：$($f.Name)（$($_.Exception.Message)）"
+                }
+            }
             $rel = Rel $repo $f.FullName
             foreach ($e in @($exts)) {
                 $eid = $e
                 if ($eid -match '^TKWF\.Ext\.(.+)$') { $eid = $matches[1] }
                 if (-not $adaptIndex.ContainsKey($eid)) { $adaptIndex[$eid] = [System.Collections.Generic.List[object]]::new() }
                 $vers = @($obj['versions'])
+                if ($versByExt) {
+                    $mapKey = if ($versByExt.ContainsKey($e)) { $e } elseif ($versByExt.ContainsKey($eid)) { $eid } else { $null }
+                    if ($mapKey) { $vers = @($versByExt[$mapKey]) }
+                }
                 $axes = @($obj['axes'])
                 $adaptIndex[$eid].Add([pscustomobject]@{
                         versions = $vers

@@ -3,7 +3,7 @@
   "id": "Sms.Abstractions",
   "packageId": "TKWF.Sms.Abstractions",
   "kind": "abstractions",
-  "status": "preview",
+  "status": "active",
   "title": "Sms.Abstractions",
   "summary": null,
   "integration": {
@@ -20,5 +20,10 @@
     "extensions": [],
     "thirdParty": []
   },
-  "released": null
+  "released": {
+    "version": "0.1.0",
+    "tag": "Sms.Abstractions/v0.1.0",
+    "date": "2026-12-25",
+    "nuget": "unknown"
+  }
 }

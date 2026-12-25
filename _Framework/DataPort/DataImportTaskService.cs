@@ -331,14 +331,14 @@ namespace TKWF.Ext.DataPort
                 existing.MaxAttemptedBatchIndex is int m && m >= 0 ? m + 1 : null);
         }
 
-        /// <summary>JSON 非空数字数组字符串 → HashSet（如 "[0,2]" → {0,2}）；null/空白/空数组/非法 JSON → null（由调用方 fail-loud）。</summary>
+        /// <summary>JSON 非空非负数字数组字符串 → HashSet（如 "[0,2]" → {0,2}）；null/空白/空数组/含负值/非法 JSON → null（由调用方 fail-loud）。</summary>
         internal static HashSet<int>? ParseFailedBatchIndexes(string? json)
         {
             if (string.IsNullOrWhiteSpace(json)) return null;
             try
             {
                 var arr = JsonSerializer.Deserialize<int[]>(json);
-                return arr is { Length: > 0 } ? new HashSet<int>(arr) : null;
+                return arr is { Length: > 0 } && arr.All(i => i >= 0) ? new HashSet<int>(arr) : null;
             }
             catch (JsonException)
             {

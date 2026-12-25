@@ -740,7 +740,7 @@ public sealed class FederationWebExtensionTests
 
     /// <summary>(用例 2) Alipay 回调全链路：GET {prefix}/alipay/oauth/callback（query 含 auth_code/state，无通道段单通道降级形态）
     /// → 装配层 auth_code → code 归一（B2 闭环，支付宝回调键名）+ redirect_uri 注入（无通道段形态落点）。
-    /// 通道侧 code ?? auth_code 双键防御另在 Alipay.Tests 锁定（零装配直调亦可用）。</summary>
+    /// 通道只认 code（无 auth_code 别名兜底），原键仅透传——Alipay.Tests 锁定。</summary>
     [Fact]
     public async Task OAuthCallback_Alipay_AuthCodeNormalized_AndInjectsRedirectUri()
     {
@@ -761,7 +761,7 @@ public sealed class FederationWebExtensionTests
         Assert.NotNull(FederationEndpointHost.Bridge.LastCallbackParams);
         var p = FederationEndpointHost.Bridge.LastCallbackParams!;
         Assert.Equal("alipay-ac-1", p["code"]);                        // B2 归一：auth_code → code
-        Assert.Equal("alipay-ac-1", p["auth_code"]);                   // 原键保留（双键并存 code 优先）
+        Assert.Equal("alipay-ac-1", p["auth_code"]);                   // 原键透传（通道只读 code，无别名兜底）
         Assert.Equal($"http://localhost{DefaultPrefix}/alipay/oauth/callback", p["redirect_uri"]);   // 注入——无通道段形态
         Assert.DoesNotContain("?", p["redirect_uri"]!);                // 注入 URL 不含 query（风险 2 锁定）
     }

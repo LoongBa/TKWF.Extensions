@@ -35,10 +35,37 @@
     "guide": null,
     "adr": []
   },
-  "released": null,
-  "head": null,
-  "releases": [],
-  "latestAdaptation": null,
+  "released": {
+    "version": "0.1.0",
+    "tag": "Sms.Aliyun/v0.1.0",
+    "date": "2026-12-25",
+    "nuget": "unknown"
+  },
+  "head": {
+    "version": "0.1.0",
+    "aheadOfLatestTag": 0,
+    "date": "2026-12-23"
+  },
+  "releases": [
+    {
+      "version": "0.1.0",
+      "tag": "Sms.Aliyun/v0.1.0",
+      "date": "2026-12-25",
+      "frameworkBaseline": "4.10.194",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    }
+  ],
+  "latestAdaptation": {
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
+  },
   "notes": [],
   "maturity": "beta",
   "categories": [

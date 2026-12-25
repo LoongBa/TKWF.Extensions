@@ -381,6 +381,57 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
         Assert.Equal("redeem", refreshRow!.AuthType);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task IssueAsync_BlankAuthType_ThrowsArgumentException(string authType)
+    {
+        var (service, _) = CreateServiceWithUser(AuthenticationTestHost.CreateOptions(), new StubDomainUser());
+        await Assert.ThrowsAsync<ArgumentException>(() => service.IssueAsync(
+            new OAuthTicketIssueRequest("app-1", RedirectUri, AuthType: authType),
+            ct: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Exchange_TicketWithWhitespaceAuthType_FailLoud()
+    {
+        var (service, stub) = CreateServiceWithUser(AuthenticationTestHost.CreateOptions(), new StubDomainUser());
+        var rawTicket = TokenService.Base64UrlEncode(new byte[32]);
+        await stub.Use<OAuthTicketEntityDataService>().CreateAsync(new OAuthTicketEntity
+        {
+            Ticket = rawTicket,
+            TicketType = OAuthTicketTypes.Login,
+            AppId = "app-1",
+            RedirectUri = RedirectUri,
+            UserId = "u-123",
+            ExpiresAt = DateTime.UtcNow.AddMinutes(5),
+            CreateTime = DateTime.UtcNow,
+            AuthType = "  ",
+        }, TestContext.Current.CancellationToken);
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() => service.ExchangeAsync(
+            new TicketExchangeRequest(rawTicket, null, "app-1", null), TestContext.Current.CancellationToken));
+        Assert.Equal(OAuthTicketErrorCodes.TicketAuthTypeMissing, ex.ErrorCode);
+        var stored = await stub.Use<OAuthTicketEntityDataService>().GetByTicketAsync(rawTicket, ct: TestContext.Current.CancellationToken);
+        Assert.False(stored!.IsConsumed);
+    }
+
+    [Fact]
+    public void WireDtos_SnakeCaseOnly_DoNotBindCamelCaseAliases()
+    {
+        var refresh = System.Text.Json.JsonSerializer.Deserialize<RefreshRequest>("""{"refreshToken":"rt-camel"}""");
+        Assert.True(string.IsNullOrEmpty(refresh!.RefreshToken));
+
+        var exchange = System.Text.Json.JsonSerializer.Deserialize<TicketExchangeRequest>(
+            """{"ticket":"t","codeVerifier":"v-camel","appId":"a-camel","state":"s"}""");
+        Assert.Null(exchange!.CodeVerifier);
+        Assert.True(string.IsNullOrEmpty(exchange.AppId));
+
+        var login = System.Text.Json.JsonSerializer.Deserialize<ExternalTicketLoginRequest>(
+            """{"ticket":"t","channelId":"c-camel"}""");
+        Assert.Null(login!.ChannelId);
+    }
+
     [Fact]
     public async Task Exchange_TicketWithMissingAuthType_FailLoud()
     {

@@ -108,7 +108,7 @@ Federation 扩展按 channel 类型路由：`dingtalk_oauth` → 302 钉钉 auth
 
 ## 五、信任根（事件推送验签——三道闸门一票否决）
 
-`signature = SHA1(sort(token, timestamp, nonce, msg_encrypt))` + AES 解密（EncodingAESKey 43 字符 `Base64Decode` 派生 32 字节 AESKey）+ **receiveid=corpId 校验**——**漏验 = 可伪造任意 unionId/openId = 体系崩溃**（M3 方案 §3.4）：
+`signature = SHA1(sort(token, timestamp, nonce, encrypt))` + AES 解密（EncodingAESKey 43 字符 `Base64Decode` 派生 32 字节 AESKey）+ **receiveid=corpId 校验**——**漏验 = 可伪造任意 unionId/openId = 体系崩溃**（M3 方案 §3.4）：
 
 - **闸门 ① 验签失败即拒，无降级无旁路**（一票否决）；
 - **闸门 ② AES 解密**：明文布局 = `random(16) + msg_len(4 网络序) + msg(JSON) + receiveid(corpId)`（Oracle 评审 P1-6——msg 为 JSON 非 XML）；

@@ -7,11 +7,11 @@ namespace TKWF.Federation.DingTalk;
 
 /// <summary>
 /// 钉钉事件订阅回调加解密辅助（**信任根一票否决——M3 方案 §3.4**）。
-/// <para>事件订阅推送（安全模式）：<c>signature = sha1(字典序排序拼接 token, timestamp, nonce, msg_encrypt)</c>
+/// <para>事件订阅推送（安全模式）：<c>signature = sha1(字典序排序拼接 token, timestamp, nonce, encrypt)</c>
 /// 验签 + AES-256-CBC 解密取事件体（JSON——<c>FromUserId</c>）。漏验 = 攻击者可伪造任意 unionId/openId =
 /// 整个认证体系崩溃。</para>
 /// <para>钉钉官方规范（对齐 WeChatEventCrypto 同构算法 + 钉钉增量——Oracle 评审 P1-1/P1-6）：</para>
-/// <para>① <b>验签</b>：<c>signature = SHA1(字典序排序拼接 token, timestamp, nonce, msg_encrypt)</c>——
+/// <para>① <b>验签</b>：<c>signature = SHA1(字典序排序拼接 token, timestamp, nonce, encrypt)</c>——
 /// 四参数按字符串字典序升序排序后直接拼接，SHA1 十六进制小写比对（恒定时间）。</para>
 /// <para>② <b>AES 解密</b>：<c>AESKey = Base64Decode(EncodingAESKey + "=")</c>（32 字节）；AES-256-CBC，
 /// IV = AESKey 前 16 字节，PKCS7 填充；解密明文 = <c>random(16) + msg_len(4 网络序) + msg(JSON) + receiveid(corpId)</c>。</para>
@@ -24,7 +24,7 @@ namespace TKWF.Federation.DingTalk;
 internal static class DingTalkEventCrypto
 {
     /// <summary>
-    /// 计算 <c>signature = SHA1(sort(token, timestamp, nonce, msg_encrypt))</c>（十六进制小写）。
+    /// 计算 <c>signature = SHA1(sort(token, timestamp, nonce, encrypt))</c>（十六进制小写）。
     /// <para>排序 = 官方 DictionarySort（逐字符字典序 + 长度 tiebreak）——输入均 ASCII，
     /// <see cref="StringComparer.Ordinal"/> 等价。</para>
     /// </summary>
@@ -43,7 +43,7 @@ internal static class DingTalkEventCrypto
     /// <param name="token">应用 Token（DingTalkChannelConfig.Token——钉钉后台安全设置）。</param>
     /// <param name="timestamp">钉钉推送参数 timestamp。</param>
     /// <param name="nonce">钉钉推送参数 nonce。</param>
-    /// <param name="msgEncrypt">钉钉推送参数 msg_encrypt（密文）。</param>
+    /// <param name="msgEncrypt">钉钉推送参数 encrypt（密文）的值。</param>
     /// <param name="signature">钉钉推送参数 signature（待校验签名）。</param>
     public static bool VerifySignature(string token, string timestamp, string nonce, string msgEncrypt, string signature)
     {
@@ -62,12 +62,12 @@ internal static class DingTalkEventCrypto
     }
 
     /// <summary>
-    /// AES-256-CBC 解密 msg_encrypt → 事件体 JSON，并校验 receiveid（Oracle 评审 P1-1 第二道闸门）。
+    /// AES-256-CBC 解密 encrypt → 事件体 JSON，并校验 receiveid（Oracle 评审 P1-1 第二道闸门）。
     /// <para>失败抛 <see cref="CryptographicException"/>（EncodingAESKey 非法 / base64 非法 / 填充损坏 /
     /// <b>receiveid 与 <paramref name="expectedReceiveId"/> 不匹配</b>——fail-closed：expectedReceiveId 为空亦抛）。</para>
     /// </summary>
     /// <param name="encodingAESKey">应用 EncodingAESKey（43 字符）。</param>
-    /// <param name="msgEncrypt">钉钉推送参数 msg_encrypt（Base64 AES 密文）。</param>
+    /// <param name="msgEncrypt">钉钉推送参数 encrypt（Base64 AES 密文）的值。</param>
     /// <param name="expectedReceiveId">期望 receiveid（= <see cref="DingTalkChannelConfig.CorpId"/>——恒定时间比对，不符拒）。</param>
     /// <returns>解密后事件体（JSON 字符串，含 <c>FromUserId</c>）。</returns>
     public static string DecryptMsg(string encodingAESKey, string msgEncrypt, string expectedReceiveId)
@@ -75,7 +75,7 @@ internal static class DingTalkEventCrypto
         if (string.IsNullOrEmpty(encodingAESKey) || encodingAESKey.Length != 43)
             throw new CryptographicException("钉钉 EncodingAESKey 无效（须 43 字符）");
         if (string.IsNullOrEmpty(msgEncrypt))
-            throw new CryptographicException("钉钉 msg_encrypt 为空");
+            throw new CryptographicException("钉钉 encrypt 为空");
         if (string.IsNullOrEmpty(expectedReceiveId))
             throw new CryptographicException("钉钉 receiveid 校验失败：expectedReceiveId（CorpId）未配置");
 
@@ -100,7 +100,7 @@ internal static class DingTalkEventCrypto
         }
         catch (FormatException ex)
         {
-            throw new CryptographicException("钉钉 msg_encrypt base64 解码失败", ex);
+            throw new CryptographicException("钉钉 encrypt base64 解码失败", ex);
         }
 
         using var aes = Aes.Create();
@@ -164,7 +164,7 @@ internal static class DingTalkEventCrypto
 
     /// <summary>
     /// 应答信封加密/事件回执生产原语（I2-2 V0.4.2 起提升——原"测试辅助"标注废弃）——AES-256-CBC 加密
-    /// 与 <see cref="DecryptMsg"/> 严格对称。双用途：① 构造合法 msg_encrypt 正向测试样本（测试）；
+    /// 与 <see cref="DecryptMsg"/> 严格对称。双用途：① 构造合法 encrypt 正向测试样本（测试）；
     /// ② <c>VerifyUrlAsync</c> 加密应答信封生产（P0-2——check_url/业务事件统一回密文信封，非明文 success，见
     /// <c>DingTalkEventChannel.VerifyUrlAsync</c>）。
     /// <para>明文布局同官方加密侧：<c>[16B 随机][4B 网络序消息长度][JSON][receiveid]</c> + PKCS7。</para>

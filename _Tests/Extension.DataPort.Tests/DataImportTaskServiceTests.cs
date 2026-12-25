@@ -578,6 +578,40 @@ public class DataImportTaskServiceTests
         }
     }
 
+    /// <summary>T13：FailedBatchIndexes 含负值（JSON 形状合法但语义非法）→ 重导 fail-loud（DataImportException），
+    /// 不静默零重放、不重置记录。</summary>
+    [Fact]
+    public async Task T13_Reimport_NegativeFailedIndexes_FailLoud()
+    {
+        using var host = DataPortTestHost.Create();
+        var filePath = await ImportServiceTestData.CreateTempDataFileAsync(3);
+
+        try
+        {
+            var first = await host.TaskService.ImportAsync(filePath, new CountingBatchAdapter(0),
+                new ImportBatchOptions(BatchSize: 2, StopOnBatchFailure: false), ct: TestContext.Current.CancellationToken);
+
+            var record = await host.TaskService.GetRecordByBatchNoAsync(first.BatchNo, CancellationToken.None);
+            record!.FailedBatchIndexes = "[-1]";
+            await host.DataService.EntityUpdateAsync(record, ct: CancellationToken.None);
+
+            var secondAdapter = new CountingBatchAdapter();
+            var ex = await Assert.ThrowsAsync<DataImportException>(() => host.TaskService.ImportAsync(
+                filePath, secondAdapter,
+                new ImportBatchOptions(BatchSize: 2, StopOnBatchFailure: false), ct: TestContext.Current.CancellationToken));
+            Assert.Contains("FailedBatchIndexes", ex.Message);
+
+            Assert.Empty(secondAdapter.CalledBatchIndexes(2));
+            var final = await host.TaskService.GetRecordByBatchNoAsync(first.BatchNo, CancellationToken.None);
+            Assert.Equal("PartiallySucceeded", final!.Status);
+            Assert.Equal("[-1]", final.FailedBatchIndexes);
+        }
+        finally
+        {
+            System.IO.File.Delete(filePath);
+        }
+    }
+
     // ── 测试适配器 & Provider ────────────────────────────────────────────
 
     /// <summary>正常适配器——记录写库批次行数。列映射 "Name"/"Amount"。</summary>

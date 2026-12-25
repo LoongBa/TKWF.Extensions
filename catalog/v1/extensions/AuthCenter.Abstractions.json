@@ -28,9 +28,9 @@
     "thirdParty": []
   },
   "released": {
-    "version": "0.5.0",
-    "tag": "AuthCenter.Abstractions/v0.5.0",
-    "date": "2026-12-24",
+    "version": "0.6.0",
+    "tag": "AuthCenter.Abstractions/v0.6.0",
+    "date": "2026-12-25",
     "nuget": "unknown"
   }
 }

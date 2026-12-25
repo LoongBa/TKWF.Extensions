@@ -21,8 +21,7 @@ namespace TKWF.Ext.HealthCheck;
 /// <para>端点声明（F13/方案 A）：<see cref="DeclareEndpoints"/> 委托框架注册表
 /// <c>MapInfrastructure(EndpointKind.HealthCheck)</c>——映射期由框架读
 /// <c>TKWF:HealthCheck</c> 节（<see cref="HealthCheckEndpointOptions"/> 键：Path/Enabled/AllowAnonymous）+ 摘要 writer
-/// （与 D04 生命线豁免一致；Detailed 组件级输出与编程式 ConfigureOptions 已随方案 A 上移/删除——生产默认
-/// Detailed=false 不受影响）。</para>
+/// （与 D04 生命线豁免一致；组件级 Detailed 输出与编程式 ConfigureOptions 已随方案 A 上移/删除，无 Detailed 配置键）。</para>
 /// </summary>
 public sealed class HealthCheckWebExtension : IWebExtension
 {

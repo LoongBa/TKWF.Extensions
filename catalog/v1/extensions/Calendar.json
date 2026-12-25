@@ -45,22 +45,35 @@
     "adr": []
   },
   "released": {
-    "version": "0.4.0",
-    "tag": "Calendar/v0.4.0",
-    "date": "2026-10-04",
+    "version": "0.4.1",
+    "tag": "Calendar/v0.4.1",
+    "date": "2026-12-25",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.4.0-preview.7",
-    "aheadOfLatestTag": 7,
-    "date": "2026-12-24"
+    "version": "0.4.1",
+    "aheadOfLatestTag": 0,
+    "date": "2026-12-25"
   },
   "releases": [
+    {
+      "version": "0.4.1",
+      "tag": "Calendar/v0.4.1",
+      "date": "2026-12-25",
+      "frameworkBaseline": "4.10.194",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
     {
       "version": "0.4.0",
       "tag": "Calendar/v0.4.0",
       "date": "2026-10-04",
-      "frameworkBaseline": "4.10.54",
+      "frameworkBaseline": null,
       "breaking": false,
       "adaptation": {
         "required": "unknown",
@@ -99,19 +112,6 @@
       "version": "0.1.1",
       "tag": "Calendar/v0.1.1",
       "date": "2026-09-11",
-      "frameworkBaseline": null,
-      "breaking": false,
-      "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
-        "summary": null
-      }
-    },
-    {
-      "version": "0.1.0",
-      "tag": "Calendar/v0.1.0",
-      "date": "2026-09-09",
       "frameworkBaseline": null,
       "breaking": false,
       "adaptation": {

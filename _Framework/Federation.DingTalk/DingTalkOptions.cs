@@ -34,7 +34,7 @@ public class DingTalkChannelConfig
     /// <summary>应用 AppSecret（生产 AES-GCM 密文或装配注入，永不明文进配置库）。</summary>
     public string AppSecret { get; set; } = "";
 
-    /// <summary>事件订阅令牌（回调验签 <c>sha1(sort(token,timestamp,nonce,msg_encrypt))</c> 用——T5 入站信任根）。</summary>
+    /// <summary>事件订阅令牌（回调验签 <c>sha1(sort(token,timestamp,nonce,encrypt))</c> 用——T5 入站信任根）。</summary>
     public string Token { get; set; } = "";
 
     /// <summary>事件加解密密钥 EncodingAESKey（T5 事件推送 AES 解密用——43 字符，Base64Decode 派生 32 字节 AESKey）。</summary>

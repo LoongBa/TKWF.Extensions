@@ -23,9 +23,9 @@
     "thirdParty": []
   },
   "released": {
-    "version": "0.7.0",
-    "tag": "Federation.Abstractions/v0.7.0",
-    "date": "2026-11-05",
+    "version": "0.7.1",
+    "tag": "Federation.Abstractions/v0.7.1",
+    "date": "2026-12-25",
     "nuget": "unknown"
   }
 }

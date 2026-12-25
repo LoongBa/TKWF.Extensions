@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-25.1",
-  "generatedAt": "2026-12-24T17:53:59Z",
+  "generatedAt": "2026-12-25T00:44:50Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "8196f71fdb4c806344f1923a7db576dd7334f957"
+    "commit": "c09eac28bae94d6abacd96a296be379211e0c08b"
   },
   "framework": {
     "baseline": "4.10.194",
@@ -21,7 +21,7 @@
     "platform": 11,
     "tool": 1,
     "retired": 3,
-    "untagged": 4
+    "untagged": 0
   },
   "extensions": [
     {
@@ -101,7 +101,7 @@
         "security"
       ],
       "released": {
-        "version": "0.10.0"
+        "version": "0.10.1"
       },
       "detail": "extensions/AuditLogging.json"
     },
@@ -148,7 +148,7 @@
         "security"
       ],
       "released": {
-        "version": "0.21.0"
+        "version": "0.22.0"
       },
       "detail": "extensions/AuthCenter.json"
     },
@@ -158,7 +158,7 @@
       "kind": "abstractions",
       "status": "active",
       "released": {
-        "version": "0.5.0"
+        "version": "0.6.0"
       },
       "detail": "extensions/AuthCenter.Abstractions.json"
     },
@@ -188,7 +188,7 @@
         "identity"
       ],
       "released": {
-        "version": "0.5.0"
+        "version": "0.5.1"
       },
       "detail": "extensions/AuthSurface.json"
     },
@@ -269,7 +269,7 @@
         "scheduling"
       ],
       "released": {
-        "version": "0.4.0"
+        "version": "0.4.1"
       },
       "detail": "extensions/Calendar.json"
     },
@@ -349,7 +349,7 @@
         "integration"
       ],
       "released": {
-        "version": "0.2.0"
+        "version": "0.3.0"
       },
       "detail": "extensions/DataPort.json"
     },
@@ -395,7 +395,7 @@
         "infrastructure"
       ],
       "released": {
-        "version": "0.5.0"
+        "version": "0.5.1"
       },
       "detail": "extensions/FeatureManagement.json"
     },
@@ -413,7 +413,7 @@
         "authentication"
       ],
       "released": {
-        "version": "0.20.0"
+        "version": "0.20.1"
       },
       "detail": "extensions/Federation.json"
     },
@@ -423,7 +423,7 @@
       "kind": "abstractions",
       "status": "active",
       "released": {
-        "version": "0.7.0"
+        "version": "0.7.1"
       },
       "detail": "extensions/Federation.Abstractions.json"
     },
@@ -433,7 +433,7 @@
       "kind": "platform",
       "status": "active",
       "released": {
-        "version": "0.3.1"
+        "version": "0.4.0"
       },
       "detail": "extensions/Federation.Alipay.json"
     },
@@ -443,7 +443,7 @@
       "kind": "platform",
       "status": "active",
       "released": {
-        "version": "0.4.2"
+        "version": "0.5.0"
       },
       "detail": "extensions/Federation.DingTalk.json"
     },
@@ -453,7 +453,7 @@
       "kind": "platform",
       "status": "active",
       "released": {
-        "version": "0.3.1"
+        "version": "0.3.2"
       },
       "detail": "extensions/Federation.Google.json"
     },
@@ -463,7 +463,7 @@
       "kind": "platform",
       "status": "active",
       "released": {
-        "version": "0.3.1"
+        "version": "0.3.2"
       },
       "detail": "extensions/Federation.Microsoft.json"
     },
@@ -473,7 +473,7 @@
       "kind": "platform",
       "status": "active",
       "released": {
-        "version": "0.3.1"
+        "version": "0.4.0"
       },
       "detail": "extensions/Federation.Oidc.json"
     },
@@ -483,7 +483,7 @@
       "kind": "platform",
       "status": "active",
       "released": {
-        "version": "0.4.1"
+        "version": "0.4.2"
       },
       "detail": "extensions/Federation.QQ.json"
     },
@@ -493,7 +493,7 @@
       "kind": "platform",
       "status": "active",
       "released": {
-        "version": "0.19.2"
+        "version": "0.20.0"
       },
       "detail": "extensions/Federation.WeChat.json"
     },
@@ -513,7 +513,7 @@
       "kind": "platform",
       "status": "active",
       "released": {
-        "version": "0.4.2"
+        "version": "0.5.0"
       },
       "detail": "extensions/Federation.WeCom.json"
     },
@@ -548,7 +548,7 @@
         "infrastructure"
       ],
       "released": {
-        "version": "0.3.0"
+        "version": "0.4.0"
       },
       "detail": "extensions/HealthCheck.json"
     },
@@ -600,7 +600,7 @@
         "security"
       ],
       "released": {
-        "version": "0.4.3"
+        "version": "0.5.0"
       },
       "detail": "extensions/MFA.json"
     },
@@ -628,7 +628,7 @@
       "kind": "abstractions",
       "status": "active",
       "released": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       },
       "detail": "extensions/Navigation.Abstractions.json"
     },
@@ -809,21 +809,30 @@
       "id": "Sms.Abstractions",
       "packageId": "TKWF.Sms.Abstractions",
       "kind": "abstractions",
-      "status": "preview",
+      "status": "active",
+      "released": {
+        "version": "0.1.0"
+      },
       "detail": "extensions/Sms.Abstractions.json"
     },
     {
       "id": "Sms.Aliyun",
       "packageId": "TKWF.Sms.Aliyun",
       "kind": "platform",
-      "status": "preview",
+      "status": "active",
+      "released": {
+        "version": "0.1.0"
+      },
       "detail": "extensions/Sms.Aliyun.json"
     },
     {
       "id": "Sms.TencentCloud",
       "packageId": "TKWF.Sms.TencentCloud",
       "kind": "platform",
-      "status": "preview",
+      "status": "active",
+      "released": {
+        "version": "0.1.0"
+      },
       "detail": "extensions/Sms.TencentCloud.json"
     },
     {
@@ -840,7 +849,7 @@
         "security"
       ],
       "released": {
-        "version": "0.1.0"
+        "version": "0.2.0"
       },
       "detail": "extensions/SmsCode.json"
     },
@@ -848,7 +857,10 @@
       "id": "SmsCode.Abstractions",
       "packageId": "TKWF.Ext.SmsCode.Abstractions",
       "kind": "abstractions",
-      "status": "preview",
+      "status": "active",
+      "released": {
+        "version": "0.1.0"
+      },
       "detail": "extensions/SmsCode.Abstractions.json"
     },
     {
@@ -942,7 +954,7 @@
         "integration"
       ],
       "released": {
-        "version": "0.2.0"
+        "version": "0.2.1"
       },
       "detail": "extensions/WeChatChannels.json"
     },
@@ -952,7 +964,7 @@
       "kind": "abstractions",
       "status": "active",
       "released": {
-        "version": "0.2.0"
+        "version": "0.3.0"
       },
       "detail": "extensions/WeChatChannels.Abstractions.json"
     },
@@ -970,7 +982,7 @@
         "workflow"
       ],
       "released": {
-        "version": "0.13.0"
+        "version": "0.13.1"
       },
       "detail": "extensions/WeChatOperations.json"
     }

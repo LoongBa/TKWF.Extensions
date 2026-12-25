@@ -57,10 +57,9 @@ public sealed class {Platform}EventChannel : DomainServiceBase, ISsoChannel
         if (context.Parameters == null)
             return Task.FromResult(new SsoChannelAuthResult(false, null, $"{PlatformName}_EVENT_PARAMS_MISSING", 0));
 
-        // ⚠️ 平台差异：验签参数名（平台特有命名在此收敛）
-        if (!context.Parameters.TryGetValue("msg_signature", out var signature))
-            context.Parameters.TryGetValue("signature", out signature);
-        if (!context.Parameters.TryGetValue("timestamp", out var timestamp)
+        // ⚠️ 平台差异：验签参数名（平台官方唯一键，在此替换；禁止跨键/别名回退）
+        if (!context.Parameters.TryGetValue("msg_signature", out var signature)
+            || !context.Parameters.TryGetValue("timestamp", out var timestamp)
             || !context.Parameters.TryGetValue("nonce", out var nonce)
             || !context.Parameters.TryGetValue("msg_encrypt", out var msgEncrypt)
             || string.IsNullOrEmpty(signature) || string.IsNullOrEmpty(timestamp)

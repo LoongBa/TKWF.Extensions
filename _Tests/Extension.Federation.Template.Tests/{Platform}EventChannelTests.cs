@@ -63,9 +63,9 @@ public class {Platform}EventChannelTests : {Platform}ChannelTestHost
     }
 
     [Fact]
-    public async Task AuthenticateAsync_SignatureAliasKey_Accepts()
+    public async Task AuthenticateAsync_SignatureAliasKey_Rejected()
     {
-        // 兼容 "signature" 参数名（装配层可能透传该命名）
+        // 平台官方唯一键 msg_signature；不接受 signature 别名（无跨键回退）
         using var _ = this;
         var channel = Setup();
         var (msgEncrypt, timestamp, nonce, signature) = BuildValidEvent();
@@ -75,8 +75,8 @@ public class {Platform}EventChannelTests : {Platform}ChannelTestHost
                 ("signature", signature), ("timestamp", timestamp), ("nonce", nonce), ("msg_encrypt", msgEncrypt)),
             CancellationToken.None);
 
-        Assert.True(result.Success);
-        Assert.Equal(TestExternalUserId, result.ExternalUserId);
+        Assert.False(result.Success);
+        Assert.Equal("{Namespace}_EVENT_PARAMS_MISSING", result.FailReason);
     }
 
     [Fact]

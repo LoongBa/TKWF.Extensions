@@ -51,31 +51,40 @@
     "adr": []
   },
   "released": {
-    "version": "0.2.0",
-    "tag": "WeChatChannels/v0.2.0",
+    "version": "0.2.1",
+    "tag": "WeChatChannels/v0.2.1",
     "date": "2026-12-25",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.2.0",
+    "version": "0.2.1",
     "aheadOfLatestTag": 0,
     "date": "2026-12-25"
   },
   "releases": [
     {
-      "version": "0.2.0",
-      "tag": "WeChatChannels/v0.2.0",
+      "version": "0.2.1",
+      "tag": "WeChatChannels/v0.2.1",
       "date": "2026-12-25",
       "frameworkBaseline": "4.10.194",
       "breaking": false,
       "adaptation": {
-        "required": true,
-        "axes": [
-          "contract",
-          "endpoint",
-          "sg"
-        ],
-        "doc": "docs/适配通知/v0.13.0-WeChatOperations-WeChatChannels-通道目录端点E1-适配通知.md",
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
+      "version": "0.2.0",
+      "tag": "WeChatChannels/v0.2.0",
+      "date": "2026-12-25",
+      "frameworkBaseline": null,
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
         "summary": null
       }
     },
@@ -120,13 +129,9 @@
     }
   ],
   "latestAdaptation": {
-    "required": true,
+    "required": "unknown",
     "breaking": false,
-    "axes": [
-      "contract",
-      "endpoint",
-      "sg"
-    ]
+    "axes": []
   },
   "notes": [
     "V0.2.0：E1 新增内部只读目录契约 IWeChatChannelCatalogReader（非 wire，无权限特性）——DB 权威行 + IChannelRegistry 运行时并集，Source=Db/Static，零凭证；供 WeChatOperations 目录端点/状态聚合消费（不传递 WeChatChannels.Query）",

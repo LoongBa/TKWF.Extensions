@@ -36,7 +36,8 @@ public class WeChatChannelConfig
 
     /// <summary>
     /// 通道级图文回复模板（可空——<c>null</c> = 走全局 <see cref="WechatEventReplyOptions.DefaultNewsReplyTemplate"/>）。
-    /// <para>配置形态：直接 per-channel 配置目标图文（<c>title/description/link/pic_url/ttl_seconds/enabled</c>），
+    /// <para>配置形态：直接 per-channel 配置目标图文（<c>enabled</c>/<c>articles</c>/<c>ttl_seconds</c>；<c>articles</c> 必填 1..8 篇，
+    /// 每篇 <c>title/description/link/pic_url</c>；无单图文字段回退），
     /// 经 <see cref="WechatEventReplyHandlerBase.NewsReplyTemplateKey"/>（<c>news_reply</c>）投影进
     /// <c>ChannelConfig.Extra</c>——与 DB 动态权威层的通道级模板同一解析面（静态层/DB 层统一语义）。</para>
     /// </summary>

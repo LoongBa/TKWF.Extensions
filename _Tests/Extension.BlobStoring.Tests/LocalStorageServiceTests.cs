@@ -29,7 +29,7 @@ public class LocalStorageServiceTests : IDisposable
 
     private LocalStorageService CreateService()
     {
-        var options = Options.Create(new BlobStoringOptions { RootPath = _tempDir, IsEnabled = true });
+        var options = Options.Create(new BlobStoringOptions { RootPath = _tempDir });
         var logger = new FakeLogger<LocalStorageService>();
         return new LocalStorageService(options, logger);
     }

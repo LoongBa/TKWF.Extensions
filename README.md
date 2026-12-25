@@ -61,7 +61,7 @@
 | **AuditLogging.Abstractions** | 审计日志契约抽象（`IAuditLogQueryService`/`IAuditLogAnalyticsService`/`IBusinessAuditWriter`/`AuditActor`/`AuditTarget`/`BusinessAuditEntry`；**V0.11.0 起 WeChatOperations 开关审计消费 `IBusinessAuditWriter`**） | — | —（并入 AuditLogging 指南） |
 | **AuditLogging.Web** | 审计业务读面 Web 端点（业务审计受控 REST——列表安全 DTO + 受控详情；opt-in，仅引 AuditLogging.Abstractions） | — | —（并入 AuditLogging 指南） |
 | **Settings**                 | 全局/用户级配置持久化 + 分层读取                                         | [README](./_Framework/Settings/README.md)      | [指南](./docs/Settings/设置管理扩展-使用指南.md) |
-| **BlobStoring**              | 二进制大对象本地文件系统存储 + FreeSql 记录 + **FileStream 流式下载（V0.2.0）** | [README](./_Framework/BlobStoring/README.md)   | [指南](./docs/BlobStoring/二进制存储扩展-使用指南.md) |
+| **BlobStoring**              | 二进制大对象本地文件系统存储 + FreeSql 记录 + **FileStream 流式下载（V0.2.0）** + **V0.4.0 遗留项收口（删 IsEnabled 死配置 / Tags 无界列 / UTC / 文档对齐）** | [README](./_Framework/BlobStoring/README.md)   | [指南](./docs/BlobStoring/二进制存储扩展-使用指南.md) |
 | **Emailing**                 | SMTP/MailKit 邮件发送 + FreeSql 发送记录 + **指数退避重试（V0.2.0）**；契约抽取至 `Emailing.Abstractions`（ADR48 D7）| [README](./_Framework/Emailing/README.md)      | [指南](./docs/Emailing/邮件发送扩展-使用指南.md) |
 | **Emailing.Abstractions**    | 邮件发送契约抽取（`IEmailSender`/`EmailMessage`——ADR48 D7 依赖倒置，Notifications 等消费方复用）| — | —（并入 Emailing）|
 | **DataDictionary**           | 数据字典集中管理（定义 + 项 + 按编码查询）+ **VEntity 读模型联邦（V0.2.0：`vw_DictionaryItemView` JOIN Definition→Item 单查询下推——`GetOrLoadAggregateAsync` 两步骤一，"定义存在无项"语义保留，树语义保护经门面）**| [README](./_Framework/DataDictionary/README.md) | [指南](./docs/DataDictionary/数据字典扩展-使用指南.md) |
@@ -83,7 +83,7 @@
 | **OrganizationUnit**        | 组织单元（树形部门/团队/分组 + 物化路径 Level/Path + 循环防护/删除保护 + 用户关联 + 事务包裹）+ **VEntity 化/下推（V0.2.0：`vw_UserOrganizationUnitView` JOIN OU→OUUser 单查询 + `GetSubTreeAsync`/`GetAncestorsAsync` 单表 SQL 下推（精确前缀/Code IN）+ 用户归属双模式）**| [README](./_Framework/OrganizationUnit/README.md) | [指南](./docs/OrganizationUnit/组织单元扩展-使用指南.md) |
 | **Calendar**                | 日历/排程（日历+事件 CRUD + 重复规则子集（Utility 收纳：DAILY/WEEKLY/MONTHLY/YEARLY + 月末钳制 + 绝对索引）+ occurrence 查询/合并 + UTC 契约）| [README](./_Framework/Calendar/README.md) | [指南](./docs/Calendar/日历排程扩展-使用指南.md) |
 | **FileManagement**          | 文件管理（目录树 + 文件元数据 SHA256/去重 + **文件版本化 + 配额（v0.2.0）** + **用户级配额（v0.3.0：OwnerId 归属维度 + 所有权保留语义）** + **并发上传竞态加固（v0.3.0：主表 UX 约束败者重查按内容决策——同内容幂等 / 不同内容新版本）** + 上传 10 步安全链（防穿越/白名单/大小/ContentType 服务端推导）+ 依赖倒置 BlobStoring.Abstractions）| [README](./_Framework/FileManagement/README.md) | [指南](./docs/FileManagement/文件管理扩展-使用指南.md) |
-| **BlobStoring.Abstractions**| Blob 存储契约抽取（`IBlobStorageService`/`BlobInfo`/`BlobStoringOptions`——ADR50 L2 依赖倒置，FileManagement 消费）| — | —（并入 BlobStoring）|
+| **BlobStoring.Abstractions**| Blob 存储契约抽取（`IBlobStorageService`/`BlobInfo`/`BlobStoringOptions`——ADR50 L2 依赖倒置，FileManagement 消费；**V0.2.0 删除 `IsEnabled`**）| — | —（并入 BlobStoring）|
 | **FeatureManagement**      | 功能管理/特性开关（接口判定编译期定义（v4.10.31 A+ 阶段 3）+ Provider 链分层值（v0.2.0 扩展点）+ IFeatureChecker 实现（接入 [RequireFeature]）+ 复杂 ValueType 类型化读写（v0.3.0）+ 变更事件分布式广播（v0.3.0）+ 管理 API）| [README](./_Framework/FeatureManagement/README.md) | [指南](./docs/FeatureManagement/功能管理扩展-使用指南.md) |
 
 | **SmsCode.Abstractions** | 短信验证码契约包（`ISmsCodeService`/`ISmsSender`/`SmsMessage`/`SmsScenes`/`ISmsCodeScopeResolver`——Phase 2c 自 SmsCode 抽出，AuthCenter 短信委托经此契约；零实体零 SG1） | [README](./_Framework/SmsCode.Abstractions/README.md) | —（并入 SmsCode） |

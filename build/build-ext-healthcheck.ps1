@@ -625,14 +625,14 @@ function Invoke-HKA5 {
 }
 
 function Invoke-HKA6 {
-    $namePattern = '(Json|Content|Body|Payload|Html|Xml|Sql|Message|Template)'
+    $namePattern = '(Json|Content|Body|Payload|Html|Xml|Sql|Message|Template|Tags)'
     foreach ($p in $script:BuildableProjects) {
         if (-not (Test-InScope $p.Dir)) { continue }
         foreach ($f in (Get-EntitySourceFiles $p)) {
             $rel = Get-RelPath $f.FullName
             $lines = [System.IO.File]::ReadAllLines($f.FullName)
             for ($i = 0; $i -lt $lines.Count; $i++) {
-                if ($lines[$i] -notmatch "public\s+string\??\s+([A-Za-z_]\w*$namePattern)\s*\{\s*get") { continue }
+                if ($lines[$i] -notmatch "public\s+string\??\s+([A-Za-z_]?\w*$namePattern)\s*\{\s*get") { continue }
                 $prop = $Matches[1]
                 $window = $lines[[Math]::Max(0, $i - 8)..$i] -join "`n"
                 # 无界等价写法：BCL [MaxLength(-1)] 或 FreeSql [Column(StringLength = -1)]；文档注明"截断"的有界列视为有意设计

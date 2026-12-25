@@ -28,7 +28,7 @@ TKWF.Ext.BlobStoring.IBlobStorageService                 # Abstractions 契约�
   - **门面（AddConstructibleService）**——`IFileManager`（接口 `: IDomainService`）：接口可构造守卫工厂（`CurrentAopUser` 守卫）+ 实现类 throw-factory；`FileManager` 继承 `DomainServiceBase`（经基类 `User` 取上下文——**IDomainUser 永不注册 DI**，旧工厂 lambda `sp.GetRequiredService<IDomainUser>()` 生产解析必失败）+ `[DiContractIgnore]` 豁免 DI001；消费方统一经 `User.Use<IFileManager>()` 解析。
   - **数据访问（A5 Store-debt 清理）**——门面内 3 个 `User.Use<XxxEntityDataService>()` 懒加载属性替代原 3 thin Store；SG1 DataService 经 ADR61 聚合自动注册。
   - **接线（契约）**——`IBlobStorageService` 由消费方启用 BlobStoring 扩展（`TryAddScoped<IBlobStorageService, LocalStorageService>`）或自定义实现提供（FileManagement 不注册——C1/ADR50 L2 依赖倒置，不引实现项目）。
-- **依赖倒置（C1/ADR50 L2）**：只引用 `TKWF.Ext.BlobStoring.Abstractions`（`IBlobStorageService`/`BlobInfo`，namespace `TKWF.Ext.BlobStoring`）——不引用 BlobStoring 实现项目。物理文件字节进出全部经契约委托；`ManagedFileEntity` 为唯一业务元数据（P2 裁定，不注入 `IBlobRecordStore`）。
+- **依赖倒置（C1/ADR50 L2）**：只引用 `TKWF.Ext.BlobStoring.Abstractions`（`IBlobStorageService`/`BlobInfo`，namespace `TKWF.Ext.BlobStoring`）——不引用 BlobStoring 实现项目。物理文件字节进出全部经契约委托；`ManagedFileEntity` 为唯一业务元数据（P2 裁定，不注入 Store）。
 - **配额 SQL 聚合（V0.2.0）**：`SumSizeByFolderIdAsync`/`SumSizeAllAsync` 经 ORM 中性聚合 API `TKW.Framework.Domain.Query.AggregateSumAsync`（SQL SUM 下推；v4.10.187 自旧 `FreeSqlQueryableExtensions.SumAsync` 迁移，FreeSql / EF Core 双通道）——对齐 BackgroundJobs GetStatsAsync 先例；每聚合独立 `QueryForUser()` 起新查询。
 - **事务包裹**：`CreateFolder`/`DeleteFolder`/`UploadFile`/`DeleteFile`/`RollbackFile` 等多步写经 `ITransactionManager` `BeginAsync → CommitAsync / 失败 RollbackAsync`。
 

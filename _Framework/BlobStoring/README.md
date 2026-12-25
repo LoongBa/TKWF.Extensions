@@ -1,8 +1,8 @@
 # TKWF.Ext.BlobStoring 二进制存储扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.2.3 (本地文件系统 + FreeSql 记录持久化 + 下载 FileStream 流式) + **V0.3.0（V4.10.53 ADR90 领域自治根治——标准门面；V0.2.4 已为既有 tag，整改发布版升 V0.3.0）** + **V0.3.1（安全修复：路径白名单 + 规范化双保险——BL-P0 rooted/UNC 漏洞闭环；⚠️ 行为变更：白名单收紧 + 存量数据影响，见 §六）** | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.4.0（遗留项收口：删除死配置 `IsEnabled` → `BlobStoring.Abstractions` v0.2.0；`Tags` 无界列；UTC 时间；`BlobRecordEntityDataService` 公开化；文档/注释对齐）+ 历史 V0.3.1（安全修复）/ V0.3.0（领域自治整合）/ V0.2.x / V0.1.0 | **框架**: .NET 10
 
-**核心约束**: 本地文件系统 Blob 存储、FreeSql 元数据持久化、异常静默处理、SG1 声明式实体、不引入外部存储 SDK
+**核心约束**: 本地文件系统 Blob 存储、FreeSql 元数据持久化（SG1 DataService 直组，无 Store 层）、文件存储异常静默、SG1 声明式实体、不引入外部存储 SDK
 
 ---
 
@@ -16,39 +16,36 @@
 
 - **配置割裂**：存储根目录散落在代码中，无法通过 `appsettings.json` 统一管理。
 
-- **异常阻塞**：文件读写失败时抛出异常，阻塞业务调用。
+- **异常阻塞**：文件读写失败时抛出异常，阻塞业务调用（本地文件存储路径采用异常静默降级；元数据 DataService 则保留异常传播，语义见 §二.2）。
 
 ---
 
 ## 二、设计原理 (Design Principles)
 
-本扩展采用 **"存储抽象 + 记录存储抽象 + 本地文件系统实现 + 异常静默"** 架构。
+本扩展采用 **"存储抽象 + SG1 声明式元数据实体 + 本地文件系统实现 + 文件存储异常静默"** 架构。
 
 ### 1. 结构分层
 
-- **存储抽象 (`IBlobStorageService`)**：定义上传/下载/删除/存在性检查操作。扩展提供本地文件系统默认实现。
+- **存储抽象 (`IBlobStorageService`)**：定义上传/下载/删除/存在性检查操作（`BlobStoring.Abstractions` 契约包）。扩展提供本地文件系统默认实现。
 
-- **本地实现 (`LocalStorageService`)**：使用 `System.IO.File` / `System.IO.Directory` 在 RootPath 下读写文件，自定义子目录按 Guid 隔离，避免文件名冲突。下载直接返回 `FileStream` 流式读取（V0.2.0，大文件不占内存），调用方负责释放。异常静默处理（不阻塞业务）。
+- **本地实现 (`LocalStorageService`)**：使用 `System.IO.File` / `System.IO.Directory` 在 RootPath 下读写文件，自定义子目录按 Guid 隔离，避免文件名冲突。下载直接返回 `FileStream` 流式读取（V0.2.0，大文件不占内存），调用方负责释放。文件读写失败异常静默处理（不阻塞业务）。
 
-- **记录存储抽象 (`IBlobRecordStore`)**：定义 Blob 元数据记录的 CRUD 操作。接口标 `: IDomainService`（消费方 `User.Use<IBlobRecordStore>()` 解析）。
+- **元数据（`public` `BlobRecordEntityDataService`）**：SG1 自动生成的 DataService（`DomainDataServiceBase<BlobRecordEntity, BlobRecordEntityDto>`，`hasSoftDelete:false`；**v0.4.0 起 `public partial class`**，公开方法见 §三.3，无 `[GenerateController]`/无 REST/GraphQL 端点暴露）。**A5 Store-debt cleanup 起无 Store 层**——v0.3.1 曾公开的 `IBlobRecordStore`（及内部实现 `BlobRecordStore`）已删除；消费方在领域服务内经 `User.Use<BlobRecordEntityDataService>()` 直组（不注入 `IEntityDAC<T>`/ORM，遵循数据访问红线）。业务方法见 §三.3；旧 Store 方法迁移映射见适配通知。
 
-- **持久化实现 (`BlobRecordStore`)**：将 `BlobRecordEntity` 元数据持久化到数据库（经 SG1/xCodeGen 生成的 `BlobRecordEntityDataService` 委托，遵循数据访问红线）。异常静默处理。
-  > **V0.2.4（V4.10.53 ADR90 领域自治根治——标准门面）**：继承 `DomainServiceBase`（经基类 `User` 获取用户上下文——IDomainUser 永不注册 DI，旧 TryAddScoped 构造注入 IDomainUser 生产解析必失败 v0.3.3 同根缺陷）+ `[DiContractIgnore]`（运行时手写注册豁免 DI001）；DataService 经 `User.Use<BlobRecordEntityDataService>()` NoAop 懒加载（DI004 零豁免）；注册由 `TryAddScoped` 改 **`AddConstructibleService`**（接口可构造守卫工厂 + 实现类 throw-factory），消费方统一经 `User.Use<IBlobRecordStore>()` 解析。
-
-- **声明式实体 (`BlobRecordEntity`)**：SG1 化实体，`partial class` + `[DomainGenerateCode]`，FreeSql `[Column]` 特性。
+- **声明式实体 (`BlobRecordEntity`)**：SG1 化实体，`partial class` + `[DomainGenerateCode]`，FreeSql `[Column]` 特性；表名 `TKWF_BlobRecord`（`[Table("TKWF_BlobRecord")]`）。`Tags` 为无界内容列（`[MaxLength(-1)]`）；`CreateTime`/`UpdateTime` 默认 `DateTimeOffset.UtcNow`。
 
 ### 2. 安全语义
 
-- **异常静默**：文件读写 / 记录存取失败时记录 Warning 日志，不抛出异常（不阻塞业务调用）。
-
-- **二态注册（V0.2.4）**：`IBlobStorageService`（Abstractions 契约非 IDomainService——**接线型基础设施**，纯文件系统无用户上下文依赖）保持 `TryAddScoped` 普通 DI——消费方自定义实现优先，扩展默认实现不覆盖消费方；`IBlobRecordStore`（领域服务门面）改 `AddConstructibleService`——接口守卫工厂（CurrentAopUser 守卫，域作用域外解析即抛）+ 实现类 throw-factory（禁直接 DI 解析）。
-
-- **Scoped 生命周期**：`IBlobStorageService` / `IBlobRecordStore` Scoped，自动参与当前请求上下文。
+- **文件存储异常静默**：文件读写 / 删除 / 存在性检查失败时记录 Warning 日志并返回 `null`/`false`（不阻塞业务调用）；例外：`content == null` 抛 `ArgumentNullException`，路径/文件名防穿越校验失败抛 `ArgumentException`（fail-closed，try 块外不落静默 catch）。
+- **元数据异常语义**：`BlobRecordEntityDataService` 为标准 SG1 DataService，**不吞异常**——数据库/唯一约束等异常自然向上传播给调用方（需静默由调用方自行 try/catch）。
+- **注册形态**：`IBlobStorageService`（`Abstractions` 契约非 `IDomainService`——**接线型基础设施**，纯文件系统无用户上下文依赖）保持 `TryAddScoped` 普通 DI——消费方自定义实现优先，扩展默认实现不覆盖消费方；元数据 `BlobRecordEntityDataService` 由 SG1 自动注册（不手写注册、无 Store 接口门面）。
+- **启用通道**：消费方 `[TKWFEnabledExtension]` 白名单 + `registry.Enable("BlobStoring")`（发现≠启用）；Options 仅 `RootPath`（不提供启用开关）。
+- **Scoped 生命周期**：`IBlobStorageService` Scoped；DataService 随领域作用域按请求创建。
 
 ### 3. 与主框架的关系
 
-- 本扩展提供 `LocalStorageService` + `BlobRecordStore` 实现 + `BlobStoringExtensionInitializer` 注册。
-- 消费方通过 `IBlobStorageService` 上传下载文件、`IBlobRecordStore` 管理元数据，无需关心存储细节。
+- 本扩展提供 `LocalStorageService` + `BlobRecordEntity`（SG1 声明式实体/DataService）+ `BlobStoringExtensionInitializer` 注册。
+- 消费方通过 `IBlobStorageService` 上传下载文件、经 `User.Use<BlobRecordEntityDataService>()` 管理元数据，无需关心存储细节。
 - V0.1.0 不引入 Azure/S3 SDK——后续版本可平滑替换存储后端（接口不变）。
 
 ---
@@ -57,7 +54,7 @@
 
 ### 1. 宿主集成 (Hosting)
 
-消费方引用 `TKWF.Ext.BlobStoring` 包，扩展经 `[TKWFExtension]` 被 SG1 自动发现；**V4.9.85 起发现不自动启用**——消费方须在领域初始化器上声明 `[TKWFEnabledExtension]` 白名单，三钩子才接线：
+消费方引用 `TKWF.Ext.BlobStoring` 包，扩展经 `[TKWFExtension]` 被 SG1 自动发现；**V4.9.85 起发现不自动启用**——消费方须在领域初始化器上声明 `[TKWFEnabledExtension]` 白名单 + `registry.Enable("BlobStoring")`，三钩子才接线：
 
 ```csharp
 // 消费方 .csproj
@@ -73,7 +70,7 @@ public class MyDomainInitializer : DomainHostInitializerBase<MyUserInfo>
 }
 ```
 
-自动注册（V0.2.4 二态）：`IBlobStorageService`（默认 `LocalStorageService`，**接线型** TryAddScoped 普通 DI）+ `IBlobRecordStore`（默认 `BlobRecordStore`，**领域服务门面** AddConstructibleService——接口守卫工厂 + 实现 throw-factory，消费方经 `User.Use<IBlobRecordStore>()` 解析）。
+自动注册：`IBlobStorageService`（默认 `LocalStorageService`，**接线型** TryAddScoped 普通 DI）+ `BlobRecordEntityDataService`（SG1 自动注册，消费方经 `User.Use<BlobRecordEntityDataService>()` 直组；无 Store 契约）。Options 绑定 `TKWF:BlobStoring` 节（仅 `RootPath`）。
 
 ### 2. 上传 / 下载 / 删除
 
@@ -106,25 +103,40 @@ public class FileService(IBlobStorageService blobStorage)
 
 ### 3. 元数据记录
 
+`BlobRecordEntity` 与文件存储独立——元数据经 SG1 生成的 `BlobRecordEntityDataService` 读写（**无 Store 契约**，`IBlobRecordStore` 已删除）。在领域服务（`DomainServiceBase`）内懒加载：
+
 ```csharp
-// V0.2.4（DI004 零豁免）：IBlobRecordStore 领域服务门面禁构造注入——经 User.Use<IBlobRecordStore>() 解析
 public class BlobMetadataService : DomainServiceBase
 {
     public BlobMetadataService(IDomainUser user) : base(user) { }
 
-    public async Task<BlobRecordEntity?> GetByNameAsync(string name)
-    {
-        var recordStore = User.Use<IBlobRecordStore>();
-        return await recordStore.GetByNameAsync(name);
-    }
+    private BlobRecordEntityDataService? _blobRecords;
+    private BlobRecordEntityDataService BlobRecords => _blobRecords ??= User.Use<BlobRecordEntityDataService>();
 
-    public async Task<List<BlobRecordEntity>> GetListAsync(string? contentType = null)
-    {
-        var recordStore = User.Use<IBlobRecordStore>();
-        return (await recordStore.GetListAsync(contentType)).ToList();
-    }
+    // Upsert：Id=0 插入 / Id>0 更新（保留自增 Id 与 CreateTime，不做先删后插）
+    public Task SaveRecordAsync(BlobRecordEntity record, CancellationToken ct = default)
+        => BlobRecords.UpsertAsync(record, ct);
+
+    // 按主键 Id 查询
+    public Task<BlobRecordEntity?> GetAsync(long id, CancellationToken ct = default)
+        => BlobRecords.GetEntityByIdAsync(id, ct);
+
+    // 按名称查询单条——Name 非唯一（Path 以 {guid} 隔离支持同名多行）；命中多行仅返回一条、不保证确定
+    public Task<BlobRecordEntity?> GetByNameAsync(string name, CancellationToken ct = default)
+        => BlobRecords.GetByNameAsync(name, ct);
+
+    // 按内容类型过滤 + 分页（Id 倒序；contentType=null 时返回全部）
+    public Task<List<BlobRecordEntity>> GetListAsync(
+        string? contentType, int skip = 0, int take = 20, CancellationToken ct = default)
+        => BlobRecords.GetListByContentTypeAsync(contentType, skip, take, ct);
+
+    // 按 Id 物理删除
+    public Task DeleteAsync(long id, CancellationToken ct = default)
+        => BlobRecords.DeleteByIdAsync(id, ct);
 }
 ```
+
+> 元数据读写异常向上传播（DataService 不静默）；`IEntityDAC<BlobRecordEntity>` 需由消费方注册（`UseFreeSqlEntityDAC()`）；与 Blob 文件存储（`IBlobStorageService`）互不依赖。
 
 ### 4. 配置选项
 
@@ -134,12 +146,17 @@ public class BlobMetadataService : DomainServiceBase
 {
   "TKWF": {
     "BlobStoring": {
-      "RootPath": "./blobs",
-      "IsEnabled": true
+      "RootPath": "./blobs"
     }
   }
 }
 ```
+
+| 配置项 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `TKWF:BlobStoring:RootPath` | string | `./blobs` | Blob 存储根目录（本地文件系统） |
+
+> V0.4.0 / `BlobStoring.Abstractions` v0.2.0 起不再提供启用开关配置（历史 `TKWF:BlobStoring:IsEnabled` 键已移除，残留键会被 `BindConfiguration` 忽略、不报错）；扩展启用统一走 `[TKWFEnabledExtension]` 白名单 + `registry.Enable("BlobStoring")`。
 
 ### 5. 自定义 IBlobStorageService
 
@@ -150,7 +167,7 @@ public class BlobMetadataService : DomainServiceBase
 services.AddScoped<IBlobStorageService, AzureBlobStorageService>();
 ```
 
-TryAdd 语义确保消费方实现优先。
+TryAdd 语义确保消费方实现优先。`IBlobStorageService` 接口不依赖本地文件系统概念（Path 为相对逻辑路径），可平滑替换后端。自定义元数据持久化：在消费方实现自己的实体 + SG1 DataService（`tkwf-entity`/`tkwf-service`），经 `User.Use<TDataService>()` 组合；扩展侧不提供 Store 扩展点。
 
 ---
 
@@ -159,30 +176,34 @@ TryAdd 语义确保消费方实现优先。
 | **组件** | **职责** | **默认实现** |
 |----------|---------|------------|
 | **`IBlobStorageService`** | Blob 存储抽象（上传/流式下载/删除/检查）——Abstractions 契约非 IDomainService（**接线型**） | `LocalStorageService`（本扩展，TryAddScoped 普通 DI） |
-| **`IBlobRecordStore`** | Blob 元数据记录存储抽象（CRUD）——`: IDomainService`（**领域服务门面**，V0.2.4 起消费方 `User.Use<IBlobRecordStore>()`） | `BlobRecordStore`（本扩展，继承 `DomainServiceBase`，AddConstructibleService 注册） |
+| **`BlobRecordEntityDataService`** | Blob 元数据记录 CRUD（SG1 生成 DataService；A5 Store-debt cleanup 起无 Store 层，`IBlobRecordStore`/`BlobRecordStore` 已删除） | 内置（SG1 自动注册，消费方 `User.Use<BlobRecordEntityDataService>()` 直组） |
 | **`BlobInfo`** | Blob 元数据信息模型（Name/Path/ContentType/Size） | 内置 |
-| **`BlobRecordEntity`** | Blob 记录表实体（SG1 声明式） | 内置，`partial class` + `[DomainGenerateCode]` |
+| **`BlobRecordEntity`** | Blob 记录表实体（SG1 声明式，表 `TKWF_BlobRecord`） | 内置，`partial class` + `[DomainGenerateCode]` |
 | **`BlobStoringUserInfo`** | 扩展专用用户类型（继承 SimpleUserInfo） | 内置 |
-| **`BlobStoringOptions`** | 配置选项（`TKWF:BlobStoring` 节） | 内置 |
+| **`BlobStoringOptions`** | 配置选项（`TKWF:BlobStoring` 节；仅 `RootPath`） | 内置 |
 | **`BlobStoringExtensionInitializer`** | 扩展初始化器（三钩子） | 内置，`[TKWFExtension]` SG1 发现 |
 
 ---
 
 ## 五、实体表结构 (Entity Schema)
 
-`BlobRecordEntity` 映射到 `BlobRecord` 表：
+`BlobRecordEntity` 映射到 `TKWF_BlobRecord` 表：
 
 | 列名 | 类型 | 说明 |
 |------|------|------|
 | Id | BIGINT (PK, Identity) | 主键 |
-| Name | NVARCHAR(256) | Blob 名称（业务键，如文件名） |
-| Path | NVARCHAR(1024) | 存储路径（相对 RootPath） |
+| Name | NVARCHAR(256) | Blob 名称（业务键，如文件名；非唯一——Guid/Id 为身份键） |
+| Path | NVARCHAR(1024) | 存储路径（相对 RootPath，形如 `{guid}/{name}`） |
 | ContentType | NVARCHAR(128) | MIME 内容类型（如 image/png） |
 | Size | BIGINT | 文件大小（字节） |
-| Tags | NVARCHAR(MAX) | 标签（JSON 数组字符串） |
+| Tags | NVARCHAR(MAX) / TEXT | 标签（JSON 数组字符串；`[MaxLength(-1)]` 无界内容列） |
 | UploaderName | NVARCHAR(128) | 上传者名称 |
-| CreateTime | DATETIMEOFFSET | 创建时间 |
-| UpdateTime | DATETIMEOFFSET | 更新时间 |
+| CreateTime | DATETIMEOFFSET | 创建时间（默认 `DateTimeOffset.UtcNow`；更新保留） |
+| UpdateTime | DATETIMEOFFSET | 更新时间（默认 UTC；更新由调用方赋值） |
+
+> **存量库加宽 DDL（V0.4.0）**：`UseAutoSyncStructure` 只建新表/加新列、不 ALTER 已有列；既有库请执行 `ALTER TABLE "TKWF_BlobRecord" ALTER COLUMN "Tags" TYPE text;`（PostgreSQL）/ `ALTER TABLE [TKWF_BlobRecord] ALTER COLUMN [Tags] NVARCHAR(MAX) NULL;`（SQL Server）；SQLite 无需。详见 `docs/适配通知/v0.4.0-BlobStoring-遗留项收口-适配通知.md`。
+>
+> **SQLite 限定（V0.4.0，既有 Provider 约束）**：FreeSql SQLite Provider 不支持 `DateTimeOffset` 列——SQLite 宿主 `SyncStructure` 生成的 `TKWF_BlobRecord` 表**不包含 `CreateTime`/`UpdateTime` 列**，时间值不持久化（实体读回时取默认值 `DateTimeOffset.UtcNow`）；PostgreSQL / SQL Server 正常落 `DATETIMEOFFSET` 列。需要 SQLite 持久化时间时由消费方自建实体（`DateTime` UTC，对齐仓库 Oracle P1-1 先例）；本迭代**不做** `BlobRecordEntity` 时间字段类型改造（R1-Q3 裁定保持 `DateTimeOffset`）。**债务登记（2026-12-25 债务纪律）**：责任=BlobStoring 扩展组；解决节点=下一迭代评估时间字段/Provider 适配并给出裁定（不长期挂账）。
 
 ---
 
@@ -190,24 +211,38 @@ TryAdd 语义确保消费方实现优先。
 
 ### V0.1.0（已发布）
 - 本地文件系统 Blob 存储（`System.IO`，无外部存储 SDK）
-- FreeSql Blob 元数据持久化
-- 异常静默处理
+- FreeSql Blob 元数据持久化（SG1 实体/DataService）
+- 文件存储异常静默处理
 
-### V0.2.3 / V0.2.4（已实施）
-- 下载改 FileStream 流式（V0.1.1 评审 P1：大文件不占内存）
-- **V0.2.4（V4.10.53 ADR90 领域自治根治——标准门面）**：`BlobRecordStore` 继承 `DomainServiceBase`（经基类 `User` 取上下文——IDomainUser 永不注册 DI）+ `[DiContractIgnore]`；注册改 `AddConstructibleService`（接口守卫工厂 + 实现 throw-factory，消费方 `User.Use<IBlobRecordStore>()` 解析）；`LocalStorageService` 判定**接线型基础设施**（Abstractions 契约非 IDomainService、无用户上下文依赖）保持 TryAddScoped 不变；测试宿主重写走生产路径（真实 DI + `DomainUser<TestUserInfo>.BindScope` + AOP 解析）
+### V0.2.0~V0.2.3（已发布）
+- V0.2.0：下载改 `FileStream` 流式（不占内存）；V0.2.1~V0.2.3 修复/打磨
+- 测试宿主走生产路径（真实 DI + `DomainUser<TestUserInfo>.BindScope` + AOP 解析）
+- 注：**V0.2.4 未单独发 v0.2.4 tag**——领域自治整改（V4.10.53 ADR90）内容并入 V0.3.0
 
-### V0.3.0（规划）
+### V0.3.0（已发布，2026-10-04，提交 d279499）
+- 领域自治整合（V4.10.53 ADR90——含原 V0.2.4 内容）：`IDomainUser` 永不注册 DI；DataService 经 `User.Use<T>()` 懒加载（历史 `BlobRecordStore` 门面后续在 A5 提交 `e7be330` 删除）
+
+### V0.3.1（已发布，2026-11-09 安全修复——BL-P0 rooted/UNC 漏洞闭环）
+- 表前缀迁移（2026-10-07，框架 v4.10.66）：表名统一 `TKWF_BlobRecord`（旧无前缀表名映射见 `docs/扩展模块表前缀迁移-消费方通知.md:27`）
+- **路径白名单 + 规范化双保险**：`EnsureSafeRelativePath` 升级为段级白名单整路径锚定正则（`SafeRelativePathPattern`——段首尾必须字母数字、中缀 `[A-Za-z0-9._-]`、`\z` 严格末尾）+ `Path.GetFullPath` 规范化后 RootPath 前缀 OrdinalIgnoreCase 双保险（`IsUnderRoot`，分隔符边界防兄弟目录误判）；`EnsureSafeFileName` 同步改实例方法
+- **结构性拒绝形态**：绝对路径（`/etc/passwd`、`\Windows\System32\x`）/ UNC（`//server/share/x`）/ 盘符与 NTFS ADS（`C:\evil`、`good.txt::$DATA`）/ `..` 穿越段 / 前导分隔符与空段（`/a/b`、`a//b`）/ 尾分隔符（`a/b/`）/ 尾点（`evil.txt.`）/ 尾随换行（`evil.txt\n`）/ 尾空格 / 短名 `~` / Unicode——校验失败抛 `ArgumentException`（fail-closed，延续 C2 语义，try 块外不落异常静默 catch）
+- **⚠️ 行为变更（显著标注）**：白名单收紧——中文/空格/括号/尾点/尾分隔符/尾随换行等文件名**自 V0.3.1 起被拒**；合法 ASCII 文件名（含大小写，如 `photo.JPG`）与内部 `{guid}/{name}` 路径零回归（FileManagement `photo.JPG` 用例实证）
+- **⚠️ 存量数据影响**：V0.3.1 前经旧黑名单校验已存储的**非白名单 `Path`**（如 `{guid}/中文名.png`）在 Download/Delete/Exists 读路径**同样被白名单拦截——不可读不可删**；升级前按使用指南「安全说明」节迁移指引处理（消费方扫描 `TKWF_BlobRecord` 表 `Path` 重命名/迁移），升级后新写入自动合规
+
+### V0.4.0（已实施，2026-12-25 遗留项收口；Abstractions v0.2.0）
+- **`BlobStoringOptions.IsEnabled` 删除（Abstractions 破坏性 v0.2.0）**：零消费死配置；启用唯一通道 = `[TKWFEnabledExtension]` 白名单 + `registry.Enable("BlobStoring")`；残留 `TKWF:BlobStoring:IsEnabled` 键被忽略（不报错，建议删除）；不提供 `[Obsolete]`/兼容别名（内部测试期断代）
+- **`Tags` 列 `[MaxLength(-1)]`**：JSON 内容列无界化（Pg/SQLite text、SQL Server nvarchar(max)）；manifest `cost.migrations: true`；存量库加宽 DDL 见 §五与适配通知
+- **`CreateTime`/`UpdateTime` 默认 `DateTimeOffset.UtcNow`**（仅默认值；列类型/DTO 不变；存量行不回溯）
+- **`GetByNameAsync` 语义文档化**：`Name` 非唯一（`Path` 以 `{guid}` 隔离支持同名多行）；命中多行仅返回其中一条、不保证确定；`Id`/`Guid` 为身份键（不增强制排序/不加唯一索引）
+- **文档/注释/测试命名对齐**：`TKWF_BlobRecord` 表名、`BlobRecordEntityDataService` 直组、文件存储静默 vs 元数据 DataService 异常传播、测试类改名 `BlobRecordEntityDataServiceTests`；FileManagement 同模式注释清理（零行为）
+- **`BlobRecordEntityDataService` 公开化（公开面补齐）**：由 `internal` 改为 `public partial class`（`GetEntityByIdAsync`/`GetByNameAsync`/`GetListByContentTypeAsync`/`UpsertAsync`/`DeleteByIdAsync`/`AdminDeleteAsync` 供外部程序集经 `User.Use<BlobRecordEntityDataService>()` 调用；同时随 `public` 化继承 `DomainDataServiceBase`/`DomainReadOnlyDataServiceBase` 的标准 DTO CRUD 方法如 `CreateAsync`/`UpdateAsync`/`DeleteAsync`/`GetByIdAsync`/`SelectAsync` 等及公共主构造器）；**不标 `[GenerateController]`**（不新增 REST/GraphQL 暴露）；替代 v0.3.1 已公开、A5 已删除的 `IBlobRecordStore`（迁移映射见适配通知）
+- **HK-A6 检测器修正**：裸后缀内容列（`Tags`/`Content`/`Body` 等）纳入扫描；Emailing/PrintTemplates 3 处 2026-11-14 漏网存量入棘轮基线（独立小迭代收口）
+- 契约（`BlobStoring.Abstractions`）**破坏性变更为 v0.2.0**；无新依赖；安全白名单语义零变更
+
+### 未规划能力（不承诺版本）
 - Azure Blob / S3 / MinIO 存储实现（`IBlobStorageService` 不变）
 - CDN / 公开访问 URL 支持
 - 文件扫描（病毒检测）/ 图片处理（缩略图）
 - 分片上传 / 断点续传
 - 存储配额与目录结构策略
 - 管理 UI（文件浏览/删除/审计）
-
-### V0.3.1（已实施，2026-11-09 安全修复——BL-P0 rooted/UNC 漏洞闭环）
-- **路径白名单 + 规范化双保险**：`EnsureSafeRelativePath` 升级为段级白名单整路径锚定正则（`SafeRelativePathPattern`——段首尾必须字母数字、中缀 `[A-Za-z0-9._-]`、`\z` 严格末尾）+ `Path.GetFullPath` 规范化后 RootPath 前缀 OrdinalIgnoreCase 双保险（`IsUnderRoot`，分隔符边界防兄弟目录误判）；`EnsureSafeFileName` 同步改实例方法
-- **结构性拒绝形态**：绝对路径（`/etc/passwd`、`\Windows\System32\x`）/ UNC（`//server/share/x`）/ 盘符与 NTFS ADS（`C:\evil`、`good.txt::$DATA`）/ `..` 穿越段 / 前导分隔符与空段（`/a/b`、`a//b`）/ 尾分隔符（`a/b/`）/ 尾点（`evil.txt.`）/ 尾随换行（`evil.txt\n`）/ 尾空格 / 短名 `~` / Unicode——校验失败抛 `ArgumentException`（fail-closed，延续 C2 语义，try 块外不落异常静默 catch）
-- **⚠️ 行为变更（显著标注）**：白名单收紧——中文/空格/括号/尾点/尾分隔符/尾随换行等文件名**自 V0.3.1 起被拒**；合法 ASCII 文件名（含大小写，如 `photo.JPG`）与内部 `{guid}/{name}` 路径零回归（FileManagement `photo.JPG` 用例实证）
-- **⚠️ 存量数据影响**：V0.3.1 前经旧黑名单校验已存储的**非白名单 `StoredPath`**（如 `{guid}/中文名.png`）在 Download/Delete/Exists 读路径**同样被白名单拦截——不可读不可删**；升级前按使用指南「安全说明」节迁移指引处理（消费方扫描 `BlobRecord` 表 `StoredPath` 重命名/迁移），升级后新写入自动合规
-- 契约（`BlobStoring.Abstractions`）**零变更**；无新 Options/配置节；无新依赖

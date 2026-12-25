@@ -39,8 +39,9 @@ namespace TKWF.Ext.BlobStoring
         [FreeSql.DataAnnotations.Column(Position = 5)]
         public long Size { get; set; }
 
-        /// <summary>标签（JSON 数组字符串）。</summary>
+        /// <summary>标签（JSON 数组字符串，无界内容列；存量库加宽 DDL 见使用指南/适配通知）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 6)]
+        [MaxLength(-1)]
         public string? Tags { get; set; }
 
         /// <summary>上传者名称。</summary>
@@ -48,12 +49,12 @@ namespace TKWF.Ext.BlobStoring
         [MaxLength(128)]
         public string? UploaderName { get; set; }
 
-        /// <summary>创建时间。</summary>
+        /// <summary>创建时间（UTC 默认值；更新时保留原值）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 8)]
-        public DateTimeOffset CreateTime { get; set; } = DateTimeOffset.Now;
+        public DateTimeOffset CreateTime { get; set; } = DateTimeOffset.UtcNow;
 
-        /// <summary>更新时间。</summary>
+        /// <summary>更新时间（UTC 默认值；更新时使用调用方传入值）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 9)]
-        public DateTimeOffset UpdateTime { get; set; } = DateTimeOffset.Now;
+        public DateTimeOffset UpdateTime { get; set; } = DateTimeOffset.UtcNow;
     }
 }

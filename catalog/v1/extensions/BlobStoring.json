@@ -165,7 +165,7 @@
   "cost": {
     "setup": "low",
     "tables": 1,
-    "migrations": false,
+    "migrations": true,
     "externalServices": []
   }
 }

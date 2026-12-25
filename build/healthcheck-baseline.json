@@ -1,6 +1,14 @@
 {
-  "generatedAt": "2026-12-01",
+  "generatedAt": "2026-12-25",
   "note": "存量债务棘轮基线（A5/A6/G2）。只允许收紧：修复后重跑 -UpdateBaseline；新增条目应修复而非入基线。键不含行号（稳定）。生成：build/build-ext-healthcheck.ps1 -UpdateBaseline",
-  "counts": {},
-  "items": {}
+  "counts": {
+    "HK-A6": 3
+  },
+  "items": {
+    "HK-A6": [
+      "HK-A6|_Framework/Emailing/EmailRecordEntity.cs|属性 Body",
+      "HK-A6|_Framework/PrintTemplates/PrintTemplateVersionEntity.cs|属性 Content",
+      "HK-A6|_Framework/PrintTemplates/PrintTemplateVersionView.cs|属性 Content"
+    ]
+  }
 }

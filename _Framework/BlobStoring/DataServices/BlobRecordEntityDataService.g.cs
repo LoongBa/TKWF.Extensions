@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: b9866a7528fdff396190894ad3e6ead2ebef15703ec664e0d5683bc74e2d4f2a]
 // 模型: BlobRecordEntity (TKWF.Ext.BlobStoring.BlobRecordEntity)
-// 生成时间: 2026-12-24 22:36:15
+// 生成时间: 2026-12-25 19:26:09
 // </auto-generated>
 #nullable enable
 using System;

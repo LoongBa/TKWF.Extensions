@@ -5,7 +5,6 @@ type class public TKWF.Ext.BlobStoring.BlobInfo
   property public string Name { get; set; }
   property public string Path { get; set; }
 type class public TKWF.Ext.BlobStoring.BlobStoringOptions
-  property public bool IsEnabled { get; set; }
   property public string RootPath { get; set; }
 type interface public TKWF.Ext.BlobStoring.IBlobStorageService
   method Task < BlobInfo ? > UploadAsync(string name, Stream content, string ? contentType = null, CancellationToken ct = default)

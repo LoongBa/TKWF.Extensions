@@ -23,7 +23,7 @@ namespace TKWF.Ext.FileManagement
     /// <para>事务包裹（对齐 OU/Approval/Calendar 范式）：目录 Create/Delete、文件 Upload/Delete 多步写经
     /// <see cref="ITransactionManager"/> BeginAsync → 业务 → CommitAsync / 失败 RollbackAsync（using scope）。</para>
     /// <para>物理存储委托：文件字节进出全部经 <see cref="IBlobStorageService"/>（BlobStoring.Abstractions 契约，C1/ADR50 L2）——
-    /// 本扩展<b>不</b>直接触碰文件系统/ORM（红线合规）；<c>ManagedFileEntity</c> 为唯一业务元数据（P2 裁定，不注入 IBlobRecordStore）。</para>
+    /// 本扩展<b>不</b>直接触碰文件系统/ORM（红线合规）；<c>ManagedFileEntity</c> 为唯一业务元数据（P2 裁定，不注入 Store；物理存储经 BlobStoring.Abstractions 契约委托）。</para>
     /// <para>上传校验链（D4/D5 评审修订）：非空 → 防穿越 → 扩展名白名单 → 大小限制（seekable fail-fast / 非 seekable 边复制计数）
     /// → SHA256 → 去重预查 → ContentType 服务端推导（C5）→ Blob 落盘 → 事务内元数据落库 → 失败 best-effort 清理 Blob（D16/D17）。</para>
     /// <para>V4.10.53（领域自治根治，ADR90，正确路线）：继承 <see cref="DomainServiceBase"/>——经基类 <c>User</c> 获取用户上下文

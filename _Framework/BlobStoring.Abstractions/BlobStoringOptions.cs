@@ -6,13 +6,12 @@ namespace TKWF.Ext.BlobStoring
     /// 二进制存储配置选项。
     /// <para>契约定义于 <c>TKWF.Ext.BlobStoring.Abstractions</c>（ADR50 L2 依赖倒置）；
     /// BlobStoring 扩展初始化器经 <c>AddOptions&lt;BlobStoringOptions&gt;().BindConfiguration("TKWF:BlobStoring")</c> 绑定。</para>
+    /// <para>启用通道 = 消费方 <c>[TKWFEnabledExtension]</c> 白名单 + <c>registry.Enable("BlobStoring")</c>；
+    /// 本 Options 仅承载存储配置（不提供启用开关）。</para>
     /// </summary>
     public class BlobStoringOptions
     {
         /// <summary>Blob 存储根目录（默认 "./blobs"）。</summary>
         public string RootPath { get; set; } = "./blobs";
-
-        /// <summary>是否启用二进制存储（默认 true）。</summary>
-        public bool IsEnabled { get; set; } = true;
     }
 }

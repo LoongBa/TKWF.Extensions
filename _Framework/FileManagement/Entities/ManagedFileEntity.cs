@@ -10,7 +10,7 @@ namespace TKWF.Ext.FileManagement
     /// <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；
     /// 保留 BCL <c>[Table("TKWF_ManagedFile")]</c>；列映射用 FreeSql <c>[Column]</c>（全限定）。</para>
     /// <para>StoredPath 为 <see cref="TKWF.Ext.BlobStoring.IBlobStorageService"/> 相对路径（形如 {guid}/{name}）——
-    /// 物理文件操作全部经 Blob 契约委托，本实体为<b>唯一业务元数据</b>（P2 裁定：不注入 IBlobRecordStore）。</para>
+    /// 物理文件操作全部经 Blob 契约委托，本实体为<b>唯一业务元数据</b>（P2 裁定：不注入 Store；物理存储经 BlobStoring.Abstractions 契约委托）。</para>
     /// <para>删除语义：物理删除（不声明 IsDeleted，hasSoftDelete:false）；
     /// 删除 = 元数据删除 + Blob 删除（Blob 删失败日志警告，孤儿容忍）。</para>
     /// <para>索引：<c>UX_ManagedFile_Folder_Name</c>（目录内同名唯一——上传/重命名/移动的唯一约束冲突源）

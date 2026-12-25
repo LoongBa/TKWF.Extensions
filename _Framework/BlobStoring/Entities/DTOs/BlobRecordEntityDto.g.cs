@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: 6a8f1b67a2f1c5ab334f8f55f7626f186ab011fbf4579561ab45ddda1b40b8c2]
 // 模型: BlobRecordEntity (TKWF.Ext.BlobStoring.BlobRecordEntity)
-// 生成时间: 2026-12-24 22:36:15
+// 生成时间: 2026-12-25 19:26:09
 // </auto-generated>
 #nullable enable
 using System;
@@ -36,13 +36,13 @@ public partial record BlobRecordEntityDto : IDomainDto<BlobRecordEntity>
     public string? ContentType { get; init; }
     /// <summary> 文件大小（字节）。 </summary>
     public long Size { get; init; }
-    /// <summary> 标签（JSON 数组字符串）。 </summary>
+    /// <summary> 标签（JSON 数组字符串，无界内容列；存量库加宽 DDL 见使用指南/适配通知）。 </summary>
     public string? Tags { get; init; }
     /// <summary> 上传者名称。 </summary>
     public string? UploaderName { get; init; }
-    /// <summary> 创建时间。 </summary>
+    /// <summary> 创建时间（UTC 默认值；更新时保留原值）。 </summary>
     public required DateTimeOffset CreateTime { get; init; }
-    /// <summary> 更新时间。 </summary>
+    /// <summary> 更新时间（UTC 默认值；更新时使用调用方传入值）。 </summary>
     public required DateTimeOffset UpdateTime { get; init; }
     #endregion
 

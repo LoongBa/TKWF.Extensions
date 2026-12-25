@@ -359,11 +359,11 @@ public class BlobStoringSecurityTests
     }
 
     [Fact]
-    public void ConfigureServices_BindConfiguration_AppliesTKWFBlobStoringSection()
+    public void ConfigureServices_BindConfiguration_IgnoresRemovedIsEnabledKey()
     {
         var services = new ServiceCollection();
 
-        // 模拟消费方 appsettings.json：TKWF:BlobStoring 节 → BindConfiguration 绑定生效
+        // 模拟消费方 appsettings.json：残留已移除键 TKWF:BlobStoring:IsEnabled 不影响绑定（BindConfiguration 忽略未知键）
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
             .Add(new InMemoryConfigurationSource(new Dictionary<string, string?>
             {
@@ -378,7 +378,7 @@ public class BlobStoringSecurityTests
         var options = sp.GetRequiredService<IOptions<BlobStoringOptions>>().Value;
 
         Assert.Equal("/data/blobs-custom", options.RootPath);
-        Assert.False(options.IsEnabled);
+        Assert.Null(typeof(BlobStoringOptions).GetProperty("IsEnabled"));
     }
 
     // ── Test helpers ──

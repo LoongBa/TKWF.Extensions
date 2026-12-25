@@ -190,7 +190,7 @@ internal sealed class FileManagementTestHost : IDisposable
 
         // BlobStoring 真实链注册：BlobStoringOptions（RootPath=临时目录根）→ LocalStorageService → IBlobStorageService
         // 注：LocalStorageService 的防穿越校验在 BlobStoring 实现项目内（Abstractions 抽取后），直接 new 需引用实现项目
-        var blobOptions = Options.Create(new BlobStoringOptions { RootPath = blobRoot, IsEnabled = true });
+        var blobOptions = Options.Create(new BlobStoringOptions { RootPath = blobRoot });
         services.AddSingleton<IOptions<BlobStoringOptions>>(blobOptions);
         services.AddSingleton<IBlobStorageService>(new LocalStorageService(blobOptions, NullLogger<LocalStorageService>.Instance));
 

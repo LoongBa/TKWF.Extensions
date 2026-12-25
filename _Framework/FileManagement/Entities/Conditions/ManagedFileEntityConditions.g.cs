@@ -2,7 +2,7 @@
 // 此文件由 xCodeGen 自动生成，请勿手动修改。
 // @[xCodeGen.Hash: 0b8dea8f9e4c5fef3a316515b664f2594fcc2aa3ab61ac1f6225fa76013e438f]
 // 模型: ManagedFileEntity (TKWF.Ext.FileManagement.ManagedFileEntity)
-// 生成时间: 2026-12-24 22:36:29
+// 生成时间: 2026-12-25 19:13:19
 // </auto-generated>
 #nullable enable
 using System;

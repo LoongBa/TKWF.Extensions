@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
-  "catalogVersion": "2026-12-25.1",
-  "generatedAt": "2026-12-25T15:26:46Z",
+  "catalogVersion": "2026-12-26.1",
+  "generatedAt": "2026-12-25T17:47:23Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "644957520377dd5327d0e9ebbd11301f61c4a241"
+    "commit": "1ca3fefbee4666d4630dd16d9e2160b9b312f2a6"
   },
   "framework": {
     "baseline": "4.10.194",
@@ -242,7 +242,7 @@
         "file"
       ],
       "released": {
-        "version": "0.4.0"
+        "version": "0.5.0"
       },
       "detail": "extensions/BlobStoring.json"
     },

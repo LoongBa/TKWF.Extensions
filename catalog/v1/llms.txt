@@ -1,6 +1,6 @@
 # TKWF.Extensions Catalog (llms.txt)
 
-generatedAt: 2026-12-25T15:26:46Z | commit: 644957520377dd5327d0e9ebbd11301f61c4a241 | framework: 4.10.194
+generatedAt: 2026-12-25T17:47:23Z | commit: 1ca3fefbee4666d4630dd16d9e2160b9b312f2a6 | framework: 4.10.194
 总共 67 条（main 37 / abstractions 15 / platform 11 / tool 1 / retired 3）；详情见 extensions/{id}.json
 
 - Account [active/0.6.0] 账户锁定与密码重置 — 账户锁定/解锁、密码重置流程、登录历史与异常检测（消费 SecurityLog 查询）。
@@ -30,7 +30,7 @@ generatedAt: 2026-12-25T15:26:46Z | commit: 644957520377dd5327d0e9ebbd11301f61c4
 - BackgroundJobs.Quartz [active/0.1.1] Quartz AdoJobStore 封装 — Quartz AdoJobStore 一键封装（12 表自动建表/集群配置）。
   keywords: Quartz, AdoJobStore, 集群, 调度
   detail: extensions/BackgroundJobs.Quartz.json
-- BlobStoring [active/0.4.0] 二进制存储 — 二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。
+- BlobStoring [active/0.5.0] 二进制存储 — 二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。
   keywords: Blob, 存储, 文件, 流式
   detail: extensions/BlobStoring.json
 - Calendar [active/0.4.1] 日历排程 — 日历+事件 CRUD + 重复规则子集（日/周/月/年 + 月末钳制）+ occurrence 查询/合并 + UTC 契约。

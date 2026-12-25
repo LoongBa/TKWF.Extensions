@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25",
+  "generatedAt": "2026-12-26",
   "repo": "TKWF.Extensions",
   "note": "发布事实源 = git tag（{Package}/vX.Y.Z）；README 版本一览表为展示层，打 tag 后须同步。生成：build/gen-versions.ps1",
   "commonTags": [
@@ -85,9 +85,9 @@
       "created": "2026-09-15"
     },
     "BlobStoring": {
-      "version": "0.4.0",
-      "tag": "BlobStoring/v0.4.0",
-      "created": "2026-12-25"
+      "version": "0.5.0",
+      "tag": "BlobStoring/v0.5.0",
+      "created": "2026-12-26"
     },
     "BlobStoring.Abstractions": {
       "version": "0.2.0",

@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `6449575` · framework `4.10.194`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `1ca3fef` · framework `4.10.194`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -16,7 +16,7 @@
 | AuthSurface | main | active | 0.5.1 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。 |
 | BackgroundJobs | main | active | 0.4.1 | 执行历史与业务结果追踪 + 历史清理任务。 |
 | BackgroundJobs.Quartz | main | active | 0.1.1 | Quartz AdoJobStore 一键封装（12 表自动建表/集群配置）。 |
-| BlobStoring | main | active | 0.4.0 | 二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。 |
+| BlobStoring | main | active | 0.5.0 | 二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。 |
 | BlobStoring.Abstractions | abstractions | active | 0.2.0 |  |
 | Calendar | main | active | 0.4.1 | 日历+事件 CRUD + 重复规则子集（日/周/月/年 + 月末钳制）+ occurrence 查询/合并 + UTC 契约。 |
 | Captcha | main | active | 0.1.0 | SVG 人机验证（零第三方依赖）+ 答案 SHA256 + per-challenge 自锁 + 恒 fail-closed；Provider 扩展点。 |

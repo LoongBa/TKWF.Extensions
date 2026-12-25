@@ -28,6 +28,11 @@ public abstract class TestHostBase : IDisposable
     /// <summary>
     /// 绑定域作用域（生产路径等价）：真实 DI + FreeSql 基础设施 + 真实 <see cref="DomainUser{TUserInfo}"/> BindScope。
     /// 返回 <c>(ServiceProvider, DomainUser&lt;TestUserInfo&gt;)</c>——经 <c>User.Use&lt;接口&gt;()</c> AOP 路径解析门面。
+    /// <para>⚠️ 已知限制（D-007）：本方法用 raw <c>FreeSqlBuilder</c> + Singleton 注册，绕过框架
+    /// <c>RegisterFreeSqlCore</c>——SQLite TypeHandlers（DateTime UTC 处理器）与 NRT 列可空性挂载均不生效，
+    /// **不得用于断言 SQLite DateTime Kind/墙钟或 NRT 列可空性行为**（v0.4.0 BlobStoring「测试绿、生产红」根因）。
+    /// 需此类断言的测试应走 <c>UseFreeSqlEntityDAC</c> + <c>EntityDACRegistration.ApplyRegistrars</c>
+    /// 生产装配路径（先例：BlobStoring v0.5.0 测试宿主与框架 FreeSqlDacContractTests）。</para>
     /// </summary>
     protected (ServiceProvider Provider, DomainUser<TestUserInfo> User) BindTestScope(
         Action<IServiceCollection>? configure = null)

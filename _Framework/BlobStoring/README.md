@@ -1,6 +1,6 @@
 # TKWF.Ext.BlobStoring 二进制存储扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.4.0（遗留项收口：删除死配置 `IsEnabled` → `BlobStoring.Abstractions` v0.2.0；`Tags` 无界列；UTC 时间；`BlobRecordEntityDataService` 公开化；文档/注释对齐）+ 历史 V0.3.1（安全修复）/ V0.3.0（领域自治整合）/ V0.2.x / V0.1.0 | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.5.0（时间列 `DateTime`（UTC）根治：SQLite/PostgreSQL 兼容、DTO `DateTime`、存量 DDL；技术债 D-002 闭环）+ 历史 V0.4.0（遗留项收口：`IsEnabled` 删除 → `BlobStoring.Abstractions` v0.2.0；`Tags` 无界列；`BlobRecordEntityDataService` 公开化）/ V0.3.1（安全修复）/ V0.3.0（领域自治整合）/ V0.2.x / V0.1.0 | **框架**: .NET 10
 
 **核心约束**: 本地文件系统 Blob 存储、FreeSql 元数据持久化（SG1 DataService 直组，无 Store 层）、文件存储异常静默、SG1 声明式实体、不引入外部存储 SDK
 
@@ -32,7 +32,7 @@
 
 - **元数据（`public` `BlobRecordEntityDataService`）**：SG1 自动生成的 DataService（`DomainDataServiceBase<BlobRecordEntity, BlobRecordEntityDto>`，`hasSoftDelete:false`；**v0.4.0 起 `public partial class`**，公开方法见 §三.3，无 `[GenerateController]`/无 REST/GraphQL 端点暴露）。**A5 Store-debt cleanup 起无 Store 层**——v0.3.1 曾公开的 `IBlobRecordStore`（及内部实现 `BlobRecordStore`）已删除；消费方在领域服务内经 `User.Use<BlobRecordEntityDataService>()` 直组（不注入 `IEntityDAC<T>`/ORM，遵循数据访问红线）。业务方法见 §三.3；旧 Store 方法迁移映射见适配通知。
 
-- **声明式实体 (`BlobRecordEntity`)**：SG1 化实体，`partial class` + `[DomainGenerateCode]`，FreeSql `[Column]` 特性；表名 `TKWF_BlobRecord`（`[Table("TKWF_BlobRecord")]`）。`Tags` 为无界内容列（`[MaxLength(-1)]`）；`CreateTime`/`UpdateTime` 默认 `DateTimeOffset.UtcNow`。
+- **声明式实体 (`BlobRecordEntity`)**：SG1 化实体，`partial class` + `[DomainGenerateCode]`，FreeSql `[Column]` 特性；表名 `TKWF_BlobRecord`（`[Table("TKWF_BlobRecord")]`）。`Tags` 为无界内容列（`[MaxLength(-1)]`）；`CreateTime`/`UpdateTime` 为 `DateTime`（UTC，默认 `DateTime.UtcNow`；V0.5.0 根治，对齐 Tagging/FileManagement 先例）。
 
 ### 2. 安全语义
 
@@ -198,12 +198,17 @@ TryAdd 语义确保消费方实现优先。`IBlobStorageService` 接口不依赖
 | Size | BIGINT | 文件大小（字节） |
 | Tags | NVARCHAR(MAX) / TEXT | 标签（JSON 数组字符串；`[MaxLength(-1)]` 无界内容列） |
 | UploaderName | NVARCHAR(128) | 上传者名称 |
-| CreateTime | DATETIMEOFFSET | 创建时间（默认 `DateTimeOffset.UtcNow`；更新保留） |
-| UpdateTime | DATETIMEOFFSET | 更新时间（默认 UTC；更新由调用方赋值） |
+| CreateTime | TIMESTAMP（PG） / DATETIME（SQL Server） / NVARCHAR(255) ISO8601 TEXT（SQLite 经框架 handler） | 创建时间（UTC，默认 `DateTime.UtcNow`；更新保留） |
+| UpdateTime | 同上 | 更新时间（UTC，默认 `DateTime.UtcNow`；更新由调用方赋值） |
 
 > **存量库加宽 DDL（V0.4.0）**：`UseAutoSyncStructure` 只建新表/加新列、不 ALTER 已有列；既有库请执行 `ALTER TABLE "TKWF_BlobRecord" ALTER COLUMN "Tags" TYPE text;`（PostgreSQL）/ `ALTER TABLE [TKWF_BlobRecord] ALTER COLUMN [Tags] NVARCHAR(MAX) NULL;`（SQL Server）；SQLite 无需。详见 `docs/适配通知/v0.4.0-BlobStoring-遗留项收口-适配通知.md`。
 >
-> **SQLite 限定（V0.4.0，既有 Provider 约束）**：FreeSql SQLite Provider 不支持 `DateTimeOffset` 列——SQLite 宿主 `SyncStructure` 生成的 `TKWF_BlobRecord` 表**不包含 `CreateTime`/`UpdateTime` 列**，时间值不持久化（实体读回时取默认值 `DateTimeOffset.UtcNow`）；PostgreSQL / SQL Server 正常落 `DATETIMEOFFSET` 列。需要 SQLite 持久化时间时由消费方自建实体（`DateTime` UTC，对齐仓库 Oracle P1-1 先例）；本迭代**不做** `BlobRecordEntity` 时间字段类型改造（R1-Q3 裁定保持 `DateTimeOffset`）。**债务登记（2026-12-25 债务纪律）**：责任=BlobStoring 扩展组；解决节点=下一迭代评估时间字段/Provider 适配并给出裁定（不长期挂账）。
+> **V0.5.0 时间列变更与存量 DDL（D-002 已闭环）**：`CreateTime`/`UpdateTime` 由 `DateTimeOffset` 改为 `DateTime`（UTC）；FreeSql SQLite 与 PostgreSQL provider 均**不映射 `DateTimeOffset`**（V0.4.0 文档「PG 正常落 DATETIMEOFFSET」不实——PG 同样静默缺列，V0.5.0 订正）。SQLite 宿主须经框架标准 `UseFreeSqlEntityDAC(DataType.Sqlite, …)` 装配以注册 `SqliteTypeHandlerRegistrar`（`DateTime` UTC ISO8601 TEXT 往返，保留 `Kind=Utc` 与 Ticks；裸 `FreeSqlBuilder` 按 FreeSql 原生本地墙钟语义，非标准路径）。`UseAutoSyncStructure` 仅开发期开启；**生产宿主（`IsDevelopment=false`）不执行结构同步**，存量库按两态处置：
+> - **SQLite 开发期**：`SyncStructure`/`UseAutoSyncStructure` 自动补两列（旧行读出 `default(DateTime)` / `Kind=Unspecified`，非真实创建时间、不回溯）；**SQLite 生产期**：手工 `ALTER TABLE "TKWF_BlobRecord" ADD COLUMN "CreateTime" NVARCHAR(255) NOT NULL DEFAULT '0001-01-01 00:00:00';`（`UpdateTime` 同）；
+> - **PostgreSQL**：v0.4.0 表缺两列 → `ALTER TABLE "TKWF_BlobRecord" ADD COLUMN "CreateTime" timestamp NOT NULL DEFAULT '0001-01-01 00:00:00';`（`UpdateTime` 同；若曾手工建 `timestamptz` 列则 `ALTER COLUMN ... TYPE timestamp USING ("CreateTime" AT TIME ZONE 'UTC')`）；
+> - **SQL Server**：旧列 `datetimeoffset` → 仅当存量行可能含非零偏移时先 `UPDATE [TKWF_BlobRecord] SET [CreateTime] = SWITCHOFFSET([CreateTime], '+00:00');`；若列带 DEFAULT 约束先 `DROP CONSTRAINT`；再 `ALTER TABLE [TKWF_BlobRecord] ALTER COLUMN [CreateTime] DATETIME NOT NULL;`（列缺失时 `ADD ... DATETIME NOT NULL CONSTRAINT DF_TKWF_BlobRecord_CreateTime DEFAULT '1753-01-01T00:00:00'`，`datetime` 值域自 1753-01-01 起）。
+>
+> 详见 `docs/适配通知/v0.5.0-BlobStoring-时间列DateTimeUTC根治-适配通知.md`。
 
 ---
 
@@ -238,6 +243,12 @@ TryAdd 语义确保消费方实现优先。`IBlobStorageService` 接口不依赖
 - **`BlobRecordEntityDataService` 公开化（公开面补齐）**：由 `internal` 改为 `public partial class`（`GetEntityByIdAsync`/`GetByNameAsync`/`GetListByContentTypeAsync`/`UpsertAsync`/`DeleteByIdAsync`/`AdminDeleteAsync` 供外部程序集经 `User.Use<BlobRecordEntityDataService>()` 调用；同时随 `public` 化继承 `DomainDataServiceBase`/`DomainReadOnlyDataServiceBase` 的标准 DTO CRUD 方法如 `CreateAsync`/`UpdateAsync`/`DeleteAsync`/`GetByIdAsync`/`SelectAsync` 等及公共主构造器）；**不标 `[GenerateController]`**（不新增 REST/GraphQL 暴露）；替代 v0.3.1 已公开、A5 已删除的 `IBlobRecordStore`（迁移映射见适配通知）
 - **HK-A6 检测器修正**：裸后缀内容列（`Tags`/`Content`/`Body` 等）纳入扫描；Emailing/PrintTemplates 3 处 2026-11-14 漏网存量入棘轮基线（独立小迭代收口）
 - 契约（`BlobStoring.Abstractions`）**破坏性变更为 v0.2.0**；无新依赖；安全白名单语义零变更
+
+### V0.5.0（时间列 DateTime（UTC）根治；D-002 闭环）
+- **破坏性**：`BlobRecordEntity.CreateTime/UpdateTime`（及 SG1 DTO 属性）`DateTimeOffset` → **`DateTime`**（UTC，默认 `DateTime.UtcNow`）；DTO 值类型不再标 `required`（xCodeGen 生成口径随类型派生）
+- **根治**：FreeSql SQLite/PostgreSQL 均不映射 `DateTimeOffset` 列（v0.4.0 导致时间静默缺列、不持久化）；改 `DateTime` UTC 后 SQLite 经框架 `SqliteTypeHandlerRegistrar`（ISO8601 TEXT 保 Ticks+Kind）、PG `TIMESTAMP`、SQL Server `DATETIME` 全 Provider 一致；订正 v0.4.0「PG 正常落 DATETIMEOFFSET」文档漂移
+- **测试宿主走框架生产路径**（P12）：`UseFreeSqlEntityDAC(DataType.Sqlite, …)` + `EntityDACRegistration.ApplyRegistrars` + `IFreeSqlCache.GetOrAdd`；新增 DTO/实体类型锁、SQLite 列存在与 UTC 精确往返、旧 SQLite 表补列升级回归锁
+- **存量 DDL 两态**与文字通知见 `docs/适配通知/v0.5.0-BlobStoring-时间列DateTimeUTC根治-适配通知.md`；`IBlobStorageService`/`BlobInfo`/Options 与 v0.3.1 路径白名单零改动；ADR 见 `docs/BlobStoring/ADR/ADR-BlobStoring-时间列DateTimeUTC单源.md`；技术债 D-002 闭环
 
 ### 未规划能力（不承诺版本）
 - Azure Blob / S3 / MinIO 存储实现（`IBlobStorageService` 不变）

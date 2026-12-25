@@ -49,12 +49,15 @@ namespace TKWF.Ext.BlobStoring
         [MaxLength(128)]
         public string? UploaderName { get; set; }
 
-        /// <summary>创建时间（UTC 默认值；更新时保留原值）。</summary>
+        /// <summary>创建时间（UTC；更新时保留原值）。
+        /// <para>审计字段 <c>DateTime</c>（UTC）显式声明（对齐 Tagging/FileManagement 先例，FreeSql SQLite/PostgreSQL
+        /// 不支持 <c>DateTimeOffset</c> 列——v0.5.0 根治）；SQLite 宿主经框架 <c>UseFreeSqlEntityDAC(DataType.Sqlite, …)</c>
+        /// 注册的类型处理器以 ISO8601 TEXT 往返，保留 <c>Kind=Utc</c> 与 Ticks。</para></summary>
         [FreeSql.DataAnnotations.Column(Position = 8)]
-        public DateTimeOffset CreateTime { get; set; } = DateTimeOffset.UtcNow;
+        public DateTime CreateTime { get; set; } = DateTime.UtcNow;
 
-        /// <summary>更新时间（UTC 默认值；更新时使用调用方传入值）。</summary>
+        /// <summary>更新时间（UTC；更新时使用调用方传入值）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 9)]
-        public DateTimeOffset UpdateTime { get; set; } = DateTimeOffset.UtcNow;
+        public DateTime UpdateTime { get; set; } = DateTime.UtcNow;
     }
 }

@@ -25,6 +25,8 @@
   <PackageReference Include="FreeSql.Extensions.Linq" />
   <PackageReference Include="FreeSql.DbContext" />
     <PackageReference Include="FreeSql.Provider.Sqlite" />
+    <!-- DLL 模式（UseLocalFw=true）Ref 不传递 NuGet 依赖：框架 SqliteMemoryKeeper 需 Microsoft.Data.Sqlite 10.0.16 -->
+    <PackageReference Include="Microsoft.Data.Sqlite" />
   </ItemGroup>
 
   <ItemGroup>

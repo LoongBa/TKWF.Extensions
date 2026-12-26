@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "framework": {
-      "baseline": "4.10.209",
+      "baseline": "4.10.210",
       "packages": [
         "TKWF.CodeGeneration.Abstractions",
         "TKWF.Domain"

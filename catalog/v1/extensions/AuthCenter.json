@@ -63,29 +63,40 @@
     "adr": []
   },
   "released": {
-    "version": "0.23.0",
-    "tag": "AuthCenter/v0.23.0",
+    "version": "0.23.1",
+    "tag": "AuthCenter/v0.23.1",
     "date": "2026-12-26",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.23.0-preview.2",
-    "aheadOfLatestTag": 2,
+    "version": "0.23.1",
+    "aheadOfLatestTag": 0,
     "date": "2026-12-26"
   },
   "releases": [
     {
+      "version": "0.23.1",
+      "tag": "AuthCenter/v0.23.1",
+      "date": "2026-12-26",
+      "frameworkBaseline": "4.10.210",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
       "version": "0.23.0",
       "tag": "AuthCenter/v0.23.0",
       "date": "2026-12-26",
-      "frameworkBaseline": "4.10.208",
-      "breaking": true,
+      "frameworkBaseline": null,
+      "breaking": false,
       "adaptation": {
-        "required": true,
-        "axes": [
-          "contract"
-        ],
-        "doc": "docs/适配通知/频控错误码口径对齐-适配通知.md",
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
         "summary": null
       }
     },
@@ -127,27 +138,12 @@
         "doc": null,
         "summary": null
       }
-    },
-    {
-      "version": "0.16.0",
-      "tag": "AuthCenter/v0.16.0",
-      "date": "2026-12-01",
-      "frameworkBaseline": null,
-      "breaking": false,
-      "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
-        "summary": null
-      }
     }
   ],
   "latestAdaptation": {
-    "required": true,
-    "breaking": true,
-    "axes": [
-      "contract"
-    ]
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
   },
   "notes": [
     "V0.21.0：Grants 去 limit:100 完整返回；/login/external IP 频控 ext:login:{ip}（429 EXTERNAL_IDP_RATE_LIMITED）；Exchange authLevel 派生（federated 用户 1→2）；管理端 API 6 端点（AdminAccountsEndpointsEnabled 默认 false + AuthCenter.Admin 权限）；RevokeAllForUserAsync 批量撤销；黑名单过期清理任务（BlacklistCleanup 默认 Enabled=true）；ITokenBlacklistCache 可替换抽象（Redis 适配器边界）"

@@ -55,8 +55,8 @@
       "created": "2026-11-28"
     },
     "AuthCenter": {
-      "version": "0.23.0",
-      "tag": "AuthCenter/v0.23.0",
+      "version": "0.23.1",
+      "tag": "AuthCenter/v0.23.1",
       "created": "2026-12-26"
     },
     "AuthCenter.Abstractions": {
@@ -70,8 +70,8 @@
       "created": "2026-10-05"
     },
     "AuthSurface": {
-      "version": "0.6.0",
-      "tag": "AuthSurface/v0.6.0",
+      "version": "0.6.1",
+      "tag": "AuthSurface/v0.6.1",
       "created": "2026-12-26"
     },
     "BackgroundJobs": {
@@ -100,8 +100,8 @@
       "created": "2026-12-25"
     },
     "Captcha": {
-      "version": "0.2.0",
-      "tag": "Captcha/v0.2.0",
+      "version": "0.2.1",
+      "tag": "Captcha/v0.2.1",
       "created": "2026-12-26"
     },
     "Captcha.Abstractions": {
@@ -110,9 +110,9 @@
       "created": "2026-11-16"
     },
     "Dashboard": {
-      "version": "0.1.3",
-      "tag": "Dashboard/v0.1.3",
-      "created": "2026-12-24"
+      "version": "0.1.4",
+      "tag": "Dashboard/v0.1.4",
+      "created": "2026-12-26"
     },
     "DataDictionary": {
       "version": "0.3.0",
@@ -205,18 +205,18 @@
       "created": "2026-12-25"
     },
     "Identity": {
-      "version": "0.7.0",
-      "tag": "Identity/v0.7.0",
-      "created": "2026-12-24"
+      "version": "0.7.1",
+      "tag": "Identity/v0.7.1",
+      "created": "2026-12-26"
     },
     "Metrics": {
-      "version": "0.3.0",
-      "tag": "Metrics/v0.3.0",
-      "created": "2026-12-24"
+      "version": "0.3.1",
+      "tag": "Metrics/v0.3.1",
+      "created": "2026-12-26"
     },
     "MFA": {
-      "version": "0.6.1",
-      "tag": "MFA/v0.6.1",
+      "version": "0.6.2",
+      "tag": "MFA/v0.6.2",
       "created": "2026-12-26"
     },
     "Navigation": {
@@ -230,9 +230,9 @@
       "created": "2026-12-25"
     },
     "Notifications": {
-      "version": "0.8.0",
-      "tag": "Notifications/v0.8.0",
-      "created": "2026-12-24"
+      "version": "0.8.1",
+      "tag": "Notifications/v0.8.1",
+      "created": "2026-12-26"
     },
     "Notifications.SignalR": {
       "version": "0.2.0",
@@ -300,13 +300,13 @@
       "created": "2026-12-25"
     },
     "SmsCode": {
-      "version": "0.3.0",
-      "tag": "SmsCode/v0.3.0",
+      "version": "0.3.1",
+      "tag": "SmsCode/v0.3.1",
       "created": "2026-12-26"
     },
     "SmsCode.Abstractions": {
-      "version": "0.2.0",
-      "tag": "SmsCode.Abstractions/v0.2.0",
+      "version": "0.2.1",
+      "tag": "SmsCode.Abstractions/v0.2.1",
       "created": "2026-12-26"
     },
     "Tagging": {

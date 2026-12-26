@@ -52,29 +52,40 @@
     "adr": []
   },
   "released": {
-    "version": "0.3.0",
-    "tag": "SmsCode/v0.3.0",
+    "version": "0.3.1",
+    "tag": "SmsCode/v0.3.1",
     "date": "2026-12-26",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.3.0-preview.2",
-    "aheadOfLatestTag": 2,
+    "version": "0.3.1",
+    "aheadOfLatestTag": 0,
     "date": "2026-12-26"
   },
   "releases": [
     {
+      "version": "0.3.1",
+      "tag": "SmsCode/v0.3.1",
+      "date": "2026-12-26",
+      "frameworkBaseline": "4.10.210",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
       "version": "0.3.0",
       "tag": "SmsCode/v0.3.0",
       "date": "2026-12-26",
-      "frameworkBaseline": "4.10.208",
-      "breaking": true,
+      "frameworkBaseline": null,
+      "breaking": false,
       "adaptation": {
-        "required": true,
-        "axes": [
-          "contract"
-        ],
-        "doc": "docs/适配通知/频控错误码口径对齐-适配通知.md",
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
         "summary": null
       }
     },
@@ -106,11 +117,9 @@
     }
   ],
   "latestAdaptation": {
-    "required": true,
-    "breaking": true,
-    "axes": [
-      "contract"
-    ]
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
   },
   "notes": [],
   "assemblyRole": "core",

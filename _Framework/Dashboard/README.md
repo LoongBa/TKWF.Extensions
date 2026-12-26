@@ -163,4 +163,4 @@ Metrics v0.1.0 已提供复合业务指标计算能力（复购率/留存/漏斗
 
 ---
 
-**文档信息**: V0.1.3（已 tag `Dashboard/v0.1.3`，本地已部署，未在线发布）| 2026-12-24 | 关联：ADR-Dashboard-定位与数据契约.md、v0.1.0-Dashboard-仪表盘数据服务-开发方案.md（主框架私有）、[仪表盘扩展-使用指南](../../docs/Dashboard/仪表盘扩展-使用指南.md)、[v0.3.0-Metrics-边界定案与正确性收口-开发方案](../../docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md)
+**文档信息**: V0.1.4（已 tag `Dashboard/v0.1.4`，框架 v4.10.210 CPM lockstep 补丁，无源码变更；前版 V0.1.3 已 tag `Dashboard/v0.1.3`，本地已部署）| 2026-12-26 | 关联：ADR-Dashboard-定位与数据契约.md、v0.1.0-Dashboard-仪表盘数据服务-开发方案.md（主框架私有）、[仪表盘扩展-使用指南](../../docs/Dashboard/仪表盘扩展-使用指南.md)、[v0.3.0-Metrics-边界定案与正确性收口-开发方案](../../docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md)

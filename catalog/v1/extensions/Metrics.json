@@ -41,30 +41,40 @@
     "adr": []
   },
   "released": {
-    "version": "0.3.0",
-    "tag": "Metrics/v0.3.0",
-    "date": "2026-12-24",
+    "version": "0.3.1",
+    "tag": "Metrics/v0.3.1",
+    "date": "2026-12-26",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.3.0-preview.2",
-    "aheadOfLatestTag": 2,
+    "version": "0.3.1",
+    "aheadOfLatestTag": 0,
     "date": "2026-12-24"
   },
   "releases": [
     {
+      "version": "0.3.1",
+      "tag": "Metrics/v0.3.1",
+      "date": "2026-12-26",
+      "frameworkBaseline": "4.10.210",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
       "version": "0.3.0",
       "tag": "Metrics/v0.3.0",
       "date": "2026-12-24",
-      "frameworkBaseline": "4.10.189",
-      "breaking": true,
+      "frameworkBaseline": null,
+      "breaking": false,
       "adaptation": {
-        "required": true,
-        "axes": [
-          "contract",
-          "config"
-        ],
-        "doc": "docs/适配通知/v0.3.0-Metrics-边界定案与正确性收口-适配通知.md",
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
         "summary": null
       }
     },
@@ -106,28 +116,12 @@
         "doc": null,
         "summary": null
       }
-    },
-    {
-      "version": "0.1.0",
-      "tag": "Metrics/v0.1.0",
-      "date": "2026-09-06",
-      "frameworkBaseline": null,
-      "breaking": false,
-      "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
-        "summary": null
-      }
     }
   ],
   "latestAdaptation": {
-    "required": true,
-    "breaking": true,
-    "axes": [
-      "contract",
-      "config"
-    ]
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
   },
   "notes": [
     "V0.3.0（2026-12-24，已 tag Metrics/v0.3.0，本地已部署，未在线发布）：边界定案与正确性收口——IMetricResultStore DimensionFilter fail-loud（MetricResultFilterNotSupportedException + MetricResultFilter Validate/Create/Matches；null 不过滤零回归）；MetricsSpecFileProvider.Load 激活 D20 manifest 状态校验（复用框架 AnalyticsSpecValidator/SpecStaleException）；自定义计算器全链路验证；Funnel 时间缺失显式报错与 D20 manifest 校验收紧（status 仅 active|deprecated 放行 + manifest.specKey 与目录名 Ordinal 一致）已于框架 v4.10.191 生效并测试锁定（Metrics 133 用例）"

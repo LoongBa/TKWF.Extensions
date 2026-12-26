@@ -240,4 +240,4 @@ TKWF.Ext.Notifications.SignalR（v0.4.0 独立包——按需引入，不引则�
 - 批量派发优化（RecipientBatchSize 落地）
 - 已读状态多端联动广播（`IHubContext<NotificationsHub>` 在已读 API 中复用推送已读事件——扩展点，非 v0.4.0 交付）
 
-**文档信息**: V0.8.0 | 2026-12-24 | 关联：v0.1.0-Notifications-通知中心-开发方案.md、ADR-Notifications-事件驱动接线模式.md、ADR-Notifications-数据模型三层选型.md、ADR-Notifications-v0.3.0-用户偏好路由与权限门控.md、v0.4.0-Notifications-SignalR通道-开发方案.md、ADR-Notifications-SignalR通道-拆包与接线设计.md（主框架私有）、docs/框架实战教学/v0.1.2-03-倒推优化-Identity与Notifications-VEntity直接暴露升级-开发方案.md（公开）、V4.10.53 ADR90 领域自治根治（主框架私有）
+**文档信息**: V0.8.1（已 tag `Notifications/v0.8.1`，框架 v4.10.210 CPM lockstep 补丁，无源码变更；前版 V0.8.0）| 2026-12-26 | 关联：v0.1.0-Notifications-通知中心-开发方案.md、ADR-Notifications-事件驱动接线模式.md、ADR-Notifications-数据模型三层选型.md、ADR-Notifications-v0.3.0-用户偏好路由与权限门控.md、v0.4.0-Notifications-SignalR通道-开发方案.md、ADR-Notifications-SignalR通道-拆包与接线设计.md（主框架私有）、docs/框架实战教学/v0.1.2-03-倒推优化-Identity与Notifications-VEntity直接暴露升级-开发方案.md（公开）、V4.10.53 ADR90 领域自治根治（主框架私有）

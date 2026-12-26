@@ -52,30 +52,40 @@
     "adr": []
   },
   "released": {
-    "version": "0.7.0",
-    "tag": "Identity/v0.7.0",
-    "date": "2026-12-24",
+    "version": "0.7.1",
+    "tag": "Identity/v0.7.1",
+    "date": "2026-12-26",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.7.0-preview.3",
-    "aheadOfLatestTag": 3,
+    "version": "0.7.1",
+    "aheadOfLatestTag": 0,
     "date": "2026-12-26"
   },
   "releases": [
     {
+      "version": "0.7.1",
+      "tag": "Identity/v0.7.1",
+      "date": "2026-12-26",
+      "frameworkBaseline": "4.10.210",
+      "breaking": false,
+      "adaptation": {
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
+        "summary": null
+      }
+    },
+    {
       "version": "0.7.0",
       "tag": "Identity/v0.7.0",
       "date": "2026-12-24",
-      "frameworkBaseline": "4.10.187",
-      "breaking": true,
+      "frameworkBaseline": null,
+      "breaking": false,
       "adaptation": {
-        "required": true,
-        "axes": [
-          "runtime",
-          "sg"
-        ],
-        "doc": "docs/适配通知/v0.7.0-Identity-UserRoleView敏感视图关闭-适配通知.md",
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
         "summary": null
       }
     },
@@ -117,28 +127,12 @@
         "doc": null,
         "summary": null
       }
-    },
-    {
-      "version": "0.5.0",
-      "tag": "Identity/v0.5.0",
-      "date": "2026-10-04",
-      "frameworkBaseline": null,
-      "breaking": false,
-      "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
-        "summary": null
-      }
     }
   ],
   "latestAdaptation": {
-    "required": true,
-    "breaking": true,
-    "axes": [
-      "runtime",
-      "sg"
-    ]
+    "required": "unknown",
+    "breaking": false,
+    "axes": []
   },
   "notes": [
     "V0.7.0：UserRoleView 显式 ExposeGraphqlQuery=false（敏感视图关闭 GraphQL 直读，经 IUserManager 门面 + 仅本人 REST /identity/user-roles 暴露）"

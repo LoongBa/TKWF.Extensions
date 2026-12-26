@@ -280,4 +280,4 @@ services.TryAddScoped<IMetricResultStore, SalesMetricResultStore>();
 
 ---
 
-**文档信息**: V0.3.0（已 tag `Metrics/v0.3.0`，本地已部署，未在线发布）| 2026-12-24 | 关联：D21-TKWF指标引擎-MetricsEngine-设计记录.md、v0.1.0-Metrics-业务指标计算引擎-开发方案.md、[v0.2.0-Metrics-指标结果持久化-开发方案.md（主框架私有）](../../../_TKWF/docs/03_扩展模块/Metrics/v0.2.0-Metrics-指标结果持久化-开发方案.md)、ADR-Metrics-指标结果持久化契约与实体归属（主框架私有）、[v0.3.0-Metrics-边界定案与正确性收口-开发方案](../../docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md)、[指标扩展-使用指南](../../docs/Metrics/指标扩展-使用指南.md)
+**文档信息**: V0.3.1（已 tag `Metrics/v0.3.1`，框架 v4.10.210 CPM lockstep 补丁，无源码变更；前版 V0.3.0 已 tag `Metrics/v0.3.0`，本地已部署）| 2026-12-26 | 关联：D21-TKWF指标引擎-MetricsEngine-设计记录.md、v0.1.0-Metrics-业务指标计算引擎-开发方案.md、[v0.2.0-Metrics-指标结果持久化-开发方案.md（主框架私有）](../../../_TKWF/docs/03_扩展模块/Metrics/v0.2.0-Metrics-指标结果持久化-开发方案.md)、ADR-Metrics-指标结果持久化契约与实体归属（主框架私有）、[v0.3.0-Metrics-边界定案与正确性收口-开发方案](../../docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md)、[指标扩展-使用指南](../../docs/Metrics/指标扩展-使用指南.md)

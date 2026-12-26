@@ -1,5 +1,5 @@
 using System;
-using FreeSql.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using TKW.Framework.CodeGeneration;
 
 namespace TKWF.Ext.OrganizationUnit;
@@ -12,7 +12,7 @@ namespace TKWF.Ext.OrganizationUnit;
 /// VEntity 只读：<c>IDomainViewEntity</c> 由 SG1 自动生成，禁 IEntityDAC 写操作。
 /// ⚠️ 敏感视图（含用户归属明细）：ExposeGraphqlQuery = false，数据访问统一经 IOrganizationUnitManager 门面。</para>
 /// </summary>
-[Table(Name = "TKWFV_UserOrganizationUnitView", DisableSyncStructure = true)]
+[Table("TKWFV_UserOrganizationUnitView")]
 [DomainGenerateCode(IsView = true,
     ViewSql = @"CREATE OR REPLACE VIEW ""TKWFV_UserOrganizationUnitView"" AS
 SELECT ouu.""Id"", ouu.""OrganizationUnitId"", ouu.""UserId"", ou.""Path"" AS ""OUPath"", ou.""Code"" AS ""OUCode"",

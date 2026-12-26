@@ -236,7 +236,11 @@ public class OrganizationUnitUserTests
         var viewSqlLog = new List<string>();
         host.Fsql.Aop.CommandBefore += (_, e) =>
         {
-            if (e.Command.CommandText.Contains("TKWFV_UserOrganizationUnitView", StringComparison.OrdinalIgnoreCase))
+            // v4.10.209 BCL [Table] 视图：FreeSql 开发期 auto-sync 会附带 sqlite_master 探测/建表 DDL，
+            // 此处仅捕获真实视图查询，保持「视图 JOIN 单查询下推」断言意图。
+            if (e.Command.CommandText.Contains("TKWFV_UserOrganizationUnitView", StringComparison.OrdinalIgnoreCase)
+                && e.Command.CommandText.TrimStart().StartsWith("SELECT", StringComparison.OrdinalIgnoreCase)
+                && !e.Command.CommandText.Contains("sqlite_master", StringComparison.OrdinalIgnoreCase))
                 viewSqlLog.Add(e.Command.CommandText);
         };
 

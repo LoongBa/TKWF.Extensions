@@ -18,15 +18,13 @@
     "webExtension": null,
     "configSections": [],
     "permissionKeys": [],
-    "entities": [
-      "TKWFV_UserOrganizationUnitView"
-    ],
+    "entities": [],
     "endpoints": [],
     "ui": null
   },
   "dependencies": {
     "framework": {
-      "baseline": "4.10.208",
+      "baseline": "4.10.209",
       "packages": [
         "TKWF.CodeGeneration",
         "TKWF.CodeGeneration.Abstractions",

@@ -1,6 +1,6 @@
 using System;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.ComponentModel.DataAnnotations;
-using FreeSql.DataAnnotations;
 using TKW.Framework.CodeGeneration;
 
 namespace TKWF.Ext.Notifications;
@@ -13,7 +13,7 @@ namespace TKWF.Ext.Notifications;
 /// <para>⚠️ 敏感视图（V0.8.0）：含收件箱私密列（UserId/State/ReadTime）——<c>ExposeGraphqlQuery = false</c>（显式关闭），
 /// 数据访问统一经 <see cref="INotificationInboxService"/> 门面 + 仅本人 REST 端点（UserNotificationViewQueryService）。</para>
 /// </summary>
-[Table(Name = "TKWFV_UserNotificationView", DisableSyncStructure = true)]
+[Table("TKWFV_UserNotificationView")]
 [DomainGenerateCode(IsView = true,
     ViewSql = @"CREATE OR REPLACE VIEW ""TKWFV_UserNotificationView"" AS
 SELECT un.""Id"", un.""UserId"", un.""NotificationId"", un.""State"", un.""ReadTime"", un.""CreateTime"",

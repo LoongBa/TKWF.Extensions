@@ -1,6 +1,6 @@
 using System;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.ComponentModel.DataAnnotations;
-using FreeSql.DataAnnotations;
 using TKW.Framework.CodeGeneration;
 
 namespace TKWF.Ext.PrintTemplates
@@ -14,7 +14,7 @@ namespace TKWF.Ext.PrintTemplates
     /// <para>⚠️ 敏感视图（C4）：含模板正文 <c>Content</c>（商业资产）——<c>ExposeGraphqlQuery = false</c>，
     /// 数据访问统一经 <see cref="ITemplateManager"/> 门面（门面内已有状态机/权限语义）。</para>
     /// </summary>
-    [Table(Name = "TKWFV_PrintTemplateVersionView", DisableSyncStructure = true)]
+    [Table("TKWFV_PrintTemplateVersionView")]
     [DomainGenerateCode(IsView = true,
         ViewSql = @"CREATE OR REPLACE VIEW ""TKWFV_PrintTemplateVersionView"" AS
 SELECT v.""Id"", v.""TemplateId"", t.""Key"", t.""Name"" AS ""TemplateName"", t.""Description"" AS ""TemplateDescription"",

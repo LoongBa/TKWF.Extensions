@@ -94,11 +94,6 @@
     <_XCG_ConfigPath>$(MSBuildProjectDirectory)\..\..\.xCodeGen\extensions\authcenter.xCodeGen.json</_XCG_ConfigPath>
   </PropertyGroup>
 
-  <!-- 频控剩余秒换算共享源码（单一事实源 _Framework/_Shared/RetryAfterSeconds.cs） -->
-  <ItemGroup>
-    <Compile Include="..\_Shared\RetryAfterSeconds.cs" Link="RetryAfterSeconds.cs" />
-  </ItemGroup>
-
   <!-- 测试项目访问 internal -->
   <ItemGroup>
     <InternalsVisibleTo Include="TKWF.Ext.AuthCenter.Tests" />

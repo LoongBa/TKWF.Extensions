@@ -13,7 +13,7 @@ namespace TKWF.Ext.AuthSurface;
 /// <para>⚠️ 视图不过滤（历史完整性）——<c>Status=1</c>（Redeemed）过滤在 DataService；<c>INNER JOIN</c> 天然排除未兑换行
 /// （<c>RedeemedByUId</c> NULL 匹配不到 TKWF_AuthAccount）。</para>
 /// </summary>
-[FreeSql.DataAnnotations.Table(Name = "TKWFV_UserRedemptionHistory", DisableSyncStructure = true)]
+[Table("TKWFV_UserRedemptionHistory")]
 [DomainGenerateCode(IsView = true,
     ViewSql = @"CREATE OR REPLACE VIEW ""TKWFV_UserRedemptionHistory"" AS
 SELECT rc.""Id"", rc.""RedeemedByUId"" AS ""UserId"", rc.""CodeMasked"", rc.""ProductName"", rc.""TargetAppId"",

@@ -1,5 +1,5 @@
 using System;
-using FreeSql.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using TKW.Framework.CodeGeneration;
 
 namespace TKWF.Ext.Approval;
@@ -11,7 +11,7 @@ namespace TKWF.Ext.Approval;
 /// VEntity 只读：<c>IDomainViewEntity</c> 由 SG1 自动生成，禁 IEntityDAC 写操作。
 /// ⚠️ 敏感视图（含审批人/审批意见列，C4）：ExposeGraphqlQuery = false，数据访问统一经 IApprovalQueryService 门面。</para>
 /// </summary>
-[Table(Name = "TKWFV_ApprovalTaskView", DisableSyncStructure = true)]
+[Table("TKWFV_ApprovalTaskView")]
 [DomainGenerateCode(IsView = true,
     ViewSql = @"CREATE OR REPLACE VIEW ""TKWFV_ApprovalTaskView"" AS
 SELECT t.""Id"", t.""InstanceId"", t.""StepIndex"", t.""StepName"", t.""ApproverType"", t.""ApproverValue"",

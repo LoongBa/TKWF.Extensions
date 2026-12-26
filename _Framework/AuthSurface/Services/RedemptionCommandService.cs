@@ -12,8 +12,6 @@ using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.KeyManagement;
 using TKW.Framework.Domain.Transactions;
 using TKW.Framework.Utility.RateLimitChecks;
-using TKWF.Ext.Shared;
-using RetryAfterSeconds = TKWF.Ext.Shared.RetryAfterSeconds;
 
 namespace TKWF.Ext.AuthSurface;
 

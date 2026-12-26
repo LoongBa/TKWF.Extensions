@@ -1,5 +1,5 @@
 using System;
-using FreeSql.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using TKW.Framework.CodeGeneration;
 
 namespace TKWF.Ext.DataDictionary;
@@ -13,7 +13,7 @@ namespace TKWF.Ext.DataDictionary;
 /// ⚠️ INNER JOIN 语义："定义存在但无项"返回零行——Manager 先单查定义（不存在→null），再走视图查项（零行=空项列表），
 /// "空字典"语义保留（oracle3 C-1/H1 方案 b）。</para>
 /// </summary>
-[Table(Name = "TKWFV_DictionaryItemView", DisableSyncStructure = true)]
+[Table("TKWFV_DictionaryItemView")]
 [DomainGenerateCode(IsView = true,
     ViewSql = @"CREATE OR REPLACE VIEW ""TKWFV_DictionaryItemView"" AS
 SELECT i.""Id"", i.""DefinitionId"", d.""Code"" AS ""DefinitionCode"", i.""Code"", i.""DisplayName"", i.""Value"",

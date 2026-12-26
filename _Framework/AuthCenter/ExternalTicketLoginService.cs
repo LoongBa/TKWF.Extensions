@@ -12,8 +12,6 @@ using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.Ticket;
 using TKW.Framework.Utility.RateLimitChecks;
 using TKWF.Ext.Federation;
-using TKWF.Ext.Shared;
-using RetryAfterSeconds = TKWF.Ext.Shared.RetryAfterSeconds;
 
 namespace TKWF.Ext.AuthCenter;
 

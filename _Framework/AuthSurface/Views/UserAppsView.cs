@@ -16,7 +16,7 @@ namespace TKWF.Ext.AuthSurface;
 /// 视图投影 <c>IsEnabled</c> 列（SELECT 末尾——PG CREATE OR REPLACE 仅支持末尾追加列）——IsEnabled 过滤在 DataService
 /// （NULL=目录未录入不排除，v0.2.1 软禁用语义兑现）。</para>
 /// </summary>
-[FreeSql.DataAnnotations.Table(Name = "TKWFV_UserApps", DisableSyncStructure = true)]
+[Table("TKWFV_UserApps")]
 [DomainGenerateCode(IsView = true,
     ViewSql = @"CREATE OR REPLACE VIEW ""TKWFV_UserApps"" AS
 SELECT g.""Id"", g.""UserId"", g.""AppId"", a.""AppName"", g.""Scopes"", g.""ValidUntil"", g.""Source"", g.""Status"", g.""CreateTime"",

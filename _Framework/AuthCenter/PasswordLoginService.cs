@@ -11,8 +11,6 @@ using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.RateLimitChecks;
-using TKWF.Ext.Shared;
-using RetryAfterSeconds = TKWF.Ext.Shared.RetryAfterSeconds;
 
 namespace TKWF.Ext.AuthCenter;
 

@@ -33,7 +33,7 @@ public interface IFederatedLoginOrchestrator : IDomainService
     /// <para>匿名面声明：联邦登录为无会话入口（对齐 <see cref="ITokenService.IssueTokenAsync"/> E1 语义）。
     /// 失败抛 <see cref="TKW.Framework.Domain.Exceptions.DomainException"/>（400——ACCOUNT_FROZEN/ACCOUNT_DISABLED/
     /// ACCOUNT_NOT_FOUND/ACCOUNT_NOT_PROVISIONED/ACCOUNT_CREATE_FAILED 等）。</para>
-    /// <para><c>ExposeRest=false</c>：共享子编排为内部服务（code 通道/票据通道经 <c>User.Use</c> 委托），不生成端点。</para></summary>
+    /// <para>未标注 <c>[ApiExpose]</c>：共享子编排为内部服务（code 通道/票据通道经 <c>User.Use</c> 委托），不生成端点。</para></summary>
     [AllowAnonymousFlag]
     // 内部共享编排不对外暴露；GraphQL 默认开会产生 Login 字段名冲突（WARN004），双通道显式关闭
     Task<TokenResponse> LoginAsync(FederatedIdentity identity, CancellationToken ct = default);

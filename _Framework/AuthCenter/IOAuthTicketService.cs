@@ -14,7 +14,7 @@ namespace TKWF.Ext.AuthCenter;
 public interface IOAuthTicketService : IDomainService
 {
     /// <summary>签发一次性票据——高熵 ticket + TTL 5min + state +（可选）PKCE code_verifier hash 落库。
-    /// <c>ExposeRest=false</c>：签发为 OAuth authorize 流程内部入口（回调承载铁律——URL 只带票据），不生成端点。</summary>
+    /// 未标注 <c>[ApiExpose]</c>：签发为 OAuth authorize 流程内部入口（回调承载铁律——URL 只带票据），不生成端点。</summary>
     /// <remarks>匿名面声明：票据签发为无会话入口（EduPlatform 转达 E1）。</remarks>
     [AllowAnonymousFlag]
     Task<string> IssueAsync(OAuthTicketIssueRequest request, CancellationToken ct = default);
@@ -32,7 +32,7 @@ public interface IOAuthTicketService : IDomainService
     /// <para>⚠️ V0.8.0（Oracle P0-1 安全模型）：<b>已认证帧</b>调用——userId 取 <c>DomainServiceBase.User</c>
     /// （当前认证用户），<b>不接受请求体 userId 参数</b>——防票据泄漏后攻击者绑定任意 userId 实现账号接管。
     /// 失败抛 <see cref="TKW.Framework.Domain.Exceptions.DomainException"/>（TICKET_NOT_FOUND / TICKET_CONSUMED / TICKET_EXPIRED / TICKET_ALREADY_BOUND）。
-    /// <c>ExposeRest=false</c>：绑定为已认证内部补绑入口，不生成端点。</para>
+    /// 未标注 <c>[ApiExpose]</c>：绑定为已认证内部补绑入口，不生成端点。</para>
     /// </summary>
     Task BindTicketAsync(string ticket, CancellationToken ct = default);
 }

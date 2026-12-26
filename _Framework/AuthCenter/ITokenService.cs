@@ -17,12 +17,12 @@ namespace TKWF.Ext.AuthCenter;
 public interface ITokenService : IDomainService
 {
     /// <summary>签发 access + refresh 令牌对（RSA RS256 + kid + jti + exp/iat）。</summary>
-    /// <remarks>匿名面声明：登录签发为无会话入口（EduPlatform 转达 E1）。<c>ExposeRest=false</c>：签发为认证流程内部入口，不生成端点。</remarks>
+    /// <remarks>匿名面声明：登录签发为无会话入口（EduPlatform 转达 E1）。未标注 <c>[ApiExpose]</c>：签发为认证流程内部入口，不生成端点。</remarks>
     [AllowAnonymousFlag]
     Task<TokenIssueResult> IssueTokenAsync(TokenIssueRequest request, CancellationToken ct = default);
 
     /// <summary>验证 access token——验签（alg 强制 RS256 + FixedTimeEquals）+ kid 白名单 + exp/iat + iss + 黑名单 → 载荷。
-    /// <c>ExposeRest=false</c>：验签为身份适配层内部入口（中间件/UserHelper 消费），不生成端点。</summary>
+    /// 未标注 <c>[ApiExpose]</c>：验签为身份适配层内部入口（中间件/UserHelper 消费），不生成端点。</summary>
     Task<TokenValidationResult> ValidateTokenAsync(string accessToken, CancellationToken ct = default);
 
     /// <summary>刷新令牌 rotation——SHA256 查旧 → TokenVersion 校验 → 置 revoked → 签发新对；重用已撤销 → 全撤销 + Warning。
@@ -39,7 +39,7 @@ public interface ITokenService : IDomainService
     /// token 的 <c>exp</c>（logout 链路 ambient 已带，<see cref="RevokeCurrentSessionAsync"/> 透传）→ 黑名单行
     /// <c>ExpiresAt</c> 覆盖 token 全生命（含 7d 长时态）；缺省（纯 jti 撤销、无载荷）按签发语义保守回退
     /// <c>LongLivedTokenExpirationDays</c>（多留不早删无副作用——黑名单行 jti 唯一只增）。</para>
-    /// <c>ExposeRest=false</c>：撤销为内部能力（/logout 经 <see cref="RevokeCurrentSessionAsync"/> 生成端点按 ambient 撤销）。</summary>
+    /// 未标注 <c>[ApiExpose]</c>：撤销为内部能力（/logout 经 <see cref="RevokeCurrentSessionAsync"/> 生成端点按 ambient 撤销）。</summary>
     /// <remarks>匿名面声明：登出按 jti 自携带凭据自校验（EduPlatform 转达 E1）。</remarks>
     [AllowAnonymousFlag]
     Task RevokeTokenAsync(string jti, string reason, string? userId = null, DateTime? tokenExpiresAt = null, CancellationToken ct = default);

@@ -31,7 +31,7 @@ public interface IAuthGrantQueryService : IDomainService
     /// <b>V0.21.0 完整返回</b>：不再硬编码截断（原 limit:100 静默截断已去除）；返回该用户全部 Active 授权。
     /// 上限策略：单用户行数受唯一索引 <c>UX_AuthGrant_User_App_Source(UserId,AppId,Source)</c> 约束
     /// （活跃 AppId 数 × Source 2 种），无无界增长、不设人为硬上限；未来若开放动态 AppId/Source 需分页时另立分页契约。</para>
-    /// <para><b>非对外端点（REST + GraphQL 双通道关闭）</b>（<c>ExposeRest=false, ExposeGraphQL=false</c>）——
+    /// <para><b>非对外端点</b>（未标注 <c>[ApiExpose]</c>，REST + GraphQL 双通道均不生成）——
     /// 任意用户授权查询为敏感读，单关 REST 不闭 GraphQL（框架默认 GraphQL 开），故<b>双关</b>，不生成任何 wire 消费面（P8/P7）。</para>
     /// </summary>
     Task<IReadOnlyList<AuthGrantEntity>> GetGrantsByUserAsync(

@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `5d49d6e` · framework `4.10.211`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `5bc70d6` · framework `4.10.211`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -11,7 +11,7 @@
 | AuditLogging | main | active | 0.10.1 | 审计日志持久化（FreeSql）+ SG1 实体 + 查询 API + 统计聚合与清理。 |
 | AuditLogging.Abstractions | abstractions | active | 0.2.2 |  |
 | AuditLogging.Web | main | active | 0.1.0 | 业务审计受控 REST 读面（列表安全 DTO + 受控详情），opt-in。 |
-| AuthCenter | main | active | 0.23.1 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌。 |
+| AuthCenter | main | active | 0.24.0 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌。 |
 | AuthCenter.Abstractions | abstractions | active | 0.6.0 |  |
 | AuthSurface | main | active | 0.6.1 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。 |
 | BackgroundJobs | main | active | 0.4.1 | 执行历史与业务结果追踪 + 历史清理任务。 |
@@ -27,7 +27,7 @@
 | Emailing | main | active | 0.4.0 | SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。 |
 | Emailing.Abstractions | abstractions | active | 0.1.1 |  |
 | FeatureManagement | main | active | 0.5.1 | 特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API（写侧 AllowedProviders fail-closed 校验）。 |
-| Federation | main | active | 0.20.1 | 认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。 |
+| Federation | main | active | 0.21.0 | 认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。 |
 | Federation.Abstractions | abstractions | active | 0.7.1 |  |
 | Federation.Alipay | platform | active | 0.4.0 | 支付宝开放平台连接器：RSA2 双向签名 + oauth token/user info + 通知验签（出站换取链）。 |
 | Federation.DingTalk | platform | active | 0.5.0 | 钉钉开放平台连接器：扫码/跳转登录 + 事件回调三道闸门（验签/解密/receiveid）+ 加密 JSON 应答。 |

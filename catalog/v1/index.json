@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-27.1",
-  "generatedAt": "2026-12-27T12:49:02Z",
+  "generatedAt": "2026-12-27T13:46:30Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "5d49d6ea1f41d11239e47aafccbcd413112af270"
+    "commit": "5bc70d66d230d3aace1f2c60a252cad85d3f7b6c"
   },
   "framework": {
     "baseline": "4.10.211",
@@ -148,7 +148,7 @@
         "security"
       ],
       "released": {
-        "version": "0.23.1"
+        "version": "0.24.0"
       },
       "detail": "extensions/AuthCenter.json"
     },
@@ -413,7 +413,7 @@
         "authentication"
       ],
       "released": {
-        "version": "0.20.1"
+        "version": "0.21.0"
       },
       "detail": "extensions/Federation.json"
     },

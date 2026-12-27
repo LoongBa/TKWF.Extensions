@@ -55,9 +55,9 @@
       "created": "2026-11-28"
     },
     "AuthCenter": {
-      "version": "0.23.1",
-      "tag": "AuthCenter/v0.23.1",
-      "created": "2026-12-26"
+      "version": "0.24.0",
+      "tag": "AuthCenter/v0.24.0",
+      "created": "2026-12-27"
     },
     "AuthCenter.Abstractions": {
       "version": "0.6.0",
@@ -140,9 +140,9 @@
       "created": "2026-12-25"
     },
     "Federation": {
-      "version": "0.20.1",
-      "tag": "Federation/v0.20.1",
-      "created": "2026-12-25"
+      "version": "0.21.0",
+      "tag": "Federation/v0.21.0",
+      "created": "2026-12-27"
     },
     "Federation.Abstractions": {
       "version": "0.7.1",

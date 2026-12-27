@@ -34,7 +34,7 @@
 - **链接组装实际读取的是 `FederationEventReplyOptions.RoutePrefix`**（`TKWF:Federation:EventReply:RoutePrefix`，默认 `/feberation`）：
   - `_Framework/Federation/LoginEntryService.cs:140,241`
   - `_Framework/Federation/EventReplyHandlerBase.cs:46-47,128-132`
-  - `_Framework/Federation/FederationEventReplyOptions.cs:26-27`
+  - `_Framework/Federation/FederationEventReplyOptions.cs:29`
 - **`FederationEndpointOptions.RoutePrefix`**（`TKWF:Federation:Web:RoutePrefix`，默认 `/feberation`，`FederationEndpointOptions.cs:24`）在当前扩展源码中**没有挂载或链接组装消费点**（仅配置绑定/文档出现）；真正挂载由框架 Module 前缀模型决定。
 - 建议（待 F2 契约确认）：链接组装保留**单一事实源**（`FederationEventReplyOptions.RoutePrefix`），`FederationEndpointOptions.RoutePrefix` 在断代窗口按最优设计移除或改名为非挂载语义，避免双源误配；同步修订 `_Framework/Federation/README.md:132`、`ISsoSubAppBridge.cs:49` 等仍按旧公式/双源描述的注释。
 
@@ -103,17 +103,37 @@
 - `AuthCenter.BlacklistCleanup` 启动 Warning 已由 DMP 一级配置关闭，扩展侧无需改动。
 - 反馈入口（自愿，非回执门禁）：若 F1/F2 落地后出现阻塞、契约不符或新增边界/技术债，欢迎回复版本与复现现象；全部顺利无需专门回复。
 
-## 五、交付闭环更新（2026-12-27，F1/F2 = 框架 v4.10.211 / ADR174）
+## 五、适配后正式回复（2026-12-27，F1/F2 = 框架 v4.10.211 / ADR174；扩展 commit `9a63f9b`）
 
-| 项 | 实际交付 | 证据锚点 |
-|---|---|---|
-| **F1 + F2** | 框架 `UseRest()` 去路径化、`TKWF:Api:RestBasePath` 唯一全局根（缺省 `/api`、显式 `""` 空根）；新增 `IProtocolEndpointBuilder.OnHostRoot()`（新作用域 builder、不突变接收者、宿主根固定不可配置）；清单 v2 | `../_TKWF/docs/02-迭代开发/V4/v4.10.211-适配通知.md`；`../_TKWF/_Domain.Infrastructure/Web/Extensions/IProtocolEndpointBuilder.cs` |
-| **X1（已交付）** | Federation 全部 `DeclareProtocolEndpoints` 迁 `OnHostRoot()` → `/feberation/*`；`DefaultPrefix` 恒为 `feberation`；测试常量/排除前缀/QQ·OIDC 注入 URL 同步；微信后台回调 URL 不变 | `_Framework/Federation/FederationWebExtension.cs`、`_Tests/Extension.Federation.Tests/FederationWebExtensionTests.cs`、`FederationEndpointHost.cs`、`QqOauthChannelTests.cs`、`OidcConfiguredChannelTests.cs` |
-| **X2（扩展侧零代码，已验证）** | `WeChatOperations` 39 生成端点纯业务 REST，跟随唯一全局根 `/api/wechat-ops/*`；12 个受影响项目定向测试全绿（含 WeChatOperations 275 / 0 失败） | `_Framework/WeChatOperations/WeChatOperationsWebExtension.cs`、`docs/适配通知/v4.10.211-适配通知.md` §三 |
-| **X3（已交付）** | §2.2 两处指南歧义及两面口径同步修订；`docs/适配通知/v4.10.211-适配通知.md` 已落地（含消费方必做/自查、反馈入口、状态行） | `docs/WeChatOperations/微信公众号运营扩展-使用指南.md`、`docs/Federation/联邦互联-使用指南.md`、`_Framework/{AuthCenter,Federation}/README.md`、`docs/AuthCenter/*使用指南.md` |
-| **X1 §1.2 双旋钮** | `FederationEndpointOptions.RoutePrefix`（无生产消费方）与 `FederationEventReplyOptions.RoutePrefix`（真实链接组装）的收敛仍为独立决策项，本批不改代码、已在现行指南注明挂载单一真源 | `docs/Federation/联邦互联-使用指南.md` 配置分层表、`_Framework/Federation/README.md` 配置注释 |
+### 5.1 总体结论
 
-> 流程合规：设计级改动已按纪律先出开发方案并经 Oracle（L2 / `tkwf-ext-design-principles`）评审后实施，代码审核与审核报告见方案与台账闭环；本批仅提供文字通知，不设回执门禁、不索要回执。DMP 侧待办（改 `opt.UseRest();`、删 `RestBasePath=""`、重生成 `schema.json`、设 `restDiagnosticPrefix: "/api"`）见 `docs/适配通知/v4.10.211-适配通知.md` §二。
+| 问题 | 结论 |
+|---|---|
+| **项目组原始需求（X1/X2/X3）是否已实现？** | **是（扩展侧全部到位）**：X1（ Federation 对外回调宿主根解耦）已按 `OnHostRoot()` 交付；X2（WeChatOperations 业务 REST 归 `/api/wechat-ops/*`）扩展侧本就零裸根依赖、无需代码改动，**最终生效只差 DMP 宿主删 `RestBasePath=""` + 改 `opt.UseRest();`**；X3（指南/README/XML 注释/适配通知两面口径）已同步交付。 |
+| **是否还需要调整扩展模块代码？** | **不需要**（针对 X1/X2/X3 功能需求）。唯一剩余扩展侧代码项是与原始需求无关的存量技术债 `D-009`（已排期**下一迭代**断代删除无生产读者的 `FederationEndpointOptions.RoutePrefix`）；不阻断项目组原始需求交付。 |
+| **AuthCenter.BlacklistCleanup 启动 Warning** | 项目组两宿主已在一级配置 `TKWF:AuthCenter:BlacklistCleanup:Enabled=false` 关闭（DMP `Platform.Web/appsettings.json:61-64`、`Merchant.WebApi/appsettings.json:241-244` 核实），**扩展侧零动作**。 |
+
+### 5.2 X1/X2/X3 逐条落地与项目组实际 URL 对照
+
+| 项 | 扩展侧交付 | 项目组侧实况 → 适配后 URL | 证据锚点 |
+|---|---|---|---|
+| **X1** | Federation 全部 14 条协议端点经 `IProtocolEndpointBuilder.OnHostRoot()` 挂宿主根 + 模块前缀 `/feberation/*`；`DefaultPrefix="feberation"` 恒不变；链接组装单一真源 = `TKWF:Federation:EventReply:RoutePrefix`（项目组已配 `/feberation`），与挂载缺省值一致 | 微信事件 `https://wx.loongba.cn/feberation/wechat/event/{channelId}`、OAuth 回调、`/feberation/authorize/start`、`/feberation/jwks` **全部不变**；不再受 `TKWF:Api:RestBasePath` 影响 | `_Framework/Federation/FederationWebExtension.cs`、`docs/适配通知/v4.10.211-适配通知.md` §一 |
+| **X2** | `WeChatOperations` 39 生成端点纯业务 REST（`MapGenerated`），随框架唯一全局根 `TKWF:Api:RestBasePath`；扩展侧零代码改动 | DMP 当前双根豁免（`UseRest("/api")` + `RestBasePath=""`）下为 `/wechat-ops/*`，致 UserH5 契约中 `wechat-ops`/`auth` 模块操作在 `/api` 前缀下 404；**删除豁免后自动落 `/api/wechat-ops/*`**，与 UserH5 `/api` 逻辑根（`restPathPrefix "/m/${mid}/api"`）及 schema 契约一致；AdminUI 现为 GraphQL 传输，不受 REST 根变化影响 | `_Framework/WeChatOperations/WeChatOperationsWebExtension.cs`；`Extension.WeChatOperations.Tests` 275/275；`DMP-Lite/docs/02-迭代开发/任务看板.md:105` |
+| **X3** | §2.2 两处指南歧义及两面口径（业务 REST 根 vs 宿主根协议面）同步指南/README/XML 注释/活跃 ADR；适配通知含消费方必做/扩展组自查/状态行/自愿反馈入口 | 项目组按 `docs/适配通知/v4.10.211-适配通知.md` §二自查即可 | `docs/适配通知/v4.10.211-适配通知.md`、`docs/横向治理/v4.10.211-REST单根与协议端点宿主根适配-审核报告.md` |
+| **X1 §1.2 `RoutePrefix` 口径纠正** | 申请原文称「`FederationEndpointOptions.RoutePrefix` remains the link-assembly prefix」与代码事实有偏差：实际链接组装读 `FederationEventReplyOptions.RoutePrefix`（`_Framework/Federation/FederationEventReplyOptions.cs:29`）；`FederationEndpointOptions.RoutePrefix`（`TKWF:Federation:Web:RoutePrefix`）生产零读者，已登记存量债 **D-009**（下一迭代断代删除，非满足原始需求所必需） | DMP 两宿主配置实际已只配 `EventReply:RoutePrefix="/feberation"`、未配 `Web:RoutePrefix`，**无需任何改动**即可满足链接组装稳定性 | `DMP-Lite.Platform.Web/appsettings.json:92-95`、`DMP-Lite.Merchant.WebApi/appsettings.json:266-270`；`docs/技术债与边界台账.md` §三 D-009 |
+
+### 5.3 项目组仍须完成的动作（扩展侧已无可改代码）
+
+1. **两宿主去双根豁免**：`DMP-Lite.Platform.Web/Program.cs:160` 与 `DMP-Lite.Merchant.WebApi/Program.cs:157` 改 `opt.UseRest("/api")` → `opt.UseRest();`；删 `appsettings.json` 两处 `"TKWF:Api:RestBasePath": ""`（`Platform.Web:25`、`Merchant.WebApi:211`）。
+2. **核对调用面**：`wechat-ops` 调面按 `/api/wechat-ops/*`（UserH5 REST 模块操作与 schema 契约；AdminUI 现为 GraphQL 传输，不受影响）；Platform AuthCenter 生成 REST 由 `/auth/*` → `/api/auth/*`（当前禁用/自托管，按调用面自查）。DMP 的 `Issuer` 仍为实例 id（`dmp-authcenter` / `dmp-merchant-authcenter`），不依赖外部 Discovery；且 DMP 现配 `RestBasePath=""` 下 AuthCenter 协议端点前后均为 `/auth/*`（`/auth/.well-known/openid-configuration`、`/auth/jwks`），**对 DMP 内部验签零影响**；若将来启用 `AutoDiscoverJwksUri` 须配 `Issuer=https://{域名}/auth`。
+3. **客户端与产物**：按实际消费端升级 SDK 至 manifest v2、去漂移 `scope`（DMP 以 UserH5 `@tkwf/tsclient` `^1.10.0 → 1.11.0` 为主）；UserH5 保留 `restPathPrefix: "/m/${mid}/api"` 并新增 `restDiagnosticPrefix: "/api"`（仅漂移比较、实际请求 URL 不变）；重生成 `DMP-Lite.Merchant.WebApi/schema.json`（现存 17 处过期 `/wechat-ops/*`）；顺带对齐 AdminUI 旧注释与 `任务看板.md:105`、`变更记录.md:16` 的双根豁免登记。
+4. **验收判据**：0 条 `RestRouting` 分叉警告；`GET /_tk/rest-routing` 返回 `schemaVersion=2` + `restBasePath` + `modules` + `protocolPrefixes`；0 console drift；`/feberation/{platformId}/event` 微信回调不变；`wechat-ops` 39 端点 `/api/wechat-ops/*` 可达。
+
+> 流程合规：设计级改动已出开发方案并经 Oracle（L2 / `tkwf-ext-design-principles`）评审 `PASS WITH CONDITIONS`（实现与评审并行推进，C1–C6 逐条闭环后方 commit/push；顺序偏差已登记于审核报告 §七 Oracle C6），`code-reviewer` 两轮审核闭环，审核报告与清单见 `docs/横向治理/v4.10.211-REST单根与协议端点宿主根适配-审核报告.md`；框架组回执见 `../_TKWF/docs/03_扩展模块/转达/回执-v4.10.211-扩展组目标值接入完成与同批发布节奏确认.md`。本批仅文字通知，**不设回执门禁、不索要回执**。
+
+### 5.4 可直接转发给项目组的文字通知
+
+> 【扩展组回复 · DMP-Lite 路由前缀解耦 X1–X3 适配后结论】框架 v4.10.211 / ADR174 已交付 F1（`UseRest()` 去路径化、`TKWF:Api:RestBasePath` 唯一全局根）与 F2（`IProtocolEndpointBuilder.OnHostRoot()`），扩展组已完成 `TKWF.Extensions` commit `9a63f9b` 适配：**X1** Federation 全协议端点固定宿主根 `/feberation/*`（微信事件/OAuth 回调不变，链接组装单一真源 `EventReply:RoutePrefix="/feberation"` 无需改动）；**X2** WeChatOperations 扩展侧零裸根依赖、零代码改动，删双根豁免后 39 端点自动落 `/api/wechat-ops/*`；**X3** 指南/README/XML 注释/活跃 ADR 与 `docs/适配通知/v4.10.211-适配通知.md` 已两面口径同步；`AuthCenter.BlacklistCleanup` 已由你们配置关闭，扩展侧零动作。**扩展代码已无需再调整即可满足原始需求**（存量债 D-009 已排期下一迭代断代删除无生产读者的 `FederationEndpointOptions.RoutePrefix`，非满足原始需求所必需）。请两宿主改 `opt.UseRest();`、删 `"TKWF:Api:RestBasePath": ""`，升级 SDK 并设 `restDiagnosticPrefix: "/api"`，重生成 `schema.json`；验收 0 `RestRouting` 告警、清单 v2、0 console drift、微信回调不变。反馈自愿、非回执门禁（阻塞/协调需求/新债线索欢迎简要回复，全部顺利无需专门回复；反馈 ≠ 回执）。
 
 ## 变更记录
 
@@ -121,3 +141,4 @@
 |---|---|
 | 2026-12-27 | 初版——X1–X3 评估 + 与 F1/F2 依赖顺序 + X2 扩展侧零裸根依赖核查 + DMP 侧旧产物提示 |
 | 2026-12-27 | 交付闭环更新——F1/F2（v4.10.211 / ADR174）落地后 X1/X2/X3 实际交付同步与证据锚点（§五） |
+| 2026-12-27 | 适配后正式回复——逐条结论（是否已实现 / 扩展代码是否还需调整）+ X1/X2/X3 URL 对照 + DMP 剩余动作与验收判据 + 可直接转发文字通知（§5.1–5.4）；纯文档口径同步，免 `doc-reviewer`（依据锚点 = `docs/适配通知/v4.10.211-适配通知.md`、`docs/横向治理/v4.10.211-REST单根与协议端点宿主根适配-审核报告.md`；验证证据 = 审核报告 L0/L1 全绿 + `gen-catalog -Check` diffs 0 + 共用只读巡检 FAIL=0 WARN=0） |

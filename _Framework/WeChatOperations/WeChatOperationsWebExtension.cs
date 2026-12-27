@@ -10,9 +10,9 @@ namespace TKWF.Ext.WeChatOperations;
 /// （v4.10.84 <c>referencesAspNetCore</c>）后，WeChatOperations 因含 <c>Microsoft.AspNetCore.App</c>
 /// FrameworkReference 落入"发射 <c>[assembly: ExtensionEndpointRegistrations]</c> 注册表"分支，
 /// 消费方 SG2 见该标记结构性让路 → 原 25 个 <c>/api/wechat-ops/*</c> 端点<b>两头落空（运行时 404）</b>。</para>
-/// <para><b>修复</b>：本扩展 <see cref="DeclareEndpoints"/> 对 9 个 <c>[GenerateController]</c> 门面调用
-/// <c>registry.MapGenerated&lt;TFacade&gt;()</c> 挂载其全部 <c>[ApiExpose]</c> 端点（组路径 =
-/// <c>TKWF:Api:RestBasePath</c> 缺省 /api + <c>[assembly: ExtensionModule("WeChatOperations","wechat-ops")]</c>
+/// <para><b>修复</b>：本扩展 <see cref="DeclareEndpoints"/> 对 10 个 <c>[GenerateController]</c> 门面调用
+/// <c>registry.MapGenerated&lt;TFacade&gt;()</c> 挂载其全部 39 个 <c>[ApiExpose]</c> 端点（组路径 =
+/// <c>TKWF:Api:RestBasePath</c> 唯一全局根〔缺省 /api〕+ <c>[assembly: ExtensionModule("WeChatOperations","wechat-ops")]</c>
 /// 前缀 = /api/wechat-ops；各 <c>[ApiExpose]</c> 已去 /wechat-ops 段——前缀归 ExtensionModule 单一真源）。
 /// 通道面（IChannelConfigService）端点经 WeChatChannels WebExtension 挂载——前缀 /api/wechat-channels（D5 新段）。</para>
 /// <para>消费方装配：<c>UseWebExtensions&lt;TUserInfo&gt;(e =&gt; e.Add&lt;WeChatOperationsWebExtension&gt;())</c>。

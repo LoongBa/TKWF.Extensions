@@ -34,8 +34,9 @@ namespace TKWF.Ext.Federation;
 /// <see cref="FederationExtensionInitializer{TUserInfo}"/> 注册（AddConstructibleService 守卫工厂）——本 Web
 /// 钩子仅宿主注册（端点映射 + 端点 Options），handler 经游客帧 <c>guest.Use&lt;门面&gt;()</c> 帧内解析。</para>
 /// <para>配置分层（AGENTS §8）：领域决策在 <see cref="FederationChannelRegistryOptions"/>（TKWF:Federation:ChannelRegistry——
-/// 通道启用/加密密钥路径）/ TrustCenter（TKWF:TrustCenter——令牌签发/密钥路径）不动；暴露面（RoutePrefix +
-/// 端点开关）在 <see cref="FederationEndpointOptions"/>（TKWF:Federation:Web——不镜像领域配置）。</para>
+/// 通道启用/加密密钥路径）/ TrustCenter（TKWF:TrustCenter——令牌签发/密钥路径）不动；暴露面（端点开关）在
+/// <see cref="FederationEndpointOptions"/>（TKWF:Federation:Web——不镜像领域配置；其 <c>RoutePrefix</c> 为残留属性，
+/// 不参与挂载，挂载固定 = <c>OnHostRoot()</c> 宿主根 + 模块前缀）。</para>
 /// <para><b>端点（平台集成面 6 + 信任/委托面 4，对外路由命名空间 2026-10-11——/sso → /feberation + 平台段）</b>：
 /// <c>POST {prefix}/{platformId}/login[/{channelId}]</c>（平台段 Ordinal 校验 + B 守卫；无 channelId 单通道降级 → 精确选区）——
 /// body/route 传参数（code 等）→ <c>SsoChannelAuthContext</c> → <see cref="SsoChannelAuthResult"/> JSON；
@@ -81,53 +82,57 @@ public sealed class FederationWebExtension<TUserInfo> : IWebExtension
     public void ConfigureMiddleware(IApplicationBuilder app, DomainWebOptions options) { }
 
     /// <summary>协议适配端点声明（Oracle C+E 2026-10-24——ConfigureEndpoints 删除，F13）——对外连接层
-    /// <c>/{prefix}/*</c> 端点（平台集成面 6 端点 + 信任/委托面 4 端点，对外路由命名空间 2026-10-11——
-    /// /sso → /feberation 语义化 + 二级平台段），路径/开关经 <see cref="FederationEndpointOptions"/> 可配置。
+    /// 宿主根 + 模块前缀 <c>/feberation/*</c> 端点（平台集成面 6 端点 + 信任/委托面 4 端点，对外路由命名空间
+    /// 2026-10-11——/sso → /feberation 语义化 + 二级平台段），开关经 <see cref="FederationEndpointOptions"/> 可配置；挂载根固定为宿主根 + 模块前缀，不由此 Options 的路径属性决定。
+    /// <para>v4.10.211 / ADR174：全部声明为稳定外部协议契约（第三方平台回调/事件/SSO 回调），经
+    /// <see cref="IProtocolEndpointBuilder.OnHostRoot"/> 挂宿主根 + <c>[ExtensionModule("Federation","feberation")]</c>
+    /// 模块前缀，与 <c>TKWF:Api:RestBasePath</c> 解耦；普通 <c>MapGenerated</c> 端点不动。</para>
     /// 经窄接口 <see cref="IProtocolEndpointBuilder"/> 声明（路由模板为数据、可配动词/授权；前缀拼接归框架
     /// Module 前缀模型——R2-3 无 builder 门禁保持，扩展不见 IEndpointRouteBuilder/RouteGroupBuilder）；
     /// 端点开关读 <see cref="FederationEndpointOptions"/>（经 <see cref="IProtocolEndpointBuilder.ServiceProvider"/> 解析）。</summary>
     public void DeclareProtocolEndpoints(IProtocolEndpointBuilder builder)
     {
         var endpointOptions = ResolveOptions(builder.ServiceProvider);
+        var hostRoot = builder.OnHostRoot();
 
         // ── 平台集成面（二级 = 平台族 PlatformType，三级 = 端点组，四级 = 通道实例；平台段 Ordinal 校验防跨平台错配） ──
         if (endpointOptions.LoginEndpointEnabled)
         {
-            builder.Map("/{platformId}/login", "POST").WithHandler(HandleSsoLogin);
-            builder.Map("/{platformId}/login/{channelId}", "POST").WithHandler(HandleSsoLogin);
+            hostRoot.Map("/{platformId}/login", "POST").WithHandler(HandleSsoLogin);
+            hostRoot.Map("/{platformId}/login/{channelId}", "POST").WithHandler(HandleSsoLogin);
         }
         if (endpointOptions.EventEndpointEnabled)
         {
-            builder.Map("/{platformId}/event", "POST").WithHandler(HandleEvent);
-            builder.Map("/{platformId}/event/{channelId}", "POST").WithHandler(HandleEvent);
+            hostRoot.Map("/{platformId}/event", "POST").WithHandler(HandleEvent);
+            hostRoot.Map("/{platformId}/event/{channelId}", "POST").WithHandler(HandleEvent);
             // 微信 URL 验证握手（GET——微信后台服务器配置验证契约：signature/msg_signature+timestamp+nonce+echostr）
-            builder.Map("/{platformId}/event", "GET").WithHandler(HandleEvent);
-            builder.Map("/{platformId}/event/{channelId}", "GET").WithHandler(HandleEvent);
+            hostRoot.Map("/{platformId}/event", "GET").WithHandler(HandleEvent);
+            hostRoot.Map("/{platformId}/event/{channelId}", "GET").WithHandler(HandleEvent);
         }
         if (endpointOptions.OauthCallbackEndpointEnabled)
         {
-            builder.Map("/{platformId}/oauth/callback", "GET").WithHandler(HandleOAuthCallback);
-            builder.Map("/{platformId}/oauth/{channelId}/callback", "GET").WithHandler(HandleOAuthCallback);
+            hostRoot.Map("/{platformId}/oauth/callback", "GET").WithHandler(HandleOAuthCallback);
+            hostRoot.Map("/{platformId}/oauth/{channelId}/callback", "GET").WithHandler(HandleOAuthCallback);
         }
 
         // ── 信任/委托面（跨平台，根级——不挂平台段） ──
         if (endpointOptions.JwksEndpointEnabled)
-            builder.Map("/jwks", "GET").WithHandler(HandleJwks);
+            hostRoot.Map("/jwks", "GET").WithHandler(HandleJwks);
         if (endpointOptions.AuthorizeEndpointEnabled)
-            builder.Map("/authorize/start", "POST").WithHandler(HandleAuthorizeStart);
+            hostRoot.Map("/authorize/start", "POST").WithHandler(HandleAuthorizeStart);
         if (endpointOptions.TrustIssueEndpointEnabled)
             // 已认证端点（不经 AllowAnonymous）——RequireAuthorization 追加认证要求
-            builder.Map("/trust/issue", "POST", allowAnonymous: false).RequireAuthorization().WithHandler(HandleTrustIssue);
+            hostRoot.Map("/trust/issue", "POST", allowAnonymous: false).RequireAuthorization().WithHandler(HandleTrustIssue);
         if (endpointOptions.IdentityClaimEndpointEnabled)
-            builder.Map("/identity/claim", "POST").WithHandler(HandleIdentityClaim);
+            hostRoot.Map("/identity/claim", "POST").WithHandler(HandleIdentityClaim);
 
         // 测试端点（默认关——生产禁用；联调验证 ticket 闭环用）——对齐正常端点风格：平台段 + 通道段 + ticket 段
         if (endpointOptions.TestTicketEndpointEnabled)
-            builder.Map("/{platformId}/test/{channelId}/{ticket}", "GET").WithHandler(HandleTestTicket);
+            hostRoot.Map("/{platformId}/test/{channelId}/{ticket}", "GET").WithHandler(HandleTestTicket);
 
         // 免登落地端点（v0.12.0 排他单模型登录闭环——默认关，消费方按需启用）——匿名兑现票据 → 免登登录 → 302
         if (endpointOptions.LandEndpointEnabled)
-            builder.Map("/land/{ticket}", "GET").WithHandler(HandleLandTicket);
+            hostRoot.Map("/land/{ticket}", "GET").WithHandler(HandleLandTicket);
     }
 
     // ─────────────────────────── 端点处理器（匿名游客帧） ───────────────────────────
@@ -340,11 +345,13 @@ public sealed class FederationWebExtension<TUserInfo> : IWebExtension
     /// 建议消费方对前缀配 RateLimitingWebExtension IP 限流（Oracle 条件 5——匿名端点防滥用）。</summary>
     private static async Task<IResult> HandleAuthorizeStart(HttpContext ctx, [FromBody] AuthorizeStartRequest req, CancellationToken ct)
     {
-        // ① 挂载前缀推导（P0-1 闭环）——不用 Options.RoutePrefix：默认 /feberation 为"链接组装前缀（非挂载）"，
-        //    端点实际挂载 = 框架 Module 前缀模型（basePath /api + [assembly: ExtensionModule("Federation","feberation")]
-        //    = /api/feberation/...）。handler 仅在被挂载的 authorize/start 端点上被调用 → 当前请求路径恒为
-        //    {mount}/authorize/start——Ordinal 去除尾部 /authorize/start 段即真实挂载前缀（含 PathBase/basePath），
-        //    与回调侧（HandleOAuthCallback 当前请求 URL 注入）天然逐字节一致。
+        // ① 挂载前缀推导（P0-1 闭环）——不用 Options.RoutePrefix（D-009 残留属性，非挂载非链接组装源；
+        //    链接组装单一真源 = FederationEventReplyOptions.RoutePrefix，默认 /feberation）：
+        //    端点实际挂载 = v4.10.211 / ADR174 宿主根（OnHostRoot）+ [assembly: ExtensionModule("Federation","feberation")]
+        //    = /feberation/...（宿主 PathBase 自动叠加，与 TKWF:Api:RestBasePath 解耦）。handler 仅在被挂载的
+        //    authorize/start 端点上被调用 → 当前请求路径恒为 {mount}/authorize/start——Ordinal 去除尾部
+        //    /authorize/start 段即真实挂载前缀（含 PathBase），与回调侧（HandleOAuthCallback 当前请求 URL 注入）
+        //    天然逐字节一致。
         var mountPrefix = (ctx.Request.PathBase + ctx.Request.Path).Value![..^"/authorize/start".Length];
 
         // ② platformId 解析（P1-2 闭环）——channel registry 选区（GetByAliasOrIdAsync 双键 / 默认通道降级，

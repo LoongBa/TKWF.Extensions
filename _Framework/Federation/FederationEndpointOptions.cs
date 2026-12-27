@@ -4,7 +4,7 @@ namespace TKWF.Ext.Federation;
 
 /// <summary>
 /// 联邦互联对外端点表现层配置（三层架构重构 T3 装配面——FederationWebExtension 配置分层，AGENTS §8 落地）。
-/// <para><b>仅承载 HTTP 暴露面</b>：路由前缀 + 端点映射开关——<b>不镜像领域配置</b>
+/// <para><b>仅承载 HTTP 暴露面</b>：端点映射开关（<c>RoutePrefix</c> 为历史残留属性〔D-009〕，不参与挂载）——<b>不镜像领域配置</b>
 /// （<c>TrustCenterOptions</c>/<c>FederationChannelRegistryOptions</c> 等领域决策在对应领域节——如通道启用、
 /// 密钥路径、令牌签发，Web 层不存在对应开关——防"Web 层关掉连接能力/密钥校验"绕过）。</para>
 /// <para>端点开关默认 true = 暴露面默认开放；领域错误（如无默认通道 CHANNEL_NOT_FOUND / registry 故障
@@ -16,11 +16,14 @@ namespace TKWF.Ext.Federation;
 [Options("TKWF:Federation:Web")]
 public class FederationEndpointOptions
 {
-    /// <summary>对外端点路由前缀（默认 <c>/feberation</c>——平台集成面 6 端点：{platformId}/login[ · /{channelId}] ·
-    /// {platformId}/oauth[/{channelId}]/callback · {platformId}/event[/{channelId}] + 信任/委托面 4 端点：
-    /// jwks · authorize/start · trust/issue · identity/claim 挂此前缀下；<c>/feberation</c> 对齐中文名「联邦互联」，
-    /// 二级段语义分流——平台族（wechat/dingtalk/...）vs 端点名（jwks/authorize/...），见
-    /// <c>docs/Federation/v0.7.0-对外路由命名空间-开发方案.md</c>）。</summary>
+    /// <summary>历史残留属性（默认 <c>/feberation</c>；<b>不参与端点挂载，亦非链接组装权威源</b>）。
+    /// <para>v4.10.211 / ADR174：协议端点实际挂载固定 = <c>IProtocolEndpointBuilder.OnHostRoot()</c> 宿主根
+    /// + <c>[assembly: ExtensionModule("Federation","feberation")]</c> 模块前缀（可由
+    /// <c>TKWF:Api:Modules:Federation:Prefix</c> 覆盖，默认 <c>/feberation/*</c>），与
+    /// <c>TKWF:Api:RestBasePath</c> 解耦；链接组装单一真源为
+    /// <see cref="FederationEventReplyOptions.RoutePrefix"/>（<c>TKWF:Federation:EventReply:RoutePrefix</c>）。</para>
+    /// <para>本属性无生产消费点，已登记为存量技术债 D-009（下一迭代断代删除）；原命名空间与端点组语义见
+    /// <c>docs/Federation/v0.7.0-对外路由命名空间-开发方案.md</c>。</para></summary>
     public string RoutePrefix { get; set; } = "/feberation";
 
     /// <summary>登录编排端点开关（POST {prefix}/{platformId}/login · POST {prefix}/{platformId}/login/{channelId}——匿名游客帧）。</summary>

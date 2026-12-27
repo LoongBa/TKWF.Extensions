@@ -161,14 +161,17 @@ public sealed class AuthCenterWebExtension<TUserInfo> : IWebExtension
     /// <summary>
     /// v0.20.0 Phase 3 P3-4：协议端点（OIDC Discovery 最小元数据 + JWKS 公钥）——原生协议适配，非门面 REST；
     /// 匿名只读，经游客帧 <c>guest.Use&lt;ITokenMetadataService&gt;()</c> 读取当前签名验证公钥（只导出<strong>公钥</strong>参数）。
+    /// <para>v4.10.211 / ADR174：稳定外部协议契约经 <see cref="IProtocolEndpointBuilder.OnHostRoot"/> 挂宿主根
+    /// （<c>/auth/.well-known/openid-configuration</c>、<c>/auth/jwks</c>）；<c>MapGenerated</c> 厚领域 REST 仍留 REST 根 <c>/api/auth/*</c>。</para>
     /// </summary>
     public void DeclareProtocolEndpoints(IProtocolEndpointBuilder builder)
     {
         var endpointOptions = ResolveOptions(builder.ServiceProvider);
+        var hostRoot = builder.OnHostRoot();
         if (endpointOptions.DiscoveryEndpointEnabled)
-            builder.Map("/.well-known/openid-configuration", "GET").WithHandler(HandleDiscoveryDocument);
+            hostRoot.Map("/.well-known/openid-configuration", "GET").WithHandler(HandleDiscoveryDocument);
         if (endpointOptions.JwksEndpointEnabled)
-            builder.Map("/jwks", "GET").WithHandler(HandleJwks);
+            hostRoot.Map("/jwks", "GET").WithHandler(HandleJwks);
     }
 
     internal static string BuildDiscoveryJwksUri(HttpContext ctx)

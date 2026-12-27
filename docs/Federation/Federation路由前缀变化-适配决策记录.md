@@ -1,6 +1,6 @@
 # Federation 端点路由前缀变化（/feberation → /api/feberation）——适配决策记录
 
-> 日期：2026-10-25 ｜ 状态：已实施（扩展 v0.12.0 / DMP v0.9.20）→ **v4.10.85 空串语义更新（推荐路径恢复 /feberation）**
+> 日期：2026-10-25 ｜ 状态：历史决策记录（扩展 v0.12.0 / DMP v0.9.20 → v4.10.85 空串语义更新）→ **已被框架 v4.10.211 / ADR174 取代**：协议端点经 `IProtocolEndpointBuilder.OnHostRoot()` 固定挂宿主根 + 模块前缀 `/feberation/*`，与 `TKWF:Api:RestBasePath` 单根解耦（现行口径见 `docs/适配通知/v4.10.211-适配通知.md` 与 `docs/Federation/联邦互联-使用指南.md`；本文件仅保留历史快照）
 > 关联：方案 docs/v1.2.0-端点契约化与路径所有权-开发方案.md §9.18/9.19（+ §9 空串语义 v4.10.85）；提交 3512167（测试常量 /feberation→/api/feberation）；框架提交 ff1377c9（F8 前缀空串语义）
 
 ## 问题

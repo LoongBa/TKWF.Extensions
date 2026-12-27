@@ -23,7 +23,9 @@ public class FederationEventReplyOptions
     /// </summary>
     public string? TestTicketEndpointBaseUrl { get; set; }
 
-    /// <summary>测试端点 RoutePrefix（默认 /feberation——与 <see cref="FederationEndpointOptions.RoutePrefix"/> 一致）。</summary>
+    /// <summary>链接组装单一真源（默认 /feberation——测试端点/图文链接/免登落地等出站 URL 拼装；
+    /// 与 v4.10.211 / ADR174 宿主根协议挂载前缀 <c>OnHostRoot()</c> + 模块前缀缺省值对齐，
+    /// <see cref="FederationEndpointOptions.RoutePrefix"/> 为无生产读者的残留属性〔D-009〕）。</summary>
     public string RoutePrefix { get; set; } = "/feberation";
 
     /// <summary>

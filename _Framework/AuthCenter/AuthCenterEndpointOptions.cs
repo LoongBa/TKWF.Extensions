@@ -4,7 +4,7 @@ namespace TKWF.Ext.AuthCenter;
 
 /// <summary>
 /// 认证中心对内端点表现层配置（V0.6.0 归层迭代 T4——配置分层原则 AGENTS §8 落地）。
-/// <para><b>仅承载 HTTP 暴露面</b>：路由前缀 + 端点映射开关——<b>不镜像领域配置</b>
+/// <para><b>仅承载 HTTP 暴露面</b>：端点映射开关（协议端点默认挂宿主根 <c>/auth/*</c>；业务 REST 组前缀由框架 <c>TKWF:Api:RestBasePath</c> + 模块前缀单源决定）——<b>不镜像领域配置</b>
 /// （<c>EnabledAuthTypes</c>/<c>LoginProtection</c> 等领域安全行为在 <see cref="AuthCenterOptions"/>
 /// <c>TKWF:AuthCenter</c> 节，Web 层不存在对应开关——防"Web 层关掉短信频控/口令校验"绕过）。</para>
 /// <para>端点开关默认 true = 暴露面默认开放；若领域 <c>EnabledAuthTypes</c> 未启用对应 Provider →
@@ -51,10 +51,13 @@ public class AuthCenterEndpointOptions
     /// 事件取 OpenId 链路"票 → token1"匿名兑换面；验票失败 → 400 TICKET_INVALID / 频控 → 429 RATE_LIMITED + Retry-After）。</summary>
     public bool TicketLoginEndpointEnabled { get; set; } = true;
 
-    /// <summary>OIDC Discovery 最小元数据端点开关（GET {prefix}/.well-known/openid-configuration——v0.20.0 P3-4；默认 true）。</summary>
+    /// <summary>OIDC Discovery 最小元数据端点开关（GET {protocolPrefix}/.well-known/openid-configuration——
+    /// v0.20.0 P3-4；v4.10.211 / ADR174 起 {protocolPrefix} = OnHostRoot 宿主根 + 模块前缀，默认
+    /// <c>/auth/.well-known/openid-configuration</c>，不受 TKWF:Api:RestBasePath 影响；默认 true）。</summary>
     public bool DiscoveryEndpointEnabled { get; set; } = true;
 
-    /// <summary>JWKS 公钥元数据端点开关（GET {prefix}/jwks——v0.20.0 P3-4；仅导出验证公钥，默认 true）。</summary>
+    /// <summary>JWKS 公钥元数据端点开关（GET {protocolPrefix}/jwks——v0.20.0 P3-4；v4.10.211 / ADR174 起
+    /// 默认 <c>/auth/jwks</c>，仅导出验证公钥，默认 true）。</summary>
     public bool JwksEndpointEnabled { get; set; } = true;
 
     /// <summary>管理端 API 端点开关（V0.21.0——<c>GET/POST/DELETE /admin/accounts*</c> 6 端点；

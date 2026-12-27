@@ -1,6 +1,6 @@
 # ADR-AuthCenter-部署形态与可替换性边界
 
-> **日期**：2026-12-22｜**阶段**：内部测试期（无兼容包袱、允许断代重构）｜**状态**：**活跃**（v0.20.0 Phase 3 P3-4 裁定；Oracle R1/R2 PASS WITH CONDITIONS，随 Phase 3 主方案闭环 C1–C8，本 ADR 对应 C3 开关黑盒策略修订）
+> **日期**：2026-12-22｜**阶段**：内部测试期（无兼容包袱、允许断代重构）｜**状态**：**活跃**（v0.20.0 Phase 3 P3-4 裁定；Oracle R1/R2 PASS WITH CONDITIONS，随 Phase 3 主方案闭环 C1–C8，本 ADR 对应 C3 开关黑盒策略修订）｜**v4.10.211 / ADR174 修订（2026-12-27）**：协议端点已由 `OnHostRoot()` 锚宿主根（`/auth/.well-known/openid-configuration`、`/auth/jwks`），**脱离 `TKWF:Api:RestBasePath`**；§4.1 已按 v4.10.211 / ADR174 修订为 `/auth` 口径（v0.20.0 的 `/api/auth/...` 与旧 `Issuer=https://auth.example.com/api/auth` 示例为历史快照），现行口径见 `docs/AuthCenter/部署形态与接入方式-使用指南.md` 与 `docs/适配通知/v4.10.211-适配通知.md`（形态 A/B/C 可替换面与绑定面裁定不变）
 > **关联**：`docs/AuthCenter/v0.20.0-Phase3-P3-4-部署形态与可替换性-专项方案.md`；`docs/AuthCenter/v0.20.0-Phase3-装配契约收敛-开发方案.md`（§三、§五、§十）；`docs/AuthCenter/认证中心-使用指南.md`；`docs/AuthCenter/消费方认证方式接入-使用指南.md`；`_Framework/AuthCenter/README.md`；`../_TKWF/docs/02-迭代开发/V4/v4.10.178-AuthCenter边界收敛Phase3-装配契约收敛-框架组回执.md`
 
 ## 一、目的与目标
@@ -45,10 +45,10 @@
 ### 4.1 形态 A/B/C 的落地契约
 
 1. **形态 A（自己部署）**：保持现有嵌入式自部署行为不变；集中式/多实例按 §三 表格的共享 DB + 共享签名密钥 + `Issuer`/`Audience` + 频控 `SqlCountRateLimitCheck` 适配执行，以文档指引 + 既有消费方回归锁定，不改代码行为。
-2. **形态 B（接入已有 AuthCenter）**：AuthCenter 经 `AuthCenterWebExtension.DeclareProtocolEndpoints(IProtocolEndpointBuilder)` 声明两个匿名只读协议端点（非 `MapGenerated`，路径随模块前缀 `TKWF:Api:RestBasePath + AuthCenter Prefix`，默认 `/api/auth/...`）：
-   - `GET {prefix}/.well-known/openid-configuration`：发布最小互操作元数据子集 `{ "issuer": "<AuthCenterOptions.Issuer>", "jwks_uri": "<对外基址>/jwks" }`，不伪造不存在的端点；`jwks_uri` 按当前请求 scheme/host/path base 计算（反代 `X-Forwarded-*` 由宿主 ForwardedHeaders 处理，不读伪造客户端头）。
-   - `GET {prefix}/jwks`：发布 `{"keys":[{"kty":"RSA","use":"sig","alg":"RS256","kid":"<kid>","n":"<base64url>","e":"<base64url>"}, ...]}`，包含 `SigningKeys` 全部验证密钥（含 `CurrentKid`）按 kid 排序保证确定性；仅 `ExportParameters(false)` 导出 RSA 公钥参数，**绝不导出私钥**。数据源为领域只读契约 `ITokenMetadataService : IDomainService`（独立接口，由 `TokenService` 实现，避免向 `ITokenService` 增方法破坏消费方测试桩），经游客帧 `guest.Use<ITokenMetadataService>()` 读取，复用密钥懒加载与生产 fail-fast 语义。
-   - **Discovery 前提**：要使框架 `OAuthResourceServerOptions.AutoDiscoverJwksUri=true` 自动推导 `jwks_uri`，`AuthCenterOptions.Issuer` 必须配置为对外基址 URL（如 `https://auth.example.com/api/auth`，与 discovery 路径前缀一致）；既有自验/本地模式不作为硬破坏，但此时外部 discovery 不承诺可发现。
+2. **形态 B（接入已有 AuthCenter）**：AuthCenter 经 `AuthCenterWebExtension.DeclareProtocolEndpoints(IProtocolEndpointBuilder)` 声明两个匿名只读协议端点（非 `MapGenerated`；**v4.10.211 / ADR174 起经 `OnHostRoot()` 挂宿主根 + 模块前缀**，默认 `/auth/...`，与 `TKWF:Api:RestBasePath` 解耦；原 `/api/auth/...` 为 v0.20.0 历史快照）：
+   - `GET /auth/.well-known/openid-configuration`（默认；模块前缀可由 `TKWF:Api:Modules:AuthCenter:Prefix` 覆盖）：发布最小互操作元数据子集 `{ "issuer": "<AuthCenterOptions.Issuer>", "jwks_uri": "<对外基址>/auth/jwks" }`，不伪造不存在的端点；`jwks_uri` 按当前请求 scheme/host/path base 计算（反代 `X-Forwarded-*` 由宿主 ForwardedHeaders 处理，不读伪造客户端头）。
+   - `GET /auth/jwks`：发布 `{"keys":[{"kty":"RSA","use":"sig","alg":"RS256","kid":"<kid>","n":"<base64url>","e":"<base64url>"}, ...]}`，包含 `SigningKeys` 全部验证密钥（含 `CurrentKid`）按 kid 排序保证确定性；仅 `ExportParameters(false)` 导出 RSA 公钥参数，**绝不导出私钥**。数据源为领域只读契约 `ITokenMetadataService : IDomainService`（独立接口，由 `TokenService` 实现，避免向 `ITokenService` 增方法破坏消费方测试桩），经游客帧 `guest.Use<ITokenMetadataService>()` 读取，复用密钥懒加载与生产 fail-fast 语义。
+   - **Discovery 前提**：要使框架 `OAuthResourceServerOptions.AutoDiscoverJwksUri=true` 自动推导 `jwks_uri`，`AuthCenterOptions.Issuer` 必须配置为对外基址 URL（如 `https://auth.example.com/auth`，与 discovery 宿主根路径前缀一致）；既有自验/本地模式不作为硬破坏，但此时外部 discovery 不承诺可发现。
    - 前端登录调用现有 REST DTO 契约（位于 `AuthCenter.Abstractions`）；后端如需代登录由消费方自建 HTTP 适配（YAGNI，按需另立项）。
 3. **形态 C（切换其它 OIDC 发行方 / 迁移）**：按 §三 表格的两级切换配方执行；不添加空抽象端口/适配层，若未来确需 provider 级切换 API，按本 ADR + 框架机制单独立项。
 

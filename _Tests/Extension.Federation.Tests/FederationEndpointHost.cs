@@ -32,7 +32,7 @@ namespace TKWF.Ext.Federation.Tests;
 /// 初始器 AddConstructibleService 注册后替换；IToken2Service 契约在 TrustCenter.Abstractions（经 Federation
 /// 传递），测试项目不引 TrustCenter 主包 → AddScoped 直接注册 Fake）+ FakeSsoChannel（AuthenticateAsync 断言
 /// SsoChannelAuthContext 参数透传）。宿主参数对齐 AuthCenterEndpointHost 先例：Development
-/// （ValidateScopes=true 回归哨兵）+ TKWDomain:Name + UseNoEntityDAC + ExcludedPathPrefixes /sso。</para>
+/// （ValidateScopes=true 回归哨兵）+ TKWDomain:Name + UseNoEntityDAC + ExcludedPathPrefixes /feberation（v4.10.211 / ADR174：协议端点宿主根 + 模块前缀）。</para>
 /// <para><b>trust/issue 已认证帧（2026-10-11）</b>：BeforeRouting 哨兵中间件读 <c>X-Test-Auth-User</c> header
 /// → <c>guest.LoginAsUserAsync</c>（模拟 AuthCenterWebExtension 中间件写入已认证 DomainUser——真实生产经
 /// Bearer 验签 + RestoreUser；测试经 header 标记）。</para>
@@ -100,7 +100,7 @@ internal static class FederationEndpointHost
         var app = builder.ConfigWebAppDomain<TestUserInfo, ConsumerHostInitializer, DomainWebOptions>(configure: cfg =>
         {
             cfg.UseNoEntityDAC();                               // 冒烟无数据存取（门面 Fake）
-            cfg.HttpAuth.ExcludedPathPrefixes.Add("/api/feberation"); // 匿名端点免认证双保险（F13 2026-10-24：路由前缀归框架 Module 模型 = basePath /api + feberation；trust/issue 经 handler 自检 Items 已认证帧 → 401 UNAUTHENTICATED，不经 HttpAuth 拦截）
+            cfg.HttpAuth.ExcludedPathPrefixes.Add("/feberation"); // 匿名端点免认证双保险（v4.10.211 / ADR174：协议端点经 OnHostRoot 挂宿主根 + 模块前缀 /feberation；trust/issue 经 handler 自检 Items 已认证帧 → 401 UNAUTHENTICATED，不经 HttpAuth 拦截）
         })
         .RegisterServices((svc, _) =>
         {

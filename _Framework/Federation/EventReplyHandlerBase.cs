@@ -43,7 +43,8 @@ public abstract class EventReplyHandlerBase : DomainServiceBase, IEventReplyHand
     /// <summary>测试端点 URL 基址（消费方部署域名——图文链接拼接用；空 = 相对路径 <c>/feberation/.../test/...</c> 默认指向本服务同源）。</summary>
     protected string? TestTicketEndpointBaseUrl => _eventReplyOptions?.Value.TestTicketEndpointBaseUrl;
 
-    /// <summary>测试端点 RoutePrefix（图文链接 URL 拼接——默认 /feberation，对齐 FederationEndpointOptions.RoutePrefix）。</summary>
+    /// <summary>测试端点 RoutePrefix（图文链接 URL 拼接单一真源 = <see cref="FederationEventReplyOptions.RoutePrefix"/>
+    /// 〔<c>TKWF:Federation:EventReply:RoutePrefix</c>，默认 /feberation，与 v4.10.211 / ADR174 宿主根挂载前缀缺省值对齐〕）。</summary>
     protected string RoutePrefix => _eventReplyOptions?.Value.RoutePrefix ?? "/feberation";
 
     /// <summary>

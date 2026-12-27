@@ -36,12 +36,12 @@
 | 编排门面 | `ISsoLogin`（登录编排——认证→查号→建号→发码→换 token2）+ `ISsoChannelFactory`（按 channelId 构造通道实例）——经用户 `User.Use<>()` 帧内解析 |
 | 多通道设施 | `IChannelRegistry`（按 `IChannelSource.Priority` 降序合并选区：平台静态源 0 + WeChatChannels DB 源 100，高优先首命中覆盖低优先）+ `ChannelConfig`（公共列 + Extra 扩展字典）+ ChannelAlias 双键（对外别名）；E9 后无 Federation 自持 DB 通道表 |
 | 通道 DB 权威（E9 后） | 微信通道 DB 权威唯一归 `WeChatChannels`（`WeChatChannelRegistrySource` Priority=100 `IChannelSource`）；Federation 仅组合 `IChannelSource` 集合（平台静态源 Priority 0 + 微信 DB 源 Priority 100）——**原 DB 注册表系（`ISsoChannelRegistryService`/`SsoChannelRegistryService`/`SsoChannelRegistryEntity`/`DbChannelRegistry`）已整批断代移除（无 `[Obsolete]`/无过渡）**；DMP `ChannelSeedCommand` 须迁 WeChatChannels；E8 新增 `FollowChannelUsageGuard`（FollowEvent/FollowState 按 ChannelId 引用即拒删） |
-| `/feberation/*` 端点 | `FederationWebExtension<TUserInfo>`（T3 装配面，IWebExtension）——**平台集成面**：`POST {prefix}/{platformId}/login`/`{prefix}/{platformId}/login/{channelId}`（登录编排——platformId=平台族 `ChannelConfig.PlatformType` 开放注册表，Ordinal 校验；多活跃通道省略通道段 → 400 `CHANNEL_REQUIRED`，单活跃通道降级）/ `POST {prefix}/{platformId}/event[/{channelId}]`（平台事件推送接收——channelType 按平台段权威推导 `{PlatformType}_event`）/ `GET {prefix}/{platformId}/oauth[/{channelId}]/callback`（IdP 回调，子应用委托——无通道段形态单活跃通道降级/多活跃通道 400 `CHANNEL_REQUIRED`；**装配层服务端可信注入（V0.19.0——QQ-1/AL-1 P0 + Oidc 同源收口）**：redirect_uri = 当前请求完整 URL（Scheme://Host + PathBase + Path，最后写覆盖 query 伪造值防回调域劫持——QQ/Alipay/OIDC 回调必败根除）+ 支付宝 auth_code → code 归一；**authorize/start 落点（B4 收口）**：CallbackBaseUrl 服务端填充为**回调端点全 URL** `{mount}/{platformId}/oauth[/{channelId}]/callback`（挂载前缀从请求路径推导，非 Options.RoutePrefix；platformId 经 channel registry 选区）——start/callback 两段 redirect_uri 逐字节一致）；**信任/委托面**（根级不挂平台段）：`GET {prefix}/jwks`（JWKS 公钥分发——信任内核职责经 `IToken2Service.GetJwksJson`）/ `POST {prefix}/authorize/start`·`POST {prefix}/trust/issue`·`POST {prefix}/identity/claim`（子应用委托 4 端点中根级 3 个——callback 已列上方，协议见 `v0.7.0-子应用消费方接入-开发方案.md`）——匿名游客帧 + 配置分层 `TKWF:Federation:Web`（`RoutePrefix` 默认 `/feberation`） |
+| `/feberation/*` 端点 | `FederationWebExtension<TUserInfo>`（T3 装配面，IWebExtension）——**平台集成面**：`POST {prefix}/{platformId}/login`/`{prefix}/{platformId}/login/{channelId}`（登录编排——platformId=平台族 `ChannelConfig.PlatformType` 开放注册表，Ordinal 校验；多活跃通道省略通道段 → 400 `CHANNEL_REQUIRED`，单活跃通道降级）/ `POST {prefix}/{platformId}/event[/{channelId}]`（平台事件推送接收——channelType 按平台段权威推导 `{PlatformType}_event`）/ `GET {prefix}/{platformId}/oauth[/{channelId}]/callback`（IdP 回调，子应用委托——无通道段形态单活跃通道降级/多活跃通道 400 `CHANNEL_REQUIRED`；**装配层服务端可信注入（V0.19.0——QQ-1/AL-1 P0 + Oidc 同源收口）**：redirect_uri = 当前请求完整 URL（Scheme://Host + PathBase + Path，最后写覆盖 query 伪造值防回调域劫持——QQ/Alipay/OIDC 回调必败根除）+ 支付宝 auth_code → code 归一；**authorize/start 落点（B4 收口）**：CallbackBaseUrl 服务端填充为**回调端点全 URL** `{mount}/{platformId}/oauth[/{channelId}]/callback`（挂载前缀从请求路径推导，非 Options.RoutePrefix；platformId 经 channel registry 选区）——start/callback 两段 redirect_uri 逐字节一致）；**信任/委托面**（根级不挂平台段）：`GET {prefix}/jwks`（JWKS 公钥分发——信任内核职责经 `IToken2Service.GetJwksJson`）/ `POST {prefix}/authorize/start`·`POST {prefix}/trust/issue`·`POST {prefix}/identity/claim`（子应用委托 4 端点中根级 3 个——callback 已列上方，协议见 `v0.7.0-子应用消费方接入-开发方案.md`）——匿名游客帧 + 配置分层 `TKWF:Federation:Web`（端点开关）；**v4.10.211 / ADR174 起全部协议端点经 `IProtocolEndpointBuilder.OnHostRoot()` 挂宿主根 + `[assembly: ExtensionModule("Federation","feberation")]` 模块前缀 → 默认 `/feberation/*`，与业务 REST 根 `TKWF:Api:RestBasePath` 解耦** |
 | 外部 IdP 桥接 | `ExternalIdpAuthenticator : IExternalIdpAuthenticator`（契约在 AuthCenter.Abstractions）——**委托平台库通道认证（协议单源，非双实现）**；AuthCenter 内网经 `IExternalIdpLoginService` 借道本桥接完成外部认证（根因修复：删除 AuthCenter 内微信 Provider 双源，P2 唯一事实源） |
 | profile API | `ISsoProfileService`——server-to-server（scope 强制 + ILogger 审计 + 永不返回 openid/channel_id/phone） |
 | 依赖方向 | 平台库 → `Federation.Abstractions`（I2-1 契约迁入后实现 `ISsoChannel`）+ `Federation`（装配）；Federation → `TrustCenter.Abstractions`（编排调签发）+ `AuthCenter.Abstractions`（桥接 + profile 消费）——单向无环 |
 
-> **端点数对齐（2026-11-28 复核）**：`FederationWebExtension.DeclareProtocolEndpoints` 经 `IProtocolEndpointBuilder.Map(...)` 注册协议端点——平台集成面（`/{platformId}/login[/{channelId}]`、`/{platformId}/oauth[/{channelId}]/callback`、`/{platformId}/event[/{channelId}]` 的 GET/POST 双形态）+ 信任/委托面（jwks/authorize/start/trust/issue/identity/claim）+ test 端点（`/{platformId}/test/{channelId}/{ticket}`）。⚠️ 端点数量随平台/委托面演进，不再以固定数字对外承诺；`trust/issue` 无 `AllowAnonymous`（已认证——未认证 401，端点粒度精确判定）。
+> **端点数对齐（2026-11-28 复核；v4.10.211 / ADR174 挂载根更新）**：`FederationWebExtension.DeclareProtocolEndpoints` 经 `IProtocolEndpointBuilder.OnHostRoot().Map(...)` 注册协议端点（宿主根 + 模块前缀 `/feberation/*`）——平台集成面（`/{platformId}/login[/{channelId}]`、`/{platformId}/oauth[/{channelId}]/callback`、`/{platformId}/event[/{channelId}]` 的 GET/POST 双形态）+ 信任/委托面（jwks/authorize/start/trust/issue/identity/claim）+ test 端点（`/{platformId}/test/{channelId}/{ticket}`）。⚠️ 端点数量随平台/委托面演进，不再以固定数字对外承诺；`trust/issue` 无 `AllowAnonymous`（已认证——未认证 401，端点粒度精确判定）。
 >
 > **事件回复 handler 分层（2026-10-17 V0.9.0——方案 `docs/Federation/v0.4.0-Wechat事件回复Handler基类与二级分发-开发方案.md` Oracle PASS WITH CONDITIONS + ADR `docs/Federation/ADR/ADR-Federation-平台特定事件回复Handler基类与二级分发.md`）**：主包 `EventReplyHandlerBase` **保留不动**（平台无关**签票基类**——事件→签密封票据→图文链接，供"事件→登录链接"业务 handler 沿用）；**`TestEventReplyHandler` 已删除**（能力迁平台层 `WechatTemplateEventReplyHandler`/`WechatProbeEventReplyHandler`——见 Federation.WeChat README；Oracle P1-1：平台基类 `WechatEventReplyHandlerBase` **不继承**主包基类，两基类并列）；`TestEventReplyHandlerEnabled` 开关移除（`TestTicketEndpointBaseUrl`/`RoutePrefix` 保留）；handler 迭代唯一归口编排器 `EventOrchestrator`（双桶：绑定桶优先 → ChannelType 桶回退）；`IEventReplyHandler` 契约**零变化**（方案 §五 #1/#5、ADR D7）。
 
@@ -129,14 +129,19 @@ var result = await user.Use<ISsoLogin>().LoginAsync(channelId, context, ct);
         "IsProduction": true
       },
       "Web": {                             // 对外端点表现层（FederationWebExtension，配置分层 AGENTS §8——平台集成面含 {platformId} 平台段，信任/委托面根级）
-        "RoutePrefix": "/feberation",        // 链接组装前缀（图文链接/免登/子应用回调 URL 拼接——非挂载；端点挂载归 TKWF:Api:RestBasePath + [assembly: ExtensionModule("Federation","feberation")]，v4.10.85 空串语义将其对齐 /feberation）
-        "LoginEndpointEnabled": true,      // POST {prefix}/{platformId}/login[ /{channelId}]
+        // "RoutePrefix": "/feberation",    // 历史残留属性（D-009，无生产消费点：既不参与挂载也非链接组装源）
+        // 端点挂载固定 = v4.10.211 / ADR174 OnHostRoot 宿主根 + [assembly: ExtensionModule("Federation","feberation")] → /feberation/*
+        // 链接组装单一真源 = TKWF:Federation:EventReply:RoutePrefix（见下方配置示例补充，默认 /feberation）
+        "LoginEndpointEnabled": true,      // POST /feberation/{platformId}/login[ /{channelId}]
         "JwksEndpointEnabled": true,       // GET {prefix}/jwks（根级）
         "EventEndpointEnabled": true,      // POST {prefix}/{platformId}/event[/{channelId}]
         "AuthorizeEndpointEnabled": true,  // POST {prefix}/authorize/start（子应用委托，根级）
         "OauthCallbackEndpointEnabled": true, // GET {prefix}/{platformId}/oauth[/{channelId}]/callback
         "TrustIssueEndpointEnabled": true,   // POST {prefix}/trust/issue（子应用委托，根级）
         "IdentityClaimEndpointEnabled": true // POST {prefix}/identity/claim（子应用委托，根级）
+      },
+      "EventReply": {
+        "RoutePrefix": "/feberation"         // 图文链接/免登/子应用回调 URL 拼接单一真源（非挂载开关）
       }
       // 平台库各自配置节：TKWF:Federation:WeChat / :QQ / ...（Channels 列表）
     }

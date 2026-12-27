@@ -216,7 +216,7 @@ public class OidcConfiguredChannelTests : OidcChannelTestHost
         // 当前请求完整 URL（回调端点，oauth回调装配层修复 §4.1）→ OidcChannelBase 软读（L86 TryGetValue）
         // → 出站换取（ExchangeCodeAsync）携带同一值 → 标准 IdP 比对通过（RFC 6749 §4.1.3）。
         // stub 捕获换取请求表单断言——零通道代码改动的行为修正证据。
-        const string injectedCallbackUrl = "http://localhost/api/feberation/oidc/oauth/test-oidc/callback";
+        const string injectedCallbackUrl = "http://localhost/feberation/oidc/oauth/test-oidc/callback";
         var (_, channel) = await Setup();
 
         var result = await channel.AuthenticateAsync(

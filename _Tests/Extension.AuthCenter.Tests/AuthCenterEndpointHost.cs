@@ -28,7 +28,7 @@ namespace TKWF.Ext.AuthCenter.Tests;
 /// （JwtAuthenticationWebHookIntegrationTests）+ AuthCenterWebExtension 端点冒烟（AuthCenterWebExtensionTests）共用。
 /// <para>含：哨兵扩展（ContextExtractionProbe/JwtAuthVerifyProbe——顺序断言）+ <see cref="AuthCenterWebExtension{TUserInfo}"/>
 /// （端点映射）+ Fake 门面（端点行为断言——普通 Scoped 经 RegisterServices 替换守卫工厂）+ FakeTokenVerifier（Bearer 验签）。
-/// 宿主参数对齐 JwtAuth 冒烟先例：Development（ValidateScopes=true 回归哨兵）+ TKWDomain:Name + UseNoEntityDAC + ExcludedPathPrefixes /api。</para>
+/// 宿主参数对齐 JwtAuth 冒烟先例：Development（ValidateScopes=true 回归哨兵）+ TKWDomain:Name + UseNoEntityDAC + ExcludedPathPrefixes /api、/auth（v4.10.211 / ADR174：/api 为生成 REST 匿名免认证，/auth 为宿主根协议端点匿名免认证）。</para>
 /// </summary>
 internal static class AuthCenterEndpointHost
 {
@@ -65,7 +65,8 @@ internal static class AuthCenterEndpointHost
         var app = builder.ConfigWebAppDomain<TestUserInfo, ConsumerHostInitializer, DomainWebOptions>(configure: cfg =>
         {
             cfg.UseNoEntityDAC();                               // 冒烟无数据存取（门面 Fake）
-            cfg.HttpAuth.ExcludedPathPrefixes.Add("/api");      // 匿名端点免认证双保险
+            cfg.HttpAuth.ExcludedPathPrefixes.Add("/api");      // 生成 REST 匿名端点免认证双保险（/api/auth/*）
+            cfg.HttpAuth.ExcludedPathPrefixes.Add("/auth");     // v4.10.211 / ADR174：宿主根协议端点匿名免认证（/auth/.well-known/openid-configuration、/auth/jwks）
         })
         .RegisterServices((svc, _) =>
         {
@@ -108,7 +109,7 @@ internal static class AuthCenterEndpointHost
         .BeforeRouting((app, _) =>
         {
             // HttpAuthentication 标记 + 顺序串写出（黑盒观测）——⚠️ 仅 /api/test 短路（JwtAuth 顺序断言）；
-            // 其余路径（端点请求 /api/auth/*）须继续走管线到 AfterRouting 端点映射
+            // 其余路径（生成 REST /api/auth/* 与宿主根协议端点 /auth/*）须继续走管线到 AfterRouting 端点映射
             app.Use(async (ctx, next) =>
             {
                 ctx.Items[OrderKey] = (ctx.Items[OrderKey] as string ?? string.Empty) + "HttpAuthentication";

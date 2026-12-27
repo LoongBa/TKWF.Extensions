@@ -84,9 +84,9 @@ public class QqOauthChannelTests : QqChannelTestHost
     public async Task AuthenticateAsync_WithInjectedCallbackRedirectUri_Succeeds()
     {
         // 装配层注入正用例（QQ-1 P0 修复后契约成立前提——B1 闭环）：回调时装配层服务端可信注入
-        // redirect_uri = 当前请求 URL（/api/feberation 挂载形态——QQ 302 回调仅 code+state 不带该键）→
+        // redirect_uri = 当前请求 URL（v4.10.211 / ADR174 宿主根 /feberation 挂载形态——QQ 302 回调仅 code+state 不带该键）→
         // 通道读取注入键 → 出站换取链携带同一值 → QQ 服务端一致性比对通过（stub 按注入值比对）→ 成功 openid。
-        const string injectedCallbackUrl = "http://localhost/api/feberation/qq/oauth/qq-main/callback";
+        const string injectedCallbackUrl = "http://localhost/feberation/qq/oauth/qq-main/callback";
         using var _ = this;
         var (_, channel) = await Setup(expectedRedirectUri: injectedCallbackUrl);   // 桩按注入值比对（注入值 = 服务端权威）
 

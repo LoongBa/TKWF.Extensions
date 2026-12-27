@@ -977,8 +977,11 @@ public sealed class AuthCenterWebExtensionTests
             return ctx;
         }
 
-        Assert.Equal("https://auth.example.test/api/auth/jwks",
-            AuthCenterWebExtension<TestUserInfo>.BuildDiscoveryJwksUri(Ctx("/api/auth/.well-known/openid-configuration")));
+        // v4.10.211 / ADR174：宿主根 /auth + 部署 PathBase /gw
+        Assert.Equal("https://auth.example.test/auth/jwks",
+            AuthCenterWebExtension<TestUserInfo>.BuildDiscoveryJwksUri(Ctx("/auth/.well-known/openid-configuration")));
+        Assert.Equal("https://auth.example.test/gw/auth/jwks",
+            AuthCenterWebExtension<TestUserInfo>.BuildDiscoveryJwksUri(Ctx("/auth/.well-known/openid-configuration/", "/gw")));
         Assert.Equal("https://auth.example.test/gw/custom/auth/jwks",
             AuthCenterWebExtension<TestUserInfo>.BuildDiscoveryJwksUri(Ctx("/custom/auth/.well-known/openid-configuration/", "/gw")));
         Assert.Equal("https://auth.example.test/v2/auth/jwks",
@@ -991,11 +994,29 @@ public sealed class AuthCenterWebExtensionTests
         return method.GetCustomAttribute<TKW.Framework.CodeGeneration.ApiExposeAttribute>()!;
     }
 
+    /// <summary>协议路由声明记录（含宿主根作用域标记——v4.10.211 / ADR174 验证 OnHostRoot 根选择）。</summary>
+    private sealed record ProtocolRouteRecord(
+        string Template, string Method, bool AllowAnonymous, bool RequireAuthorization, bool IsHostRoot, Delegate? Handler);
+
     private sealed class FakeProtocolEndpointBuilder : IProtocolEndpointBuilder
     {
-        public FakeProtocolEndpointBuilder(IServiceProvider services) => ServiceProvider = services;
+        private readonly List<ProtocolRouteRecord> _routes;
+
+        public FakeProtocolEndpointBuilder(IServiceProvider services, bool isHostRoot = false, List<ProtocolRouteRecord>? routes = null)
+        {
+            ServiceProvider = services;
+            IsHostRoot = isHostRoot;
+            _routes = routes ?? new List<ProtocolRouteRecord>();
+        }
+
         public IServiceProvider ServiceProvider { get; }
-        public List<(string Template, string Method, bool AllowAnonymous, bool RequireAuthorization, Delegate? Handler)> Routes { get; } = new();
+        /// <summary>当前作用域根：false = 默认 REST 根，true = <see cref="OnHostRoot"/> 宿主根。</summary>
+        public bool IsHostRoot { get; }
+        public IReadOnlyList<ProtocolRouteRecord> Routes => _routes;
+
+        /// <summary>与框架一致：返回新作用域 builder、不突变接收者，共享记录列表便于断言根归属。</summary>
+        public IProtocolEndpointBuilder OnHostRoot()
+            => new FakeProtocolEndpointBuilder(ServiceProvider, isHostRoot: true, _routes);
 
         public IProtocolRoute Map(string template, string method, bool allowAnonymous = true)
             => new FakeProtocolRoute(this, template, method, allowAnonymous);
@@ -1004,7 +1025,8 @@ public sealed class AuthCenterWebExtensionTests
             => new FakeProtocolRoute(this, template, methods[0], true);
 
         internal void Record(FakeProtocolRoute route)
-            => Routes.Add((route.Template, route.Method, route.AllowAnonymous, route.RequireAuth, route.Handler));
+            => _routes.Add(new ProtocolRouteRecord(
+                route.Template, route.Method, route.AllowAnonymous, route.RequireAuth, route.Builder.IsHostRoot, route.Handler));
     }
 
     private sealed class FakeProtocolRoute : IProtocolRoute
@@ -1022,6 +1044,7 @@ public sealed class AuthCenterWebExtensionTests
         public bool AllowAnonymous { get; }
         public bool RequireAuth { get; private set; }
         public Delegate? Handler { get; private set; }
+        public FakeProtocolEndpointBuilder Builder => _builder;
 
         public IProtocolRoute RequireAuthorization() { RequireAuth = true; return this; }
         public IProtocolRoute WithHandler(Delegate handler) { Handler = handler; _builder.Record(this); return this; }
@@ -1040,12 +1063,16 @@ public sealed class AuthCenterWebExtensionTests
     }
 
     [Fact]
-    public void DeclareProtocolEndpoints_Defaults_MapsDiscoveryAndJwks()
+    public void DeclareProtocolEndpoints_Defaults_MapsDiscoveryAndJwksOnHostRoot()
     {
         var builder = MapProtocolEndpoints();
+        Assert.False(builder.IsHostRoot);   // OnHostRoot 不突变接收者
         Assert.Equal(2, builder.Routes.Count);
-        Assert.Contains(builder.Routes, r => r.Template == "/.well-known/openid-configuration" && r.Method == "GET" && r.AllowAnonymous && r.Handler is not null);
-        Assert.Contains(builder.Routes, r => r.Template == "/jwks" && r.Method == "GET" && r.AllowAnonymous && r.Handler is not null);
+        Assert.Contains(builder.Routes, r => r.Template == "/.well-known/openid-configuration" && r.Method == "GET"
+            && r.AllowAnonymous && r.IsHostRoot && r.Handler is not null);
+        Assert.Contains(builder.Routes, r => r.Template == "/jwks" && r.Method == "GET"
+            && r.AllowAnonymous && r.IsHostRoot && r.Handler is not null);
+        Assert.All(builder.Routes, r => Assert.True(r.IsHostRoot));
     }
 
     [Fact]
@@ -1067,7 +1094,8 @@ public sealed class AuthCenterWebExtensionTests
     public async Task DiscoveryEndpoint_ReturnsIssuerAndJwksUri()
     {
         var client = AuthCenterEndpointHost.Server.CreateClient();
-        var resp = await client.GetAsync($"{DefaultPrefix}/.well-known/openid-configuration", TestContext.Current.CancellationToken);
+        // v4.10.211 / ADR174：宿主根 + 模块前缀 /auth（匿名）
+        var resp = await client.GetAsync("/auth/.well-known/openid-configuration", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         Assert.Equal("application/json", resp.Content.Headers.ContentType?.MediaType);
@@ -1075,15 +1103,25 @@ public sealed class AuthCenterWebExtensionTests
         Assert.Equal("auth-test", doc.RootElement.GetProperty("issuer").GetString());
         var jwksUri = doc.RootElement.GetProperty("jwks_uri").GetString();
         Assert.NotNull(jwksUri);
-        Assert.EndsWith($"{DefaultPrefix}/jwks", jwksUri);
+        Assert.EndsWith("/auth/jwks", jwksUri);
         Assert.StartsWith("http://", jwksUri);
+    }
+
+    [Fact]
+    public async Task ProtocolEndpoints_NotMappedOnRestRoot()
+    {
+        var client = AuthCenterEndpointHost.Server.CreateClient();
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await client.GetAsync("/api/auth/.well-known/openid-configuration", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await client.GetAsync("/api/auth/jwks", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Fact]
     public async Task JwksEndpoint_ReturnsPublicKeyMetadata_NoPrivateMaterial()
     {
         var client = AuthCenterEndpointHost.Server.CreateClient();
-        var resp = await client.GetAsync($"{DefaultPrefix}/jwks", TestContext.Current.CancellationToken);
+        var resp = await client.GetAsync("/auth/jwks", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));

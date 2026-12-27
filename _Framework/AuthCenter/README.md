@@ -199,7 +199,7 @@ builder.ConfigWebAppDomain<MyUserInfo, MyDomainInitializer, DomainWebOptions>(..
 - **端点适配器（12 个）**：主包 `EndpointAdapters/` 每切片一个薄适配器类（**`public sealed`**——消费方 SG1b 按能力清单 `ImplementationTypes` 解析实现类要求 `public` + 非抽象 + 继承 `DomainServiceBase`（ADR121），`internal` 会致消费方 12 条 `TKWF_SG1b_EXTIMPL001`；`[GenerateController]` + `[DiContractIgnore]`，`DomainServiceBase` + `User.Use<领域门面>()` 转发）；`AuthCenterWebExtension.DeclareEndpoints` 以 `registry.MapGenerated<TSlice>(typeof(AuthCenterWebExtension<>).Assembly)` 显式注册程序集映射（F3-1）。
 - **逐端点门控（P3-2）**：`AuthCenterEndpointOptions` 12 个 `*EndpointEnabled` 一一对应 12 切片（删除 per-facade OR 合并）。
 - **能力组拆组（P3-3）**：initializer 拆 5 个 partial 组（Token/Account/Login/Authorization/Ticket）+ 单源清单 `AuthCenterCapabilityGroups`（静态拆组；不提供运行时整组禁用注册）。
-- **部署形态专项（P3-4）**：新增协议端点 `GET {prefix}/.well-known/openid-configuration` 与 `GET {prefix}/jwks`（匿名只读公钥 JWK，受 `TKWF:AuthCenter:Web:DiscoveryEndpointEnabled` / `JwksEndpointEnabled` 控制，默认 true）；`ITokenMetadataService` 独立于 `ITokenService`；删除死 `AuthCenterOptions.VerifyMode`/`VerifyMode` 枚举；详见 `docs/AuthCenter/部署形态与接入方式-使用指南.md` 与 `docs/AuthCenter/ADR/ADR-AuthCenter-部署形态与可替换性边界.md`。
+- **部署形态专项（P3-4；v4.10.211 / ADR174 宿主根归属）**：新增协议端点 `GET /auth/.well-known/openid-configuration` 与 `GET /auth/jwks`（经 `IProtocolEndpointBuilder.OnHostRoot()` 挂宿主根 + 模块前缀 `auth`，匿名只读公钥 JWK，受 `TKWF:AuthCenter:Web:DiscoveryEndpointEnabled` / `JwksEndpointEnabled` 控制，默认 true；与业务 REST 根 `TKWF:Api:RestBasePath` 解耦）；`ITokenMetadataService` 独立于 `ITokenService`；删除死 `AuthCenterOptions.VerifyMode`/`VerifyMode` 枚举；详见 `docs/AuthCenter/部署形态与接入方式-使用指南.md` 与 `docs/AuthCenter/ADR/ADR-AuthCenter-部署形态与可替换性边界.md`。
 - **GraphQL 面**：端点切片保留原 `ExposeGraphQL` 语义（源码核实 9 个默认暴露、3 个显式关闭：`ISmsLoginEndpoint`/`IExternalIdpLoginEndpoint`/`IExternalTicketLoginEndpoint`），resolver 门面名随切片变化；主包领域门面不再携带 `[ApiExpose]`（原 `ExposeRest=false` 内部方法不再进入 SG2 生成面，领域方法签名不变；适配通知列明）。
 
 ## 四、核心组件清单
@@ -270,7 +270,7 @@ builder.ConfigWebAppDomain<MyUserInfo, MyDomainInitializer, DomainWebOptions>(..
 - **引用**：外部 IdP 场景须装配 **Federation 连接层**（`TKWF.Ext.Federation` + 平台网关库如 `TKWF.Federation.WeChat`）+ 白名单声明 `FederationExtensionInitializer<>`；仅内部认证（短信/密码）场景零改动、无须引 Federation。
 - **登录改造**：控制器 `User.Use<IWechatLoginService>()` → `User.Use<IExternalIdpLoginService>().LoginAsync(channelType, parameters)`；禁用 `[FromServices] IEnumerable<IAuthenticationProvider>`（帧外抛守卫）。
 - **令牌解析**：`authType=="wechat"` 判断 → `"federated"`（并可用 `channel_type` 区分具体平台，`TokenValidationResult.ChannelType` 回读）。
-- **端点**：微信回调改打 `POST /api/auth/login/external/wechat_oauth`（组前缀 = `TKWF:Api:RestBasePath` 缺省 `/api` + `[assembly: ExtensionModule("AuthCenter","auth")]` → `/api/auth`；**v4.10.85 起 `RestBasePath` 显式空串可跳过第一级得 `/auth/...`**；`channelType` 按平台库通道类型）。
+- **端点**：微信回调改打 `POST /api/auth/login/external/wechat_oauth`（生成 REST 组前缀 = `TKWF:Api:RestBasePath` 唯一全局根〔缺省 `/api`、显式 `""` 空根〕+ `[assembly: ExtensionModule("AuthCenter","auth")]` → 默认 `/api/auth`；`channelType` 按平台库通道类型；v4.10.211 / ADR174 起 OIDC Discovery/JWKS 协议端点独立挂宿主根 `/auth/*`，不受 `RestBasePath` 影响）。
 - **DMP 微信凭证存量（历史——v0.19.0 Phase 2a 已下线）**：`PlatformCredential` 整套下线，消费方 DBA 按 `docs/适配通知/v0.19.0-AuthCenter-PlatformCredential下线-适配通知.md` 清点后清理表（代码侧不自动 DROP）。
 - **既有测试宿主**：白名单声明补 `FederationExtensionInitializer<>`（桥接契约由 Federation 注册——端到端验证见 `ExternalIdpLoginServiceTests`）。
 

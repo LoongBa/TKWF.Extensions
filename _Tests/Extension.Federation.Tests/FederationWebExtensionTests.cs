@@ -26,9 +26,9 @@ namespace TKWF.Ext.Federation.Tests;
 /// </summary>
 public sealed class FederationWebExtensionTests
 {
-    // 端点挂载组路径 = 框架 Module 前缀模型：basePath /api + [assembly: ExtensionModule] DefaultPrefix feberation
-    // （Oracle C+E 2026-10-24——原 RoutePrefix 配置前缀归框架 Module 前缀模型）
-    private const string DefaultPrefix = "/api/feberation";
+    // 协议端点挂载组路径 = v4.10.211 / ADR174 宿主根（OnHostRoot）+ [assembly: ExtensionModule] DefaultPrefix feberation
+    // （宿主 PathBase 自动叠加，与 TKWF:Api:RestBasePath 解耦；微信回调/事件 URL 保持 /feberation/*）
+    private const string DefaultPrefix = "/feberation";
     private const string DefaultPlatformId = "wechat";
 
     // ═══════════════════ 端点冒烟（共享宿主） ═══════════════════
@@ -608,7 +608,7 @@ public sealed class FederationWebExtensionTests
 
         // 服务端可信回调落点（B4——OAuth redirect_uri = 回调端点全 URL）：请求体 CallbackBaseUrl 被覆盖为
         // {Scheme}://{Host}/{挂载前缀}/wechat/oauth/wechat-mp/callback（TestServer = http://localhost，
-        // 挂载前缀 = /api/feberation——从请求路径 Ordinal 推导，非 Options.RoutePrefix）
+        // 挂载前缀 = /feberation（v4.10.211 / ADR174 宿主根 + 模块前缀）——从请求路径 Ordinal 推导，非 Options.RoutePrefix）
         Assert.NotNull(FederationEndpointHost.Bridge.LastStartRequest);
         Assert.Equal($"http://localhost{DefaultPrefix}/wechat/oauth/wechat-mp/callback",
             FederationEndpointHost.Bridge.LastStartRequest!.CallbackBaseUrl);
@@ -1110,6 +1110,22 @@ public sealed class FederationWebExtensionTests
         Assert.False(options.OauthCallbackEndpointEnabled);
         Assert.False(options.TrustIssueEndpointEnabled);
         Assert.False(options.IdentityClaimEndpointEnabled);
+    }
+
+    [Fact]
+    public async Task ProtocolEndpoints_NotMappedOnRestRoot()
+    {
+        // v4.10.211 / ADR174 双向回归锁：协议端点只经 OnHostRoot() 挂宿主根 /feberation/*，
+        // REST 根 /api/feberation/* 不得残留任何协议路由（含平台事件/OAuth 回调/委托面）。
+        FederationEndpointHost.Reset();
+        var client = FederationEndpointHost.Server.CreateClient();
+        var ct = TestContext.Current.CancellationToken;
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/feberation/jwks", ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/feberation/wechat/oauth/callback", ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/feberation/wechat/event", ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await client.PostAsync("/api/feberation/authorize/start", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"), ct)).StatusCode);
     }
 
     [Fact]

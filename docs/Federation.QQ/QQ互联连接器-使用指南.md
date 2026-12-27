@@ -58,7 +58,7 @@ QQ **无入站回调**（无事件推送）→ 无 P5 验签面（非违规）�
 |------|------|------|------|
 | 授权入口 + QQ OAuth 回调 | POST / GET | OAuth 代理入口（按 channel 路由：qq_oauth → 302 QQ authorize——state 生成+会话绑定）+ QQ 回调（验 state → 注入 redirect_uri → `AuthenticateAsync` → uid → 签 token2 → 302 `#t=`） | Federation 装配层 |
 
-> **路由形态以[联邦互联指南 §3.5「路由定形」](../Federation/联邦互联-使用指南.md)为权威**（V0.7.0 对外路由命名空间——`/feberation` + 平台段 + authorize/start 委托协议：现行入口 `POST /feberation/authorize/start`（Federation 经通道 `BuildAuthorizeUrlAsync` 构造 QQ authorize URL）→ 回调 `GET /feberation/qq/oauth/{channelId}/callback`；前缀经 `TKWF:Federation:Web:RoutePrefix` 可配）。本指南不复制装配层端点细节，避免双源漂移。
+> **路由形态以[联邦互联指南 §3.5「路由定形」](../Federation/联邦互联-使用指南.md)为权威**（V0.7.0 对外路由命名空间 + v4.10.211 / ADR174 宿主根归属——`/feberation` + 平台段 + authorize/start 委托协议：现行入口 `POST /feberation/authorize/start`（Federation 经通道 `BuildAuthorizeUrlAsync` 构造 QQ authorize URL）→ 回调 `GET /feberation/qq/oauth/{channelId}/callback`；挂载固定 = `OnHostRoot()` 宿主根 + 模块前缀，`TKWF:Api:Modules:Federation:Prefix` 可覆盖模块段，与 `TKWF:Api:RestBasePath` 解耦）。本指南不复制装配层端点细节，避免双源漂移。
 
 ---
 

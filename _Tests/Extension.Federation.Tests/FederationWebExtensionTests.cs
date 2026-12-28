@@ -1089,7 +1089,6 @@ public sealed class FederationWebExtensionTests
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["TKWF:Federation:Web:RoutePrefix"] = "/custom-sso",
             ["TKWF:Federation:Web:LoginEndpointEnabled"] = "false",
             ["TKWF:Federation:Web:JwksEndpointEnabled"] = "false",
             ["TKWF:Federation:Web:EventEndpointEnabled"] = "false",
@@ -1101,7 +1100,6 @@ public sealed class FederationWebExtensionTests
         var options = new FederationEndpointOptions();
         config.GetSection("TKWF:Federation:Web").Bind(options);
 
-        Assert.Equal("/custom-sso", options.RoutePrefix);
         Assert.False(options.LoginEndpointEnabled);      // 配置覆盖
         Assert.False(options.JwksEndpointEnabled);
         Assert.False(options.EventEndpointEnabled);
@@ -1134,9 +1132,23 @@ public sealed class FederationWebExtensionTests
         var webProps = typeof(FederationEndpointOptions).GetProperties();
         Assert.DoesNotContain(webProps, p => p.Name == nameof(FederationChannelRegistryOptions.SecretEncryptionKeyPath));
         Assert.DoesNotContain(webProps, p => p.Name == nameof(FederationChannelRegistryOptions.IsProduction));
-        // 领域 Options 不得含暴露面属性（RoutePrefix——防双源）
+        // D-009 单源锁：Web Options 不再含路由前缀属性（挂载走模块前缀，链接组装唯一真源 = EventReply:RoutePrefix）
+        Assert.DoesNotContain(webProps, p => p.Name == "RoutePrefix");
         var domainProps = typeof(FederationChannelRegistryOptions).GetProperties();
-        Assert.DoesNotContain(domainProps, p => p.Name == nameof(FederationEndpointOptions.RoutePrefix));
+        Assert.DoesNotContain(domainProps, p => p.Name == "RoutePrefix");
+    }
+
+    [Fact]
+    public void ConfigBinding_EventReplyRoutePrefix_IsSingleLinkSource()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["TKWF:Federation:EventReply:RoutePrefix"] = "/custom-link"
+        }).Build();
+        var options = new FederationEventReplyOptions();
+        config.GetSection("TKWF:Federation:EventReply").Bind(options);
+
+        Assert.Equal("/custom-link", options.RoutePrefix);
     }
 
     [Fact]

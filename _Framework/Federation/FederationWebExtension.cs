@@ -35,8 +35,8 @@ namespace TKWF.Ext.Federation;
 /// 钩子仅宿主注册（端点映射 + 端点 Options），handler 经游客帧 <c>guest.Use&lt;门面&gt;()</c> 帧内解析。</para>
 /// <para>配置分层（AGENTS §8）：领域决策在 <see cref="FederationChannelRegistryOptions"/>（TKWF:Federation:ChannelRegistry——
 /// 通道启用/加密密钥路径）/ TrustCenter（TKWF:TrustCenter——令牌签发/密钥路径）不动；暴露面（端点开关）在
-/// <see cref="FederationEndpointOptions"/>（TKWF:Federation:Web——不镜像领域配置；其 <c>RoutePrefix</c> 为残留属性，
-/// 不参与挂载，挂载固定 = <c>OnHostRoot()</c> 宿主根 + 模块前缀）。</para>
+/// <see cref="FederationEndpointOptions"/>（TKWF:Federation:Web——不镜像领域配置，无路由前缀属性；
+/// 挂载固定 = <c>OnHostRoot()</c> 宿主根 + 模块前缀，出站链接组装唯一真源 = <see cref="FederationEventReplyOptions.RoutePrefix"/>）。</para>
 /// <para><b>端点（平台集成面 6 + 信任/委托面 4，对外路由命名空间 2026-10-11——/sso → /feberation + 平台段）</b>：
 /// <c>POST {prefix}/{platformId}/login[/{channelId}]</c>（平台段 Ordinal 校验 + B 守卫；无 channelId 单通道降级 → 精确选区）——
 /// body/route 传参数（code 等）→ <c>SsoChannelAuthContext</c> → <see cref="SsoChannelAuthResult"/> JSON；
@@ -345,8 +345,8 @@ public sealed class FederationWebExtension<TUserInfo> : IWebExtension
     /// 建议消费方对前缀配 RateLimitingWebExtension IP 限流（Oracle 条件 5——匿名端点防滥用）。</summary>
     private static async Task<IResult> HandleAuthorizeStart(HttpContext ctx, [FromBody] AuthorizeStartRequest req, CancellationToken ct)
     {
-        // ① 挂载前缀推导（P0-1 闭环）——不用 Options.RoutePrefix（D-009 残留属性，非挂载非链接组装源；
-        //    链接组装单一真源 = FederationEventReplyOptions.RoutePrefix，默认 /feberation）：
+        // ① 挂载前缀推导（P0-1 闭环）——不经配置属性（D-009 清理后 Web Options 无路由前缀；
+        //    链接组装唯一真源 = FederationEventReplyOptions.RoutePrefix，默认 /feberation）：
         //    端点实际挂载 = v4.10.211 / ADR174 宿主根（OnHostRoot）+ [assembly: ExtensionModule("Federation","feberation")]
         //    = /feberation/...（宿主 PathBase 自动叠加，与 TKWF:Api:RestBasePath 解耦）。handler 仅在被挂载的
         //    authorize/start 端点上被调用 → 当前请求路径恒为 {mount}/authorize/start——Ordinal 去除尾部

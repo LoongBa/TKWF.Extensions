@@ -45,8 +45,8 @@ public interface ISsoSubAppBridge : IDomainService
 /// <param name="Redirect">子应用跳回地址（须 ∈ app_id origin 白名单——防开放重定向）。</param>
 /// <param name="Scope">OAuth scope（可空 = 通道默认）。</param>
 /// <param name="Parameters">可扩展通道参数（WeCom flow/login_type 等）。</param>
-/// <param name="CallbackBaseUrl">Platform Federation 回调基址（<b>端点 handler 从 HttpContext 服务端可信填充</b>——OAuth redirect_uri
-/// 落点 = <c>{CallbackBaseUrl}/{RoutePrefix}/oauth/{channelId}/callback</c>；请求体值被 handler 覆盖，防子应用伪造回调域）。</param>
+/// <param name="CallbackBaseUrl">Platform Federation 回调端点全 URL（<b>端点 handler 从 HttpContext 服务端可信填充</b>——OAuth redirect_uri
+/// 落点 <c>{mount}/{platformId}/oauth[/{channelId}]/callback</c>（<c>{mount}</c> 从当前请求路径推导，非配置项）；请求体值被 handler 覆盖，防子应用伪造回调域）。</param>
 public sealed record AuthorizeStartRequest(
     string AppId, string Mode, string? ChannelId, string? State, string Redirect, string? Scope,
     IReadOnlyDictionary<string, string?>? Parameters, string CallbackBaseUrl);

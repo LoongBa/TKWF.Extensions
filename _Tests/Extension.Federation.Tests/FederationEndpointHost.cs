@@ -151,6 +151,9 @@ internal static class FederationEndpointHost
                     && ctx.Items["DomainUser"] is DomainUser<TestUserInfo> guest)
                 {
                     await guest.LoginAsUserAsync(new TestUserInfo(uid.ToString(), "授权用户"), EnumLoginFrom.PcWeb);
+                    // v4.10.234 / A-07：游客 ToClaimsPrincipal 为匿名 identity（S1-03）；登录后须同步刷新
+                    // HttpContext.User（真实宿主由存储态会话恢复在下一请求 ContextExtraction 完成；测试哨兵单请求内完成）
+                    ctx.User = guest.ToClaimsPrincipal();
                 }
                 await next(ctx);
             });

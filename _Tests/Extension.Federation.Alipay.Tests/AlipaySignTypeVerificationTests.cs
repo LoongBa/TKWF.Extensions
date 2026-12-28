@@ -48,16 +48,26 @@ public class AlipaySignTypeVerificationTests
     [Fact]
     public void VerifyResponse_SignTypeIncludedInSignedString_ReturnsFalse_ProvesExcluded()
     {
-        // 若 VerifyResponse 未剔除 sign_type，此签名将验过；剔除后必败——锁定 sign_type 不参与签名串
-        var sign = AlipaySignUtil.BuildSignature(
+        // 若 VerifyResponse 未剔除 sign_type，此签名将验过；剔除后必败——锁定 sign_type 不参与签名串。
+        // v4.10.234 / B-04（F13）：框架 AlipaySignUtil.BuildSignature 自身也剔 sign_type + Ordinal 排序，
+        // 无法再产出「含 sign_type 签名串」的旧形态签名——此处直接按旧原始串用 RsaUtil 签名构造反例。
+        var legacyRawString = $"{Wrapper}={Inner}&sign_type=RSA2";
+        var sign = RsaUtil.SignDataSha256(legacyRawString, AlipayTestHost.PrivateKeyPem);
+
+        Assert.False(new AlipaySignService().VerifyResponse(
+            BuildBody(sign), sign, AlipayTestHost.PublicKeyPem));
+
+        // 新契约：AlipaySignUtil.BuildSignature 自身剔除 sign_type（与 VerifyResponse 同源）
+        var ignored = AlipaySignUtil.BuildSignature(
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 [Wrapper] = Inner,
                 ["sign_type"] = "RSA2"
             },
             AlipayTestHost.PrivateKeyPem);
-
-        Assert.False(new AlipaySignService().VerifyResponse(
-            BuildBody(sign), sign, AlipayTestHost.PublicKeyPem));
+        var expected = AlipaySignUtil.BuildSignature(
+            new Dictionary<string, string>(StringComparer.Ordinal) { [Wrapper] = Inner },
+            AlipayTestHost.PrivateKeyPem);
+        Assert.Equal(expected, ignored);
     }
 }

@@ -20,6 +20,14 @@ namespace TKWF.Ext.Captcha.Tests;
 [TKWFEnabledExtension(typeof(CaptchaExtensionInitializer<>))]
 public sealed class ConsumerHostInitializer : DomainHostInitializerBase<TestUserInfo>
 {
+    /// <summary>v4.10.234 / A-12（D-55）：消费方显式运行期启用（白名单仅编译期聚合；发现≠启用）。</summary>
+    protected override void ConfigureExtensions(ITkExtensionRegistry registry, IServiceCollection services)
+    {
+        // 测试宿主无 SG1 元数据（TestMetaContext 空桩）→ Extensions 为空跳过；生产消费方同位置直接 registry.Enable
+        if (registry.Extensions.Count == 0) return;
+        registry.Enable("Captcha");
+    }
+
     protected override IProjectMetaContext OnRegisterInfrastructureServices(
         IServiceCollection services, IConfiguration? configuration, IDomainHostOptions options)
         => new TestMetaContext();

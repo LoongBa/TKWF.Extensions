@@ -188,7 +188,7 @@ V0.5.0 起 `IUserManager` 为 AddConstructibleService 注册（V0.6.0 起为唯�
 
 ### V0.1.0（已实施）
 - 用户/角色/映射实体 + FreeSql 存储
-- 凭据验证（PasswordHasher）+ 用户/角色 CRUD + 角色分配
+- 凭据验证（PasswordHasher；v4.10.234 适配经 `IdentityPasswordVerifier` 兼容 SecurePassword 客户端 32 bytes 盐组装格式）+ 用户/角色 CRUD + 角色分配
 - Admin 系统角色种子（幂等）
 
 ### V0.2.0（已实施：VEntity 跨表查询升级）

@@ -846,7 +846,9 @@ public sealed class FederationWebExtensionTests
         Assert.Equal("app-1", FederationEndpointHost.Bridge.LastTrustIssueRequest!.AppId);
     }
 
-    /// <summary>(4b)：POST /feberation/trust/issue——未认证（无已认证帧）→ 401 UNAUTHENTICATED（不触达门面）。</summary>
+    /// <summary>(4b)：POST /feberation/trust/issue——未认证（无已认证帧）→ 401（不触达门面）。
+    /// <para>v4.10.234 / A-07：游客 ToClaimsPrincipal 为匿名 identity（S1-03）→ 端点 <c>.RequireAuthorization()</c>
+    /// 在 ASP.NET 授权层即挑战 401（空体，不再进入 handler 返回 JSON UNAUTHENTICATED）。</para></summary>
     [Fact]
     public async Task TrustIssue_Unauthenticated_401()
     {
@@ -857,9 +859,6 @@ public sealed class FederationWebExtensionTests
             new TrustIssueRequest("app-1", "https://app.example.com/cb", "st-1", null), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
-        var body = await resp.Content.ReadFromJsonAsync<ErrorResponse>(TestContext.Current.CancellationToken);
-        Assert.NotNull(body);
-        Assert.Equal("UNAUTHENTICATED", body!.Code);
         Assert.Null(FederationEndpointHost.Bridge.LastTrustIssueRequest);   // 未触达门面
     }
 

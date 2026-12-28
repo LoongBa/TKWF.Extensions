@@ -11,7 +11,7 @@
 
 ## 转达索引（扩展仓发起 → 框架仓 `docs/03_扩展模块/转达/`；闭环后按纪律归档）
 
-> 当前**无活跃转达**。2026-12-24 四项转达（BuildImportDefinition、DataPort 流式续传评估、ExposeGraphqlQuery fail-open、Metrics Funnel/SpecValidator）与 v4.10.193 T2/T3 两项转达均已在框架侧闭环归档；历史索引见框架仓 `../_TKWF/docs/03_扩展模块/历史归档/README.md`，对应闭环证据见各迭代审核报告与 `docs/适配通知/v4.10.189-适配通知.md`、`v4.10.191-适配通知.md`、`v4.10.193-适配通知.md`。
+> 当前活跃 **1 项**（2026-12-28 发起）：`../_TKWF/docs/03_扩展模块/转达/转达-PasswordHasher盐长校验与SecurePassword32字节盐冲突-请框架组统一.md`（关联本仓 v4.10.234 适配 / 台账 D-010；待框架组裁定 PasswordHasher 16 bytes 盐与 SecurePassword 32 bytes 盐契约统一）。2026-12-24 四项转达（BuildImportDefinition、DataPort 流式续传评估、ExposeGraphqlQuery fail-open、Metrics Funnel/SpecValidator）与 v4.10.193 T2/T3 两项转达均已在框架侧闭环归档；历史索引见框架仓 `../_TKWF/docs/03_扩展模块/历史归档/README.md`，对应闭环证据见各迭代审核报告与 `docs/适配通知/v4.10.189-适配通知.md`、`v4.10.191-适配通知.md`、`v4.10.193-适配通知.md`。
 
 ## 规则
 

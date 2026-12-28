@@ -114,17 +114,6 @@ public class ConsumerContractShapeTests
         Assert.Contains("TKWF.Ext.WeChatOperations.IMenuService", TKW.Framework.SourceGen.GeneratedControllerRegistrations.InterfaceNames);
         Assert.Contains("TKWF.Ext.WeChatOperations.IReplyRuleService", TKW.Framework.SourceGen.GeneratedControllerRegistrations.InterfaceNames);
 
-        // 迁出方法在实现类上标 [GenerateIgnore]（C1 硬闸门，防 B4 默认发射 REST）
-        foreach (var methodName in new[] { "GetSnapshotAsync", "DeleteAsync" })
-        {
-            var m = typeof(MenuService).GetMethod(methodName)!;
-            Assert.NotNull(m.GetCustomAttribute<TKW.Framework.CodeGeneration.GenerateIgnoreAttribute>());
-        }
-        foreach (var methodName in new[] { "GetWelcomeAsync", "GetDefaultAsync" })
-        {
-            var m = typeof(ReplyRuleService).GetMethod(methodName)!;
-            Assert.NotNull(m.GetCustomAttribute<TKW.Framework.CodeGeneration.GenerateIgnoreAttribute>());
-        }
         // 内部接口方法无 ApiExpose（非 wire）；权限特性保留（PermissionFilter 按被调用接口方法特性判定，不得丢）
         Assert.Empty(typeof(IMenuInternalService).GetMethods().SelectMany(m => m.GetCustomAttributes<ApiExposeAttribute>()));
         Assert.Empty(typeof(IReplyRuleInternalService).GetMethods().SelectMany(m => m.GetCustomAttributes<ApiExposeAttribute>()));
@@ -133,11 +122,20 @@ public class ConsumerContractShapeTests
         Assert.Equal(new[] { "WeChatOperations.Query" }, PermissionKeys(typeof(IReplyRuleInternalService).GetMethod("GetWelcomeAsync")!));
         Assert.Equal(new[] { "WeChatOperations.Query" }, PermissionKeys(typeof(IReplyRuleInternalService).GetMethod("GetDefaultAsync")!));
 
-        // 声明顺序锚定：wire 接口居首（catalog 断言已由 InterfaceNames 锁定，若顺序颠倒 catalog 将含内部接口名而失败）
-        var menuIfaces = typeof(MenuService).GetInterfaces();
-        Assert.True(Array.IndexOf(menuIfaces, typeof(IMenuService)) < Array.IndexOf(menuIfaces, typeof(IMenuInternalService)));
-        var replyIfaces = typeof(ReplyRuleService).GetInterfaces();
-        Assert.True(Array.IndexOf(replyIfaces, typeof(IReplyRuleService)) < Array.IndexOf(replyIfaces, typeof(IReplyRuleInternalService)));
+        // v4.10.234 / SG1b W10 B21 适配：门面接口按全名 Ordinal 确定性选择（不再依赖声明顺序）——
+        // wire 门面实现类只实现 wire 接口（不实现内部接口），内部能力由独立实现类承载（不挂 [GenerateController]）
+        Assert.True(typeof(IMenuService).IsAssignableFrom(typeof(MenuService)));
+        Assert.False(typeof(IMenuInternalService).IsAssignableFrom(typeof(MenuService)));
+        Assert.True(typeof(IReplyRuleService).IsAssignableFrom(typeof(ReplyRuleService)));
+        Assert.False(typeof(IReplyRuleInternalService).IsAssignableFrom(typeof(ReplyRuleService)));
+        Assert.Null(typeof(MenuService).GetMethod("GetSnapshotAsync"));
+        Assert.Null(typeof(MenuService).GetMethod("DeleteAsync"));
+        Assert.Null(typeof(ReplyRuleService).GetMethod("GetWelcomeAsync"));
+        Assert.Null(typeof(ReplyRuleService).GetMethod("GetDefaultAsync"));
+        var menuInternalImpl = typeof(IMenuService).Assembly.GetTypes().Single(t => t.Name == "MenuInternalService");
+        var replyInternalImpl = typeof(IReplyRuleService).Assembly.GetTypes().Single(t => t.Name == "ReplyRuleInternalService");
+        Assert.Null(menuInternalImpl.GetCustomAttribute<GenerateControllerAttribute>());
+        Assert.Null(replyInternalImpl.GetCustomAttribute<GenerateControllerAttribute>());
     }
 
     /// <summary>E1 端点总数机械断言：扩展仓 wire 端点（[ApiExpose] + RestRoute 非空）恰 39 条（V0.12 38 + 目录端点 1）。</summary>

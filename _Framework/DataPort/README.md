@@ -156,7 +156,7 @@ var record = await taskService.GetRecordByBatchNoAsync(batchNo);   // 回滚入�
 | **`ProcessingTimeoutMinutes`** | 60 | Processing 超时（分钟）——启动/周期扫描时，超过该时长仍为 Processing 的记录重置为 Failed（0 = 禁用恢复扫描） |
 | **`HeartbeatIntervalMinutes`** | 1 | 导入心跳间隔（分钟）——导入执行中每批检查，距上次心跳达到该值即更新 UpdateTime（仅 Processing 态条件更新）；0 = 禁用心跳 |
 
-> **`ImportBatchOptions`（核心运行库，导入时按次覆盖）**：构造参数 `(BatchSize, StopOnBatchFailure, SkipValidationErrors)`——第三个参数 `SkipValidationErrors`（bool，默认 `true`：Skip 行收集 failure 继续；`false` 时**首个 Skip 行即终止导入**）。**`DataPortOptions` 无此配置项**——消费方经 `ImportBatchOptions` 显式传（如 `new ImportBatchOptions(BatchSize: 500, StopOnBatchFailure: false, SkipValidationErrors: true)`）。
+> **`ImportBatchOptions`（核心运行库，导入时按次覆盖）**：构造参数 `(BatchSize, StopOnBatchFailure, ContinueOnValidationError)`——第三个参数 v4.10.234 起更名 `ContinueOnValidationError`（原 `SkipValidationErrors`；bool，默认 `true`：Skip 行收集 failure 继续；`false` 时**首个验证失败行即终止导入**）。**`DataPortOptions` 无此配置项**——消费方经 `ImportBatchOptions` 显式传（如 `new ImportBatchOptions(BatchSize: 500, StopOnBatchFailure: false, ContinueOnValidationError: true)`）。
 
 ## 四、核心组件清单 (Component List)
 

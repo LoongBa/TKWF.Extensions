@@ -82,6 +82,29 @@ public sealed class WeChatMessageForwardJob : IBackgroundJob
             return;
         }
 
+        // ①b 幂等门（v4.10.234 / A-17：BackgroundJobWorker 停机 Running 改回 Pending 会重跑作业）——
+        //     已 Success 的转发日志直接跳过，避免重复出站（下游额外有 IdempotencyKey 去重，双保险）
+        MessageForwardLogEntity? existingLog;
+        try
+        {
+            existingLog = await logDs.EntityGetAsync(l => l.Id == a.ForwardLogId, ct);
+        }
+        catch (Exception ex) when (ct.IsCancellationRequested is false)
+        {
+            _logger?.LogWarning(ex, "微信异步抄送作业读取转发日志失败（ForwardLogId={ForwardLogId}）——中止本次执行", a.ForwardLogId);
+            return;
+        }
+        if (existingLog is null)
+        {
+            _logger?.LogWarning("微信异步抄送作业转发日志不存在（ForwardLogId={ForwardLogId}）——静默丢弃", a.ForwardLogId);
+            return;
+        }
+        if (existingLog.Status == WeChatMessageForwardLogStatus.Success)
+        {
+            _logger?.LogInformation("微信异步抄送作业已成功投递（ForwardLogId={ForwardLogId}）——幂等跳过", a.ForwardLogId);
+            return;
+        }
+
         // ② 解析下游端点（同 channel 启用校验——规则引用须同 channel；禁用/缺失 → Fail 回写）
         var epDs = user.Use<DownstreamEndpointEntityDataService>();
         var ep = await epDs.GetEnabledEndpointByIdAsync(a.EndpointId, a.ChannelId, ct);

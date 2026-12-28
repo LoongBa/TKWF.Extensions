@@ -42,8 +42,10 @@ public interface IReplyRuleService : IDomainService
 
 /// <summary>
 /// 回复规则内部能力 C# 接口（V0.12.0——非 catalog 契约面 / 不驻 wire：无 <c>[GenerateController]</c>，不生成 REST/GraphQL）。
-/// <para>wire 替代路径：<c>ListReplyRulesAsync(channelId, sceneType: 1/11)</c>；实现类方法
-/// <c>[GenerateIgnore]</c> 阻断 B4 默认暴露。对齐 ADR-WeChatOperations-内部编排入口不驻契约面。</para>
+/// <para>wire 替代路径：<c>ListReplyRulesAsync(channelId, sceneType: 1/11)</c>；由独立实现类
+/// <see cref="ReplyRuleInternalService"/> 承载（v4.10.234 适配：SG1b W10 B21 门面接口按全名 Ordinal
+/// 确定性选择，单实现多 IDomainService 接口会被内部接口抢占契约面；wire 门面实现类只实现 wire 接口，
+/// 内部接口实现类不挂 <c>[GenerateController]</c> 自然不暴露）。对齐 ADR-WeChatOperations-内部编排入口不驻契约面。</para>
 /// </summary>
 public interface IReplyRuleInternalService : IDomainService
 {
@@ -61,7 +63,7 @@ public interface IReplyRuleInternalService : IDomainService
 /// <inheritdoc />
 [DiContractIgnore]
 [GenerateController]
-public sealed class ReplyRuleService : DomainServiceBase, IReplyRuleService, IReplyRuleInternalService
+public sealed class ReplyRuleService : DomainServiceBase, IReplyRuleService
 {
     private ReplyRuleEntityDataService? _ds;
     private ReplyRuleEntityDataService Ds => _ds ??= User.Use<ReplyRuleEntityDataService>();
@@ -133,13 +135,29 @@ public sealed class ReplyRuleService : DomainServiceBase, IReplyRuleService, IRe
         return affected > 0;
     }
 
+}
+
+/// <summary>
+/// 回复规则内部能力实现（非 wire——独立实现类，不挂 <c>[GenerateController]</c>，仅进程内 C# 接口）。
+/// <para>V0.14.0 / 框架 v4.10.234（SG1b W10 B21）：门面接口按全名 Ordinal 确定性选择，单实现类多
+/// <c>: IDomainService</c> 接口会被内部接口抢占契约面 → 内部能力独立实现类承载，wire 门面
+/// <see cref="ReplyRuleService"/> 仅实现 <see cref="IReplyRuleService"/>。</para>
+/// </summary>
+[DiContractIgnore]
+internal sealed class ReplyRuleInternalService : DomainServiceBase, IReplyRuleInternalService
+{
+    private ReplyRuleEntityDataService? _ds;
+    private ReplyRuleEntityDataService Ds => _ds ??= User.Use<ReplyRuleEntityDataService>();
+
+    public ReplyRuleInternalService(IDomainUser user) : base(user)
+    {
+    }
+
     /// <inheritdoc />
-    [GenerateIgnore]
     public async Task<ReplyRuleEntity?> GetWelcomeAsync(string channelId, CancellationToken ct = default)
         => await Ds.EntityGetAsync(r => r.ChannelId == channelId && r.SceneType == 1 && r.IsEnabled, ct);
 
     /// <inheritdoc />
-    [GenerateIgnore]
     public async Task<ReplyRuleEntity?> GetDefaultAsync(string channelId, CancellationToken ct = default)
         => await Ds.EntityGetAsync(r => r.ChannelId == channelId && r.SceneType == 11 && r.IsEnabled, ct);
 }

@@ -28,8 +28,9 @@ namespace TKWF.Ext.WeChatOperations.Tests;
 /// 聚焦端点挂载/路由映射/门面绑定，不测领域逻辑——领域逻辑由门面单测锁定）+ UseWebSession + WeChatOperationsWebExtension
 /// （DeclareEndpoints MapGenerated 挂载 22 端点）+ UseAspNetCoreRouting。</para>
 /// <para>⚠️ 认证语义：22 生成端点全挂 <c>RequireAuthorization()</c>（ASP.NET 授权层），测试宿主 <c>HttpAuth.ExcludedPathPrefixes</c>
-/// 排除 /api（对齐 AuthCenter 先例——401 语义不下沉门面，端点到门面绑定断言直达）——HttpAuthentication fail-closed
-/// 归框架中间件测试域（AuthCenter JwtAuth 顺序冒烟覆盖），本宿主聚焦<b>端点已挂载 + handler→门面绑定</b>（断链 → 404 即测试红）。</para>
+/// 排除 /api（HttpAuth 放行；v4.10.234 游客匿名 identity 后 ASP.NET 授权层仍需认证帧——BeforeRouting 注入测试
+/// principal，401 fail-closed 归框架中间件测试域/AuthCenter JwtAuth 覆盖），本宿主聚焦<b>端点已挂载 + handler→门面绑定</b>
+/// （断链 → 404 即测试红）。</para>
 /// </summary>
 internal static class WeChatOperationsEndpointHost
 {
@@ -89,7 +90,23 @@ internal static class WeChatOperationsEndpointHost
         {
             e.Add<WeChatOperationsWebExtension>();
         })
-        .BeforeRouting((_, _) => { })
+        .BeforeRouting((app, _) =>
+        {
+            // v4.10.234 / A-07：游客 ToClaimsPrincipal 改匿名 identity（S1-03）——生成端点 RequireAuthorization()
+            // 会由 ASP.NET 授权层前置 401；本宿主仅验证「端点已挂载 + handler→门面绑定」（类注释：401 语义归框架
+            // 中间件测试域），故在路由前注入测试认证 principal（端点 handler 仍走游客帧 guest.Use<Fake>()）。
+            app.Use(async (ctx, next) =>
+            {
+                if (ctx.User?.Identity?.IsAuthenticated != true)
+                {
+                    ctx.User = new System.Security.Claims.ClaimsPrincipal(
+                        new System.Security.Claims.ClaimsIdentity(
+                            new[] { new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Name, "endpoint-smoke") },
+                            authenticationType: "TestEndpointSmoke"));
+                }
+                await next(ctx);
+            });
+        })
         .UseAspNetCoreRouting()
         .AfterRouting((_, _) => { })
         .Build();

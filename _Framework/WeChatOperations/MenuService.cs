@@ -72,7 +72,9 @@ public interface IMenuService : IDomainService
 /// <summary>
 /// 菜单内部能力 C# 接口（V0.12.0——非 catalog 契约面 / 不驻 wire：无 <c>[GenerateController]</c>，不生成 REST/GraphQL）。
 /// <para>对齐 ADR-WeChatOperations-内部编排入口不驻契约面：「wire 契约只承载 wire 方法」——本接口方法为
-/// 内部能力（<see cref="IMenuService"/> 契约面外），实现类方法以 <c>[GenerateIgnore]</c> 阻断 B4 默认暴露。</para>
+/// 内部能力（<see cref="IMenuService"/> 契约面外），由独立实现类 <see cref="MenuInternalService"/> 承载
+/// （v4.10.234 适配：SG1b W10 B21 门面接口按全名 Ordinal 确定性选择，单实现多 IDomainService 接口会被内部接口
+/// 抢占契约面；wire 门面实现类只实现 wire 接口，内部接口实现类不挂 <c>[GenerateController]</c> 自然不暴露）。</para>
 /// </summary>
 public interface IMenuInternalService : IDomainService
 {
@@ -90,7 +92,7 @@ public interface IMenuInternalService : IDomainService
 /// <inheritdoc />
 [DiContractIgnore]
 [GenerateController]
-public sealed class MenuService : DomainServiceBase, IMenuService, IMenuInternalService
+public sealed class MenuService : DomainServiceBase, IMenuService
 {
     private readonly WeChatApiClient _apiClient;
     private readonly ITransactionManager _transactionManager;
@@ -143,7 +145,7 @@ public sealed class MenuService : DomainServiceBase, IMenuService, IMenuInternal
         var menuJson = request.MenuJson;
         var cfg = await ResolveConfigAsync(channelId, ct);
         var token = await _apiClient.GetAccessTokenAsync(cfg.AppId, "mp", ct);
-        var beforeJson = await GetSnapshotAsync(channelId, ct);
+        var beforeJson = await ReadSnapshotAsync(channelId, ct);
 
         await _apiClient.CreateMenuAsync(token, menuJson, ct);
         // 拉取确认（发布成功语义）——best-effort：微信侧已生效、确认拉取失败（网络/超时/限流/微信 5xx）时
@@ -193,9 +195,8 @@ public sealed class MenuService : DomainServiceBase, IMenuService, IMenuInternal
         return confirmed;
     }
 
-    /// <inheritdoc />
-    [GenerateIgnore]
-    public async Task<string?> GetSnapshotAsync(string channelId, CancellationToken ct = default)
+    /// <summary>本地基准快照读取（内部数据源——wire 方法 PublishAsync/GetClickKeysAsync 使用）。</summary>
+    private async Task<string?> ReadSnapshotAsync(string channelId, CancellationToken ct)
     {
         var snap = await SnapDs.EntityGetAsync(s => s.ChannelId == channelId, ct);
         return snap is null or { MenuJson: "" } ? null : snap.MenuJson;
@@ -220,40 +221,9 @@ public sealed class MenuService : DomainServiceBase, IMenuService, IMenuInternal
     }
 
     /// <inheritdoc />
-    [GenerateIgnore]
-    public async Task DeleteAsync(string channelId, CancellationToken ct = default)
-    {
-        var cfg = await ResolveConfigAsync(channelId, ct);
-        var token = await _apiClient.GetAccessTokenAsync(cfg.AppId, "mp", ct);
-        await _apiClient.DeleteMenuAsync(token, ct);
-
-        await using var scope = await BeginTxAsync(ct);
-        // 本地快照置空（微信侧菜单已删——本地基准同步）
-        var snap = await SnapDs.EntityGetAsync(s => s.ChannelId == channelId, ct);
-        if (snap is not null)
-        {
-            snap.MenuJson = "";
-            snap.UpdatedAt = DateTime.UtcNow;
-            snap.UpdateTime = DateTime.UtcNow;
-            await SnapDs.EntityUpdateAsync(snap, ct);
-        }
-        await LogDs.EntityCreateAsync(new MenuPublishLogEntity
-        {
-            ChannelId = channelId,
-            Operator = Operator(),
-            OperateAt = DateTime.UtcNow,
-            Action = 3,                    // Delete
-            Remark = "menu/delete 删除自定义菜单",
-            CreateTime = DateTime.UtcNow,
-            UpdateTime = DateTime.UtcNow,
-        }, ct);
-        await scope.CommitAsync(ct);
-    }
-
-    /// <inheritdoc />
     public async Task<IReadOnlyList<string>> GetClickKeysAsync(string channelId, CancellationToken ct = default)
     {
-        var menuJson = await GetSnapshotAsync(channelId, ct);
+        var menuJson = await ReadSnapshotAsync(channelId, ct);
         if (string.IsNullOrWhiteSpace(menuJson)) return Array.Empty<string>();
 
         WeChatSelfMenuInfoResult? result;
@@ -335,6 +305,85 @@ public sealed class MenuService : DomainServiceBase, IMenuService, IMenuInternal
         {
             return null;
         }
+    }
+
+    private async Task<WeChatChannelConfigDto> ResolveConfigAsync(string channelId, CancellationToken ct)
+    {
+        var cfg = await User.Use<IChannelConfigService>().GetByChannelIdAsync(channelId, ct);
+        if (cfg is null)
+            throw new InvalidOperationException($"公众号配置不存在：ChannelId={channelId}（请先经 IChannelConfigService.SaveChannelAsync 配置）");
+        return cfg;
+    }
+
+    private string Operator()
+        => User.IsAuthenticated && !string.IsNullOrWhiteSpace(User.UserId) ? User.UserId : "system";
+}
+
+/// <summary>
+/// 菜单内部能力实现（非 wire——独立实现类，不挂 <c>[GenerateController]</c>，仅进程内 C# 接口）。
+/// <para>V0.14.0 / 框架 v4.10.234（SG1b W10 B21）：门面接口按全名 Ordinal 确定性选择，单实现类多
+/// <c>: IDomainService</c> 接口会被内部接口抢占契约面 → 内部能力独立实现类承载，wire 门面
+/// <see cref="MenuService"/> 仅实现 <see cref="IMenuService"/>。</para>
+/// </summary>
+[DiContractIgnore]
+internal sealed class MenuInternalService : DomainServiceBase, IMenuInternalService
+{
+    private readonly WeChatApiClient _apiClient;
+    private readonly ITransactionManager _transactionManager;
+    private readonly ILogger? _logger;
+
+    private MenuSnapshotEntityDataService? _snapDs;
+    private MenuSnapshotEntityDataService SnapDs => _snapDs ??= User.Use<MenuSnapshotEntityDataService>();
+    private MenuPublishLogEntityDataService? _logDs;
+    private MenuPublishLogEntityDataService LogDs => _logDs ??= User.Use<MenuPublishLogEntityDataService>();
+
+    public MenuInternalService(
+        IDomainUser user,
+        WeChatApiClient apiClient,
+        ITransactionManager transactionManager,
+        ILogger? logger = null)
+        : base(user)
+    {
+        _apiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
+        _transactionManager = transactionManager ?? throw new ArgumentNullException(nameof(transactionManager));
+        _logger = logger;
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> GetSnapshotAsync(string channelId, CancellationToken ct = default)
+    {
+        var snap = await SnapDs.EntityGetAsync(s => s.ChannelId == channelId, ct);
+        return snap is null or { MenuJson: "" } ? null : snap.MenuJson;
+    }
+
+    /// <inheritdoc />
+    public async Task DeleteAsync(string channelId, CancellationToken ct = default)
+    {
+        var cfg = await ResolveConfigAsync(channelId, ct);
+        var token = await _apiClient.GetAccessTokenAsync(cfg.AppId, "mp", ct);
+        await _apiClient.DeleteMenuAsync(token, ct);
+
+        await using var scope = await _transactionManager.BeginAsync(ct: ct);
+        // 本地快照置空（微信侧菜单已删——本地基准同步）
+        var snap = await SnapDs.EntityGetAsync(s => s.ChannelId == channelId, ct);
+        if (snap is not null)
+        {
+            snap.MenuJson = "";
+            snap.UpdatedAt = DateTime.UtcNow;
+            snap.UpdateTime = DateTime.UtcNow;
+            await SnapDs.EntityUpdateAsync(snap, ct);
+        }
+        await LogDs.EntityCreateAsync(new MenuPublishLogEntity
+        {
+            ChannelId = channelId,
+            Operator = Operator(),
+            OperateAt = DateTime.UtcNow,
+            Action = 3,                    // Delete
+            Remark = "menu/delete 删除自定义菜单",
+            CreateTime = DateTime.UtcNow,
+            UpdateTime = DateTime.UtcNow,
+        }, ct);
+        await scope.CommitAsync(ct);
     }
 
     private async Task<WeChatChannelConfigDto> ResolveConfigAsync(string channelId, CancellationToken ct)

@@ -117,9 +117,11 @@ public class WeChatOperationsExtensionInitializer<TUserInfo> : ExtensionInitiali
         // 门面（V0.9.0 拆分：IChannelConfigService 已下沉 WeChatChannels；E1 新增运营目录门面
         //   IWeChatChannelCatalogService——仅 WeChatOperations.Query，经内部目录读契约消费通道，不重复实现通道底座）
         services.AddConstructibleService<IMenuService, MenuService>();
-        services.AddConstructibleService<IMenuInternalService, MenuService>();
+        // V0.14.0 / 框架 v4.10.234（SG1b W10 B21）：内部接口独立实现类（不挂 [GenerateController]），
+        // wire 门面实现类只实现 wire 接口（门面接口按全名 Ordinal 确定性选择，不再依赖接口声明顺序）
+        services.AddConstructibleService<IMenuInternalService, MenuInternalService>();
         services.AddConstructibleService<IReplyRuleService, ReplyRuleService>();
-        services.AddConstructibleService<IReplyRuleInternalService, ReplyRuleService>();
+        services.AddConstructibleService<IReplyRuleInternalService, ReplyRuleInternalService>();
         services.AddConstructibleService<IMaterialService, MaterialService>();
         services.AddConstructibleService<ISubscriptionStatService, SubscriptionStatService>();
         services.AddConstructibleService<ILogQueryService, LogQueryService>();

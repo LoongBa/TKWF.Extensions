@@ -79,6 +79,7 @@
 | `IReplyRuleService.GetDefaultAsync` | 撤出 → `IReplyRuleInternalService`（类方法 `[GenerateIgnore]`） | 内部语义，无 wire 消费；wire 替代 `ListReplyRulesAsync(sceneType: 11)` |
 
 - 结构：两内部接口（`IMenuInternalService`/`IReplyRuleInternalService`，`: IDomainService`，非 catalog 契约）对齐 `IMessageGatewayService`/`IWeChatMessageRouter` 单实现双接口先例（wire 接口居首 + Initializer 双 `AddConstructibleService` + 类方法 `[GenerateIgnore]` 防 B4 默认发射 CS1061）。
+- **2026-12-28 框架 v4.10.234（SG1b W10 B21）适配修订**：`FindFacadeInterface` 改为按全名 Ordinal 确定性选择（不再依赖接口声明顺序），`MenuService`/`ReplyRuleService` 单实现双接口会被 `IMenuInternalService`/`IReplyRuleInternalService`（字母序靠前）抢占契约面并触发 CTRL013 跳过 wire 方法。修订为：wire 门面实现类（`MenuService`/`ReplyRuleService`）只实现 wire 接口（`[GenerateController]` 唯一门面接口），内部接口由独立实现类 `MenuInternalService`/`ReplyRuleInternalService`（`[DiContractIgnore]`、不挂 `[GenerateController]`）承载；Initializer 仍双 `AddConstructibleService` 注册（实现类改为内部类）。wire 端点/权限/路由/C# 契约面零变化；`IMessageGatewayService`（M）字母序早于 `IWeChatMessageRouter`（W）仍选 wire，另议后续统一拆分。
 - 破坏性：C# 面方法移除（minor v0.12.0 内部测试期断代，无 Obsolete 垫片）；wire 面/REST/GraphQL/SG3 **零变化**（38 端点）。
 - 验证：WeChatOperations 262 + Consumer 11 全绿（新增方法数 5/3、内部接口逃逸 catalog、`[GenerateIgnore]`、38 端点计数断言）。
 

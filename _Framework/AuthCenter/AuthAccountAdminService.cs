@@ -117,12 +117,13 @@ internal sealed class AuthAccountAdminService : DomainServiceBase, IAuthAccountA
 
             // ④ 删账号
             var deleted = await Accounts.AdminDeleteAsync(account.Id, ct);
-            if (tx is not null && tx.IsActive) await tx.CommitAsync(ct);
+            // v4.10.234 / A-14：加入式（IsActive=false）scope 也须显式 Commit（否则外层事务 rollback-only）
+            if (tx is not null) await tx.CommitAsync(ct);
             return deleted;
         }
         catch
         {
-            if (tx is not null && tx.IsActive) await tx.RollbackAsync(ct);
+            if (tx is not null) await tx.RollbackAsync(ct);
             throw;
         }
     }

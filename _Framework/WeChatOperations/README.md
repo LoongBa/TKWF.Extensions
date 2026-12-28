@@ -55,7 +55,7 @@
 public class MyDomainInitializer : DomainHostInitializerBase<MyUserInfo> { ... }
 ```
 
-启用后三钩子自动接线：门面接口（10 wire 门面（含 `IWeChatChannelCatalogService`）+ 5 非 wire（`IMenuInternalService`/`IReplyRuleInternalService`/`IWeChatMessageRouter`/`IMessageForwardDispatcher`/`IOperationsConfigQuery`）——V0.13.0 起 15 个 `AddConstructibleService` 注册，单实现双接口仅 MessageGatewayService）+ handler `TryAddEnumerableConstructible`；通道面（keyed `ISymmetricKeyProvider`/`DbWeChatCredentialResolver`/`WeChatChannelRegistrySource`/`IChannelConfigService`）已下沉 WeChatChannels（V0.9.0 拆分，消费方双白名单）+ 网关装配（`DownstreamForwardClient` typed client + `WeChatMessageForwardJob` 作业注册 + 系统用户桥）。
+启用后三钩子自动接线：门面接口（10 wire 门面（含 `IWeChatChannelCatalogService`）+ 5 非 wire（`IMenuInternalService`/`IReplyRuleInternalService`/`IWeChatMessageRouter`/`IMessageForwardDispatcher`/`IOperationsConfigQuery`）——V0.13.0 起 15 个 `AddConstructibleService` 注册；v4.10.234 / SG1b W10 B21 适配起 `IMenuInternalService`/`IReplyRuleInternalService` 由独立内部实现类 `MenuInternalService`/`ReplyRuleInternalService` 承载（wire 门面实现类只实现 wire 接口；单实现双接口仅 MessageGatewayService）+ handler `TryAddEnumerableConstructible`；通道面（keyed `ISymmetricKeyProvider`/`DbWeChatCredentialResolver`/`WeChatChannelRegistrySource`/`IChannelConfigService`）已下沉 WeChatChannels（V0.9.0 拆分，消费方双白名单）+ 网关装配（`DownstreamForwardClient` typed client + `WeChatMessageForwardJob` 作业注册 + 系统用户桥）。
 
 > ⚠️ **异步抄送前置**：网关 AsyncCopy 分支经 `IBackgroundJobManager` 持久化队列投递（TKWF_JobRecord 重启续投 + 重试 MaxRetryCount + SystemActor 帧自动绑定）——消费方须在领域初始化器装配 **`AddBackgroundJobs<TUserInfo>()`**。缺接线时入队失败经网关 fail-safe 降级（本地回复不受影响不 500，转发日志 Fail 行留痕可对账）。
 

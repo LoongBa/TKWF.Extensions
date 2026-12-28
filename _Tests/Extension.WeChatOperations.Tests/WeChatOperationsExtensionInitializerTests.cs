@@ -67,7 +67,9 @@ public class WeChatOperationsExtensionInitializerTests
     /// <summary>运营 8 门面实现类注册为 throw-factory——禁止直接 DI 解析，必须经 User.Use&lt;接口&gt;() 创建。</summary>
     [Theory]
     [InlineData(typeof(MenuService))]
+    [InlineData(typeof(MenuInternalService))]
     [InlineData(typeof(ReplyRuleService))]
+    [InlineData(typeof(ReplyRuleInternalService))]
     [InlineData(typeof(MaterialService))]
     [InlineData(typeof(SubscriptionStatService))]
     [InlineData(typeof(LogQueryService))]

@@ -139,7 +139,7 @@ public sealed class ReplyRuleService : DomainServiceBase, IReplyRuleService
 
 /// <summary>
 /// 回复规则内部能力实现（非 wire——独立实现类，不挂 <c>[GenerateController]</c>，仅进程内 C# 接口）。
-/// <para>V0.14.0 / 框架 v4.10.234（SG1b W10 B21）：门面接口按全名 Ordinal 确定性选择，单实现类多
+/// <para>框架 v4.10.234 / SG1b W10 B21 适配：门面接口按全名 Ordinal 确定性选择，单实现类多
 /// <c>: IDomainService</c> 接口会被内部接口抢占契约面 → 内部能力独立实现类承载，wire 门面
 /// <see cref="ReplyRuleService"/> 仅实现 <see cref="IReplyRuleService"/>。</para>
 /// </summary>

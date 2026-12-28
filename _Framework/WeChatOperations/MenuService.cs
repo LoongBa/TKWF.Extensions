@@ -321,7 +321,7 @@ public sealed class MenuService : DomainServiceBase, IMenuService
 
 /// <summary>
 /// 菜单内部能力实现（非 wire——独立实现类，不挂 <c>[GenerateController]</c>，仅进程内 C# 接口）。
-/// <para>V0.14.0 / 框架 v4.10.234（SG1b W10 B21）：门面接口按全名 Ordinal 确定性选择，单实现类多
+/// <para>框架 v4.10.234 / SG1b W10 B21 适配：门面接口按全名 Ordinal 确定性选择，单实现类多
 /// <c>: IDomainService</c> 接口会被内部接口抢占契约面 → 内部能力独立实现类承载，wire 门面
 /// <see cref="MenuService"/> 仅实现 <see cref="IMenuService"/>。</para>
 /// </summary>
@@ -330,7 +330,6 @@ internal sealed class MenuInternalService : DomainServiceBase, IMenuInternalServ
 {
     private readonly WeChatApiClient _apiClient;
     private readonly ITransactionManager _transactionManager;
-    private readonly ILogger? _logger;
 
     private MenuSnapshotEntityDataService? _snapDs;
     private MenuSnapshotEntityDataService SnapDs => _snapDs ??= User.Use<MenuSnapshotEntityDataService>();
@@ -340,13 +339,11 @@ internal sealed class MenuInternalService : DomainServiceBase, IMenuInternalServ
     public MenuInternalService(
         IDomainUser user,
         WeChatApiClient apiClient,
-        ITransactionManager transactionManager,
-        ILogger? logger = null)
+        ITransactionManager transactionManager)
         : base(user)
     {
         _apiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
         _transactionManager = transactionManager ?? throw new ArgumentNullException(nameof(transactionManager));
-        _logger = logger;
     }
 
     /// <inheritdoc />

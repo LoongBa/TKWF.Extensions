@@ -34,7 +34,7 @@
 
 ### 2. 安全语义
 
-- **密码散列**：复用主框架 `PasswordHasher`（PBKDF2 + 350k 迭代 + 随机盐），**不引第三方身份库**。
+- **密码散列**：复用主框架 `PasswordHasher`（PBKDF2-SHA256 + 600k 默认迭代 + 随机盐），**不引第三方身份库**；校验兼容 SecurePassword 客户端 32 bytes 盐组装格式（v4.10.234 适配）。
 
 - **异常语义（V0.6.0）**：**写路径异常传播**（`Create`/`Update`/`Delete`/`Assign`/`Remove` 不吞）；**读路径降级**（`Get`/`List`/`GetRoles` 记录 Warning 后返回 null/空，`catch when ex is not OperationCanceledException`——取消不吞）。原 Store 的"全静默"随删层消除。
 

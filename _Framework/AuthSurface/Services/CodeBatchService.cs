@@ -330,7 +330,11 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
         {
             // 单语句条件更新（Id==? && Status==0 → Status=3）——影响 0 行 = 已兑/已吊销/不存在 → false 幂等不抛（C-4②）
             if (!await CodeDataService.RevokeSingleAsync(codeId, ct))
+            {
+                // A-14：加入式 scope 即使 IsActive=false/0 行写入也须显式 Commit（防外层事务被 Dispose 置 rollback-only）
+                await scope.CommitAsync(ct);
                 return false;
+            }
 
             // 翻成功 → 同事务查该批归属（BatchId）→ 判定「吊销后该批 status==0 码计数==0」且批次 GENERATED → 批次升 REVOKED
             var code = await CodeDataService.EntityGetAsync(e => e.Id == codeId, ct);

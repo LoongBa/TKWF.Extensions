@@ -186,8 +186,10 @@ internal sealed class RedemptionCommandService : DomainServiceBase, IRedemptionC
                     Result = RedemptionAttemptResults.Redeemed,
                     AttemptedAtUtc = redeemedAt,
                 }, ct);
-                await scope.CommitAsync(ct);
             }
+            // A-14：加入式 scope 即使 IsActive=false/0 行写入（CAS 败者）也须显式 Commit，
+            // 避免外层事务经 Dispose 被置 rollback-only（提交空操作/0 行无副作用）
+            await scope.CommitAsync(ct);
         }
         if (!ok)
         {

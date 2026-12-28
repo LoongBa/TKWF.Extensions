@@ -29,7 +29,7 @@ public sealed class ConsumerHostInitializer : DomainHostInitializerBase<Consumer
     /// <summary>v4.10.234 / A-12（D-55）：消费方显式运行期启用（白名单仅编译期聚合；发现≠启用）。</summary>
     protected override void ConfigureExtensions(ITkExtensionRegistry registry, IServiceCollection services)
     {
-        // 测试宿主无 SG1 元数据（TestMetaContext 空桩）→ Extensions 为空跳过；生产消费方同位置直接 registry.Enable
+        // 仅测试宿主：无 SG1 元数据（TestMetaContext/ConsumerMetaContext 空桩）→ Extensions 为空跳过；生产消费方必须直接 registry.Enable（不得复制此守卫）
         if (registry.Extensions.Count == 0) return;
         registry.Enable("WeChatOperations");
         registry.Enable("WeChatChannels");

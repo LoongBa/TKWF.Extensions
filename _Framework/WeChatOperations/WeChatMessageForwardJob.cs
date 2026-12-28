@@ -91,8 +91,10 @@ public sealed class WeChatMessageForwardJob : IBackgroundJob
         }
         catch (Exception ex) when (ct.IsCancellationRequested is false)
         {
-            _logger?.LogWarning(ex, "微信异步抄送作业读取转发日志失败（ForwardLogId={ForwardLogId}）——中止本次执行", a.ForwardLogId);
-            return;
+            // oracle 复审建议：DB 瞬时故障不得静默按成功结束（日志停留 Queued 且无重扫）——上抛交
+            // BackgroundJobWorker 重试/失败台账（MaxRetryCount 上限内）；真取消保持 OCE 传播
+            _logger?.LogWarning(ex, "微信异步抄送作业读取转发日志失败（ForwardLogId={ForwardLogId}）——上抛触发作业重试/失败记录", a.ForwardLogId);
+            throw;
         }
         if (existingLog is null)
         {

@@ -54,9 +54,9 @@ public sealed class IdentityPasswordManager : IAccountPasswordManager
             var saltBytes = Convert.FromHexString(salt);
             var hashBytes = Convert.FromHexString(newClientHash);
             if (hashBytes.Length != 32) return false;      // 组装前提：客户端 PBKDF2 keysize = 32 bytes（PasswordHasher.KeySize）
-            // SecurePassword 客户端盐 = 32 bytes（AuthController/DomainUserHelperBase/IAuthAccountService 契约）；
-            // 允许 16 bytes 以覆盖服务端散列格式（PasswordHasher.SaltSize）——其它长度校验必失败，提前拒绝
-            if (saltBytes.Length is not (16 or 32)) return false;
+            // SecurePassword 客户端盐 = 32 bytes（AuthController/DomainUserHelperBase/IAuthAccountService 契约）——
+            // 本适配器只写客户端组装格式（服务端散列格式由 PasswordHasher.HashPassword 内部生成，不经本方法）
+            if (saltBytes.Length != 32) return false;
             user.PasswordHash = $"{_iterations}.{Convert.ToBase64String(saltBytes)}.{Convert.ToBase64String(hashBytes)}";
             user.UpdateTime = DateTimeOffset.Now;
             await UserManager.UpdateUserAsync(user, ct);

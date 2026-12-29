@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using FreeSql;
 using Microsoft.Extensions.Options;
 using TKW.Framework.Core.Hosting;
+using TKW.Framework.Utility.Cryptography;
 using TKWF.Ext.Identity;
 using TKWF.Ext.Testing.Shared;
 using Xunit;
@@ -12,11 +13,11 @@ using Xunit;
 namespace TKWF.Ext.Identity.Tests;
 
 /// <summary>
-/// <see cref="IdentityPasswordVerifier"/> 与 <see cref="IdentityPasswordManager"/> 盐长契约回归网（v4.10.234 / A-22 / D-010；
-/// Deep 审核 P1-2 补测）：32-byte SecurePassword 盐正向回环、畸形/越界 fail-closed false 不抛、null 参数抛 ANE、
-/// SetPasswordAsync 16-byte 盐拒绝与低迭代存量组装串被锁定拒绝。
+/// Identity 密码盐长契约回归网（v4.10.236 / D-010 清零）：服务端 16-byte 散列与 SecurePassword 32-byte 盐
+/// 组装格式统一委托框架 <see cref="PasswordHasher.VerifyPassword"/>；含 32-byte 回环、非法盐长/畸形/越界
+/// fail-closed false 不抛、null 参数 ANE、SetPasswordAsync 16-byte 盐拒绝与低迭代存量组装串拒绝。
 /// </summary>
-public class IdentityPasswordVerifierTests
+public class IdentityPasswordContractTests
 {
     private const string Password = "p@ssword123";
 
@@ -35,8 +36,16 @@ public class IdentityPasswordVerifierTests
         RandomNumberGenerator.Fill(salt);
         var assembled = BuildHash(Password, salt, 100_000);
 
-        Assert.True(IdentityPasswordVerifier.Verify(Password, assembled));
-        Assert.False(IdentityPasswordVerifier.Verify("wrong-password", assembled));
+        Assert.True(PasswordHasher.VerifyPassword(Password, assembled));
+        Assert.False(PasswordHasher.VerifyPassword("wrong-password", assembled));
+    }
+
+    [Fact]
+    public void Verify_16ByteServerHash_RoundTrip()
+    {
+        var hash = PasswordHasher.HashPassword(Password, 100_000);
+        Assert.True(PasswordHasher.VerifyPassword(Password, hash));
+        Assert.False(PasswordHasher.VerifyPassword("wrong-password", hash));
     }
 
     [Theory]
@@ -48,17 +57,32 @@ public class IdentityPasswordVerifierTests
     [InlineData("100000.!!!not-base64!!!.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]
     [InlineData("100000.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=.!!!not-base64!!!")]
     [InlineData("100000.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=.AAAA")] // 哈希长度不符
-    [InlineData("99999.AAAAAAAAAAAAAAAAAAAA==.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")] // 16-byte 盐（非 32）不命中 32 分支
+    [InlineData("100000..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")] // 空盐
     public void Verify_MalformedOrOutOfRange_FalseWithoutThrow(string crafted)
     {
-        Assert.False(IdentityPasswordVerifier.Verify(Password, crafted));
+        Assert.False(PasswordHasher.VerifyPassword(Password, crafted));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(8)]
+    [InlineData(24)]
+    [InlineData(31)]
+    [InlineData(33)]
+    public void Verify_IllegalSaltLength_False(int saltLength)
+    {
+        var salt = new byte[saltLength];
+        var hash = Rfc2898DeriveBytes.Pbkdf2(Password, salt, 100_000, HashAlgorithmName.SHA256, 32);
+        var assembled = $"{100_000}.{B64(salt)}.{B64(hash)}";
+
+        Assert.False(PasswordHasher.VerifyPassword(Password, assembled));
     }
 
     [Fact]
     public void Verify_NullArguments_ThrowArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() => IdentityPasswordVerifier.Verify(null!, "100000.a.b"));
-        Assert.Throws<ArgumentNullException>(() => IdentityPasswordVerifier.Verify(Password, null!));
+        Assert.Throws<ArgumentNullException>(() => PasswordHasher.VerifyPassword(null!, "100000.a.b"));
+        Assert.Throws<ArgumentNullException>(() => PasswordHasher.VerifyPassword(Password, null!));
     }
 
     [Fact]

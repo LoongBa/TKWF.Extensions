@@ -15,8 +15,8 @@ namespace TKWF.Ext.Identity
     /// <summary>
     /// 用户管理实现——直接组合 4 个 SG1/xCodeGen DataService（用户 / 用户角色 / 角色 / VEntity 只读角色视图），
     /// 不再有 <c>UserStore</c>/<c>RoleStore</c> 伪层（V0.6.0 Store 红线清理）。
-    /// <para>密码用主框架 <see cref="PasswordHasher"/> 散列（PBKDF2，不引第三方库）；校验经 <see cref="IdentityPasswordVerifier"/>
-    /// 兼容服务端 16-byte 盐散列与 SecurePassword 客户端 32-byte 盐组装格式（框架 v4.10.234 适配）。</para>
+    /// <para>密码用主框架 <see cref="PasswordHasher"/> 散列（PBKDF2，不引第三方库）；校验直接委托框架
+    /// <see cref="PasswordHasher.VerifyPassword"/>（v4.10.236 起统一承接 16-byte 服务端散列与 32-byte SecurePassword 客户端组装格式）。</para>
     /// <para>异常语义：写路径（Create/Update/Delete/Assign/Remove）异常传播，不静默吞；读路径
     /// （Get/List/GetRoles）记录 Warning 并降级返回 null/空（<c>catch when ex is not OperationCanceledException</c>）。</para>
     /// <para>V4.10.53（领域自治根治，ADR90，正确路线）：继承 <see cref="DomainServiceBase"/>——经基类
@@ -170,7 +170,7 @@ namespace TKWF.Ext.Identity
 
             if (string.IsNullOrEmpty(user.PasswordHash)) return null;
 
-            return IdentityPasswordVerifier.Verify(password, user.PasswordHash!) ? user : null;
+            return PasswordHasher.VerifyPassword(password, user.PasswordHash!) ? user : null;
         }
 
         // ── 用户-角色（读降级 / 写传播）──

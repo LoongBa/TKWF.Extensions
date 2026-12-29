@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "framework": {
-      "baseline": "4.10.234",
+      "baseline": "4.10.236",
       "packages": []
     },
     "extensions": [],

@@ -34,7 +34,7 @@
 
 ### 2. 安全语义
 
-- **密码散列**：复用主框架 `PasswordHasher`（PBKDF2-SHA256 + 600k 默认迭代 + 随机盐），**不引第三方身份库**；校验兼容 SecurePassword 客户端 32 bytes 盐组装格式（v4.10.234 适配）。
+- **密码散列**：复用主框架 `PasswordHasher`（PBKDF2-SHA256 + 600k 默认迭代 + 随机盐），**不引第三方身份库**；校验统一委托框架 `PasswordHasher.VerifyPassword`（v4.10.236 双盐长契约：16 bytes 服务端散列与 32 bytes SecurePassword 客户端组装格式；D-010 已清零）。
 
 - **异常语义（V0.6.0）**：**写路径异常传播**（`Create`/`Update`/`Delete`/`Assign`/`Remove` 不吞）；**读路径降级**（`Get`/`List`/`GetRoles` 记录 Warning 后返回 null/空，`catch when ex is not OperationCanceledException`——取消不吞）。原 Store 的"全静默"随删层消除。
 
@@ -188,7 +188,7 @@ V0.5.0 起 `IUserManager` 为 AddConstructibleService 注册（V0.6.0 起为唯�
 
 ### V0.1.0（已实施）
 - 用户/角色/映射实体 + FreeSql 存储
-- 凭据验证（PasswordHasher；v4.10.234 适配经 `IdentityPasswordVerifier` 兼容 SecurePassword 客户端 32 bytes 盐组装格式）+ 用户/角色 CRUD + 角色分配
+- 凭据验证（PasswordHasher；v4.10.236 起统一委托框架 `PasswordHasher.VerifyPassword` 双盐长契约）+ 用户/角色 CRUD + 角色分配
 - Admin 系统角色种子（幂等）
 
 ### V0.2.0（已实施：VEntity 跨表查询升级）

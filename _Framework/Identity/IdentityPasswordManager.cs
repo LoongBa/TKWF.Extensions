@@ -13,9 +13,8 @@ namespace TKWF.Ext.Identity;
 /// 消费方启用 Identity + Account 后**零手写**获得密码重置落地（重置码验证后新密码写入 Identity 用户表）。
 /// <para>组装方案（Oracle 调研实证，2026-09-07）：SecurePassword 语义的 newClientHash(hex) + salt(hex)
 /// 组装为 PasswordHasher 格式 <c>"{iterations}.{base64salt}.{base64hash}"</c>——登录走标准 Password 模式
-/// （<c>VerifyCredentialsAsync</c> 明文验证，经 <c>IdentityPasswordVerifier</c> 解析格式内嵌迭代重算比对——
-/// 16 bytes 服务端散列委托框架 <c>PasswordHasher.VerifyPassword</c>，32 bytes SecurePassword 客户端组装格式
-/// 按同源 fail-closed 规则校验；框架统一盐长契约后收敛）。
+/// （<c>VerifyCredentialsAsync</c> 明文验证，统一委托框架 <c>PasswordHasher.VerifyPassword</c> 解析格式内嵌迭代重算比对——
+/// v4.10.236 起框架双盐长契约同时承接 16 bytes 服务端散列与 32 bytes SecurePassword 客户端组装格式；D-010 已清零）。
 /// 迭代次数从 <c>IOptions&lt;DomainOptions&gt;.Value.Auth.Pbkdf2Iterations</c> 注入（与框架 RequestChallenge
 /// 下发客户端单一来源，用户裁定可配置——不可硬编码否则登录必失败）。</para>
 /// <para>keysize 前提（已实证）：客户端 PBKDF2 输出 = 32 bytes（ts-client crypto.ts L42-46 <c>deriveBits(..., 256)</c>），

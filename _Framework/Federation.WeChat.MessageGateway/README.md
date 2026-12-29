@@ -1,6 +1,6 @@
 # TKWF.Federation.WeChat.MessageGateway 微信消息网关核心判定运行库技术规范
 
-**状态**: 运行库 (Runtime Library——纯逻辑零实体零持久化，用户三部分分层裁定 ①) | **版本**: V0.1.1（2026-10-18——四组件全量落地 + matcher MsgType 多值适配） | **框架**: .NET 10 | **依赖**: 零第三方依赖纯 BCL（`System.Threading`）——协议数据由消费方投影为原始参数传入（`WechatEventContext`/`WechatReplyPayload` 组合归 `WeChatOperations` 消费侧）
+**状态**: 运行库 (Runtime Library——纯逻辑零实体零持久化，用户三部分分层裁定 ①) | **版本**: V0.1.2（已发布 tag `Federation.WeChat.MessageGateway/v0.1.2`，2026-12-30——入参 null 契约强制 + 路由规则平局按 Id 稳定 + 文档修正）；前版 V0.1.1（2026-10-18——四组件全量落地 + matcher MsgType 多值适配） | **框架**: .NET 10 | **依赖**: 零第三方依赖纯 BCL（`System.Threading`）——协议数据由消费方投影为原始参数传入（`WechatEventContext`/`WechatReplyPayload` 组合归 `WeChatOperations` 消费侧）
 
 **核心约束**: 运行库判据（AGENTS §8：`TKWF.*`=库——纯逻辑/无状态）/ **零实体零持久化零 DB**（无 FreeSql 无 `IEntityDAC`——熔断状态三态纯内存，进程重启即清零）/ **零 DI 零装配**（无 Initializer 无 `[TKWFExtension]` 无 Options 绑定）/ **零 AspNetCore**（端点归扩展/消费方装配层）/ **扩展实体零耦合**（扩展把 `MessageRouteRuleEntity` 投影为 descriptor 传入，运行库不引用扩展实体）/ **只决策不执行**（转发/渲染/落库归扩展——降级链为决策步进 `ForwardDegradeStage`）
 
@@ -46,6 +46,7 @@
 
 | 版本 | 内容 |
 |------|------|
+| V0.1.2（2026-12-30，tag `Federation.WeChat.MessageGateway/v0.1.2`） | **v4.10.234 前契约与语义修复**：`WeChatMessageIdempotencyKeyBuilder.BuildKey` / `WeChatCircuitBreaker.RecordFailure` 入参 null 契约强制（`ArgumentNullException.ThrowIfNull`）；`WeChatMessageRouteRuleMatcher.Match` 排序平局按 `Id` 升序稳定回退；文档修正（时钟注入/EndpointId 语义/RecordSuccess）；测试全绿；本地部署完成，在线未发布 |
 | V0.1.0（2026-10-18） | 四组件全量落地（用户三部分分层裁定 ①——核心判定运行库）——`WeChatMessageRouteRuleMatcher`（路由规则判定）/ `WeChatMessageIdempotencyKeyBuilder`（幂等键规范化）/ `WeChatMessageForwardDecider`（转发决策 + 降级链步进）/ `WeChatCircuitBreaker`（三态熔断状态机）+ 常量类 + 支撑模型；纯 BCL 零第三方依赖运行库；测试 **52 用例全绿**（matcher 20 / keyBuilder 8 / forwardDecider 12 / circuitBreaker 12）+ slnx 已接线。**注：与 V0.1.1 同批落地、无独立 tag（git tag 仅 v0.1.1）** |
 | V0.1.1（2026-10-18） | matcher MsgType **多值适配**（领域扩展 V0.3.0 P1 二期对齐 ①——消息类型多选，替代 P1-5 单值方案）：`WeChatMessageRouteRuleMatcher.Matches` 的 MsgType 匹配升级为**逗号分隔多值任一命中**（`"text,image"` 任一命中——`Split(',', TrimEntries\|RemoveEmptyEntries)` + `OrdinalIgnoreCase`；空=全类型通配）；测试 **52→57 用例全绿**（matcher 25——+5 多值用例：任一命中 / 非含值不命中 / 值 trim+大小写不敏感） |
 

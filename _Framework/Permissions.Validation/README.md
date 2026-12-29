@@ -1,5 +1,7 @@
 # TKWF.Ext.Permissions.Validation 编译期权限名校验分析器
 
+> **版本**: v0.1.2（已发布 tag `Permissions.Validation/v0.1.2`，2026-12-30——PERM001 改识别 `IPermissionDefinitionContributor` 接口（原 `[PermissionContributor]` 特性已删）+ `CompilationEnd` 标记）
+
 **状态**: Roslyn DiagnosticAnalyzer（PERM001, V0.8.0） | **框架**: netstandard2.0 | **依赖**: Microsoft.CodeAnalysis.CSharp（PrivateAssets=all，不进入传递引用）
 
 ## 定位

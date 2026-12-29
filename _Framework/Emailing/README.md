@@ -1,6 +1,6 @@
 # TKWF.Ext.Emailing 邮件发送扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.4.0（A5 Store-debt cleanup：删 `IEmailRecordStore`/`EmailRecordStore`，改 SG1 `EmailRecordEntityDataService` 直组；内容列 `Body` 无界；文档对齐） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.4.1（已发布 tag `Emailing/v0.4.1`，2026-12-30——D-008 UTC 修复：`CreateTime`/`SendTime` 统一 `DateTime.UtcNow`）；前版 V0.4.0（A5 Store-debt cleanup：删 `IEmailRecordStore`/`EmailRecordStore`，改 SG1 `EmailRecordEntityDataService` 直组；内容列 `Body` 无界；文档对齐） | **框架**: .NET 10
 
 **核心约束**: SMTP 邮件发送、FreeSql 记录持久化、异常静默处理、SG1 声明式实体
 

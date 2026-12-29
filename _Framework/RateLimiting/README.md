@@ -1,6 +1,6 @@
 # TKWF.Ext.RateLimiting 限流扩展技术规范
 
-**状态**: Web 层接线扩展 (Web Wired Extension) + 点检查原语 DB Provider | **版本**: V0.1.0 (Web 层限流接线) + **V0.3.0（点检查原语 DB Provider——`SqlCountRateLimitCheck`：独立计数表 `TKWF_RateLimitCounter` + ADR89 `UpdateWhereAsync` CAS 原子递增，跨实例正确；抽象 + 内存默认 `IRateLimitCheck`/`MemoryRateLimitCheck` 在主框架 `TKW.Framework.Utility.RateLimitChecks` v4.10.67）** | **框架**: .NET 10 | **依赖**: 零第三方 NuGet（net10 内置 `System.Threading.RateLimiting` / `Microsoft.AspNetCore.RateLimiting`）+ FreeSql（计数表实体）+ TKWF.Utility（v4.10.67 IRateLimitCheck）
+**状态**: Web 层接线扩展 (Web Wired Extension) + 点检查原语 DB Provider | **版本**: V0.3.2（已发布 tag `RateLimiting/v0.3.2`，2026-12-30——点检查时间参数显式注入 UTC（D-008）+ 分区器 BeforeAuthentication 已知限制文档）；前版 V0.1.0 (Web 层限流接线) + **V0.3.0（点检查原语 DB Provider——`SqlCountRateLimitCheck`：独立计数表 `TKWF_RateLimitCounter` + ADR89 `UpdateWhereAsync` CAS 原子递增，跨实例正确；抽象 + 内存默认 `IRateLimitCheck`/`MemoryRateLimitCheck` 在主框架 `TKW.Framework.Utility.RateLimitChecks` v4.10.67）** | **框架**: .NET 10 | **依赖**: 零第三方 NuGet（net10 内置 `System.Threading.RateLimiting` / `Microsoft.AspNetCore.RateLimiting`）+ FreeSql（计数表实体）+ TKWF.Utility（v4.10.67 IRateLimitCheck）
 
 **核心定位**: **不重建 Domain 层**——主框架限流基座（D10D：`AddRateLimitPolicy` + `IRateLimitPolicyRegistry` + `[RateLimit]` AOP + `PartitionedRateLimiter` + `EnforceAsync`）已有；本扩展做两件事：① **ASP.NET Core `AddRateLimiter` 中间件接线**（Web 层——全局/端点级策略 + IP/用户分区 + 429 + `Retry-After` + `TKWF:RateLimiting` 配置节）；② **点检查原语 DB Provider**（v0.3.0——`SqlCountRateLimitCheck` 实现主框架 `IRateLimitCheck`，独立计数表 + CAS，跨实例正确）。
 

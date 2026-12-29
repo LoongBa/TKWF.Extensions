@@ -1,5 +1,7 @@
 # TKWF.Ext.AuditLogging.Abstractions 契约抽象
 
+> **版本**: v0.3.0（已发布 tag `AuditLogging.Abstractions/v0.3.0`，2026-12-30——删除死键 `AuditPermissionNames.Query`；访问策略文档对齐 V0.10.0）
+
 **状态**: 契约抽象（ADR48 D7 依赖倒置） | **框架**: .NET 10 | **依赖**: TKWF.Domain（`IBusinessAuditQueryService : IDomainService`）
 
 ## 定位

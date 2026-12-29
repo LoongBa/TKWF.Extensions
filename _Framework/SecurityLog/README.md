@@ -1,6 +1,6 @@
 # TKWF.Ext.SecurityLog 安全日志扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.3.0（契约拆包）+ V0.3.1（聚合 SQL 下推）+ V0.3.2（ADR88 A 批整改）+ **V0.4.0（领域自治根治，ADR90）** | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.6.0（已发布 tag `SecurityLog/v0.6.0`，2026-12-30——Store 红线清理改名 `ISecurityLogSink`/`SecurityLogSink` + 4 新事件常量 Freeze/Unfreeze/Bind/Unbind + ADR167 同 Scope 顺序 await）；前版 V0.3.0（契约拆包）+ V0.3.1（聚合 SQL 下推）+ V0.3.2（ADR88 A 批整改）+ **V0.4.0（领域自治根治，ADR90）** | **框架**: .NET 10
 
 **核心约束**: 认证/授权安全事件自动记录（AOP 过滤器采集，不改主框架）+ 只增不改（append-only）+ 数据访问红线合规（全走 SG1 DataService）+ 异常静默 + 查询 API（列表 DTO 不含 Detail）
 

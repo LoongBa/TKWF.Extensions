@@ -8,7 +8,7 @@
 | 项 | 说明 |
 |----|------|
 | 包名 | `TKWF.Ext.FileManagement` |
-| 版本 | v0.3.0（用户级配额 + 并发上传竞态加固；v0.2.0 零迁移）+ **V0.4.0（V4.10.53 领域自治根治，ADR90——正确路线：3 Store 改内部接线型（ctor IServiceProvider + C1 延迟解析 DataService）+ FileManager 继承 `DomainServiceBase` + `[DiContractIgnore]` + 注册改 `AddConstructibleService`；测试宿主走生产路径）+ A5 Store-debt 清理：3 thin Store 删除、门面经 User.Use<XxxDataService>() 直调）** |
+| 版本 | **v0.5.0（已发布 tag `FileManagement/v0.5.0`，2026-12-30——A5 删除 3 个 internal Store + 表/视图 `TKWF_`/`TKWFV_` 前缀迁移）**；前版 v0.3.0（用户级配额 + 并发上传竞态加固；v0.2.0 零迁移）+ **V0.4.0（V4.10.53 领域自治根治，ADR90——正确路线：3 Store 改内部接线型（ctor IServiceProvider + C1 延迟解析 DataService）+ FileManager 继承 `DomainServiceBase` + `[DiContractIgnore]` + 注册改 `AddConstructibleService`；测试宿主走生产路径）+ A5 Store-debt 清理：3 thin Store 删除、门面经 User.Use<XxxDataService>() 直调）** |
 | 依赖 | `TKWF.Domain` + `TKWF.Domain.FreeSql`（V0.2.0 配额 SQL 聚合）+ `TKWF.Ext.BlobStoring.Abstractions`（契约，ADR50 L2）+ SG1（框架既有） |
 | 数据 | 表 `FileFolder` + `ManagedFile` + `ManagedFileVersion`（V0.2.0；框架 `SyncTables` 统一建表） |
 

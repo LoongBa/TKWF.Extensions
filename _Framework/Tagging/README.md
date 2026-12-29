@@ -1,6 +1,6 @@
 # TKWF.Ext.Tagging 标签存储扩展技术规范
 
-**状态**: 核心基础设施 (Core Infrastructure) | **版本**: V0.4.3（聚合 SQL 下推）+ **V0.4.5（领域自治根治，ADR90——V0.4.4 已为既有 tag，整改发布版升 V0.4.5）** + **V0.4.6（Development 启动崩溃修复——`InitializeAsync` 的 `BeginSystemScopeAsync(sp)` 传 root 不建子 scope → 改不传参，同 AuthCenter V0.5.4 defect 复制链）** | **框架**: .NET 10
+**状态**: 核心基础设施 (Core Infrastructure) | **版本**: **V0.5.0（已发布 tag `Tagging/v0.5.0`，2026-12-30——Store 红线清理：删 `ITagHitStore`/`ITagRuleStore`/`FreeSql*Store`，规则/命中业务方法迁 DataService 分部 + `TagAnalysisService` 去 ORM 前缀；条件/索引前缀迁移）** + V0.4.3（聚合 SQL 下推）+ **V0.4.5（领域自治根治，ADR90——V0.4.4 已为既有 tag，整改发布版升 V0.4.5）** + **V0.4.6（Development 启动崩溃修复——`InitializeAsync` 的 `BeginSystemScopeAsync(sp)` 传 root 不建子 scope → 改不传参，同 AuthCenter V0.5.4 defect 复制链）** | **框架**: .NET 10
 
 **定位**（ADR52 V0.2.0 瘦身）：标签算法已回归 `TKW.Framework.Utility.Tags`（主框架）；本扩展为**标签存储扩展**——V0.3.0 落地规则/命中持久化 + 聚合分析（SG1 实体 + FreeSql）；**V0.5.0 Store 红线清理**：领域模型映射与领域模型签名业务方法迁入 `TagRuleEntityDataService`/`TagHitRecordEntityDataService` 手写分部，删除手写规则/命中 Store（分析专用 `TagAnalysisService` 实现 `ITagAnalysisService`）；V0.4.0 落地匹配器演进（AC 自动机 `DictMatch` 批量匹配）+ `TaggingOptions` 配置接入（`[Options("TKWF:Tagging")]`）。
 

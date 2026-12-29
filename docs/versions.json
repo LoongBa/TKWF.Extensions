@@ -20,9 +20,9 @@
   ],
   "packages": {
     "Account": {
-      "version": "0.6.0",
-      "tag": "Account/v0.6.0",
-      "created": "2026-11-29"
+      "version": "0.6.1",
+      "tag": "Account/v0.6.1",
+      "created": "2026-12-30"
     },
     "Account.Abstractions": {
       "version": "0.1.2",
@@ -35,19 +35,19 @@
       "created": "2026-10-27"
     },
     "Approval": {
-      "version": "0.4.0",
-      "tag": "Approval/v0.4.0",
-      "created": "2026-10-04"
+      "version": "0.5.0",
+      "tag": "Approval/v0.5.0",
+      "created": "2026-12-30"
     },
     "AuditLogging": {
-      "version": "0.10.1",
-      "tag": "AuditLogging/v0.10.1",
-      "created": "2026-12-25"
+      "version": "0.10.2",
+      "tag": "AuditLogging/v0.10.2",
+      "created": "2026-12-30"
     },
     "AuditLogging.Abstractions": {
-      "version": "0.2.2",
-      "tag": "AuditLogging.Abstractions/v0.2.2",
-      "created": "2026-11-27"
+      "version": "0.3.0",
+      "tag": "AuditLogging.Abstractions/v0.3.0",
+      "created": "2026-12-30"
     },
     "AuditLogging.Web": {
       "version": "0.1.0",
@@ -75,9 +75,9 @@
       "created": "2026-12-30"
     },
     "BackgroundJobs": {
-      "version": "0.4.1",
-      "tag": "BackgroundJobs/v0.4.1",
-      "created": "2026-10-04"
+      "version": "0.5.0",
+      "tag": "BackgroundJobs/v0.5.0",
+      "created": "2026-12-30"
     },
     "BackgroundJobs.Quartz": {
       "version": "0.1.1",
@@ -115,9 +115,9 @@
       "created": "2026-12-26"
     },
     "DataDictionary": {
-      "version": "0.3.0",
-      "tag": "DataDictionary/v0.3.0",
-      "created": "2026-10-04"
+      "version": "0.4.0",
+      "tag": "DataDictionary/v0.4.0",
+      "created": "2026-12-30"
     },
     "DataPort": {
       "version": "0.3.0",
@@ -125,9 +125,9 @@
       "created": "2026-12-25"
     },
     "Emailing": {
-      "version": "0.4.0",
-      "tag": "Emailing/v0.4.0",
-      "created": "2026-12-25"
+      "version": "0.4.1",
+      "tag": "Emailing/v0.4.1",
+      "created": "2026-12-30"
     },
     "Emailing.Abstractions": {
       "version": "0.1.1",
@@ -185,9 +185,9 @@
       "created": "2026-12-25"
     },
     "Federation.WeChat.MessageGateway": {
-      "version": "0.1.1",
-      "tag": "Federation.WeChat.MessageGateway/v0.1.1",
-      "created": "2026-10-18"
+      "version": "0.1.2",
+      "tag": "Federation.WeChat.MessageGateway/v0.1.2",
+      "created": "2026-12-30"
     },
     "Federation.WeCom": {
       "version": "0.5.0",
@@ -195,9 +195,9 @@
       "created": "2026-12-25"
     },
     "FileManagement": {
-      "version": "0.4.1",
-      "tag": "FileManagement/v0.4.1",
-      "created": "2026-10-07"
+      "version": "0.5.0",
+      "tag": "FileManagement/v0.5.0",
+      "created": "2026-12-30"
     },
     "HealthCheck": {
       "version": "0.4.0",
@@ -220,9 +220,9 @@
       "created": "2026-12-26"
     },
     "Navigation": {
-      "version": "0.1.2",
-      "tag": "Navigation/v0.1.2",
-      "created": "2026-09-15"
+      "version": "0.2.0",
+      "tag": "Navigation/v0.2.0",
+      "created": "2026-12-30"
     },
     "Navigation.Abstractions": {
       "version": "0.1.1",
@@ -235,14 +235,14 @@
       "created": "2026-12-26"
     },
     "Notifications.SignalR": {
-      "version": "0.2.0",
-      "tag": "Notifications.SignalR/v0.2.0",
-      "created": "2026-10-02"
+      "version": "0.3.0",
+      "tag": "Notifications.SignalR/v0.3.0",
+      "created": "2026-12-30"
     },
     "OrganizationUnit": {
-      "version": "0.5.0",
-      "tag": "OrganizationUnit/v0.5.0",
-      "created": "2026-10-04"
+      "version": "0.6.0",
+      "tag": "OrganizationUnit/v0.6.0",
+      "created": "2026-12-30"
     },
     "Permissions": {
       "version": "0.9.10",
@@ -255,34 +255,34 @@
       "created": "2026-10-30"
     },
     "Permissions.Validation": {
-      "version": "0.1.1",
-      "tag": "Permissions.Validation/v0.1.1",
-      "created": "2026-09-15"
+      "version": "0.1.2",
+      "tag": "Permissions.Validation/v0.1.2",
+      "created": "2026-12-30"
     },
     "PrintTemplates": {
-      "version": "0.4.0",
-      "tag": "PrintTemplates/v0.4.0",
-      "created": "2026-12-25"
+      "version": "0.4.1",
+      "tag": "PrintTemplates/v0.4.1",
+      "created": "2026-12-30"
     },
     "RateLimiting": {
-      "version": "0.3.1",
-      "tag": "RateLimiting/v0.3.1",
-      "created": "2026-11-02"
+      "version": "0.3.2",
+      "tag": "RateLimiting/v0.3.2",
+      "created": "2026-12-30"
     },
     "SecurityLog": {
-      "version": "0.5.2",
-      "tag": "SecurityLog/v0.5.2",
-      "created": "2026-11-27"
+      "version": "0.6.0",
+      "tag": "SecurityLog/v0.6.0",
+      "created": "2026-12-30"
     },
     "SecurityLog.Abstractions": {
-      "version": "0.1.1",
-      "tag": "SecurityLog.Abstractions/v0.1.1",
-      "created": "2026-10-02"
+      "version": "0.2.0",
+      "tag": "SecurityLog.Abstractions/v0.2.0",
+      "created": "2026-12-30"
     },
     "Settings": {
-      "version": "0.3.1",
-      "tag": "Settings/v0.3.1",
-      "created": "2026-10-07"
+      "version": "0.4.0",
+      "tag": "Settings/v0.4.0",
+      "created": "2026-12-30"
     },
     "Sms.Abstractions": {
       "version": "0.1.0",
@@ -310,14 +310,14 @@
       "created": "2026-12-26"
     },
     "Tagging": {
-      "version": "0.4.6",
-      "tag": "Tagging/v0.4.6",
-      "created": "2026-10-05"
+      "version": "0.5.0",
+      "tag": "Tagging/v0.5.0",
+      "created": "2026-12-30"
     },
     "TrustCenter": {
-      "version": "0.5.0",
-      "tag": "TrustCenter/v0.5.0",
-      "created": "2026-12-25"
+      "version": "0.5.1",
+      "tag": "TrustCenter/v0.5.1",
+      "created": "2026-12-30"
     },
     "TrustCenter.Abstractions": {
       "version": "0.4.0",

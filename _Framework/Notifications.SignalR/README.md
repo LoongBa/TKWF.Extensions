@@ -1,6 +1,6 @@
 # TKWF.Ext.Notifications.SignalR 通知中心 SignalR 实时推送通道
 
-**状态**: 独立扩展包（V0.4.0 自 Notifications 拆包——ADR-Notifications-SignalR通道） | **版本**: V0.2.0 | **框架**: .NET 10 | **依赖**: `TKWF.Ext.Notifications`（通道契约 `INotificationNotifier`/`NotificationDeliveryRequest`）+ `TKWF.Domain.Web`（IWebExtension 装配钩子）+ **FrameworkReference `Microsoft.AspNetCore.App`**（SignalR 类型共享框架——零 NuGet 传输依赖，版本随 .NET）
+**状态**: 独立扩展包（V0.4.0 自 Notifications 拆包——ADR-Notifications-SignalR通道） | **版本**: V0.3.0（已发布 tag `Notifications.SignalR/v0.3.0`，2026-12-30——F13 端点声明迁移 `ConfigureEndpoints`→`DeclareEndpoints`，SignalR Hub 经 `IExtensionEndpointRegistry` 挂载）／前版 V0.2.0 | **框架**: .NET 10 | **依赖**: `TKWF.Ext.Notifications`（通道契约 `INotificationNotifier`/`NotificationDeliveryRequest`）+ `TKWF.Domain.Web`（IWebExtension 装配钩子）+ **FrameworkReference `Microsoft.AspNetCore.App`**（SignalR 类型共享框架——零 NuGet 传输依赖，版本随 .NET）
 
 ## 定位
 

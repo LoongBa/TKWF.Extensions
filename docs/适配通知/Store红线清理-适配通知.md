@@ -11,7 +11,7 @@ status: required
 > 内部测试期破坏性清理（删除 10 / 改名 6 / 保留 1 = 17），按 `docs/数据访问红线与Store治理.md` 执行；本通知是**唯一**面向消费方的适配文档。
 
 **状态行**：
-- **tag**：已合入主线（提交 `9408360`，2026-12-01）并随各扩展后续版本本地部署；无独立 tag（当前最新如 `AuthCenter/v0.20.0`）
+- **tag**：已合入主线（提交 `9408360`，2026-12-01）；`SecurityLog/v0.6.0`、`SecurityLog.Abstractions/v0.2.0`、`Tagging/v0.5.0` 已于 **2026-12-30** 随存量包补发批次打 tag；其余受影响包（Notifications / Identity / AuthCenter / Captcha / PrintTemplates）已随各自版本发布
 - **本地部署**：已刷新（`build/refs` 与 `build/extensions/refs` 一致）
 - **在线发布**：未发布（内部测试期，待「发布」动作）
 

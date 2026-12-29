@@ -1,6 +1,6 @@
 # TKWF.Ext.PrintTemplates 打印模板引擎与版本化扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.4.0（Store 删除差量 + 内容列 `Content` 无界收口） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.4.1（已发布 tag `PrintTemplates/v0.4.1`，2026-12-30——视图 `PrintTemplateVersionView` 迁 BCL `[Table("TKWFV_...")]`（v4.10.209 TD-001））；前版 V0.4.0（Store 删除差量 + 内容列 `Content` 无界收口） | **框架**: .NET 10
 
 **核心约束**: Scriban 沙箱契约（操作者可编辑安全）、Draft/Active/Archived 版本生命周期、`{Key}@{Version}` 审计固定渲染、存储异常传播不静默（审计关键）、SG1 声明式实体、**V0.2.0 读路径 VEntity 化（`TKWFV_PrintTemplateVersionView` JOIN 单查询 + 敏感视图经门面）**
 

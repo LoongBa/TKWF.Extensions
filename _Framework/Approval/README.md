@@ -1,6 +1,6 @@
 # TKWF.Ext.Approval 轻量审批引擎扩展技术规范
 
-**状态**: P1 差异化模块 (Differentiation Module) | **版本**: V0.3.0（VEntity 化）+ **V0.4.0（领域自治根治，ADR90——正确路线）** | **框架**: .NET 10
+**状态**: P1 差异化模块 (Differentiation Module) | **版本**: **V0.5.0（已发布 tag `Approval/v0.5.0`，2026-12-30——表/索引 `TKWF_`/`TKWFIX_` 前缀迁移（ADR100））**；前版 V0.4.0（领域自治根治，ADR90——正确路线）+ V0.3.0（VEntity 化） | **框架**: .NET 10
 
 **核心约束**: 三实体模型（流程定义/审批实例/审批任务）+ 内置自建状态机（Draft→Pending→Approved/Rejected/Withdrawn）+ 审批人解析抽象（User 内置 + Role 消费方）+ 完成事件回调（ILocalEventBus post-commit）+ 顺序步骤链 + 或签/会签 + **v0.2.0 深化：委派（Flowable 两阶段）/加签（运行时追加）/抄送（仅通知）/超时自动处理（5 动作）** + **v0.3.0 VEntity 化：任务链查询经 `TKWFV_ApprovalTaskView` JOIN 下推 DB（敏感视图经门面暴露）**；不依赖外部工作流引擎（Elsa/WorkflowCore）。
 

@@ -44,22 +44,40 @@
     "adr": []
   },
   "released": {
-    "version": "0.2.0",
-    "tag": "Notifications.SignalR/v0.2.0",
-    "date": "2026-10-02",
+    "version": "0.3.0",
+    "tag": "Notifications.SignalR/v0.3.0",
+    "date": "2026-12-30",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.2.0-preview.6",
-    "aheadOfLatestTag": 6,
+    "version": "0.3.0",
+    "aheadOfLatestTag": 0,
     "date": "2026-12-23"
   },
   "releases": [
     {
+      "version": "0.3.0",
+      "tag": "Notifications.SignalR/v0.3.0",
+      "date": "2026-12-30",
+      "frameworkBaseline": "4.10.237",
+      "breaking": true,
+      "adaptation": {
+        "required": true,
+        "axes": [
+          "contract",
+          "configuration",
+          "schema",
+          "runtime"
+        ],
+        "doc": "docs/适配通知/2026-12-30-存量包补发-破坏性变更-适配通知.md",
+        "summary": null
+      }
+    },
+    {
       "version": "0.2.0",
       "tag": "Notifications.SignalR/v0.2.0",
       "date": "2026-10-02",
-      "frameworkBaseline": "4.10.45",
+      "frameworkBaseline": null,
       "breaking": false,
       "adaptation": {
         "required": "unknown",
@@ -96,9 +114,14 @@
     }
   ],
   "latestAdaptation": {
-    "required": "unknown",
-    "breaking": false,
-    "axes": []
+    "required": true,
+    "breaking": true,
+    "axes": [
+      "contract",
+      "configuration",
+      "schema",
+      "runtime"
+    ]
   },
   "notes": [],
   "assemblyRole": "integration",

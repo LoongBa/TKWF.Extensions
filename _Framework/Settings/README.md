@@ -1,6 +1,6 @@
 # TKWF.Ext.Settings 设置管理扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: v0.3.1 (分层读写 + 内存缓存 + Options 绑定修复 + **领域自治根治 ADR90（V0.3.0 功能线，整改发布版升 v0.3.1——删 ISettingStore/SettingStore，SettingManager 继承 DomainServiceBase + AddConstructibleService**) | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: v0.4.0（已发布 tag `Settings/v0.4.0`，2026-12-30——表名 `Setting`→`TKWF_Setting`（ADR100）+ `DefaultSettingValueProvider` 文档标注预留未消费）；前版 v0.3.1 (分层读写 + 内存缓存 + Options 绑定修复 + **领域自治根治 ADR90（V0.3.0 功能线，整改发布版升 v0.3.1——删 ISettingStore/SettingStore，SettingManager 继承 DomainServiceBase + AddConstructibleService**) | **框架**: .NET 10
 
 **核心约束**: 分层键值对存储、FreeSql 持久化、异常静默处理、SG1 声明式实体、内存缓存
 

@@ -8,7 +8,7 @@
 | 项 | 说明 |
 |----|------|
 | 包名 | `TKWF.Ext.OrganizationUnit` |
-| 版本 | v0.2.0（VEntity 下推）+ **V0.5.0（V4.10.53 领域自治根治，ADR90——正确路线：OrganizationUnitStore 改内部接线型（ctor IServiceProvider + C1 延迟解析 DataService）+ OrganizationUnitManager 继承 `DomainServiceBase` + `[DiContractIgnore]` + 注册改 `AddConstructibleService`；测试宿主走生产路径；V0.3.0 已为既有 tag，整改发布版升 V0.5.0）+ A5 Store-debt 清理：thin Store 删除、门面直调 DataService）** |
+| 版本 | **v0.6.0（已发布 tag `OrganizationUnit/v0.6.0`，2026-12-30——A5 删除 internal Store + 表/视图 `TKWF_`/`TKWFV_` 前缀迁移 + DataService 查询方法）**；前版 v0.2.0（VEntity 下推）+ **V0.5.0（V4.10.53 领域自治根治，ADR90——正确路线：OrganizationUnitStore 改内部接线型（ctor IServiceProvider + C1 延迟解析 DataService）+ OrganizationUnitManager 继承 `DomainServiceBase` + `[DiContractIgnore]` + 注册改 `AddConstructibleService`；测试宿主走生产路径；V0.3.0 已为既有 tag，整改发布版升 V0.5.0）+ A5 Store-debt 清理：thin Store 删除、门面直调 DataService）** |
 | 依赖 | `TKWF.Domain` + SG1（框架既有） |
 | 数据 | 表 `TKWF_OrganizationUnit` + `TKWF_OrganizationUnitUser`（框架 `SyncTables` 统一建表） |
 

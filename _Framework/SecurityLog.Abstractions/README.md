@@ -1,5 +1,7 @@
 # TKWF.Ext.SecurityLog.Abstractions 契约抽象
 
+> **版本**: v0.2.0（已发布 tag `SecurityLog.Abstractions/v0.2.0`，2026-12-30——Store 红线清理：`ISecurityLogStore`→`ISecurityLogSink` 改名；新增 Freeze/Unfreeze/Bind/Unbind 事件常量）
+
 **状态**: 契约抽象（ADR48 D7 依赖倒置） | **框架**: .NET 10 | **依赖**: TKWF.Domain（SecurityLoggingOptions 的 `[Options("TKWF:SecurityLog")]` 特性）
 
 ## 定位

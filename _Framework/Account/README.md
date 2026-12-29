@@ -1,6 +1,6 @@
 # TKWF.Ext.Account 账户管理扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.6.0（已打 tag `Account/v0.6.0`；V0.5.0 = 领域自治根治 ADR90） | **框架**: .NET 10 | **表名前缀简称**: `Acct`（扩展仓命名规则 §8.3 自声明——撞名追尾方全责，本扩展 `PasswordResetCode` 表用 `TKWF_Acct_`）
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.6.1（已发布 tag `Account/v0.6.1`，2026-12-30——D-008 UTC 修复：密码重置/锁定时间比较与写入统一 `DateTime.UtcNow`）；前版 V0.6.0（已打 tag `Account/v0.6.0`；V0.5.0 = 领域自治根治 ADR90） | **框架**: .NET 10 | **表名前缀简称**: `Acct`（扩展仓命名规则 §8.3 自声明——撞名追尾方全责，本扩展 `PasswordResetCode` 表用 `TKWF_Acct_`）
 
 **核心约束**: 主框架缺口实现、FreeSql 持久化、fail-closed（V0.6.0 起装配/查询故障外抛）、SG1 声明式实体、不重建 AuthController
 

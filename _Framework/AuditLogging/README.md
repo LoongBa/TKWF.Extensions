@@ -1,6 +1,6 @@
 # TKWF.Ext.AuditLogging 审计日志扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: v0.10.0（已发布 tag `AuditLogging/v0.10.0`，2026-12-24；沿革：V0.9.1 配置分层整改 → V0.9.2 `SearchLogsAsync` REST POST 化 → **V0.10.0 v0.7 延后项收口：`IAuditActorProvider` 接线（空 Actor 派生/fail-closed）+ Permissions 集成（`IPermissionChecker` 优先 + 权限定义贡献者 5 键 + 删除 `AuditLogging.Query` 死键）+ v0.7.0 已实现项核实回写**；v0.10.0 后未打 tag 修复：`GetStatsAsync` REST POST 化〔REST002 闭环〕） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: v0.10.2（已发布 tag `AuditLogging/v0.10.2`，2026-12-30——D-008 UTC 修复：`ExecutionTime` 取 `UtcDateTime`、`CreateTime` `UtcNow`）；前版 v0.10.1 / v0.10.0（已发布 tag `AuditLogging/v0.10.0`，2026-12-24；沿革：V0.9.1 配置分层整改 → V0.9.2 `SearchLogsAsync` REST POST 化 → **V0.10.0 v0.7 延后项收口：`IAuditActorProvider` 接线（空 Actor 派生/fail-closed）+ Permissions 集成（`IPermissionChecker` 优先 + 权限定义贡献者 5 键 + 删除 `AuditLogging.Query` 死键）+ v0.7.0 已实现项核实回写**；v0.10.0 后未打 tag 修复：`GetStatsAsync` REST POST 化〔REST002 闭环〕） | **框架**: .NET 10
 
 **核心约束**: 方法级审计日志持久化、查询 API、统计聚合 + 保留天数清理、**管理 API（V0.4.0：`[GenerateController]` + ExcludeMethods 排除含 ArgumentsJson 标准 CRUD）**、异常静默处理、ORM 无关存储抽象、SG1 声明式实体
 

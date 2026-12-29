@@ -43,22 +43,40 @@
     "adr": []
   },
   "released": {
-    "version": "0.4.0",
-    "tag": "Approval/v0.4.0",
-    "date": "2026-10-04",
+    "version": "0.5.0",
+    "tag": "Approval/v0.5.0",
+    "date": "2026-12-30",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.4.0-preview.8",
-    "aheadOfLatestTag": 8,
+    "version": "0.5.0",
+    "aheadOfLatestTag": 0,
     "date": "2026-12-29"
   },
   "releases": [
     {
+      "version": "0.5.0",
+      "tag": "Approval/v0.5.0",
+      "date": "2026-12-30",
+      "frameworkBaseline": "4.10.237",
+      "breaking": true,
+      "adaptation": {
+        "required": true,
+        "axes": [
+          "contract",
+          "configuration",
+          "schema",
+          "runtime"
+        ],
+        "doc": "docs/适配通知/2026-12-30-存量包补发-破坏性变更-适配通知.md",
+        "summary": null
+      }
+    },
+    {
       "version": "0.4.0",
       "tag": "Approval/v0.4.0",
       "date": "2026-10-04",
-      "frameworkBaseline": "4.10.54",
+      "frameworkBaseline": null,
       "breaking": false,
       "adaptation": {
         "required": "unknown",
@@ -105,25 +123,17 @@
         "doc": null,
         "summary": null
       }
-    },
-    {
-      "version": "0.2.0",
-      "tag": "Approval/v0.2.0",
-      "date": "2026-09-10",
-      "frameworkBaseline": null,
-      "breaking": false,
-      "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
-        "summary": null
-      }
     }
   ],
   "latestAdaptation": {
-    "required": "unknown",
-    "breaking": false,
-    "axes": []
+    "required": true,
+    "breaking": true,
+    "axes": [
+      "contract",
+      "configuration",
+      "schema",
+      "runtime"
+    ]
   },
   "notes": [],
   "assemblyRole": "core",

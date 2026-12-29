@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-30.1",
-  "generatedAt": "2026-12-29T17:23:03Z",
+  "generatedAt": "2026-12-29T17:52:47Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "ecd93d458caebb2ed76a7dfcb31064f60e8c5ec9"
+    "commit": "e32837309a0f695b78afddd12bfd63a729a61d77"
   },
   "framework": {
     "baseline": "4.10.237",
@@ -38,7 +38,7 @@
         "security"
       ],
       "released": {
-        "version": "0.6.0"
+        "version": "0.6.1"
       },
       "detail": "extensions/Account.json"
     },
@@ -83,7 +83,7 @@
         "workflow"
       ],
       "released": {
-        "version": "0.4.0"
+        "version": "0.5.0"
       },
       "detail": "extensions/Approval.json"
     },
@@ -101,7 +101,7 @@
         "security"
       ],
       "released": {
-        "version": "0.10.1"
+        "version": "0.10.2"
       },
       "detail": "extensions/AuditLogging.json"
     },
@@ -111,7 +111,7 @@
       "kind": "abstractions",
       "status": "active",
       "released": {
-        "version": "0.2.2"
+        "version": "0.3.0"
       },
       "detail": "extensions/AuditLogging.Abstractions.json"
     },
@@ -206,7 +206,7 @@
         "scheduling"
       ],
       "released": {
-        "version": "0.4.1"
+        "version": "0.5.0"
       },
       "detail": "extensions/BackgroundJobs.json"
     },
@@ -331,7 +331,7 @@
         "data"
       ],
       "released": {
-        "version": "0.3.0"
+        "version": "0.4.0"
       },
       "detail": "extensions/DataDictionary.json"
     },
@@ -368,7 +368,7 @@
         "integration"
       ],
       "released": {
-        "version": "0.4.0"
+        "version": "0.4.1"
       },
       "detail": "extensions/Emailing.json"
     },
@@ -503,7 +503,7 @@
       "kind": "platform",
       "status": "active",
       "released": {
-        "version": "0.1.1"
+        "version": "0.1.2"
       },
       "detail": "extensions/Federation.WeChat.MessageGateway.json"
     },
@@ -531,7 +531,7 @@
         "storage"
       ],
       "released": {
-        "version": "0.4.1"
+        "version": "0.5.0"
       },
       "detail": "extensions/FileManagement.json"
     },
@@ -618,7 +618,7 @@
         "authorization"
       ],
       "released": {
-        "version": "0.1.2"
+        "version": "0.2.0"
       },
       "detail": "extensions/Navigation.json"
     },
@@ -664,7 +664,7 @@
         "messaging"
       ],
       "released": {
-        "version": "0.2.0"
+        "version": "0.3.0"
       },
       "detail": "extensions/Notifications.SignalR.json"
     },
@@ -681,7 +681,7 @@
         "identity"
       ],
       "released": {
-        "version": "0.5.0"
+        "version": "0.6.0"
       },
       "detail": "extensions/OrganizationUnit.json"
     },
@@ -719,7 +719,7 @@
       "kind": "tool",
       "status": "active",
       "released": {
-        "version": "0.1.1"
+        "version": "0.1.2"
       },
       "detail": "extensions/Permissions.Validation.json"
     },
@@ -737,7 +737,7 @@
         "infrastructure"
       ],
       "released": {
-        "version": "0.4.0"
+        "version": "0.4.1"
       },
       "detail": "extensions/PrintTemplates.json"
     },
@@ -755,7 +755,7 @@
         "infrastructure"
       ],
       "released": {
-        "version": "0.3.1"
+        "version": "0.3.2"
       },
       "detail": "extensions/RateLimiting.json"
     },
@@ -773,7 +773,7 @@
         "audit"
       ],
       "released": {
-        "version": "0.5.2"
+        "version": "0.6.0"
       },
       "detail": "extensions/SecurityLog.json"
     },
@@ -783,7 +783,7 @@
       "kind": "abstractions",
       "status": "active",
       "released": {
-        "version": "0.1.1"
+        "version": "0.2.0"
       },
       "detail": "extensions/SecurityLog.Abstractions.json"
     },
@@ -801,7 +801,7 @@
         "data"
       ],
       "released": {
-        "version": "0.3.1"
+        "version": "0.4.0"
       },
       "detail": "extensions/Settings.json"
     },
@@ -876,7 +876,7 @@
         "data"
       ],
       "released": {
-        "version": "0.4.6"
+        "version": "0.5.0"
       },
       "detail": "extensions/Tagging.json"
     },
@@ -894,7 +894,7 @@
         "security"
       ],
       "released": {
-        "version": "0.5.0"
+        "version": "0.5.1"
       },
       "detail": "extensions/TrustCenter.json"
     },

@@ -1,6 +1,6 @@
 # TKWF.Federation.Microsoft Microsoft Entra ID 平台网关技术规范
 
-**状态**: 平台网关库 (Platform Gateway Library——纯库无装配无持久化) | **版本**: V0.3.1 | **框架**: .NET 10 | **依赖**: `TKWF.Federation.Oidc`（M1 通用 OIDC 基座——继承配置驱动）+ `TKWF.Domain`（CPM）
+**状态**: 平台网关库 (Platform Gateway Library——纯库无装配无持久化) | **版本**: V0.3.2（已发布 tag `Federation.Microsoft/v0.3.2`，2026-12-25） | **框架**: .NET 10 | **依赖**: `TKWF.Federation.Oidc`（M1 通用 OIDC 基座——继承配置驱动）+ `TKWF.Domain`（CPM）
 
 **核心约束**: 无 Initializer 无 `[TKWFExtension]`（**纯库判据**）/ **零持久化零 Store** / **不引 AspNetCore** / 凭证自持（Oracle P2-4）/ 单向依赖（`Microsoft → Oidc 基座 → Federation → AuthCenter.Abstractions`）
 
@@ -76,7 +76,7 @@ builder.Services.AddMicrosoftFederationChannels(o =>
 ## 三、安全边界
 
 - **信任根 = id_token JWKS 验签**（M1 基座核心——Microsoft JWKS RS256）：alg 强制 RS256 / kid 精确匹配 / iss 白名单（**通配/正则——common/consumers/organizations 授权后 iss 含实际租户 GUID，M2-P1-1**）/ aud=client_id / exp·iat leeway + nbf / sub 必存 / FixedTimeEquals。
-- **pairwise sub 语义**（N2 §3.3）：`microsoft_oidc:{client_id}` 复合编码——同用户不同 App（不同 client_id）不同 channel_id → **不误并**（映射表不同行，绑定并合经用户验证 N2 §3.2）；**不加映射表列、不动既有 `UX_PlatformAccountMap_Channel` 索引**。
+- **pairwise sub 语义**（N2 §3.3）：`microsoft_oidc:{client_id}` 复合编码——同用户不同 App（不同 client_id）不同 channel_id → **不误并**（映射表不同行，绑定并合经用户验证 N2 §3.2）；**不加映射表列、不动既有 `TKWFIX_AuthFactor_Type_Identifier` 索引**。
 - **tenant 语义**（Oracle P1-7）：**tenant = 访问控制维度**（谁能登录：common=AAD+MSA / organizations=仅 AAD / consumers=仅 MSA）——**不影响 pairwise sub 派生**（按 client_id 派生）；channel_id 不含 tenant 正确（N2 §3.3 定案语义）。
 - **凭证自持**：ClientSecret 生产 AES-GCM 密文或装配注入，永不明文进配置库。
 

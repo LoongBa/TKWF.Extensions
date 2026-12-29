@@ -1,6 +1,6 @@
 # TKWF.Ext.Captcha 人机验证扩展技术规范
 
-**状态**: 人机验证扩展（纯内存型——零实体零持久化） | **版本**: V0.1.0（M4 完成） | **框架**: .NET 10 | **依赖**: 主框架 TKWF.Domain（IDomainService / DomainServiceBase / [Options]）+ `TKWF.Ext.Captcha.Abstractions`（契约包，L2）+ Microsoft.Extensions.Caching.Memory（挑战态）+ FrameworkReference Microsoft.AspNetCore.App（IHttpContextAccessor——取题 IP 频控）
+**状态**: 人机验证扩展（纯内存型——零实体零持久化） | **版本**: V0.2.1（已发布 tag `Captcha/v0.2.1`，2026-12-26；沿革 V0.1.0 M4 完成） | **框架**: .NET 10 | **依赖**: 主框架 TKWF.Domain（IDomainService / DomainServiceBase / [Options]）+ `TKWF.Ext.Captcha.Abstractions`（契约包，L2）+ Microsoft.Extensions.Caching.Memory（挑战态）+ FrameworkReference Microsoft.AspNetCore.App（IHttpContextAccessor——取题 IP 频控）
 
 **核心约束**: 零第三方依赖图形渲染（SVG 字符串）/ 答案 SHA256 散列永不进客户端载荷 / in-memory 挑战态 per-challengeId 自锁（CAS 非原子防护）/ 恒 fail-closed（全局关 + 场景门禁 = 配置冲突守卫异常）/ 扩展零端点（wire 契约归消费方 DMP 端点层）
 

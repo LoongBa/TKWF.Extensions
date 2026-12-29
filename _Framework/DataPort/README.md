@@ -1,6 +1,6 @@
 # TKWF.Ext.DataPort 数据导入导出扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.2.0（数据形状定案 + 反射临时路径收口） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.3.0（已发布 tag `DataPort/v0.3.0`，2026-12-25；前版 V0.2.0 数据形状定案 + 反射临时路径收口） | **框架**: .NET 10
 
 **核心约束**: 三层架构（核心运行库 + MiniExcel Provider + 扩展模块带持久化）、批次切分算法在核心、FileHash 幂等检查（R3）、消费方自管业务数据持久化（R2）、SG1 声明式实体、领域服务门面继承 DomainServiceBase（IDomainUser 永不注册 DI）
 

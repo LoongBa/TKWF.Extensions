@@ -1,6 +1,6 @@
 # TKWF.Ext.Notifications 通知中心扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.8.0（已发布 tag `Notifications/v0.8.0`，2026-12-24——收件箱敏感视图 GraphQL 关闭 + D5 本地化存储/读取模型定案：`NotificationEntity.DisplayNameKey/DisplayNameArgsJson` 落库 + 读时按读者 culture 解析 + 发布快照兜底；沿革：V0.6.3 及以前历史线 V0.1.0~V0.6.2；V0.7.0 Store 红线清理 6 项正名） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.8.1（已发布 tag `Notifications/v0.8.1`，2026-12-26；前版 V0.8.0 2026-12-24——收件箱敏感视图 GraphQL 关闭 + D5 本地化存储/读取模型定案：`NotificationEntity.DisplayNameKey/DisplayNameArgsJson` 落库 + 读时按读者 culture 解析 + 发布快照兜底；沿革：V0.6.3 及以前历史线 V0.1.0~V0.6.2；V0.7.0 Store 红线清理 6 项正名） | **框架**: .NET 10
 
 **核心约束**: 三层数据模型（Notification 发布态 → UserNotification 收件箱行 → NotificationSubscription 订阅）、事件驱动通知（D15 事件总线高层组合）、多通道路由（v0.2.0 已实施：定义 UseChannels 声明 + Email 通道 best-effort）、用户偏好路由 + 逐用户权限门控（v0.3.0 已实施）、SignalR 实时推送通道（v0.4.0 独立包 `TKWF.Ext.Notifications.SignalR`，服务端非 UI）、REST 直接暴露（v0.5.0 已实施：VEntity DTO 一等公民）、SG1 声明式实体、**领域自治根治（V0.6.0：门面 `AddConstructibleService` + `User.Use<接口>()`）**
 
@@ -120,7 +120,7 @@ public class OrderNotificationHandler(INotificationPublisher publisher)
 | ReadTime | DATETIME? | 已读时间 |
 | CreateTime | DATETIME | 创建时间 |
 
-索引：`IX_UserNotification_UserState`（UserId + State）+ `IX_UserNotification_NotificationId`
+索引：`TKWFIX_UserNotification_UserState`（UserId + State）+ `TKWFIX_UserNotification_NotificationId`
 
 ### NotificationSubscription → `TKWF_NotificationSubscription` 表
 
@@ -133,7 +133,7 @@ public class OrderNotificationHandler(INotificationPublisher publisher)
 | EntityId | NVARCHAR(128)? | 实体级订阅（null=定义级） |
 | CreateTime | DATETIME | 创建时间 |
 
-索引：`IX_NotificationSubscription_User` + **`UX_NotificationSubscription_Unique`（唯一：UserId+Name+EntityType+EntityId）**
+索引：`TKWFIX_NotificationSubscription_User` + **`TKWFIX_NotificationSubscription_Unique`（唯一：UserId+Name+EntityType+EntityId）**
 
 > **已知限制（M4）**：唯一索引含 NULL 列（EntityTypeName/EntityId），标准数据库（SQL Server/PostgreSQL/SQLite）唯一约束中 NULL 视为互异——定义级订阅（两列均为 NULL）的并发幂等**仅靠应用层 check-then-insert 保证**，DB 约束不覆盖。并发重复订阅极窄竞态下可能产生重复行。v0.2.0 修复（过滤索引/哨兵列）；当前单线程/常规并发场景由应用层幂等 + 事务保证。
 
@@ -148,7 +148,7 @@ public class OrderNotificationHandler(INotificationPublisher publisher)
 | CreateTime | DATETIME | 创建时间 |
 | UpdateTime | DATETIME | 更新时间 |
 
-索引：**`UX_NotificationPreference_User_Notification`（唯一：UserId + NotificationName）**——每用户每通知至多一条偏好
+索引：**`TKWFIX_NotificationPreference_User_Notification`（唯一：UserId + NotificationName）**——每用户每通知至多一条偏好
 
 ## 五、依赖关系
 
@@ -182,7 +182,7 @@ TKWF.Ext.Notifications.SignalR（v0.4.0 独立包——按需引入，不引则�
 - **消费方接线**：注册 `IUserEmailProvider`（从用户存储查邮箱）+ `UseChannels("Inbox","Email")` 声明；Email 通道失败不影响发布事务（C4）与 inbox 写入
 
 ### V0.3.0（已实施：用户偏好路由 + 逐用户权限门控）
-- **用户偏好路由**：新增 `NotificationPreference` 独立偏好表（UserId+NotificationName 唯一 `UX_NotificationPreference_User_Notification`；ChannelsJson 存通道列表 JSON）——用户通道偏好**覆盖定义级 UseChannels**（无偏好回退定义级零迁移；空列表 `[]` = 显式不接收该通知）
+- **用户偏好路由**：新增 `NotificationPreference` 独立偏好表（UserId+NotificationName 唯一 `TKWFIX_NotificationPreference_User_Notification`；ChannelsJson 存通道列表 JSON）——用户通道偏好**覆盖定义级 UseChannels**（无偏好回退定义级零迁移；空列表 `[]` = 显式不接收该通知）
 - **`INotificationPreferenceManager`**（Scoped）：`GetChannelsAsync`/`SetAsync`/`ClearAsync` + **`GetChannelsBatchAsync` 批量预取**（Oracle P2-1：收件人解析后、事务前一次预取，避免事务内 N 次往返）；`NotificationPreferenceManager` 经 `NotificationPreferenceEntityDataService`（SG1 DataService）委托持久化（红线合规）
 - **Publisher 改造**：发布流程 收件人解析 → **逐用户权限门控（V0.3.0）** → **偏好批量预取覆盖** → 事务写入；最终通道列表 = 有偏好用偏好（空列表不投递）、无偏好回退定义级
 - **逐用户权限门控（委托 Permissions v0.9.0 `IPermissionBatchChecker`）**：定义 `RequirePermission(...)` 时仅向有权限收件人投递（Oracle P1-4 定稿——不直连 IPermissionStore、不定义角色解析器、不重实现角色回退，Admin.All/fail-closed/用户→角色回退归 Permissions `PermissionChecker` 单一真相源）；`IPermissionBatchChecker` 未注册 → LogWarning 跳过门控（降级仅发布方 C1，Oracle P2-2）；顺序 = 先权限过滤 → 再偏好覆盖（Oracle P1-3）

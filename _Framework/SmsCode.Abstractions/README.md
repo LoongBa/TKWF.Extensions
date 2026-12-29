@@ -1,6 +1,6 @@
 # TKWF.Ext.SmsCode.Abstractions 短信验证码契约包技术规范
 
-**状态**: 契约包（Abstractions） | **版本**: **V0.1.0（功能线 2026-12-22——Phase 2c：自 SmsCode 抽出契约，AuthCenter 短信委托经此契约）** | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（CPM，仅 `IDomainService` 契约）
+**状态**: 契约包（Abstractions） | **版本**: **V0.2.1（已发布 tag `SmsCode.Abstractions/v0.2.1`，2026-12-26；前版 V0.1.0 功能线 2026-12-22——Phase 2c：自 SmsCode 抽出契约，AuthCenter 短信委托经此契约）** | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（CPM，仅 `IDomainService` 契约）
 
 ---
 

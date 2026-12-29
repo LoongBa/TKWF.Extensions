@@ -1,6 +1,6 @@
 # TKWF.Ext.AuthCenter.Abstractions 认证中心契约抽象
 
-**状态**: 契约抽象（ADR48 L2 依赖倒置 / ADR-AuthCenter-归层与命名） | **版本**: V0.4.0（功能线 2026-12-22 Phase 3：wire DTO + 12 端点契约切片迁入） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（`IDomainService`——`User.Use<T>()` 帧内解析准入）+ `TKWF.CodeGeneration.Abstractions`（仅 `[ApiExpose]` 属性契约，非 SG1 分析器）+ `TKWF.Federation.Abstractions`（`FederatedTicketPayload`——D03 1.4 供给层契约）
+**状态**: 契约抽象（ADR48 L2 依赖倒置 / ADR-AuthCenter-归层与命名） | **版本**: V0.6.0（已发布 tag `AuthCenter.Abstractions/v0.6.0`，2026-12-25；前版 V0.4.0 功能线 2026-12-22 Phase 3：wire DTO + 12 端点契约切片迁入） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（`IDomainService`——`User.Use<T>()` 帧内解析准入）+ `TKWF.CodeGeneration.Abstractions`（仅 `[ApiExpose]` 属性契约，非 SG1 分析器）+ `TKWF.Federation.Abstractions`（`FederatedTicketPayload`——D03 1.4 供给层契约）
 
 ## 定位
 

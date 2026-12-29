@@ -1,6 +1,6 @@
 # TKWF.Ext.Metrics 业务指标计算引擎扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.3.0（已 tag `Metrics/v0.3.0`、本地已部署、未在线发布：边界定案与正确性收口——DimensionFilter fail-loud / D20 manifest 校验激活 / 自定义计算器全链路验证；沿革 V0.2.1 PackageReference 迁移 tag / V0.2.0 指标结果持久化契约） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.3.1（已发布 tag `Metrics/v0.3.1`，2026-12-26；前版 V0.3.0 边界定案与正确性收口——DimensionFilter fail-loud / D20 manifest 校验激活 / 自定义计算器全链路验证；沿革 V0.2.1 PackageReference 迁移 tag / V0.2.0 指标结果持久化契约） | **框架**: .NET 10
 
 > **V0.3.0 破坏性语义变更（内部测试期 minor；已 tag `Metrics/v0.3.0`、本地已部署、未在线发布）**：① `IMetricResultStore` 传 `DimensionFilter` 且 Store 不支持 → 必须抛 `MetricResultFilterNotSupportedException`（不再静默返回未过滤结果；`null` 无过滤零回归；新增 `MetricResultFilter` 内存辅助）；② `MetricsSpecFileProvider.Load` 激活 D20 `manifest.json` 状态校验（复用框架 `AnalyticsSpecValidator` / `SpecStaleException`；缺失/stale/损坏即抛）；框架 v4.10.191 起同一校验器收紧：`status` 仅 `active`/`deprecated` 放行、`manifest.specKey` 须与目录名 Ordinal 一致（缺失/不一致/未知值 → `SpecStaleException`），`funnel` 配 `timeField` 时参与事件时间 null/不可解析 → `MetricDefinitionException`（已生效并测试锁定）。同批 `Dashboard` `LoadMetricsSpec` 同步同源门控（Dashboard v0.1.3 功能线）。详见 `docs/Metrics/v0.3.0-Metrics-边界定案与正确性收口-开发方案.md` 与适配通知。
 

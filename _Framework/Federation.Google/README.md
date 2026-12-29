@@ -1,6 +1,6 @@
 # TKWF.Federation.Google Google 平台网关技术规范
 
-**状态**: 平台网关库 (Platform Gateway Library——纯库无装配无持久化) | **版本**: V0.3.1 | **框架**: .NET 10 | **依赖**: `TKWF.Federation.Oidc`（M1 通用 OIDC 基座——继承配置驱动）+ `TKWF.Domain`（CPM）
+**状态**: 平台网关库 (Platform Gateway Library——纯库无装配无持久化) | **版本**: V0.3.2（已发布 tag `Federation.Google/v0.3.2`，2026-12-25） | **框架**: .NET 10 | **依赖**: `TKWF.Federation.Oidc`（M1 通用 OIDC 基座——继承配置驱动）+ `TKWF.Domain`（CPM）
 
 **核心约束**: 无 Initializer 无 `[TKWFExtension]`（**纯库判据**）/ **零持久化零 Store** / **不引 AspNetCore** / 凭证自持（Oracle P2-4）/ 单向依赖（`Google → Oidc 基座 → Federation → AuthCenter.Abstractions`）
 

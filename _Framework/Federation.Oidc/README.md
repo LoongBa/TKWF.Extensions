@@ -1,6 +1,6 @@
 # TKWF.Federation.Oidc 通用 OIDC 通道基座技术规范
 
-**状态**: 平台网关基座库 (Platform Gateway Base Library——纯库无装配无持久化) | **版本**: V0.3.1（多通道联邦 v0.3.0：通道 ctor 收 `ChannelConfig`（工厂预取）+ `{平台}ChannelSource` 投影 + `FromChannel` 重建；OIDC 原语委托 `Utility.OAuthClient` 引擎 `OidcChannelFlow` 薄层——完整演进见 §五 版本记录） | **框架**: .NET 10 | **依赖**: `TKWF.Ext.Federation`（实现其 `ISsoChannel` 契约——Oracle P1-1 单向依赖）+ `TKWF.Domain` + **`TKWF.Utility`（OIDC 引擎——OIDC 归并方案 §3.4）** + `Microsoft.Extensions.Http`（`IHttpClientFactory`）
+**状态**: 平台网关基座库 (Platform Gateway Base Library——纯库无装配无持久化) | **版本**: V0.4.0（已发布 tag `Federation.Oidc/v0.4.0`，2026-12-25；前版 V0.3.1 多通道联邦 v0.3.0：通道 ctor 收 `ChannelConfig`（工厂预取）+ `{平台}ChannelSource` 投影 + `FromChannel` 重建；OIDC 原语委托 `Utility.OAuthClient` 引擎 `OidcChannelFlow` 薄层——完整演进见 §五 版本记录） | **框架**: .NET 10 | **依赖**: `TKWF.Ext.Federation`（实现其 `ISsoChannel` 契约——Oracle P1-1 单向依赖）+ `TKWF.Domain` + **`TKWF.Utility`（OIDC 引擎——OIDC 归并方案 §3.4）** + `Microsoft.Extensions.Http`（`IHttpClientFactory`）
 
 **核心约束**: 无 Initializer 无 `[TKWFExtension]`（**纯库判据**）/ **零持久化零 Store**（tkwf-extension 铁律）/ **最小职责 = channel 适配 + 配置驱动**（OIDC 原语已委托 `Utility.OAuthClient` 引擎——OIDC 归并方案 v0.1.1 实施闭环，F1 终态）/ **不引 AspNetCore**（入站端点归装配层）/ 凭证自持（Oracle P2-4）
 

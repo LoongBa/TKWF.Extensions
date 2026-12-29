@@ -1,6 +1,6 @@
 # TKWF.Ext.HealthCheck 系统健康探测扩展技术规范
 
-**状态**: 基础设施接线扩展 (Wiring Extension) | **版本**: V0.3.0 (v4.10.45 Web 装配钩子收敛——`HealthCheckWebExtension`；内置 DB 探针；v0.3.0 起 Detailed 组件级输出移除——框架恒摘要 writer) | **框架**: .NET 10
+**状态**: 基础设施接线扩展 (Wiring Extension) | **版本**: V0.4.0（已发布 tag `HealthCheck/v0.4.0`，2026-12-25；前版 V0.3.0 v4.10.45 Web 装配钩子收敛——`HealthCheckWebExtension`；内置 DB 探针；v0.3.0 起 Detailed 组件级输出移除——框架恒摘要 writer) | **框架**: .NET 10
 
 **核心约束**: **接线型扩展**——net10 内置 HealthChecks（`Microsoft.Extensions.Diagnostics.HealthChecks`）聚合 + `/health` 端点映射、**零第三方依赖**、**V0.2.0 内置 DB 连通性探针**（经 `IEntityReadOnlyDAC<T>` 轻量表级探测——红线合规路径）、复用 D04 框架生命线 `/health` 认证豁免
 

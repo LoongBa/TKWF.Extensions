@@ -1,6 +1,6 @@
 # TKWF.Ext.WeChatChannels 微信通道底座扩展技术规范
 
-**状态**: 业务扩展（实体型——通道底座，平台模式装配，零运营依赖） | **版本**: V0.2.0（E1：内部只读目录契约实现；V0.1.2 通道治理面三端点补 REST + 在用守卫；V0.1.0 首发） | **框架**: .NET 10 | **依赖**: `TKWF.Ext.WeChatChannels.Abstractions`（契约包/L2）+ `TKWF.Federation.Abstractions`（通道编排契约）+ `TKWF.Federation.WeChat`（凭证解析契约）+ `TKWF.Ext.Permissions.Abstractions`（权限标注）+ `TKWF.Domain` + FreeSql
+**状态**: 业务扩展（实体型——通道底座，平台模式装配，零运营依赖） | **版本**: V0.2.1（已发布 tag `WeChatChannels/v0.2.1`，2026-12-25；前版 V0.2.0 E1：内部只读目录契约实现；V0.1.2 通道治理面三端点补 REST + 在用守卫；V0.1.0 首发） | **框架**: .NET 10 | **依赖**: `TKWF.Ext.WeChatChannels.Abstractions`（契约包/L2）+ `TKWF.Federation.Abstractions`（通道编排契约）+ `TKWF.Federation.WeChat`（凭证解析契约）+ `TKWF.Ext.Permissions.Abstractions`（权限标注）+ `TKWF.Domain` + FreeSql
 
 **核心约束**: 门面继承 `DomainServiceBase` + `AddConstructibleService` 注册（ADR90）/ DataService 经 `User.Use<T>()` 懒加载（DI004）/ 禁手写 Store / 凭证 AES-GCM 密文落库（keyed `ISymmetricKeyProvider`——明文不入库不进日志）/ **非 Web 扩展形态**（不引 AspNetCore——端点由消费方 SG2 按 ADR47 生成控制器，对齐 Identity/Notifications/AuditLogging 先例）
 

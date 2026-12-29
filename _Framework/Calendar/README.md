@@ -8,7 +8,7 @@
 | 项 | 说明 |
 |----|------|
 | 包名 | `TKWF.Ext.Calendar` |
-| 版本 | v0.1.2（日历+事件 CRUD + occurrence 查询/合并 + UTC 契约）+ **V0.4.0（V4.10.53 领域自治根治，ADR90——正确路线：CalendarStore 改内部接线型（ctor IServiceProvider + C1 延迟解析 DataService）+ CalendarManager 继承 `DomainServiceBase` + `[DiContractIgnore]` + 注册改 `AddConstructibleService`；测试宿主走生产路径；V0.2.0 已为既有 tag，整改发布版升 V0.4.0）** |
+| 版本 | v0.1.2（日历+事件 CRUD + occurrence 查询/合并 + UTC 契约）+ **V0.4.0（V4.10.53 领域自治根治，ADR90——正确路线：CalendarStore 改内部接线型（ctor IServiceProvider + C1 延迟解析 DataService）+ CalendarManager 继承 `DomainServiceBase` + `[DiContractIgnore]` + 注册改 `AddConstructibleService`；测试宿主走生产路径；V0.2.0 已为既有 tag，整改发布版升 V0.4.0）** + **V0.4.1（已发布 tag `Calendar/v0.4.1`，2026-12-25）** |
 | 依赖 | `TKWF.Domain` + `TKWF.Utility`（重复规则算法）+ SG1（框架既有） |
 | 数据 | 表 `Calendar` + `CalendarEvent`（框架 `SyncTables` 统一建表） |
 
@@ -95,10 +95,10 @@ CalendarEvent(id BIGINT PK, calendar_id BIGINT, title VARCHAR(256), description 
               location VARCHAR(256) NULL, start_utc TIMESTAMP, end_utc TIMESTAMP NULL,
               all_day BOOL, recurrence_rule VARCHAR(512) NULL, recurrence_end_utc TIMESTAMP NULL,
               create_time TIMESTAMP, update_time TIMESTAMP)
--- 索引：UX_Calendar_Code / IX_CalendarEvent_CalendarId_StartUtc / IX_CalendarEvent_CalendarId_RecurrenceEndUtc
+-- 索引：TKWFIX_Calendar_Code / TKWFIX_CalendarEvent_CalendarId_StartUtc / TKWFIX_CalendarEvent_CalendarId_RecurrenceEndUtc
 ```
 
-- 唯一约束 `UX_Calendar_Code`（Code）；事件索引支撑 C1 分路查询（单次 `StartUtc` 下推 + 重复 `RecurrenceEndUtc` 预筛）。
+- 唯一约束 `TKWFIX_Calendar_Code`（Code）；事件索引支撑 C1 分路查询（单次 `StartUtc` 下推 + 重复 `RecurrenceEndUtc` 预筛）。
 - `UserId` 无（v0.1.0 无参与者）；`RecurrenceRule` 存规范规则串（非 JSON）；`RecurrenceEndUtc` 与展开算法同源推导（冗余加速范围过滤）。
 - 生产建表：框架 `SyncTables` 统一托管（V4.9.92 ADR49），**无 VEntity/无 DBA 手工 DDL 前置**。
 

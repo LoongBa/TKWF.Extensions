@@ -1,6 +1,6 @@
 # TKWF.Ext.WeChatChannels.Abstractions 微信通道底座契约包技术规范
 
-**状态**: 契约抽象包（零实体、零 SG1、零 Initializer——对齐 Federation.Abstractions 先例） | **版本**: V0.2.0（E1：新增内部只读目录契约 `IWeChatChannelCatalogReader`；V0.1.2 通道治理面三端点补 REST + `IChannelUsageGuard`；V0.1.1 密钥键收口；首发 V0.1.0） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（IDomainService）+ `TKWF.CodeGeneration.Abstractions`（[ApiExpose]）+ `TKWF.Ext.Permissions.Abstractions`（[RequirePermission]）
+**状态**: 契约抽象包（零实体、零 SG1、零 Initializer——对齐 Federation.Abstractions 先例） | **版本**: V0.3.0（已发布 tag `WeChatChannels.Abstractions/v0.3.0`，2026-12-25；前版 V0.2.0 E1：新增内部只读目录契约 `IWeChatChannelCatalogReader`；V0.1.2 通道治理面三端点补 REST + `IChannelUsageGuard`；V0.1.1 密钥键收口；首发 V0.1.0） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（IDomainService）+ `TKWF.CodeGeneration.Abstractions`（[ApiExpose]）+ `TKWF.Ext.Permissions.Abstractions`（[RequirePermission]）
 
 ---
 

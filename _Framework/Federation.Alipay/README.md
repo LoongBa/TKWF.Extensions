@@ -1,6 +1,6 @@
 # TKWF.Federation.Alipay 支付宝开放平台连接器技术规范
 
-**状态**: 平台网关库 (Platform Gateway Library——大使馆/纯库) | **版本**: V0.3.1（契约包切 Abstractions + I2-1 契约迁移收口） | **框架**: .NET 10 | **依赖**: `TKWF.Federation.Abstractions`（ISsoChannel 契约；消费方编排另引 Federation 主包）+ `TKWF.Domain` + `TKWF.Utility`（RSA2 签名核心 `AlipaySignUtil`/`RsaUtil`——`TKW.Framework.Utility.Cryptography`）+ `Microsoft.Extensions.Http`（`IHttpClientFactory`）
+**状态**: 平台网关库 (Platform Gateway Library——大使馆/纯库) | **版本**: V0.4.0（已发布 tag `Federation.Alipay/v0.4.0`，2026-12-25；前版 V0.3.1 契约包切 Abstractions + I2-1 契约迁移收口） | **框架**: .NET 10 | **依赖**: `TKWF.Federation.Abstractions`（ISsoChannel 契约；消费方编排另引 Federation 主包）+ `TKWF.Domain` + `TKWF.Utility`（RSA2 签名核心 `AlipaySignUtil`/`RsaUtil`——`TKW.Framework.Utility.Cryptography`）+ `Microsoft.Extensions.Http`（`IHttpClientFactory`）
 
 **核心约束**: 无 Initializer 无 `[TKWFExtension]`（**纯库判据**——AGENTS §8：`TKWF.Ext.*`=扩展（有装配/持久化）/ `TKWF.*`=库（纯逻辑））/ **零持久化零 Store**（tkwf-extension 铁律）/ **出站-only 精简形态**（支付宝无入站回调——组件 1/2/5/6/7/8，信任根降级以出站换取链为准）/ **RSA2 双向签名**（商户私钥签请求 + 支付宝公钥验签响应——**信任根完备/强双向签名**，N4 §3.2）/ **凭证自持**（`AlipayOptions`——Oracle P2-4，私钥/公钥 PEM 文件路径配置，生产 fail-fast 缺钥拒）/ **不引 AspNetCore**（Oracle 评审点 5——库纯逻辑 + HttpClient，入站端点归 Federation 扩展/消费方装配层）
 

@@ -10,7 +10,7 @@
 | 项 | 说明 |
 |----|------|
 | 包名 | `TKWF.Ext.AuthSurface` |
-| 版本 | V0.1.0（独立起点）+ **v0.2.0（兑换码附加信息）** + **v0.1.1（UserCenter 退役）** + **v0.2.1（软禁用）** + **V0.3.0/V0.3.1（批次管理端 + 码侧契约 + SQL 下推整改，tag `AuthSurface/v0.3.1`）** + **V0.4.0（视图批次列投影 + 时间窗兑换统计，tag `AuthSurface/v0.4.0`）** + **V0.5.0（候选收口：批次模板 payload / 尝试日志持久化 / 频控文档与 DI 测试 / 边界关闭，2026-12-24）** |
+| 版本 | V0.1.0（独立起点）+ **v0.2.0（兑换码附加信息）** + **v0.1.1（UserCenter 退役）** + **v0.2.1（软禁用）** + **V0.3.0/V0.3.1（批次管理端 + 码侧契约 + SQL 下推整改，tag `AuthSurface/v0.3.1`）** + **V0.4.0（视图批次列投影 + 时间窗兑换统计，tag `AuthSurface/v0.4.0`）** + **V0.5.0（候选收口：批次模板 payload / 尝试日志持久化 / 频控文档与 DI 测试 / 边界关闭，2026-12-24）** + **V0.6.0~V0.6.2（已发布 tag `AuthSurface/v0.6.2`，2026-12-29；批次/兑换收口与文档订正）** |
 | 依赖 | `TKWF.Domain`（CPM）+ `TKWF.Utility`（v4.10.67 `IRateLimitCheck` 点检查原语——兑换频控）+ `TKWF.CodeGeneration`（SG1 纯 Analyzer）+ FreeSql——**DTO 归本扩展主包**（`Contracts/AuthSurfaceDtos.cs`：`RedemptionRecordDto`/`UserAppDto`，零跨扩展契约依赖） |
 | 数据 | 表 `TKWF_RedemptionCode` + `TKWF_CodeBatch` + `TKWF_AuthApp` + **`TKWF_RedemptionAttempt`（V0.5.0）**；视图 `TKWFV_UserRedemptionHistory`/`TKWFV_UserApps`（跨扩展 JOIN AuthCenter `TKWF_AuthAccount`/`TKWF_AuthGrant`——视图归本扩展，P3） |
 | 边界 | **零扩展间实现依赖**（ViewSql 字符串跨扩展引用 AuthCenter 表名，无代码引用——L2 零 TKWF0022） |

@@ -1,6 +1,6 @@
 # TKWF.Federation.DingTalk 钉钉开放平台网关库技术规范
 
-**状态**: 平台网关库 (Platform Gateway Library——大使馆/纯库) | **版本**: V0.4.1 | **框架**: .NET 10 | **依赖**: `TKWF.Federation.Abstractions`（ISsoChannel 契约——I2-1 迁入 FA；消费方编排另引 Federation 主包）+ `TKWF.Domain` + `Microsoft.Extensions.Http`（`IHttpClientFactory`）
+**状态**: 平台网关库 (Platform Gateway Library——大使馆/纯库) | **版本**: V0.5.0（已发布 tag `Federation.DingTalk/v0.5.0`，2026-12-25） | **框架**: .NET 10 | **依赖**: `TKWF.Federation.Abstractions`（ISsoChannel 契约——I2-1 迁入 FA；消费方编排另引 Federation 主包）+ `TKWF.Domain` + `Microsoft.Extensions.Http`（`IHttpClientFactory`）
 
 **核心约束**: 无 Initializer 无 `[TKWFExtension]`（**纯库判据**——AGENTS §8：`TKWF.Ext.*`=扩展（有装配/持久化）/ `TKWF.*`=库（纯逻辑））/ **零持久化零 Store**（tkwf-extension 铁律——纯内存态企业 token 缓存）/ **双向**（OAuth 身份获取 + 事件订阅推送验签）/ **凭证自持**（`DingTalkOptions`——Oracle P2-4，不复用 Authentication `IPlatformCredentialService`）/ **三道闸门信任根**（signature 验签 + AES 解密 + **receiveid=corpId 校验——Oracle 评审 P1-1：forged org-change event 可授予企业访问权，敏感度高于微信消息事件**）/ **1200ms 硬约束**（库 `AuthenticateAsync` CPU-only 无出站 <50ms，落库即返 success 归装配层 persist-then-ack——Oracle 评审 P1-2）/ **不引 AspNetCore**（Oracle 评审点 5——库纯逻辑 + HttpClient，入站端点归 Federation 扩展/消费方装配层，库只提供验签逻辑类）
 

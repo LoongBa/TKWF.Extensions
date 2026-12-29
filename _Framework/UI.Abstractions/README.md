@@ -1,6 +1,6 @@
 # TKWF.Ext.UI.Abstractions 表现层页面装配契约包技术规范
 
-**状态**: 契约抽象包（零实体、零 SG1、零 Initializer、零 `[ApiExpose]`——对齐 Navigation.Abstractions 先例） | **版本**: V0.1.0（功能线，未 tag） | **框架**: .NET 10 | **依赖**: `TKWF.CodeGeneration.Abstractions`（`PageDescriptor`/`PageTypes` 数据形状——纯类型依赖，非分析器）
+**状态**: 契约抽象包（零实体、零 SG1、零 Initializer、零 `[ApiExpose]`——对齐 Navigation.Abstractions 先例） | **版本**: V0.1.1（已发布 tag `UI.Abstractions/v0.1.1`，2026-11-28——`GetPages()` 返回类型硬约束文档修正；前版 V0.1.0） | **框架**: .NET 10 | **依赖**: `TKWF.CodeGeneration.Abstractions`（`PageDescriptor`/`PageTypes` 数据形状——纯类型依赖，非分析器）
 
 **归属判据**: ADR106 决策 1 / 框架 `D23-表现层页面装配-设计方案.md` §二 明示——`PageDescriptor`（数据形状）归主框架 `CodeGeneration.Abstractions`；`IPageContributor`（声明接口）归**表现层 Abstractions 包（外部 `_TKWF.Extensions` 仓）**，即本包。
 

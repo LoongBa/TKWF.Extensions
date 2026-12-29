@@ -1,6 +1,6 @@
 # TKWF.Ext.Dashboard 仪表盘数据服务扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.1.3（已 tag `Dashboard/v0.1.3`、本地已部署、未在线发布——Metrics spec manifest 状态门控同源收口；沿革 V0.1.2 Metrics 展示层数据服务） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.1.4（已发布 tag `Dashboard/v0.1.4`，2026-12-26；前版 V0.1.3 Metrics spec manifest 状态门控同源收口；沿革 V0.1.2 Metrics 展示层数据服务） | **框架**: .NET 10
 
 > **V0.1.3（已 tag `Dashboard/v0.1.3`、本地已部署、未在线发布）**：`DashboardSpecFileProvider.LoadMetricsSpec` 增加 D20 `manifest.json` 状态校验（复用框架 `AnalyticsSpecValidator.ValidateSpecStatus` / `SpecStaleException` / `AnalyticsSpecConstants`，与 `TKWF.Ext.Metrics` `MetricsSpecFileProvider` 同源；不引 Metrics 扩展项目维持 ADR50 L2）。`metric-definitions.json` 之外须有合规 `manifest.json`（`tkwf-analytics-view` 产物），否则加载 fail-closed。
 

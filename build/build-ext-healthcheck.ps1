@@ -300,6 +300,7 @@ $script:CheckCatalog = @(
     @{ Id = 'HK-E2'; Name = 'CPM/框架基线一致性' }
     @{ Id = 'HK-E3'; Name = '部署 refs 一致性（只读）' }
     @{ Id = 'HK-E4'; Name = '根 README 版本表覆盖' }
+    @{ Id = 'HK-E5'; Name = 'tag 后源码差异对账（防本地部署掩盖 tag 漂移）' }
     @{ Id = 'HK-F1'; Name = '编译门（slnx 0 错误，L2/-WithBuild）' }
     @{ Id = 'HK-F2'; Name = '全量测试（L2/-WithTests）' }
     @{ Id = 'HK-F3'; Name = '硬编码机密样板' }
@@ -1660,6 +1661,51 @@ function Invoke-HKE4 {
     }
 }
 
+function Test-HKE5SubstantiveDiff {
+    param([string[]]$DiffLines)
+    foreach ($l in $DiffLines) {
+        if ($l.Length -lt 2) { continue }
+        if ($l -match '^(\+\+\+|---|@@|diff --git|index |new file mode|deleted file mode|similarity index|rename from|rename to)') { continue }
+        if ($l[0] -ne '+' -and $l[0] -ne '-') { continue }
+        $c = $l.Substring(1).Trim()
+        if (-not $c) { continue }
+        # 纯注释/XML 文档行不计为源码行为变化（5 个仅注释差异包不发版，见 2026-12-30 存量包补发收口与问题清单）
+        if ($c.StartsWith('//') -or $c.StartsWith('/*') -or $c.StartsWith('*') -or $c.EndsWith('*/')) { continue }
+        return $true
+    }
+    return $false
+}
+
+function Invoke-HKE5 {
+    # tag 后源码差异对账：包最新 tag 之后仍有实质源码（.cs，排除生成物与纯注释）差异 → P2 提示（防止本地部署掩盖 tag 漂移）
+    # 自证非空转：过滤逻辑正反例先验
+    $selfOk = (-not (Test-HKE5SubstantiveDiff @('+    // note'))) -and (-not (Test-HKE5SubstantiveDiff @('+/// <summary>x</summary>'))) -and (Test-HKE5SubstantiveDiff @('+public class X {}')) -and (Test-HKE5SubstantiveDiff @('-    return 1;'))
+    if (-not $selfOk) {
+        Add-Finding 'HK-E5' 'P1' 'HK-E5 词法自证失败（检查项自身失效）' 'build/build-ext-healthcheck.ps1:Test-HKE5SubstantiveDiff' '' '修复 HK-E5 注释/源码行过滤逻辑'
+        return
+    }
+    foreach ($p in $script:BuildableProjects) {
+        if (-not (Test-InScope $p.Dir)) { continue }
+        if (-not $script:PackageTags.ContainsKey($p.Dir)) { continue }
+        $tag = $script:PackageTags[$p.Dir].Tag
+        $raw = & git -C $Repo -c core.quotepath=false diff --name-only "${tag}..HEAD" -- "_Framework/$($p.Dir)" 2>$null
+        if ($LASTEXITCODE -ne 0 -or -not $raw) { continue }
+        $candidates = @($raw | ForEach-Object { ([string]$_ -replace '\\', '/').Trim() } |
+            Where-Object { $_ -like '*.cs' -and $_ -notlike '*.g.cs' -and $_ -notlike '*.biz.cs' })
+        if ($candidates.Count -eq 0) { continue }
+        $substantive = @()
+        foreach ($f in $candidates) {
+            $df = & git -C $Repo -c core.quotepath=false diff -U0 "${tag}..HEAD" -- $f 2>$null
+            if ($LASTEXITCODE -ne 0) { continue }
+            if (Test-HKE5SubstantiveDiff @($df)) { $substantive += $f }
+        }
+        if ($substantive.Count -gt 0) {
+            $sample = (($substantive | Select-Object -First 3 | ForEach-Object { Split-Path $_ -Leaf }) -join ', ')
+            Add-Finding 'HK-E5' 'P2' 'tag 后存在未发布源码差异（本地部署可能掩盖 tag 漂移）' $p.Dir "tag=$tag；未发布源码 $($substantive.Count) 文件（$sample）" '收口时按 §3.3 发布检查清单打 tag + 本地部署；周期复核决策清单纳入'
+        }
+    }
+}
+
 function Invoke-HKF3 {
     $patterns = @(
         @{ Name = '私钥块'; Regex = '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' },
@@ -1799,7 +1845,7 @@ function Invoke-HKF2 {
 $started = Get-Date
 $l0Checks = @('Invoke-HKA1', 'Invoke-HKA2', 'Invoke-HKA3', 'Invoke-HKC1', 'Invoke-HKC2', 'Invoke-HKC4', 'Invoke-HKE1', 'Invoke-HKG2')
 $l1Checks = $l0Checks + @('Invoke-HKA4', 'Invoke-HKA5', 'Invoke-HKA6', 'Invoke-HKA7', 'Invoke-HKA8', 'Invoke-HKB1', 'Invoke-HKB2', 'Invoke-HKB3', 'Invoke-HKB4', 'Invoke-HKB5', 'Invoke-HKB6',
-    'Invoke-HKC3', 'Invoke-HKD1', 'Invoke-HKD2', 'Invoke-HKD3', 'Invoke-HKD4', 'Invoke-HKD5', 'Invoke-HKD6', 'Invoke-HKE2', 'Invoke-HKE3', 'Invoke-HKE4', 'Invoke-HKF3', 'Invoke-HKG1', 'Invoke-HKG3', 'Invoke-HKG4')
+    'Invoke-HKC3', 'Invoke-HKD1', 'Invoke-HKD2', 'Invoke-HKD3', 'Invoke-HKD4', 'Invoke-HKD5', 'Invoke-HKD6', 'Invoke-HKE2', 'Invoke-HKE3', 'Invoke-HKE4', 'Invoke-HKE5', 'Invoke-HKF3', 'Invoke-HKG1', 'Invoke-HKG3', 'Invoke-HKG4')
 $checks = if ($Mode -eq 'L0') { $l0Checks } else { $l1Checks }
 if ($WithBuild) { $checks += 'Invoke-HKF1' }
 if ($WithTests) { $checks += 'Invoke-HKF2' }

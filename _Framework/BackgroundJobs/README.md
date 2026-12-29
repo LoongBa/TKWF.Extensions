@@ -3,8 +3,8 @@
 **状态**: 核心基础设施 (Core Infrastructure) | **版本**: V0.5.0（已发布 tag `BackgroundJobs/v0.5.0`，2026-12-30——表/索引 `TKWF_`/`TKWFIX_` 前缀迁移 + ORM 中性聚合 API 迁移 + D-008 UTC 窗口参数捕获修复）；前版 V0.4.1（历史线 V0.1.0~V0.4.0——V0.1.0 持久化增强（执行历史审计 + 业务结果追踪）；V0.2.0 历史清理（RetentionDays 落地）；V0.4.0 领域自治根治（V4.10.53 ADR90——正确路线：4 门面 AddConstructibleService + 测试宿主生产路径）；V0.4.1（V4.10.55 ADR92/T3——JobExecutionRecorder 泛型化 + ctor 移除 IDomainUser，经 IDomainUserAccessor SystemUser 落库）） | **框架**: .NET 10
 
 **定位**（ADR-BackgroundJobs-持久化增强与执行追踪架构）：补齐主框架三实现（内置 `TKWF.BackgroundJobs` / `TKWF.BackgroundJobs.Hangfire` / `TKWF.BackgroundJobs.Quartz`）的持久化缺口：
-- **执行历史审计**：`JobExecution` 实体——每次执行一行（耗时/重试/异常归档），经统一 `IBackgroundJobExecutionListener` 同步回调自动落库
-- **业务结果追踪**：`JobResult` 实体 + `IJobResultRecorder`（作业内显式记录业务产出）+ 查询 API（按 JobId 回查）
+- **执行历史审计**：`JobExecutionEntity` 实体（表 `TKWF_JobExecution`）——每次执行一行（耗时/重试/异常归档），经统一 `IBackgroundJobExecutionListener` 同步回调自动落库
+- **业务结果追踪**：`JobResultEntity` 实体（表 `TKWF_JobResult`） + `IJobResultRecorder`（作业内显式记录业务产出）+ 查询 API（按 JobId 回查）
 
 **核心约束**: 数据访问全部走 SG1 DataService（禁裸 ORM / 禁直接 IEntityDAC）；实体 `[DomainGenerateCode]` 不指定 UserType（ADR42 D4）；审计字段 DateTime（UTC）
 
@@ -117,7 +117,7 @@ public class ExecutionHistoryService : DomainServiceBase   // V0.3.0：继承 Do
 
 ### 4. 历史清理（V0.2.0）
 
-`IJobHistoryCleanupService` 按 `RetentionDays`（默认 180 天）分批物理删除过期的执行历史（`JobExecution`，锚点 `StartedAtUtc`）与业务结果（`JobResult`，锚点 `CreateTime`）。扩展**不内建调度器**——由消费方经 BackgroundJob/Quartz/Hangfire 定时调用；V0.3.0 起经 `User.Use<IJobHistoryCleanupService>()` 解析（AddConstructibleService）：
+`IJobHistoryCleanupService` 按 `RetentionDays`（默认 180 天）分批物理删除过期的执行历史（`TKWF_JobExecution`，锚点 `StartedAtUtc`）与业务结果（`TKWF_JobResult`，锚点 `CreateTime`）。扩展**不内建调度器**——由消费方经 BackgroundJob/Quartz/Hangfire 定时调用；V0.3.0 起经 `User.Use<IJobHistoryCleanupService>()` 解析（AddConstructibleService）：
 
 ```csharp
 public class HistoryCleanupTask : DomainServiceBase   // V0.3.0：继承 DomainServiceBase，经 User.Use<接口>() 解析
@@ -135,7 +135,7 @@ public class HistoryCleanupTask : DomainServiceBase   // V0.3.0：继承 DomainS
 
 ## 四、数据模型
 
-### JobExecution（执行历史）
+### TKWF_JobExecution（JobExecutionEntity 执行历史）
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
@@ -155,7 +155,7 @@ public class HistoryCleanupTask : DomainServiceBase   // V0.3.0：继承 DomainS
 
 索引：TKWFIX_JobExecution_JobId / TKWFIX_JobExecution_Provider_Success / TKWFIX_JobExecution_StartedAt
 
-### JobResult（业务结果）
+### TKWF_JobResult（JobResultEntity 业务结果）
 
 | 字段 | 类型 | 说明 |
 |------|------|------|

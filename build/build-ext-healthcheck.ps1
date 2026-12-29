@@ -1637,7 +1637,7 @@ function Invoke-HKE3 {
         }
     }
     if ($dlls.Count -gt 0) {
-        $clusters = $dlls | Group-Object { $_.LastWriteTime.ToString('yyyy-MM-dd') } | Sort-Object Name
+        $clusters = @($dlls | Group-Object { $_.LastWriteTime.ToString('yyyy-MM-dd') } | Sort-Object Name)
         if ($clusters.Count -gt 1) {
             $desc = ($clusters | ForEach-Object { "$($_.Name)=$($_.Count)" }) -join '; '
             Add-Finding 'HK-E3' 'INFO' 'refs 扩展 DLL 存在跨日批次（只读提示）' 'build/refs' $desc '如需一致性收口：build-ext-deployment.ps1 -Cleanup'
@@ -1778,7 +1778,7 @@ function Invoke-HKG2 {
 }
 
 function Invoke-HKG3 {
-    $exempt = @('模板', '转告', '框架实战教学', '健康自检')
+    $exempt = @('模板', '转告', '框架实战教学', '健康自检', '_Archive', '横向治理', '审计说明', '适配通知')
     foreach ($d in (Get-ChildItem -LiteralPath $DocsRoot -Directory -ErrorAction SilentlyContinue)) {
         if ($exempt -contains $d.Name) { continue }
         if ($d.Name -in @('KeyStore', 'SSO', 'UserCenter')) { continue }

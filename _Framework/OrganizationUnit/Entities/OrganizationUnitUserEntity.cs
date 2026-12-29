@@ -7,7 +7,7 @@ namespace TKWF.Ext.OrganizationUnit
 {
     /// <summary>
     /// 组织单元-用户关联实体（用户 ↔ OU 多对多 junction）。
-    /// <para>唯一约束 UX_OrganizationUnitUser_User_OU 防重复分配——并发重复分配冲突由
+    /// <para>唯一约束 TKWFIX_OrganizationUnitUser_User_OU 防重复分配——并发重复分配冲突由
     /// <see cref="IOrganizationUnitManager.AssignUserAsync"/> 捕获数据库异常转业务异常。</para>
     /// </summary>
     [Table("TKWF_OrganizationUnitUser")]

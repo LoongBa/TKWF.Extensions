@@ -18,7 +18,7 @@ using TKW.Framework.Domain.xCodeGen;
 using TKWF.Ext.FeatureManagement;
 
 namespace TKWF.Ext.FeatureManagement.DTOs;
-/// <summary>Feature 值实体（表 FeatureValue）——分层值存储（Global/Tenant/Role/User）。  <para>唯一约束 UX_FeatureValue_Name_Provider（Name+ProviderName+ProviderKey）——注意 SQLite/PostgreSQL  可空唯一索引 NULL 互不相同：Global 层（ProviderKey=null）唯一性由 <see cref="FeatureManager.SetValueAsync"/>  应用层保证（预检 + 事务内二次校验，对齐 FileManagement C2 教训）。</para>  <para>删除语义：物理删除（不声明 IsDeleted，hasSoftDelete:false）。</para></summary>
+/// <summary>Feature 值实体（表 FeatureValue）——分层值存储（Global/Tenant/Role/User）。  <para>唯一约束 TKWFIX_FeatureValue_Name_Provider（Name+ProviderName+ProviderKey）——注意 SQLite/PostgreSQL  可空唯一索引 NULL 互不相同：Global 层（ProviderKey=null）唯一性由 <see cref="FeatureManager.SetValueAsync"/>  应用层保证（预检 + 事务内二次校验，对齐 FileManagement C2 教训）。</para>  <para>删除语义：物理删除（不声明 IsDeleted，hasSoftDelete:false）。</para></summary>
 public partial record FeatureValueEntityDto : IDomainDto<FeatureValueEntity>
 {
     [System.Text.Json.Serialization.JsonIgnore]

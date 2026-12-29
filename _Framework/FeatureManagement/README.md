@@ -10,7 +10,7 @@
 | 包名 | `TKWF.Ext.FeatureManagement` |
 | 版本 | **V0.5.1（已发布 tag `FeatureManagement/v0.5.1`，2026-12-25）** + **V0.5.0（写侧 `AllowedProviders` 校验 + 声明用例补全，2026-12-24）**：写侧 fail-closed 拒绝未注册/未允许 Provider（`FEATURE_PROVIDER_UNKNOWN` / `FEATURE_PROVIDER_NOT_ALLOWED`）、定义声明校验（空列表/空白项/重复项 fail-loud）、清理 `IFeatureValueStore` 文档漂移 + **V0.4.6（2026-10-25 B1-c 端点契约化——5 非 Web 扩展补 ExtensionModule 消除 EXTMODULE001 防转 Error）** + **V0.4.5（2026-10-21 v4.10.66 表名前缀批次——TKWF_ 实体表前缀 + TKWFIX_ 索引；FeatureManagementApiService 注册改由消费方 SG#2 接管——Development ValidateOnBuild 崩溃修复）** + **V0.4.4（V4.10.55 多实现集合守卫工厂——4 Provider TryAddEnumerableConstructible + 继承 DomainServiceBase，ADR92/T3 闭环）** |
 | 依赖 | `TKWF.Domain`（含框架 `IFeatureChecker`/`RequireFeature`/`AddFeatureCheck`/`ILocalEventBus`/`IDistributedEventBus` 基座）+ SG1（接口判定收集，v4.10.31 A+ 阶段 3） |
-| 数据 | 表 `FeatureValue`（框架 `SyncTables` 统一建表；`Value` 列 v0.3.0 起无界） |
+| 数据 | 表 `TKWF_FeatureValue`（框架 `SyncTables` 统一建表；`Value` 列 v0.3.0 起无界） |
 
 ## 架构分层
 

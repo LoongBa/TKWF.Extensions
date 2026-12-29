@@ -159,7 +159,7 @@ public sealed class FeatureManager : DomainServiceBase, IFeatureManager
         }
         else
         {
-            // 非 Global：UX_FeatureValue_Name_Provider 数据库唯一约束兜底（冲突转业务异常）
+            // 非 Global：TKWFIX_FeatureValue_Name_Provider 数据库唯一约束兜底（冲突转业务异常）
             // OldValue 记录（P4：额外一次读——事件通知性语义，并发写为读取时快照）
             var existing = await Store.GetAsync(name, providerName, providerKey, ct);
             oldValue = existing?.Value;

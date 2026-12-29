@@ -14,7 +14,7 @@ public interface IApprovalService : IDomainService
 {
     // ── 流程定义 ──
 
-    /// <summary>创建审批流定义（Code 唯一——唯一索引 UX_ApprovalFlow_Code 并发冲突显式异常）。</summary>
+    /// <summary>创建审批流定义（Code 唯一——唯一索引 TKWFIX_ApprovalFlow_Code 并发冲突显式异常）。</summary>
     Task<long> CreateFlowAsync(string code, string name, IReadOnlyList<ApprovalStepDefinition> steps,
         string? description = null, CancellationToken ct = default);
 

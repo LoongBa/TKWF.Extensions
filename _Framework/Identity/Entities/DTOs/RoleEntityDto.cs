@@ -4,7 +4,7 @@ using TKW.Framework;
 using TKW.Framework.CodeGeneration;
 namespace TKWF.Ext.Identity.DTOs;
 
-/// <summary>角色实体——角色名、显示名与系统角色标记。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("IdentityRole")]</c>；列映射用 FreeSql <c>[Column]</c>。</para> 的手写 DTO 扩展</summary>
+/// <summary>角色实体——角色名、显示名与系统角色标记。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("TKWF_IdentityRole")]</c>；列映射用 FreeSql <c>[Column]</c>。</para> 的手写 DTO 扩展</summary>
 public partial record RoleEntityDto
 {
     /// <summary>根据需要添加自定义验证逻辑</summary>

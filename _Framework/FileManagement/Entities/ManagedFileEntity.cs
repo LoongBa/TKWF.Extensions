@@ -19,8 +19,8 @@ namespace TKWF.Ext.FileManagement
     /// </summary>
     [Table("TKWF_ManagedFile")]
     [FreeSql.DataAnnotations.Index("TKWFIX_ManagedFile_Folder_Name", nameof(FolderId) + "," + nameof(Name), IsUnique = true)]
-    [FreeSql.DataAnnotations.Index("TKWFTKWFIX_ManagedFile_Sha256", nameof(Sha256))]
-    [FreeSql.DataAnnotations.Index("TKWFTKWFIX_ManagedFile_Owner", nameof(OwnerId))]   // V0.3.0：用户配额聚合查询（WHERE owner_id = @id）
+    [FreeSql.DataAnnotations.Index("TKWFIX_ManagedFile_Sha256", nameof(Sha256))]
+    [FreeSql.DataAnnotations.Index("TKWFIX_ManagedFile_Owner", nameof(OwnerId))]   // V0.3.0：用户配额聚合查询（WHERE owner_id = @id）
     [DomainGenerateCode(DefaultPageSize = 50)]
     public partial class ManagedFileEntity
     {

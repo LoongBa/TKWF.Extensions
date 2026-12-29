@@ -5,7 +5,7 @@ using TKW.Framework.CodeGeneration;
 
 namespace TKWF.Ext.Account;
 
-/// <summary>密码重置码记录——用户名、重置码、过期时间与使用状态。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("PasswordResetCode")]</c>；列映射用 FreeSql <c>[Column]</c>。</para></summary>
+/// <summary>密码重置码记录——用户名、重置码、过期时间与使用状态。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("TKWF_Acct_PasswordResetCode")]</c>；列映射用 FreeSql <c>[Column]</c>。</para></summary>
 public partial class PasswordResetCodeEntity
 {
     /// <summary>

@@ -17,7 +17,7 @@ namespace TKWF.Ext.AuthSurface;
 partial class RedemptionCodeEntityDataService(IDomainUser user, IEntityDAC<RedemptionCodeEntity> dac)
         : DomainDataServiceBase<RedemptionCodeEntity, RedemptionCodeEntityDto>(user, dac, hasSoftDelete: false)
 {
-    /// <summary>按 CodeHash 查询（唯一索引 UX_RedemptionCode_CodeHash——兑换校验判定前置）。</summary>
+    /// <summary>按 CodeHash 查询（唯一索引 TKWFIX_RedemptionCode_CodeHash——兑换校验判定前置）。</summary>
     public async Task<RedemptionCodeEntity?> GetByCodeHashAsync(string codeHash, CancellationToken ct = default)
         => await EntityGetAsync(e => e.CodeHash == codeHash, ct);
 

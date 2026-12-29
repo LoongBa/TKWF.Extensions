@@ -15,7 +15,7 @@ namespace TKWF.Ext.MFA;
 /// TOTP 场景 <c>CodeHash</c> null（无状态验证——票据仅作流程句柄 + 频控挂点 + 审计）。</para>
 /// <para>单次消费：<c>IsConsumed</c> 原子翻转（成功验证后同票据/同码拒绝——防重放）；TTL <c>ExpireAt</c>（5min 对齐 OAuthTicket）。
 /// 尝试频控归内存滑动窗口（per-user×method，Oracle C4——本实体不设 Attempts 列）。</para>
-/// <para>索引：<c>IX_MfaChallenge_User_Method</c>（UserId+Method——按用户方法查活动挑战）+ <c>IX_MfaChallenge_Expire</c>（过期清理）。</para>
+/// <para>索引：<c>TKWFIX_MfaChallenge_User_Method</c>（UserId+Method——按用户方法查活动挑战）+ <c>TKWFIX_MfaChallenge_Expire</c>（过期清理）。</para>
 /// </summary>
 [Table("TKWF_MfaChallenge")]
 [FreeSql.DataAnnotations.Index("TKWFIX_MfaChallenge_User_Method", nameof(UserId) + "," + nameof(Method))]

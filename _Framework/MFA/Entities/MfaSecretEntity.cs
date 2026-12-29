@@ -17,7 +17,7 @@ namespace TKWF.Ext.MFA;
 /// <para>绑定生命周期（ADR-MFA-挑战票据与验证模型 + Oracle C3）：<c>EnrollAsync</c> 写入（IsConfirmed=false +
 /// EnrollTokenHash + EnrollExpireAt）→ <c>ConfirmEnrollAsync</c> 校验一次码后翻转 IsConfirmed + 清空 enrollToken；
 /// 激活后 <c>SecretEncrypted</c>/<c>Phone</c> 不可改（CanUpdate=false——解绑重绑走 Disable+Enroll，ADR 定案）。</para>
-/// <para>索引：<c>UX_MfaSecret_User_Method</c>（UserId+Method 联合唯一——每用户每方法一条绑定）。</para>
+/// <para>索引：<c>TKWFIX_MfaSecret_User_Method</c>（UserId+Method 联合唯一——每用户每方法一条绑定）。</para>
 /// </summary>
 [Table("TKWF_MfaSecret")]
 [FreeSql.DataAnnotations.Index("TKWFIX_MfaSecret_User_Method", nameof(UserId) + "," + nameof(Method), IsUnique = true)]

@@ -13,7 +13,7 @@ namespace TKWF.Ext.AuthSurface;
 partial class AuthAppEntityDataService(IDomainUser user, IEntityDAC<AuthAppEntity> dac)
         : DomainDataServiceBase<AuthAppEntity, AuthAppEntityDto>(user, dac, hasSoftDelete: false)
 {
-    /// <summary>按 AppId 查询（唯一索引 UX_AuthApp_AppId——目录维护判定前置）。</summary>
+    /// <summary>按 AppId 查询（唯一索引 TKWFIX_AuthApp_AppId——目录维护判定前置）。</summary>
     public async Task<AuthAppEntity?> GetByAppIdAsync(string appId, CancellationToken ct = default)
         => await EntityGetAsync(e => e.AppId == appId, ct);
 }

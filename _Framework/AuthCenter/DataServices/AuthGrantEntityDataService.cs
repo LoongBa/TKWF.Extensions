@@ -16,7 +16,7 @@ namespace TKWF.Ext.AuthCenter;
 partial class AuthGrantEntityDataService(IDomainUser user, IEntityDAC<AuthGrantEntity> dac)
         : DomainDataServiceBase<AuthGrantEntity, AuthGrantEntityDto>(user, dac, hasSoftDelete:false)
 {
-    /// <summary>按复合键查询授权记录（upsert 判定前置——UserId+AppId+Source 唯一约束对齐 UX_AuthGrant_User_App_Source）。</summary>
+    /// <summary>按复合键查询授权记录（upsert 判定前置——UserId+AppId+Source 唯一约束对齐 TKWFIX_AuthGrant_User_App_Source）。</summary>
     public async Task<AuthGrantEntity?> GetByKeyAsync(string userId, string appId, string source, CancellationToken ct = default)
         => await EntityGetAsync(e => e.UserId == userId && e.AppId == appId && e.Source == source, ct);
 
@@ -24,7 +24,7 @@ partial class AuthGrantEntityDataService(IDomainUser user, IEntityDAC<AuthGrantE
     public async Task<IReadOnlyList<AuthGrantEntity>> GetGrantsAsync(string userId, string? appId, CancellationToken ct = default)
     {
         // V0.21.0：去除硬编码 limit:100 静默截断——返回完整有效授权列表（单用户行数由唯一索引
-        // UX_AuthGrant_User_App_Source(UserId,AppId,Source) 约束：活跃 AppId 数 × Source(login/redeem) 2 行，无无界增长）。
+        // TKWFIX_AuthGrant_User_App_Source(UserId,AppId,Source) 约束：活跃 AppId 数 × Source(login/redeem) 2 行，无无界增长）。
         var list = await EntitySelectAsync(
             appId is null
                 ? (e => e.UserId == userId && e.Status == 0)

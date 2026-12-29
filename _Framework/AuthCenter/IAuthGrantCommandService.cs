@@ -21,7 +21,7 @@ public static class AuthGrantSources
 /// <summary>
 /// 应用授权写入门面——跨聚合写归门面（V0.8.0，Oracle P1-1：OAuthTicketService 不得直触 AuthGrantEntityDataService；
 /// V0.3.0 泛化 T-7：<see cref="RecordGrantAsync"/> Source/ValidUntil 参数化——redeem 源写路径）。
-/// <para>upsert 幂等：UserId+AppId+Source 唯一约束（UX_AuthGrant_User_App_Source），存在刷新 Active+覆写 ValidUntil / 不存在创建；
+/// <para>upsert 幂等：UserId+AppId+Source 唯一约束（TKWFIX_AuthGrant_User_App_Source），存在刷新 Active+覆写 ValidUntil / 不存在创建；
 /// DB 唯一约束兜底 TOCTOU（并发两写败者冲突 → catch → 重查转 update）。</para>
 /// </summary>
 public interface IAuthGrantCommandService : IDomainService

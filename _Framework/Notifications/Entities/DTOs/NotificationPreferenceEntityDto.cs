@@ -4,7 +4,7 @@ using TKW.Framework;
 using TKW.Framework.CodeGeneration;
 namespace TKWF.Ext.Notifications.DTOs;
 
-/// <summary>V0.3.0：通知偏好实体——用户对特定通知的通道偏好（覆盖定义级 UseChannels）。     <para>ChannelsJson 存通道列表 JSON（如 <c>["Email"]</c>；null = 回退定义级）。     <c>UX_NotificationPreference_User_Notification</c>（UserId+NotificationName）唯一——每用户每通知至多一条偏好。</para> 的手写 DTO 扩展</summary>
+/// <summary>V0.3.0：通知偏好实体——用户对特定通知的通道偏好（覆盖定义级 UseChannels）。     <para>ChannelsJson 存通道列表 JSON（如 <c>["Email"]</c>；null = 回退定义级）。     <c>TKWFIX_NotificationPreference_User_Notification</c>（UserId+NotificationName）唯一——每用户每通知至多一条偏好。</para> 的手写 DTO 扩展</summary>
 public partial record NotificationPreferenceEntityDto
 {
     /// <summary>根据需要添加自定义验证逻辑</summary>

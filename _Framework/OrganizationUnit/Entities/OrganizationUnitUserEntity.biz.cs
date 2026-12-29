@@ -5,7 +5,7 @@ using TKW.Framework.CodeGeneration;
 
 namespace TKWF.Ext.OrganizationUnit;
 
-/// <summary>组织单元-用户关联实体（用户 ↔ OU 多对多 junction）。     <para>唯一约束 UX_OrganizationUnitUser_User_OU 防重复分配——并发重复分配冲突由     <see cref="M:TKWF.Ext.OrganizationUnit.IOrganizationUnitManager.AssignUserAsync(System.Int64,System.String,System.Threading.CancellationToken)"/> 捕获数据库异常转业务异常。</para></summary>
+/// <summary>组织单元-用户关联实体（用户 ↔ OU 多对多 junction）。     <para>唯一约束 TKWFIX_OrganizationUnitUser_User_OU 防重复分配——并发重复分配冲突由     <see cref="M:TKWF.Ext.OrganizationUnit.IOrganizationUnitManager.AssignUserAsync(System.Int64,System.String,System.Threading.CancellationToken)"/> 捕获数据库异常转业务异常。</para></summary>
 public partial class OrganizationUnitUserEntity
 {
     /// <summary>

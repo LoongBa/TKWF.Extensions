@@ -9,7 +9,7 @@ using TKWF.Ext.Account.DTOs;
 
 namespace TKWF.Ext.Account;
 
-/// <summary>数据服务：账户锁定记录——用户名、失败计数与锁定截止时间。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("AccountLockout")]</c>；列映射用 FreeSql <c>[Column]</c>。</para></summary>
+/// <summary>数据服务：账户锁定记录——用户名、失败计数与锁定截止时间。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("TKWF_AccountLockout")]</c>；列映射用 FreeSql <c>[Column]</c>。</para></summary>
 // 提示：标准 CRUD 逻辑和构造函数已由 AccountLockoutEntityDataService.g.cs 承载。
 // 这里的分部类仅用于编写特定的业务查询方法。
 //

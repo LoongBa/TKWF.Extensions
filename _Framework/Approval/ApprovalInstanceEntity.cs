@@ -7,7 +7,7 @@ namespace TKWF.Ext.Approval;
 
 /// <summary>
 /// 审批实例实体——审批流程的业务实例（业务实体弱关联 + 状态机 + 防重复唯一约束）。
-/// <para>唯一约束 <c>UX_ApprovalInstance_Active</c>（BusinessType+BusinessId+IsActive）——活动实例（IsActive=true）同业务唯一防重复；
+/// <para>唯一约束 <c>TKWFIX_ApprovalInstance_Active</c>（BusinessType+BusinessId+IsActive）——活动实例（IsActive=true）同业务唯一防重复；
 /// 终态 IsActive=false 释放约束，允许重新提交新实例（评审 C2）。</para>
 /// </summary>
 [Table("TKWF_ApprovalInstance")]
@@ -46,7 +46,7 @@ public partial class ApprovalInstanceEntity
 
     /// <summary>
     /// 活动标志（C2 核心）：true=活动实例（Draft/Pending），false=终态（Approved/Rejected/Withdrawn）。
-    /// <para>UX_ApprovalInstance_Active 唯一约束保证同业务仅一个活动实例；终态释放约束允许重新提交。</para>
+    /// <para>TKWFIX_ApprovalInstance_Active 唯一约束保证同业务仅一个活动实例；终态释放约束允许重新提交。</para>
     /// </summary>
     [FreeSql.DataAnnotations.Column(Position = 7)]
     public bool IsActive { get; set; } = true;

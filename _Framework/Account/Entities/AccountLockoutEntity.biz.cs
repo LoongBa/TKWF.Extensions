@@ -5,7 +5,7 @@ using TKW.Framework.CodeGeneration;
 
 namespace TKWF.Ext.Account;
 
-/// <summary>账户锁定记录——用户名、失败计数与锁定截止时间。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("AccountLockout")]</c>；列映射用 FreeSql <c>[Column]</c>。</para></summary>
+/// <summary>账户锁定记录——用户名、失败计数与锁定截止时间。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("TKWF_AccountLockout")]</c>；列映射用 FreeSql <c>[Column]</c>。</para></summary>
 public partial class AccountLockoutEntity
 {
     /// <summary>

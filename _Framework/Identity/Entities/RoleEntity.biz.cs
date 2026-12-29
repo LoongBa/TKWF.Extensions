@@ -5,7 +5,7 @@ using TKW.Framework.CodeGeneration;
 
 namespace TKWF.Ext.Identity;
 
-/// <summary>角色实体——角色名、显示名与系统角色标记。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("IdentityRole")]</c>；列映射用 FreeSql <c>[Column]</c>。</para></summary>
+/// <summary>角色实体——角色名、显示名与系统角色标记。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("TKWF_IdentityRole")]</c>；列映射用 FreeSql <c>[Column]</c>。</para></summary>
 public partial class RoleEntity
 {
     /// <summary>

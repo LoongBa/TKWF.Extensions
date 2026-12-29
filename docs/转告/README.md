@@ -11,7 +11,7 @@
 
 ## 转达索引（扩展仓发起 → 框架仓 `docs/03_扩展模块/转达/`；闭环后按纪律归档）
 
-> 当前活跃 **1 项**：2026-12-30 `转达-xCodeGen-非唯一TKWFIX索引Conditions方法双前缀-请框架组修复.md`（FileManagement 源码注释清扫时发现：预览版 xCodeGen 对非唯一 `TKWFIX_*` 索引重生成 Conditions 产生 `ByTKWFTKWFIX...` 双前缀方法；待框架组修复回执）。2026-12-28 发起的 `转达-PasswordHasher盐长校验与SecurePassword32字节盐冲突-请框架组统一.md` 已由框架组 v4.10.236 回执（`../_TKWF/docs/02-迭代开发/V4/v4.10.236-PasswordHasher盐长双契约裁定-框架组回执.md`）并闭环：扩展侧已删除 `IdentityPasswordVerifier` 32-byte 自持分支、统一委托框架 `PasswordHasher`，**D-010 清零**（`docs/适配通知/v4.10.236-增量适配通知.md`）；源转达正文按框架纪律归档至 `../_TKWF/docs/03_扩展模块/历史归档/README.md`。2026-12-24 四项转达（BuildImportDefinition、DataPort 流式续传评估、ExposeGraphqlQuery fail-open、Metrics Funnel/SpecValidator）与 v4.10.193 T2/T3 两项转达均已在框架侧闭环归档；历史索引见框架仓 `../_TKWF/docs/03_扩展模块/历史归档/README.md`，对应闭环证据见各迭代审核报告与 `docs/适配通知/v4.10.189-适配通知.md`、`v4.10.191-适配通知.md`、`v4.10.193-适配通知.md`。
+> 当前活跃 **0 项**。2026-12-30 发起项（曾疑 xCodeGen 对非唯一 `TKWFIX_*` 索引重生成 Conditions 双前缀）经复核为误报——实为扩展仓前批注释替换误伤 `ManagedFileEntity.cs` 两处 `[Index]` 特性名（`TKWFTKWFIX_*`），修复特性名并重建元数据后重跑 xcodegen 生成零内容差异；转达已撤回，框架组无需处理。2026-12-28 发起的 `转达-PasswordHasher盐长校验与SecurePassword32字节盐冲突-请框架组统一.md` 已由框架组 v4.10.236 回执（`../_TKWF/docs/02-迭代开发/V4/v4.10.236-PasswordHasher盐长双契约裁定-框架组回执.md`）并闭环：扩展侧已删除 `IdentityPasswordVerifier` 32-byte 自持分支、统一委托框架 `PasswordHasher`，**D-010 清零**（`docs/适配通知/v4.10.236-增量适配通知.md`）；源转达正文按框架纪律归档至 `../_TKWF/docs/03_扩展模块/历史归档/README.md`。2026-12-24 四项转达（BuildImportDefinition、DataPort 流式续传评估、ExposeGraphqlQuery fail-open、Metrics Funnel/SpecValidator）与 v4.10.193 T2/T3 两项转达均已在框架侧闭环归档；历史索引见框架仓 `../_TKWF/docs/03_扩展模块/历史归档/README.md`，对应闭环证据见各迭代审核报告与 `docs/适配通知/v4.10.189-适配通知.md`、`v4.10.191-适配通知.md`、`v4.10.193-适配通知.md`。
 
 ## 规则
 

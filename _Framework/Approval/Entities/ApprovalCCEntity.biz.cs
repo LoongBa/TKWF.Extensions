@@ -5,7 +5,7 @@ using TKW.Framework.CodeGeneration;
 
 namespace TKWF.Ext.Approval;
 
-/// <summary>抄送记录实体——审批发起/完成时通知相关人（不参与审批）。     <para>StartAsync 带 ccUserIds / AddCCAsync 记录；实例提交/终态时发布事件，投递组装消费方 Notifications。     索引 IX_ac_instance（InstanceId，非唯一）。</para></summary>
+/// <summary>抄送记录实体——审批发起/完成时通知相关人（不参与审批）。     <para>StartAsync 带 ccUserIds / AddCCAsync 记录；实例提交/终态时发布事件，投递组装消费方 Notifications。     索引 TKWFIX_Ac_Instance（InstanceId，非唯一）。</para></summary>
 public partial class ApprovalCCEntity
 {
     /// <summary>

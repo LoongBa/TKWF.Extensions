@@ -4,7 +4,7 @@ using TKW.Framework;
 using TKW.Framework.CodeGeneration;
 namespace TKWF.Ext.Identity.DTOs;
 
-/// <summary>用户-角色映射实体——用户与角色的多对多关系。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("IdentityUserRole")]</c>；列映射用 FreeSql <c>[Column]</c>。</para> 的手写 DTO 扩展</summary>
+/// <summary>用户-角色映射实体——用户与角色的多对多关系。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("TKWF_IdentityUserRole")]</c>；列映射用 FreeSql <c>[Column]</c>。</para> 的手写 DTO 扩展</summary>
 public partial record UserRoleEntityDto
 {
     /// <summary>根据需要添加自定义验证逻辑</summary>

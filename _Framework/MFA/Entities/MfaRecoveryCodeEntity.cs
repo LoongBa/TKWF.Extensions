@@ -13,7 +13,7 @@ namespace TKWF.Ext.MFA;
 /// 列映射用 FreeSql <c>[Column]</c>（全限定）。</para>
 /// <para>恢复码语义：8 位字母数字（去易混淆字符 0/O/1/I/l，Oracle P9）SHA256 落库（明文不落库）、单次消费
 /// （<c>IsConsumed</c> 翻转）、再生成 = 全量替换（删旧码插新码）；验证纳入 per-user×method 频控（Oracle C4）。</para>
-/// <para>索引：<c>UX_MfaRecovery_User_CodeHash</c>（UserId+CodeHash 联合唯一——码唯一防碰撞）。</para>
+/// <para>索引：<c>TKWFIX_MfaRecovery_User_CodeHash</c>（UserId+CodeHash 联合唯一——码唯一防碰撞）。</para>
 /// </summary>
 [Table("TKWF_MfaRecoveryCode")]
 [FreeSql.DataAnnotations.Index("TKWFIX_MfaRecovery_User_CodeHash", nameof(UserId) + "," + nameof(CodeHash), IsUnique = true)]

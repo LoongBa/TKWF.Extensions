@@ -72,7 +72,7 @@ internal sealed class ApprovalManager(
             UpdateTime = DateTime.UtcNow
         };
 
-        // 唯一索引 UX_ApprovalFlow_Code 并发冲突由数据库异常自然传播（败者显式异常）
+        // 唯一索引 TKWFIX_ApprovalFlow_Code 并发冲突由数据库异常自然传播（败者显式异常）
         await FlowDataService.EntityCreateAsync(entity, ct);
         return entity.Id;
     }

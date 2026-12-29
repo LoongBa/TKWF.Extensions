@@ -15,7 +15,7 @@ namespace TKWF.Ext.Calendar
     /// <para>时长语义（C1/P1/P2）：<c>EndUtc</c> 可空（空 = 瞬时事件）；重复事件允许非空 = <b>首 occurrence 时长锚点</b>
     /// （occurrence 时长 = EndUtc - StartUtc，展开时起点 + 偏移）；AllDay 事件 EndUtc 落库 = 次日 00:00 UTC。</para>
     /// <para>删除语义：物理删除（不声明 IsDeleted，hasSoftDelete:false）；occurrence 不物化——展开是查询时计算。</para>
-    /// <para>索引（P8）：<c>IX_CalendarEvent_CalendarId_StartUtc</c>（单次/默认路径）+ <c>IX_CalendarEvent_CalendarId_RecurrenceEndUtc</c>（重复路径预筛）。</para>
+    /// <para>索引（P8）：<c>TKWFIX_CalendarEvent_CalendarId_StartUtc</c>（单次/默认路径）+ <c>TKWFIX_CalendarEvent_CalendarId_RecurrenceEndUtc</c>（重复路径预筛）。</para>
     /// </summary>
     [Table("TKWF_CalendarEvent")]
     [FreeSql.DataAnnotations.Index("TKWFIX_CalendarEvent_CalendarId_StartUtc", nameof(CalendarId) + "," + nameof(StartUtc))]

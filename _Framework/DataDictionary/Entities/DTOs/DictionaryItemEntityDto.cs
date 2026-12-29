@@ -4,7 +4,7 @@ using TKW.Framework;
 using TKW.Framework.CodeGeneration;
 namespace TKWF.Ext.DataDictionary.DTOs;
 
-/// <summary>数据字典项——归属某字典定义的具体选项（编码/显示名/值/排序/启用）。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("DictionaryItem")]</c>；列映射用 FreeSql <c>[Column]</c>。</para> 的手写 DTO 扩展</summary>
+/// <summary>数据字典项——归属某字典定义的具体选项（编码/显示名/值/排序/启用）。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("TKWF_DictionaryItem")]</c>；列映射用 FreeSql <c>[Column]</c>。</para> 的手写 DTO 扩展</summary>
 public partial record DictionaryItemEntityDto
 {
     /// <summary>根据需要添加自定义验证逻辑</summary>

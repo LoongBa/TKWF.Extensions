@@ -5,7 +5,7 @@ using TKW.Framework.CodeGeneration;
 
 namespace TKWF.Ext.DataDictionary;
 
-/// <summary>数据字典定义——字典聚合根（编码/名称/描述/启用）。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("DictionaryDefinition")]</c>；列映射用 FreeSql <c>[Column]</c>。</para></summary>
+/// <summary>数据字典定义——字典聚合根（编码/名称/描述/启用）。     <para>SG1 化：声明式实体——<c>partial</c> + <c>[DomainGenerateCode]</c>；     保留 BCL <c>[Table("TKWF_DictionaryDefinition")]</c>；列映射用 FreeSql <c>[Column]</c>。</para></summary>
 public partial class DictionaryDefinitionEntity
 {
     /// <summary>

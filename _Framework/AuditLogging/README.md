@@ -253,7 +253,7 @@ Console.WriteLine($"清理审计日志 {deleted} 条");
 | **跟踪对象** | 方法调用事件 | 实体字段变更 |
 | **记录内容** | 调用者、方法、参数、耗时、异常 | 实体字段 OldValue/NewValue |
 | **持久化** | 需 IAuditLogStore 实现 | 需 IEntityHistoryStore 实现 |
-| **查询** | `IAuditLogQueryService`（V0.2.0） | 待实现 |
+| **查询** | `IAuditLogQueryService`（V0.2.0 已实现） | 无查询门面（框架仅提供 `IEntityHistoryStore` 写入契约；查询能力待需求驱动） |
 | **脱敏** | 内置（SensitiveFields） | 无 |
 | **适用场景** | 安全合规审计 | 业务数据变更追踪 |
 

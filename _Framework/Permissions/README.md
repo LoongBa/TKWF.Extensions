@@ -278,9 +278,9 @@ CREATE TABLE [TKWF_PermissionGrant] (
 - **V0.4.0（G2）**：`[GenerateController(FromDataService=true)]`——消费方 SG1 自动生成 REST 管理 API（subdomain `Permissions`）。
 - **V0.4.0（G3）**：种子初始化——`PermissionOptions.SeedAdminRoleName` 幂等预置 admin 角色全权限。
 
-### 1b. V0.5.0：编译期权限名校验（已规划）
+### 1b. V0.5.0：编译期权限名校验（已由独立分析器扩展 `Permissions.Validation` 交付）
 
-- **状态**：ADR + 开发方案已编写（`PermissionNameValidatorGenerator` + `PERM001` Warning），实施待启动。
+- **状态**：已交付为独立分析器扩展 `Permissions.Validation`（`PERM001` Warning；已发布 tag `Permissions.Validation/v0.1.0`、`v0.1.2`，catalog 在册）；主包不重复实现。
 
 ### 1c. V0.6.0：角色→权限映射内置（已实施）
 
@@ -313,7 +313,7 @@ CREATE TABLE [TKWF_PermissionGrant] (
 
 - **当前状态**：贡献者 `Define()` 是运行时方法，SG 看不到体内字符串 → 未知权限名只能运行时 fail-closed 兜底。
 - **演进方向**：若需编译期校验，需 SG 扩展（如 Source Generator 扫描 `Define()` 中的字符串常量）或静态分析工具。
-- **V0.5.0 状态**：ADR + 开发方案已编写（`PermissionNameValidatorGenerator` + `PERM001` Warning 诊断），实施待启动。
+- **V0.5.0 状态**：已交付为独立分析器扩展 `Permissions.Validation`（`PERM001` Warning；已发布 tag `Permissions.Validation/v0.1.0`、`v0.1.2`，catalog 在册）；主包不重复实现。
 
 ### 3. 种子初始化（V0.4.0 G3 + V0.7.0 W3）
 
@@ -324,11 +324,11 @@ CREATE TABLE [TKWF_PermissionGrant] (
 
 | 项 | 说明 | 优先级 |
 |----|------|:---:|
-| **V0.5.0 编译期权限名校验** | ADR38 D7——SG 扫描 `Define()` 字符串常量（见 §六.2） | 中 |
+| ~~**V0.5.0 编译期权限名校验**~~ | ✅ 已交付为独立分析器扩展 `Permissions.Validation`（`PERM001`；tag `Permissions.Validation/v0.1.0`、`v0.1.2`，见 §六.1b/2） | — |
 | **成员级权限（Member provider）** | `IPermissionStore` 已支持任意 provider；`PermissionChecker` 扩展成员级判定 | 低 |
 | **默认角色授权映射** | 角色→权限的种子配置化（`PermissionOptions` 支持） | 低 |
 | **Navigation 迁出** | Navigation 依赖 Permissions，待 Permissions 稳定后迁出至扩展仓库（主框架 `任务看板.md` §3.2） | 待定 |
-| **发布 tag** | 已发布 v0.9.9（v0.1.0~v0.6.0 早期线 + v0.9.0~v0.9.9 整改线，见 §八.7）；后续迭代完成须征得同意后打 tag | — |
+| **发布 tag** | 已发布 v0.9.10（v0.1.0~v0.6.0 早期线 + v0.9.0~v0.9.10 整改线，见 §八.7）；后续迭代完成须征得同意后打 tag | — |
 
 ---
 
@@ -394,7 +394,7 @@ CREATE TABLE [TKWF_PermissionGrant] (
 
 ### 7. 版本与发布
 
-- 扩展独立版本（MinVer），tag 前缀 `Permissions/v`，**须征得同意**才打 tag。**已发布 v0.9.9**——既有 tag 沿革：v0.1.0~v0.6.0（早期线，README §六.4 历史表述）→ v0.9.0~v0.9.9（V0.9.x 整改线，10 个 `Permissions/v0.9.x` tag，见 §一 状态行逐版说明）。
+- 扩展独立版本（MinVer），tag 前缀 `Permissions/v`，**须征得同意**才打 tag。**已发布 v0.9.10**——既有 tag 沿革：v0.1.0~v0.6.0（早期线，README §六.4 历史表述）→ v0.9.0~v0.9.10（V0.9.x 整改线，见 §一 状态行逐版说明）。
 - 生产建表：`TKWF_PermissionGrant` 建表由主框架 `SyncTables` 统一托管（V4.9.92 ADR49），生产 DDL 仍建议走迁移脚本（见 §五.4）。
 
 ### 文档信息

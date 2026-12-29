@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "framework": {
-      "baseline": "4.10.237",
+      "baseline": "4.10.238",
       "packages": []
     },
     "extensions": [],
@@ -42,9 +42,9 @@
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.1.0",
-    "aheadOfLatestTag": 0,
-    "date": "2026-12-23"
+    "version": "0.1.0-preview.1",
+    "aheadOfLatestTag": 1,
+    "date": "2026-12-30"
   },
   "releases": [
     {

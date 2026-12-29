@@ -13,14 +13,14 @@ namespace TKWF.Ext.FileManagement
     /// 物理文件操作全部经 Blob 契约委托，本实体为<b>唯一业务元数据</b>（P2 裁定：不注入 Store；物理存储经 BlobStoring.Abstractions 契约委托）。</para>
     /// <para>删除语义：物理删除（不声明 IsDeleted，hasSoftDelete:false）；
     /// 删除 = 元数据删除 + Blob 删除（Blob 删失败日志警告，孤儿容忍）。</para>
-    /// <para>索引：<c>UX_ManagedFile_Folder_Name</c>（目录内同名唯一——上传/重命名/移动的唯一约束冲突源）
-    /// + <c>IX_ManagedFile_Sha256</c>（去重查询）。</para>
+    /// <para>索引：<c>TKWFIX_ManagedFile_Folder_Name</c>（目录内同名唯一——上传/重命名/移动的唯一约束冲突源）
+    /// + <c>TKWFIX_ManagedFile_Sha256</c>（去重查询）。</para>
     /// <para>审计字段（D5）：<c>DateTime</c>（UTC）显式声明；不声明 IsDeleted（物理删除）。</para>
     /// </summary>
     [Table("TKWF_ManagedFile")]
     [FreeSql.DataAnnotations.Index("TKWFIX_ManagedFile_Folder_Name", nameof(FolderId) + "," + nameof(Name), IsUnique = true)]
-    [FreeSql.DataAnnotations.Index("TKWFIX_ManagedFile_Sha256", nameof(Sha256))]
-    [FreeSql.DataAnnotations.Index("TKWFIX_ManagedFile_Owner", nameof(OwnerId))]   // V0.3.0：用户配额聚合查询（WHERE owner_id = @id）
+    [FreeSql.DataAnnotations.Index("TKWFTKWFIX_ManagedFile_Sha256", nameof(Sha256))]
+    [FreeSql.DataAnnotations.Index("TKWFTKWFIX_ManagedFile_Owner", nameof(OwnerId))]   // V0.3.0：用户配额聚合查询（WHERE owner_id = @id）
     [DomainGenerateCode(DefaultPageSize = 50)]
     public partial class ManagedFileEntity
     {

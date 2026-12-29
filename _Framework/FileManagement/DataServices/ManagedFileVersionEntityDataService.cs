@@ -22,7 +22,7 @@ partial class ManagedFileVersionEntityDataService(IDomainUser user, IEntityDAC<M
         => await EntitySelectAsync(v => v.FileId == fileId, 0, MaxVersionListSize,
             q => q.OrderBy(v => v.Version), ct);
 
-    /// <summary>按文件 + 版本号查单个版本（UX_mfv_file_version 双条件；不存在返回 null）。</summary>
+    /// <summary>按文件 + 版本号查单个版本（TKWFIX_Mfv_File_Version 双条件；不存在返回 null）。</summary>
     public Task<ManagedFileVersionEntity?> GetByFileAndVersionAsync(long fileId, int version, CancellationToken ct = default)
         => EntityGetAsync(v => v.FileId == fileId && v.Version == version, ct);
 
@@ -35,7 +35,7 @@ partial class ManagedFileVersionEntityDataService(IDomainUser user, IEntityDAC<M
             .Where(v => v.FileId == fileId)
             .AggregateMaxAsync(v => v.Version, ct);   // SQL MAX——空表返回 0（int 默认值）
 
-    /// <summary>新增版本行（UX_mfv_file_version 唯一约束兜底并发冲突——败者由 Manager 补偿清理）。</summary>
+    /// <summary>新增版本行（TKWFIX_Mfv_File_Version 唯一约束兜底并发冲突——败者由 Manager 补偿清理）。</summary>
     public Task<ManagedFileVersionEntity> CreateAsync(ManagedFileVersionEntity entity, CancellationToken ct = default)
         => EntityCreateAsync(entity, ct);
 

@@ -28,7 +28,7 @@ partial class ManagedFileEntityDataService(IDomainUser user, IEntityDAC<ManagedF
     public Task DeleteAsync(long id, CancellationToken ct = default)
         => EntityDeleteBatchAsync(new[] { id }, ct);
 
-    /// <summary>按目录 + 文件名查文件（UX_ManagedFile_Folder_Name 唯一约束双条件；folderId 可空 → 根级文件）。</summary>
+    /// <summary>按目录 + 文件名查文件（TKWFIX_ManagedFile_Folder_Name 唯一约束双条件；folderId 可空 → 根级文件）。</summary>
     public Task<ManagedFileEntity?> GetByFolderAndNameAsync(long? folderId, string name, CancellationToken ct = default)
         => EntityGetAsync(CombineAnd(BuildFolderPredicate(folderId), f => f.Name == name), ct);
 
@@ -37,7 +37,7 @@ partial class ManagedFileEntityDataService(IDomainUser user, IEntityDAC<ManagedF
         => await EntitySelectAsync(BuildFolderPredicate(folderId), skip, take,
             q => q.OrderBy(f => f.Name).ThenBy(f => f.Id), ct);
 
-    /// <summary>按内容哈希分页查询（去重预查；IX_ManagedFile_Sha256 索引）。</summary>
+    /// <summary>按内容哈希分页查询（去重预查；TKWFIX_ManagedFile_Sha256 索引）。</summary>
     public async Task<IReadOnlyList<ManagedFileEntity>> GetBySha256Async(string sha256, int skip, int take, CancellationToken ct = default)
         => await EntitySelectAsync(f => f.Sha256 == sha256, skip, take,
             q => q.OrderBy(f => f.Id), ct);
@@ -75,14 +75,14 @@ partial class ManagedFileEntityDataService(IDomainUser user, IEntityDAC<ManagedF
     }
 
     /// <summary>
-    /// 按归属用户统计文件数（V0.3.0 用户级配额——SQL COUNT 下推，IX_ManagedFile_Owner 索引）。
+    /// 按归属用户统计文件数（V0.3.0 用户级配额——SQL COUNT 下推，TKWFIX_ManagedFile_Owner 索引）。
     /// <para>独立 QueryForUser() 起新查询（ISelect 原地可变陷阱）。</para>
     /// </summary>
     public Task<long> CountByOwnerAsync(long ownerId, CancellationToken ct = default)
         => Dac.CountAsync(QueryForUser().Where(f => f.OwnerId == ownerId), ct);
 
     /// <summary>
-    /// 按归属用户求文件总容量（V0.3.0 用户级配额——SQL SUM 下推，IX_ManagedFile_Owner 索引）。
+    /// 按归属用户求文件总容量（V0.3.0 用户级配额——SQL SUM 下推，TKWFIX_ManagedFile_Owner 索引）。
     /// <para>独立 QueryForUser() 起新查询（ISelect 原地可变陷阱）。P2-4：空表/无归属文件 NULL → 0。</para>
     /// </summary>
     public async Task<long> SumSizeByOwnerAsync(long ownerId, CancellationToken ct = default)

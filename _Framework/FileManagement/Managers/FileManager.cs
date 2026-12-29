@@ -397,8 +397,8 @@ namespace TKWF.Ext.FileManagement
             catch (Exception ex) when (IsUniqueConstraintViolation(ex))
             {
                 // 并发同目录同名上传 / 并发版本号冲突（D17/P2-5）——唯一约束败者，V0.3.0 加固：
-                // 版本表 UX_mfv_file_version 冲突（并发版本号）→ 补偿删 Blob + 业务异常（重试语义，行为不变）；
-                // 主表 UX_ManagedFile_Folder_Name 冲突（并发首插——预查读到旧快照）→ 重查既有行按内容决策：
+                // 版本表 TKWFIX_Mfv_File_Version 冲突（并发版本号）→ 补偿删 Blob + 业务异常（重试语义，行为不变）；
+                // 主表 TKWFIX_ManagedFile_Folder_Name 冲突（并发首插——预查读到旧快照）→ 重查既有行按内容决策：
                 //   同 SHA256 → 幂等返回既有（同内容并发不再抛"已存在同名文件"，竞态加固核心）；
                 //   不同内容 → 复用已写 Blob 追加新版本（对齐版本化 Upsert 语义，不再误报"同名文件"）
                 if (IsVersionConstraintViolation(ex))
@@ -457,10 +457,10 @@ namespace TKWF.Ext.FileManagement
         }
 
         /// <summary>
-        /// V0.3.0 并发加固：主表 UX_ManagedFile_Folder_Name 唯一约束败者（并发首插——预查读到旧快照）——
+        /// V0.3.0 并发加固：主表 TKWFIX_ManagedFile_Folder_Name 唯一约束败者（并发首插——预查读到旧快照）——
         /// 重查既有行按内容决策：同 SHA256 → 幂等返回既有（补偿删自 Blob，不产生冗余版本行）；
         /// 不同内容 → 复用已写 Blob 走"已有文件 + 内容变化"新版本分支（原事务已回滚，新起事务；对齐上传事务包裹语义）。
-        /// <para>重试分支若撞版本表 UX_mfv_file_version（三方并发同文件加版本）→ 补偿删 Blob + "并发版本号冲突"业务异常；
+        /// <para>重试分支若撞版本表 TKWFIX_Mfv_File_Version（三方并发同文件加版本）→ 补偿删 Blob + "并发版本号冲突"业务异常；
         /// 其他失败（D16 补偿语义）→ 补偿删 Blob + rethrow。</para>
         /// </summary>
         private async Task<ManagedFileEntity> ResolveConcurrentCreateConflictAsync(
@@ -514,7 +514,7 @@ namespace TKWF.Ext.FileManagement
             }
         }
 
-        /// <summary>判定唯一约束冲突是否来自版本表（UX_mfv_file_version——异常消息含表名判别，Oracle P2-3）。</summary>
+        /// <summary>判定唯一约束冲突是否来自版本表（TKWFIX_Mfv_File_Version——异常消息含表名判别，Oracle P2-3）。</summary>
         private static bool IsVersionConstraintViolation(Exception ex)
             => IsUniqueConstraintViolation(ex)
                && ex.Message.Contains("ManagedFileVersion", StringComparison.OrdinalIgnoreCase);

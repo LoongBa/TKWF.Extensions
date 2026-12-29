@@ -28,7 +28,7 @@ partial class FileFolderEntityDataService(IDomainUser user, IEntityDAC<FileFolde
     public Task DeleteAsync(long id, CancellationToken ct = default)
         => EntityDeleteBatchAsync(new[] { id }, ct);
 
-    /// <summary>按编码查询目录（Code 唯一索引 UX_FileFolder_Code）。</summary>
+    /// <summary>按编码查询目录（Code 唯一索引 TKWFIX_FileFolder_Code）。</summary>
     public Task<FileFolderEntity?> GetByCodeAsync(string code, CancellationToken ct = default)
         => EntityGetAsync(f => f.Code == code, ct);
 

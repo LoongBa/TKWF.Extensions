@@ -1,6 +1,6 @@
 # TKWF.Ext.Identity 身份管理扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.7.1（已 tag `Identity/v0.7.1`，框架 v4.10.210 CPM lockstep 补丁，无源码变更；前版 V0.7.0 已发布 tag `Identity/v0.7.0`，2026-12-24：V0.6.0 Store 红线清理——删 `UserStore`/`RoleStore`，用户/角色方法并入 `UserManager`；**V0.7.0：`UserRoleView` 敏感视图 `ExposeGraphqlQuery=false` 显式关闭 GraphQL 直读**）／前发布 `Identity/v0.5.3`（V0.5.3 历史：用户与角色管理 + VEntity 跨表 JOIN + 能力完善 + REST 直接暴露 + 领域自治根治 ADR90 + **Development 启动崩溃修复 V0.5.1——`InitializeAsync` 的 `BeginSystemScopeAsync(sp)` 传 root 不建子 scope → 改不传参，同 AuthCenter V0.5.4 defect 复制链**；v0.5.2 = Settings 配置分层配套（删 SettingsOptions.IsEnabled 死字段，跨扩展合计入账）；v0.5.3 = Federation F8 docs 配套） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: V0.7.2（已发布 tag `Identity/v0.7.2`，2026-12-30——v4.10.236 / D-010：删除 32-byte 盐自持校验分支，`UserManager` 统一委托框架 `PasswordHasher.VerifyPassword`（16/32 双盐长）；`IdentityPasswordManager` 收紧客户端盐 32 bytes；本地部署完成，在线未发布）／前版 V0.7.1（已 tag `Identity/v0.7.1`，框架 v4.10.210 CPM lockstep 补丁，无源码变更）；前版 V0.7.0 已发布 tag `Identity/v0.7.0`，2026-12-24：V0.6.0 Store 红线清理——删 `UserStore`/`RoleStore`，用户/角色方法并入 `UserManager`；**V0.7.0：`UserRoleView` 敏感视图 `ExposeGraphqlQuery=false` 显式关闭 GraphQL 直读**）／前发布 `Identity/v0.5.3`（V0.5.3 历史：用户与角色管理 + VEntity 跨表 JOIN + 能力完善 + REST 直接暴露 + 领域自治根治 ADR90 + **Development 启动崩溃修复 V0.5.1——`InitializeAsync` 的 `BeginSystemScopeAsync(sp)` 传 root 不建子 scope → 改不传参，同 AuthCenter V0.5.4 defect 复制链**；v0.5.2 = Settings 配置分层配套（删 SettingsOptions.IsEnabled 死字段，跨扩展合计入账）；v0.5.3 = Federation F8 docs 配套） | **框架**: .NET 10
 
 **核心约束**: 用户/角色持久化、PasswordHasher 凭据验证、FreeSql 存储、读降级/写传播异常语义、SG1 声明式实体
 
@@ -236,6 +236,9 @@ V0.5.0 起 `IUserManager` 为 AddConstructibleService 注册（V0.6.0 起为唯�
 ### V0.7.0（已实施：UserRoleView 敏感视图关闭 GraphQL）
 - `UserRoleView` 显式 `ExposeGraphqlQuery = false`（敏感视图关闭 GraphQL 直读；数据经 `IUserManager` 门面 + 仅本人 REST `GET /api/identity/user-roles` 暴露）；负向测试 `UserRoleView_ExposeGraphqlQuery_IsExplicitlyFalse` 锁定；xCodeGen 生成物重生成入库。
 - 详见 `docs/适配通知/v0.7.0-Identity-UserRoleView敏感视图关闭-适配通知.md` / `docs/Identity/v0.7.0-UserRoleView敏感视图关闭-审核报告.md`。
+
+### V0.7.2（2026-12-30，已发布 tag `Identity/v0.7.2`）
+- **D-010 清零（v4.10.236 双盐长统一委托框架）**：不再保留 32-byte 盐自持校验分支，`UserManager.VerifyCredentialsAsync` 统一委托框架 `PasswordHasher.VerifyPassword`（16 bytes 服务端散列 + 32 bytes SecurePassword 客户端组装格式）；`IdentityPasswordManager` 收紧客户端盐 32 bytes；回归测试 `IdentityPasswordContractTests`（16/32 回环 + 非法盐长 fail-closed）；本地部署完成，在线未发布。
 
 ### 后续规划（未排期）
 - **`IAccountPasswordManager` 适配器对接 Account V0.2.0 通知渠道**（重置码邮件）

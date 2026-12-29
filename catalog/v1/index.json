@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
-  "catalogVersion": "2026-12-29.1",
-  "generatedAt": "2026-12-29T14:52:28Z",
+  "catalogVersion": "2026-12-30.1",
+  "generatedAt": "2026-12-29T17:23:03Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "a846ad3dcbe6f7dc7f9840cbac9abd3ae2ef98f8"
+    "commit": "ecd93d458caebb2ed76a7dfcb31064f60e8c5ec9"
   },
   "framework": {
     "baseline": "4.10.237",
@@ -148,7 +148,7 @@
         "security"
       ],
       "released": {
-        "version": "0.24.0"
+        "version": "0.24.1"
       },
       "detail": "extensions/AuthCenter.json"
     },
@@ -188,7 +188,7 @@
         "identity"
       ],
       "released": {
-        "version": "0.6.1"
+        "version": "0.6.2"
       },
       "detail": "extensions/AuthSurface.json"
     },
@@ -413,7 +413,7 @@
         "authentication"
       ],
       "released": {
-        "version": "0.21.0"
+        "version": "0.22.0"
       },
       "detail": "extensions/Federation.json"
     },
@@ -565,7 +565,7 @@
         "identity"
       ],
       "released": {
-        "version": "0.7.1"
+        "version": "0.7.2"
       },
       "detail": "extensions/Identity.json"
     },
@@ -982,7 +982,7 @@
         "workflow"
       ],
       "released": {
-        "version": "0.13.1"
+        "version": "0.13.2"
       },
       "detail": "extensions/WeChatOperations.json"
     }

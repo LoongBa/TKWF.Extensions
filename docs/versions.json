@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29",
+  "generatedAt": "2026-12-30",
   "repo": "TKWF.Extensions",
   "note": "发布事实源 = git tag（{Package}/vX.Y.Z）；README 版本一览表为展示层，打 tag 后须同步。生成：build/gen-versions.ps1",
   "commonTags": [
@@ -55,9 +55,9 @@
       "created": "2026-11-28"
     },
     "AuthCenter": {
-      "version": "0.24.0",
-      "tag": "AuthCenter/v0.24.0",
-      "created": "2026-12-27"
+      "version": "0.24.1",
+      "tag": "AuthCenter/v0.24.1",
+      "created": "2026-12-30"
     },
     "AuthCenter.Abstractions": {
       "version": "0.6.0",
@@ -70,9 +70,9 @@
       "created": "2026-10-05"
     },
     "AuthSurface": {
-      "version": "0.6.1",
-      "tag": "AuthSurface/v0.6.1",
-      "created": "2026-12-26"
+      "version": "0.6.2",
+      "tag": "AuthSurface/v0.6.2",
+      "created": "2026-12-30"
     },
     "BackgroundJobs": {
       "version": "0.4.1",
@@ -140,9 +140,9 @@
       "created": "2026-12-25"
     },
     "Federation": {
-      "version": "0.21.0",
-      "tag": "Federation/v0.21.0",
-      "created": "2026-12-27"
+      "version": "0.22.0",
+      "tag": "Federation/v0.22.0",
+      "created": "2026-12-30"
     },
     "Federation.Abstractions": {
       "version": "0.7.1",
@@ -205,9 +205,9 @@
       "created": "2026-12-25"
     },
     "Identity": {
-      "version": "0.7.1",
-      "tag": "Identity/v0.7.1",
-      "created": "2026-12-26"
+      "version": "0.7.2",
+      "tag": "Identity/v0.7.2",
+      "created": "2026-12-30"
     },
     "Metrics": {
       "version": "0.3.1",
@@ -350,9 +350,9 @@
       "created": "2026-12-25"
     },
     "WeChatOperations": {
-      "version": "0.13.1",
-      "tag": "WeChatOperations/v0.13.1",
-      "created": "2026-12-25"
+      "version": "0.13.2",
+      "tag": "WeChatOperations/v0.13.2",
+      "created": "2026-12-30"
     }
   }
 }

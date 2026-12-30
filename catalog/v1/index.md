@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `b4fa038` · framework `4.10.244`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `39f42da` · framework `4.10.244`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -11,8 +11,8 @@
 | AuditLogging | main | active | 0.10.2 | 审计日志持久化（FreeSql）+ SG1 实体 + 查询 API + 统计聚合与清理。 |
 | AuditLogging.Abstractions | abstractions | active | 0.3.0 |  |
 | AuditLogging.Web | main | active | 0.1.0 | 业务审计受控 REST 读面（列表安全 DTO + 受控详情），opt-in。 |
-| AuthCenter | main | active | 0.25.0 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌；启动期诊断 AC-DIAG-001~009/010~013/015；标准协议面 v1（2a Discovery/JWKS/UserInfo/Introspect/Revoke/EndSession + 2b 授权码 /authorize /token /client_credentials，默认关，KeyRing 统一）；WP-C 标准登录交互与因子编排（D1 服务端口令写核）；WP-D SCIM 2.0 子集与账号迁移导出/导入（默认关）。 |
-| AuthCenter.Abstractions | abstractions | active | 0.7.0 |  |
+| AuthCenter | main | active | 0.29.0 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌；启动期诊断 AC-DIAG-001~009/010~013/015；标准协议面 v1（2a Discovery/JWKS/UserInfo/Introspect/Revoke/EndSession + 2b 授权码 /authorize /token /client_credentials，默认关，KeyRing 统一）；WP-C 标准登录交互与因子编排（D1 服务端口令写核）；WP-D SCIM 2.0 子集与账号迁移导出/导入（默认关）。 |
+| AuthCenter.Abstractions | abstractions | active | 0.8.0 |  |
 | AuthCenter.Client | main | active | 0.1.0 | 认证中心私有便捷面的无状态薄客户端（v0.1.0：业务兑票 typed client + RFC 9457 errorCode 类型化异常 + DI 注册 + 测试 handler）；不启用扩展、零实体零 SG1、不建表；不是完整 SDK，标准 OIDC/OAuth2 接入走标准库。 |
 | AuthSurface | main | active | 0.6.2 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。 |
 | BackgroundJobs | main | active | 0.5.0 | 执行历史与业务结果追踪 + 历史清理任务。 |
@@ -55,7 +55,7 @@
 | PrintTemplates | main | active | 0.4.1 | Scriban 沙箱渲染 + 模板版本化（Draft/Active/Archived 生命周期）。 |
 | RateLimiting | main | active | 0.3.2 | ASP.NET Core 限流接线（IP/用户分区 + 429/Retry-After），与 Domain [RateLimit] 双层防护。 |
 | SecurityLog | main | active | 0.6.0 | 登录/登出/改密/重置/锁定/注册/挑战事件记录 + IP/UA/结果 + 异常检测聚合 + 保留清理。 |
-| SecurityLog.Abstractions | abstractions | active | 0.2.0 |  |
+| SecurityLog.Abstractions | abstractions | active | 0.3.0 |  |
 | Settings | main | active | 0.4.0 | 全局/用户级配置持久化 + 分层读取。 |
 | Sms.Abstractions | abstractions | active | 0.1.0 |  |
 | Sms.Aliyun | platform | active | 0.1.0 | 阿里云短信提供方：ACS3-HMAC-SHA256 V3 签名 + SendSms，纯 HttpClient 零第三方 SDK。 |

@@ -31,11 +31,10 @@ private static (OAuthTicketService Service, StubDomainUser Stub) CreateServiceWi
         var stub = AuthenticationTestHost.CreateStub(fsql, user, (services, u) =>
         {
             var tokenService = new TokenService(
-                u, new DevKeyCache<TokenService.RsaKeySet>(), // E4 密钥管理抽象（V0.7.0）：dev 分支密钥缓存
+                u, TestSigningKeyRing.CreateDev(), // v0.28.0：密钥层统一框架 ISigningKeyRing
                 Options.Create(options),
                 new MemoryTokenBlacklistCache(new MemoryCache(new MemoryCacheOptions())), NullLogger<TokenService>.Instance);
             services.AddSingleton<ITokenService>(tokenService);   // OAuthTicketService.Use<ITokenService>() 接口懒加载源
-            tokenService.EnsureKeysLoaded();
 
             // V0.8.0：应用授权写入门面（ExchangeAsync 成功落登录授权——生产路径经 User.Use<IAuthGrantCommandService>()）
             services.AddSingleton<IAuthGrantCommandService>(new AuthGrantCommandService(u));

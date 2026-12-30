@@ -393,7 +393,8 @@ internal static class AuthCenterEndpointHost
             => scene == SmsScenes.Login || scene == SmsScenes.Register || scene == SmsScenes.Bind || scene == SmsScenes.Reset;
     }
 
-    /// <summary>v0.20.0 P3-4：Discovery/JWKS 元数据 Fake（实名签发验证走 TokenServiceTests.GetMetadata）。</summary>
+    /// <summary>v0.20.0 P3-4 + v0.28.0（§4.7）：Discovery/JWKS 元数据 Fake（实名签发验证走 TokenServiceTests.GetMetadataAsync；
+    /// 接口 P11 断代为异步 <see cref="GetMetadataAsync"/>）。</summary>
     internal sealed class FakeTokenMetadataService : ITokenMetadataService
     {
         public TokenMetadataSnapshot Metadata { get; set; } = new(
@@ -402,7 +403,7 @@ internal static class AuthCenterEndpointHost
                 new TokenSigningKeyMetadata("RSA", "sig", "RS256", "test-key-1", "AQAB", "AQAB")
             ]);
 
-        public TokenMetadataSnapshot GetMetadata() => Metadata;
+        public Task<TokenMetadataSnapshot> GetMetadataAsync(CancellationToken ct = default) => Task.FromResult(Metadata);
     }
 
     internal sealed class FakeTicketService : IOAuthTicketService

@@ -126,6 +126,9 @@ public class AccountProvisioningServiceTests
         var events = await host.Stub.Use<AuthFactorEventEntityDataService>().EntitySelectAsync(e => e.UId == "u-ap-1", ct: ct);
         var smsBind = events.Single(e => e.FactorType == (int)AuthFactorTypes.Sms && e.EventType == (int)AuthFactorEventTypes.Bind);
         Assert.Equal((int)AuthFactorSources.Provisioning, smsBind.Source);
+        // P2-4：供应侧写初始口令的来源须如实标 Provisioning（不得记成 Manual）
+        var passwordBind = events.Single(e => e.FactorType == (int)AuthFactorTypes.Password && e.EventType == (int)AuthFactorEventTypes.Bind);
+        Assert.Equal((int)AuthFactorSources.Provisioning, passwordBind.Source);
     }
 
     [Fact]
@@ -426,8 +429,8 @@ public class AccountProvisioningServiceTests
             => inner.UnbindAsync(uid, factorId, operatorName, ct);
         public Task<AuthFactorEntityDto> VerifyAsync(string uid, long factorId, CancellationToken ct = default)
             => inner.VerifyAsync(uid, factorId, ct);
-        public Task<AuthFactorEntityDto> ResetAsync(string uid, long factorId, string? newSecretHash, bool? mustChange = null, CancellationToken ct = default)
-            => inner.ResetAsync(uid, factorId, newSecretHash, mustChange, ct);
+        public Task<AuthFactorEntityDto> ResetAsync(string uid, long factorId, string? newSecretHash, bool? mustChange = null, AuthFactorSources source = AuthFactorSources.Manual, CancellationToken ct = default)
+            => inner.ResetAsync(uid, factorId, newSecretHash, mustChange, source, ct);
         public Task<IReadOnlyList<AuthFactorEntityDto>> ListByUIdAsync(string uid, CancellationToken ct = default)
             => inner.ListByUIdAsync(uid, ct);
         public Task<bool> HasAnyActiveAsync(string uid, CancellationToken ct = default)

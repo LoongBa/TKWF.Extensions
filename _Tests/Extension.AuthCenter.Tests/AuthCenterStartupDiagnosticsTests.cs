@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using TKW.Framework.Domain.Exceptions;
+using TKW.Framework.Utility.OAuthServer.KeyRing;
 using TKW.Framework.Utility.RateLimitChecks;
 using TKWF.Ext.Testing.Shared;
 using Xunit;
@@ -13,8 +15,10 @@ namespace TKWF.Ext.AuthCenter.Tests;
 /// <summary>
 /// v0.25.0 WP-F 启动期配置诊断（<see cref="AuthCenterStartupDiagnostics"/>）测试——逐条规则 AC-DIAG-001~006
 /// 命中/不命中、日志级别与启动 fail-fast 路径（<c>AuthCenterExtensionInitializer.InitializeAsync</c> 在
-/// <c>EnsureKeysLoaded()</c> 之前调用同一 <see cref="AuthCenterStartupDiagnostics.LogAndThrowIfErrors"/> 入口）。
-/// <para>规则明细单源：<c>docs/AuthCenter/部署形态与接入方式-使用指南.md</c>「启动期诊断（v0.25.0）」。</para>
+/// KeyRing 预检 <c>AuthCenterSigningKeyRingProvider.EnsureLoaded()</c> 之前调用同一 <see cref="AuthCenterStartupDiagnostics.LogAndThrowIfErrors"/> 入口）。
+/// <para>v0.28.0 扩展：AC-DIAG-010（标准协议面 Issuer）/ AC-DIAG-011（KeyRing 配置静态检查与失败映射）/ AC-DIAG-013（CORS）
+/// 及 OAuth 同批配置校验（不新增诊断码，<see cref="AuthCenterStartupDiagnostics.ValidateOAuthConfiguration"/>）。</para>
+/// <para>规则明细单源：<c>docs/AuthCenter/部署形态与接入方式-使用指南.md</c>「启动期诊断」。</para>
 /// </summary>
 public class AuthCenterStartupDiagnosticsTests
 {
@@ -324,6 +328,419 @@ public class AuthCenterStartupDiagnosticsTests
         Assert.DoesNotContain(diagnostics, d => d.Severity == LogLevel.Error);
     }
 
+    // ── AC-DIAG-010（标准协议面 master 开启 + Issuer 非法 → Error） ──
+
+    private static AuthCenterEndpointOptions OAuthMasterOn() => new() { OAuthProtocolEndpointsEnabled = true };
+
+    [Fact]
+    public void Collect_OAuthMasterOn_ValidHttpsIssuer_DoesNotReportAcDiag010()
+    {
+        Assert.DoesNotContain(
+            Collect(ProductionOptions(), endpointOptions: OAuthMasterOn()),
+            d => d.Code == AuthCenterStartupDiagnostics.OAuthIssuerInvalidCode);
+    }
+
+    [Fact]
+    public void Collect_OAuthMasterOn_IssuerWithPathPrefix_DoesNotReportAcDiag010()
+    {
+        var options = ProductionOptions();
+        options.Issuer = "https://auth.example.com/tenant/auth";
+
+        Assert.DoesNotContain(
+            Collect(options, endpointOptions: OAuthMasterOn()),
+            d => d.Code == AuthCenterStartupDiagnostics.OAuthIssuerInvalidCode);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("auth-instance-1")]
+    [InlineData("http://auth.example.com/auth")]
+    [InlineData("https://auth.example.com/oauth")]
+    [InlineData("https://auth.example.com/")]
+    [InlineData("https://auth.example.com/authx")]
+    [InlineData("https://auth.example.com/auth?x=1")]
+    [InlineData("https://auth.example.com/auth#frag")]
+    [InlineData(" https://auth.example.com/auth")]
+    public void Collect_OAuthMasterOn_InvalidIssuer_ReportsAcDiag010Error(string issuer)
+    {
+        var options = ProductionOptions();
+        options.Issuer = issuer;
+
+        var diag = Assert.Single(Collect(options, endpointOptions: OAuthMasterOn()),
+            d => d.Code == AuthCenterStartupDiagnostics.OAuthIssuerInvalidCode);
+        Assert.Equal(LogLevel.Error, diag.Severity);
+        Assert.Contains("AC-DIAG-010", diag.Message, StringComparison.Ordinal);
+        Assert.Contains("/auth", diag.Message, StringComparison.Ordinal);
+        Assert.Contains("OAuthProtocolEndpointsEnabled", diag.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Collect_OAuthMasterOff_NonUrlIssuer_DoesNotReportAcDiag010()
+    {
+        var options = ProductionOptions();
+        options.Issuer = "auth-instance-1";
+
+        Assert.DoesNotContain(Collect(options), d => d.Code == AuthCenterStartupDiagnostics.OAuthIssuerInvalidCode);
+        Assert.DoesNotContain(Collect(options, endpointOptions: new AuthCenterEndpointOptions()),
+            d => d.Code == AuthCenterStartupDiagnostics.OAuthIssuerInvalidCode);
+    }
+
+    [Fact]
+    public void LogAndThrowIfErrors_OAuthMasterOn_InvalidIssuer_LogsErrorAndThrowsAcDiag010()
+    {
+        var options = ProductionOptions();
+        options.Issuer = "http://auth.example.com/auth";
+        var logger = new CapturingLogger();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            AuthCenterStartupDiagnostics.LogAndThrowIfErrors(logger, options, isMemoryRateLimit: false, endpointOptions: OAuthMasterOn()));
+
+        Assert.Contains("AC-DIAG-010", ex.Message, StringComparison.Ordinal);
+        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Error && e.Message.Contains("AC-DIAG-010", StringComparison.Ordinal));
+    }
+
+    // ── AC-DIAG-011（KeyRing 配置静态检查 + 失败映射 → Error） ──
+
+    [Fact]
+    public void Collect_SigningKeyAlgNotWhitelisted_ReportsAcDiag011Error()
+    {
+        var options = ProductionOptions();
+        options.SigningKeys =
+        [
+            new SigningKeyConfig { Kid = "rsa-key-1", PrivateKeyPath = "/keys/k1.pem" },
+            new SigningKeyConfig { Kid = "old-key", PrivateKeyPath = "/keys/k2.pem", Alg = "HS256" }
+        ];
+
+        var diag = Assert.Single(Collect(options), d => d.Code == AuthCenterStartupDiagnostics.KeyRingInvalidCode);
+        Assert.Equal(LogLevel.Error, diag.Severity);
+        Assert.Contains("HS256", diag.Message, StringComparison.Ordinal);
+        Assert.Contains("old-key", diag.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Collect_CurrentKidIsEs256_NoRs256Active_ReportsAcDiag011Error()
+    {
+        var options = ProductionOptions();
+        options.SigningKeys =
+        [
+            new SigningKeyConfig { Kid = "rsa-key-1", PrivateKeyPath = "/keys/k1.pem", Alg = "ES256" }
+        ];
+
+        var diag = Assert.Single(Collect(options), d => d.Code == AuthCenterStartupDiagnostics.KeyRingInvalidCode);
+        Assert.Equal(LogLevel.Error, diag.Severity);
+        Assert.Contains("RS256", diag.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Collect_PassiveEs256Entry_WithRs256Active_DoesNotReportAcDiag011()
+    {
+        var options = ProductionOptions();
+        options.SigningKeys =
+        [
+            new SigningKeyConfig { Kid = "rsa-key-1", PrivateKeyPath = "/keys/k1.pem" },
+            new SigningKeyConfig { Kid = "ec-key-2", PrivateKeyPath = "/keys/k2.pem", Alg = "ES256" }
+        ];
+
+        Assert.DoesNotContain(Collect(options), d => d.Code == AuthCenterStartupDiagnostics.KeyRingInvalidCode);
+    }
+
+    [Fact]
+    public void Collect_PublicOnlySigningKeyEntry_ReportsAcDiag011Error()
+    {
+        var options = ProductionOptions();
+        options.SigningKeys =
+        [
+            new SigningKeyConfig { Kid = "rsa-key-1", PrivateKeyPath = "/keys/k1.pem" },
+            new SigningKeyConfig { Kid = "old-key", PublicKeyPath = "/keys/old.pub.pem" }
+        ];
+
+        var diag = Assert.Single(Collect(options), d => d.Code == AuthCenterStartupDiagnostics.KeyRingInvalidCode);
+        Assert.Equal(LogLevel.Error, diag.Severity);
+        Assert.Contains("old-key", diag.Message, StringComparison.Ordinal);
+        Assert.Contains("公钥", diag.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Collect_ManifestMode_SkipsSigningKeysStaticCheck()
+    {
+        var options = ProductionOptions();
+        options.OAuth.SigningKeyManifestPath = "/keys/manifest.json";
+        options.SigningKeys =
+        [
+            new SigningKeyConfig { Kid = "k1", Alg = "HS256" }
+        ];
+
+        Assert.DoesNotContain(Collect(options), d => d.Code == AuthCenterStartupDiagnostics.KeyRingInvalidCode);
+    }
+
+    /// <summary>
+    /// P2-6：manifest 模式（<c>OAuth.SigningKeyManifestPath</c> 非空）下 <c>SigningKeys</c> 不再作为密钥源——
+    /// AC-DIAG-003（重复 kid）/ AC-DIAG-004（空 kid）为配置模式（非 manifest）专属，残留配置不得阻断启动或误导告警。
+    /// </summary>
+    [Fact]
+    public void Collect_ManifestMode_SkipsDuplicateAndBlankKidDiagnostics()
+    {
+        var options = ProductionOptions();
+        options.OAuth.SigningKeyManifestPath = "/keys/manifest.json";
+        options.SigningKeys =
+        [
+            new SigningKeyConfig { Kid = "dup-key" },
+            new SigningKeyConfig { Kid = "dup-key" },
+            new SigningKeyConfig { Kid = "" }
+        ];
+
+        var diagnostics = Collect(options);
+
+        Assert.DoesNotContain(diagnostics, d => d.Code == AuthCenterStartupDiagnostics.DuplicateKidCode);
+        Assert.DoesNotContain(diagnostics, d => d.Code == AuthCenterStartupDiagnostics.BlankKidCode);
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public void Collect_NonManifestMode_StillReportsDuplicateAndBlankKidDiagnostics()
+    {
+        var options = DevelopmentOptions();
+        options.SigningKeys =
+        [
+            new SigningKeyConfig { Kid = "dup-key" },
+            new SigningKeyConfig { Kid = "dup-key" },
+            new SigningKeyConfig { Kid = "" }
+        ];
+
+        var codes = Collect(options).Select(d => d.Code).ToList();
+
+        Assert.Contains(AuthCenterStartupDiagnostics.DuplicateKidCode, codes);
+        Assert.Contains(AuthCenterStartupDiagnostics.BlankKidCode, codes);
+    }
+
+    [Fact]
+    public void BuildKeyRingFailureException_ConfigMode_MapsToAcDiag011WithErrorCode()
+    {
+        var cause = new SigningKeyRingException(SigningKeyRingException.NoActiveKey, "no active key");
+
+        var ex = AuthCenterStartupDiagnostics.BuildKeyRingFailureException(manifestMode: false, cause);
+
+        Assert.Contains("AC-DIAG-011", ex.Message, StringComparison.Ordinal);
+        Assert.Contains(SigningKeyRingException.NoActiveKey, ex.Message, StringComparison.Ordinal);
+        Assert.Same(cause, ex.InnerException);
+    }
+
+    [Fact]
+    public void BuildKeyRingFailureException_ManifestMode_MapsToAcDiag012()
+    {
+        var cause = new SigningKeyRingException(SigningKeyRingException.SigningKeyLoadFailed, "manifest unreadable");
+
+        var ex = AuthCenterStartupDiagnostics.BuildKeyRingFailureException(manifestMode: true, cause);
+
+        Assert.Contains("AC-DIAG-012", ex.Message, StringComparison.Ordinal);
+        Assert.Contains(SigningKeyRingException.SigningKeyLoadFailed, ex.Message, StringComparison.Ordinal);
+        Assert.Same(cause, ex.InnerException);
+    }
+
+    [Fact]
+    public void BuildKeyRingFailureException_ManifestMode_ScopeMentionsMissingRs256Active()
+    {
+        var ex = AuthCenterStartupDiagnostics.BuildKeyRingFailureException(
+            manifestMode: true, new InvalidOperationException("manifest 缺少 RS256 Active 条目"));
+
+        Assert.Contains("缺少 RS256 Active 条目", ex.Message, StringComparison.Ordinal);
+    }
+
+    // ── EnsureKeyRingLoadedAsync（启动预检：manifest 模式 RS256 Active fail-fast → AC-DIAG-012；P1-2） ──
+
+    /// <summary>
+    /// P1-2：manifest 模式仅 ES256 Active（无 RS256 Active）→ 预检 fail-fast（AC-DIAG-012），
+    /// 消息含无 RS256 Active 要点、cause 含 RS256（旧 TokenService 私有面签发需要 RS256 Active）。
+    /// </summary>
+    [Fact]
+    public async Task EnsureKeyRingLoadedAsync_ManifestMode_Es256ActiveOnly_ThrowsAcDiag012WithRs256Cause()
+    {
+        var dir = OAuthTestSupport.NewTempDir();
+        OAuthTestSupport.WriteEcKey(dir, "ec-only");
+        var manifestPath = Path.Combine(dir, "keys.json");
+        File.WriteAllText(manifestPath,
+            "{\"keys\":[{\"kid\":\"ec-only\",\"alg\":\"ES256\",\"state\":\"active\",\"pemFile\":\"ec-only-private.pem\"}]}");
+        var options = new AuthCenterOptions { CurrentKid = "ec-only" };
+        options.OAuth.SigningKeyManifestPath = manifestPath;
+        using var sp = CreateKeyRingServiceProvider(options);
+        var logger = new CapturingLogger();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => AuthCenterStartupDiagnostics.EnsureKeyRingLoadedAsync(sp, options, logger));
+
+        Assert.Contains("AC-DIAG-012", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("RS256", ex.Message, StringComparison.Ordinal);
+        var cause = Assert.IsType<InvalidOperationException>(ex.InnerException);
+        Assert.Contains("RS256", cause.Message, StringComparison.Ordinal);
+        Assert.Contains("ES256", cause.Message, StringComparison.Ordinal);
+        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Error && e.Message.Contains("AC-DIAG-012", StringComparison.Ordinal));
+    }
+
+    /// <summary>P1-2：manifest 有 RS256 但仅 Passive（Active 仍为 ES256）→ 同样 fail-fast（须 RS256 <b>Active</b>）。</summary>
+    [Fact]
+    public async Task EnsureKeyRingLoadedAsync_ManifestMode_Rs256PassiveOnly_ThrowsAcDiag012()
+    {
+        var dir = OAuthTestSupport.NewTempDir();
+        OAuthTestSupport.WriteRsaKey(dir, "rsa-old");
+        OAuthTestSupport.WriteEcKey(dir, "ec-active");
+        var manifestPath = Path.Combine(dir, "keys.json");
+        File.WriteAllText(manifestPath,
+            "{\"keys\":["
+            + "{\"kid\":\"rsa-old\",\"alg\":\"RS256\",\"state\":\"passive\",\"pemFile\":\"rsa-old-private.pem\"},"
+            + "{\"kid\":\"ec-active\",\"alg\":\"ES256\",\"state\":\"active\",\"pemFile\":\"ec-active-private.pem\"}]}");
+        var options = new AuthCenterOptions { CurrentKid = "ec-active" };
+        options.OAuth.SigningKeyManifestPath = manifestPath;
+        using var sp = CreateKeyRingServiceProvider(options);
+        var logger = new CapturingLogger();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => AuthCenterStartupDiagnostics.EnsureKeyRingLoadedAsync(sp, options, logger));
+
+        Assert.Contains("AC-DIAG-012", ex.Message, StringComparison.Ordinal);
+        var cause = Assert.IsType<InvalidOperationException>(ex.InnerException);
+        Assert.Contains("RS256", cause.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EnsureKeyRingLoadedAsync_ManifestMode_Rs256Active_Passes()
+    {
+        var dir = OAuthTestSupport.NewTempDir();
+        OAuthTestSupport.WriteRsaKey(dir, "rsa-1");
+        var manifestPath = Path.Combine(dir, "keys.json");
+        File.WriteAllText(manifestPath,
+            "{\"keys\":[{\"kid\":\"rsa-1\",\"alg\":\"RS256\",\"state\":\"active\",\"pemFile\":\"rsa-1-private.pem\"}]}");
+        var options = new AuthCenterOptions { CurrentKid = "rsa-1" };
+        options.OAuth.SigningKeyManifestPath = manifestPath;
+        using var sp = CreateKeyRingServiceProvider(options);
+        var logger = new CapturingLogger();
+
+        await AuthCenterStartupDiagnostics.EnsureKeyRingLoadedAsync(sp, options, logger);
+
+        Assert.Empty(logger.Entries);
+    }
+
+    // ── AC-DIAG-013（CORS 白名单含 * / 生产非 https / 非法源 → Error） ──
+
+    [Fact]
+    public void Collect_CorsWildcard_ReportsAcDiag013Error()
+    {
+        var options = ProductionOptions();
+        options.OAuth.CorsAllowedOrigins = ["*"];
+
+        var diag = Assert.Single(Collect(options), d => d.Code == AuthCenterStartupDiagnostics.CorsOriginInvalidCode);
+        Assert.Equal(LogLevel.Error, diag.Severity);
+        Assert.Contains("*", diag.Message, StringComparison.Ordinal);
+        Assert.Contains("CorsAllowedOrigins", diag.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Collect_CorsSubdomainWildcard_ReportsAcDiag013Error()
+    {
+        var options = ProductionOptions();
+        options.OAuth.CorsAllowedOrigins = ["https://*.example.com"];
+
+        Assert.Contains(Collect(options), d => d.Code == AuthCenterStartupDiagnostics.CorsOriginInvalidCode);
+    }
+
+    [Fact]
+    public void Collect_ProductionCorsHttpOrigin_ReportsAcDiag013Error()
+    {
+        var options = ProductionOptions();
+        options.OAuth.CorsAllowedOrigins = ["http://app.example.com"];
+
+        Assert.Contains(Collect(options), d => d.Code == AuthCenterStartupDiagnostics.CorsOriginInvalidCode);
+    }
+
+    [Fact]
+    public void Collect_ProductionCorsHttpsOrigin_DoesNotReportAcDiag013()
+    {
+        var options = ProductionOptions();
+        options.OAuth.CorsAllowedOrigins = ["https://app.example.com"];
+
+        Assert.DoesNotContain(Collect(options), d => d.Code == AuthCenterStartupDiagnostics.CorsOriginInvalidCode);
+    }
+
+    [Fact]
+    public void Collect_DevelopmentCorsHttpLocalhost_DoesNotReportAcDiag013()
+    {
+        var options = DevelopmentOptions();
+        options.OAuth.CorsAllowedOrigins = ["http://localhost:3000"];
+
+        Assert.DoesNotContain(Collect(options), d => d.Code == AuthCenterStartupDiagnostics.CorsOriginInvalidCode);
+    }
+
+    [Theory]
+    [InlineData("app.example.com")]
+    [InlineData("https://app.example.com/path")]
+    [InlineData("https://app.example.com?x=1")]
+    [InlineData("")]
+    [InlineData("ftp://app.example.com")]
+    public void Collect_DevelopmentCorsInvalidOrigin_ReportsAcDiag013Error(string origin)
+    {
+        var options = DevelopmentOptions();
+        options.OAuth.CorsAllowedOrigins = [origin];
+
+        Assert.Contains(Collect(options), d => d.Code == AuthCenterStartupDiagnostics.CorsOriginInvalidCode);
+    }
+
+    // ── OAuth 同批配置校验（不新增诊断码，fail-fast 抛异常） ──
+
+    [Fact]
+    public void ValidateOAuthConfiguration_DefaultOptions_DoesNotThrow()
+    {
+        AuthCenterStartupDiagnostics.ValidateOAuthConfiguration(ProductionOptions());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void ValidateOAuthConfiguration_NonPositiveSessionIdleTimeout_Throws(int minutes)
+    {
+        var options = ProductionOptions();
+        options.OAuth.SessionIdleTimeoutMinutes = minutes;
+
+        var ex = Assert.Throws<ArgumentOutOfRangeException>(
+            () => AuthCenterStartupDiagnostics.ValidateOAuthConfiguration(options));
+        Assert.Contains("SessionIdleTimeoutMinutes", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ValidateOAuthConfiguration_BlankCleanupCron_WhenEnabled_ThrowsArgumentException()
+    {
+        var options = ProductionOptions();
+        options.OAuth.Cleanup.Cron = " ";
+
+        var ex = Assert.Throws<ArgumentException>(
+            () => AuthCenterStartupDiagnostics.ValidateOAuthConfiguration(options));
+        Assert.Contains("OAuth.Cleanup.Cron", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ValidateOAuthConfiguration_BlankCleanupCron_WhenDisabled_DoesNotThrow()
+    {
+        var options = ProductionOptions();
+        options.OAuth.Cleanup.Enabled = false;
+        options.OAuth.Cleanup.Cron = " ";
+        options.OAuth.Cleanup.BatchSize = 0;
+
+        AuthCenterStartupDiagnostics.ValidateOAuthConfiguration(options);
+    }
+
+    [Theory]
+    [InlineData(0, 100)]
+    [InlineData(500, 0)]
+    public void ValidateOAuthConfiguration_InvalidCleanupBatchParameters_Throws(int batchSize, int maxRounds)
+    {
+        var options = ProductionOptions();
+        options.OAuth.Cleanup.BatchSize = batchSize;
+        options.OAuth.Cleanup.MaxRounds = maxRounds;
+
+        var ex = Assert.Throws<ArgumentOutOfRangeException>(
+            () => AuthCenterStartupDiagnostics.ValidateOAuthConfiguration(options));
+        Assert.Contains("BatchSize/MaxRounds", ex.Message, StringComparison.Ordinal);
+    }
+
     // ── 日志与 fail-fast（Initializer 调用入口：AuthCenterStartupDiagnostics.LogAndThrowIfErrors） ──
 
     [Fact]
@@ -450,8 +867,19 @@ public class AuthCenterStartupDiagnosticsTests
 
     // ── helpers ──
 
-    private static IReadOnlyList<AuthCenterStartupDiagnostic> Collect(AuthCenterOptions options, bool isMemoryRateLimit = false)
-        => AuthCenterStartupDiagnostics.Collect(options, isMemoryRateLimit);
+    /// <summary>只注册 <see cref="AuthCenterSigningKeyRingProvider"/> 单例的服务容器（EnsureKeyRingLoadedAsync 预检入口用）。</summary>
+    private static ServiceProvider CreateKeyRingServiceProvider(AuthCenterOptions options)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(new AuthCenterSigningKeyRingProvider(Options.Create(options)));
+        return services.BuildServiceProvider();
+    }
+
+    private static IReadOnlyList<AuthCenterStartupDiagnostic> Collect(
+        AuthCenterOptions options,
+        bool isMemoryRateLimit = false,
+        AuthCenterEndpointOptions? endpointOptions = null)
+        => AuthCenterStartupDiagnostics.Collect(options, isMemoryRateLimit, endpointOptions);
 
     /// <summary>生产模式正常配置（合法 URL Issuer + Audience + 唯一 kid + 非空白名单）——不触发任何诊断。</summary>
     private static AuthCenterOptions ProductionOptions() => new()

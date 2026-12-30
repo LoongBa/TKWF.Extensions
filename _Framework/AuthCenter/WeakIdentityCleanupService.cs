@@ -8,6 +8,7 @@ using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
+using TKW.Framework.Utility.OAuthServer.Spi;
 
 namespace TKWF.Ext.AuthCenter;
 
@@ -204,7 +205,12 @@ public sealed class WeakIdentityCleanupService : DomainServiceBase, IWeakIdentit
             a => a.UId == uid && a.IsEnabled,
             a => new AuthAccountEntity { IsEnabled = false, UpdateTime = nowUtc },
             ct);
-        if (affected > 0) return true;
+        if (affected > 0)
+        {
+            // v0.28.0 §4.6 撤销联动：弱身份软删=停用 → 撤销标准协议面会话与 refresh 族（SubjectDisabled）
+            await OAuthSubjectRevocation.RevokeAsync(User, uid, RefreshTokenRevokedReason.SubjectDisabled, _logger, ct);
+            return true;
+        }
 
         _logger.LogDebug("弱身份软删跳过——并发下已非启用态（UId={UId}）", uid);
         return false;

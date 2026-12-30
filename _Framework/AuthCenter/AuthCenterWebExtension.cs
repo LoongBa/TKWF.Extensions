@@ -156,22 +156,53 @@ public sealed class AuthCenterWebExtension<TUserInfo> : IWebExtension
         // V0.21.0：管理端 API 默认 false（opt-in 暴露；领域权限 fail-closed 双保险不受影响）
         if (endpointOptions.AdminAccountsEndpointsEnabled)
             registry.MapGenerated<IAdminAccountsEndpoint>(registrationAssembly);
+        // v0.28.0：OAuth 客户端管理端点（opt-in 特权运维面；[RequirePermission(AuthCenter.Clients.Manage)] + 门面 fail-closed 双保险）
+        if (endpointOptions.ClientsAdminEndpointsEnabled)
+            registry.MapGenerated<IOAuthClientsEndpoint>(registrationAssembly);
     }
 
     /// <summary>
-    /// v0.20.0 Phase 3 P3-4：协议端点（OIDC Discovery 最小元数据 + JWKS 公钥）——原生协议适配，非门面 REST；
-    /// 匿名只读，经游客帧 <c>guest.Use&lt;ITokenMetadataService&gt;()</c> 读取当前签名验证公钥（只导出<strong>公钥</strong>参数）。
+    /// v0.20.0 Phase 3 P3-4 + v0.28.0 标准协议面 v1：协议端点（Discovery / JWKS + 标准协议面端点）——原生协议适配，
+    /// 非门面 REST；匿名只读，经游客帧 <c>guest.Use&lt;...&gt;()</c> 调领域门面（Web 层零业务编排）。
     /// <para>v4.10.211 / ADR174：稳定外部协议契约经 <see cref="IProtocolEndpointBuilder.OnHostRoot"/> 挂宿主根
-    /// （<c>/auth/.well-known/openid-configuration</c>、<c>/auth/jwks</c>）；<c>MapGenerated</c> 厚领域 REST 仍留 REST 根 <c>/api/auth/*</c>。</para>
+    /// （<c>/auth/.well-known/openid-configuration</c>、<c>/auth/jwks</c>、<c>/auth/userinfo</c> 等）；
+    /// <c>MapGenerated</c> 厚领域 REST 仍留 REST 根 <c>/api/auth/*</c>。</para>
+    /// <para>§6.2 开关矩阵：master <see cref="AuthCenterEndpointOptions.OAuthProtocolEndpointsEnabled"/> 默认 false
+    /// （fail-safe opt-in）——false 时**保持 legacy 响应行为**（仅 <see cref="AuthCenterEndpointOptions.DiscoveryEndpointEnabled"/>/
+    /// <see cref="AuthCenterEndpointOptions.JwksEndpointEnabled"/> 两最小端点，Discovery 仅 <c>issuer</c>+<c>jwks_uri</c>
+    /// 由请求路径推导；JWKS 读 <see cref="ITokenMetadataService.GetMetadataAsync"/> 同一 KeyRing），新端点开关一律不生效；
+    /// true 时挂标准 Discovery/JWKS 并按各端点独立开关挂 <c>/userinfo</c>（GET/POST/OPTIONS）、<c>/introspect</c>（POST）、
+    /// <c>/revoke</c>（POST）、<c>/end_session</c>（GET/POST）。全部端点匿名挂宿主根。</para>
     /// </summary>
     public void DeclareProtocolEndpoints(IProtocolEndpointBuilder builder)
     {
         var endpointOptions = ResolveOptions(builder.ServiceProvider);
         var hostRoot = builder.OnHostRoot();
+
+        if (!endpointOptions.OAuthProtocolEndpointsEnabled)
+        {
+            // legacy 模式（默认）：响应形状与现状一致（Discovery 仅 issuer + 请求推导 jwks_uri；JWKS {keys:[...]}；
+            // 数据源改读同一 KeyRing 的 GetMetadataAsync；新标准端点不映射——不出"半可用"）。
+            if (endpointOptions.DiscoveryEndpointEnabled)
+                hostRoot.Map("/.well-known/openid-configuration", "GET").WithHandler((RequestDelegate)HandleLegacyDiscoveryDocumentAsync);
+            if (endpointOptions.JwksEndpointEnabled)
+                hostRoot.Map("/jwks", "GET").WithHandler((RequestDelegate)HandleLegacyJwksAsync);
+            return;
+        }
+
+        // 标准协议面（master=true）：全部匿名挂宿主根 /auth/*，逐端点开关独立门控（P13：本处仅控制 HTTP 暴露面）。
         if (endpointOptions.DiscoveryEndpointEnabled)
-            hostRoot.Map("/.well-known/openid-configuration", "GET").WithHandler(HandleDiscoveryDocument);
+            hostRoot.Map("/.well-known/openid-configuration", "GET").WithHandler((RequestDelegate)HandleDiscoveryAsync);
         if (endpointOptions.JwksEndpointEnabled)
-            hostRoot.Map("/jwks", "GET").WithHandler(HandleJwks);
+            hostRoot.Map("/jwks", "GET").WithHandler((RequestDelegate)HandleJwksAsync);
+        if (endpointOptions.UserInfoEndpointEnabled)
+            hostRoot.Map("/userinfo", "GET", "POST", "OPTIONS").WithHandler((RequestDelegate)HandleUserInfoAsync);
+        if (endpointOptions.IntrospectEndpointEnabled)
+            hostRoot.Map("/introspect", "POST").WithHandler((RequestDelegate)HandleIntrospectAsync);
+        if (endpointOptions.RevokeEndpointEnabled)
+            hostRoot.Map("/revoke", "POST").WithHandler((RequestDelegate)HandleRevokeAsync);
+        if (endpointOptions.EndSessionEndpointEnabled)
+            hostRoot.Map("/end_session", "GET", "POST").WithHandler((RequestDelegate)HandleEndSessionAsync);
     }
 
     internal static string BuildDiscoveryJwksUri(HttpContext ctx)
@@ -184,18 +215,148 @@ public sealed class AuthCenterWebExtension<TUserInfo> : IWebExtension
         return $"{ctx.Request.Scheme}://{ctx.Request.Host}{ctx.Request.PathBase}{basePath}/jwks";
     }
 
-    private static IResult HandleDiscoveryDocument(HttpContext ctx)
+    private static async Task HandleLegacyDiscoveryDocumentAsync(HttpContext ctx)
     {
-        var metadata = GetGuest(ctx).Use<ITokenMetadataService>().GetMetadata();
+        var metadata = await GetGuest(ctx).Use<ITokenMetadataService>()
+            .GetMetadataAsync(ctx.RequestAborted).ConfigureAwait(false);
         var document = new AuthCenterDiscoveryDocument(metadata.Issuer, BuildDiscoveryJwksUri(ctx));
-        return Results.Text(System.Text.Json.JsonSerializer.Serialize(document), "application/json");
+        await AuthCenterOAuthHttpBinding.WriteLegacyJsonAsync(ctx, System.Text.Json.JsonSerializer.Serialize(document)).ConfigureAwait(false);
     }
 
-    private static IResult HandleJwks(HttpContext ctx)
+    private static async Task HandleLegacyJwksAsync(HttpContext ctx)
     {
-        var metadata = GetGuest(ctx).Use<ITokenMetadataService>().GetMetadata();
+        var metadata = await GetGuest(ctx).Use<ITokenMetadataService>()
+            .GetMetadataAsync(ctx.RequestAborted).ConfigureAwait(false);
         var payload = new Dictionary<string, object?> { ["keys"] = metadata.Keys };
-        return Results.Text(System.Text.Json.JsonSerializer.Serialize(payload), "application/json");
+        await AuthCenterOAuthHttpBinding.WriteLegacyJsonAsync(ctx, System.Text.Json.JsonSerializer.Serialize(payload)).ConfigureAwait(false);
+    }
+
+    private static async Task HandleDiscoveryAsync(HttpContext ctx)
+    {
+        var guest = GetGuest(ctx);
+        await AuthCenterOAuthHttpBinding.ExecuteAsync(
+            ctx,
+            ct => guest.Use<IAuthCenterOAuthProtocolService>().GetDiscoveryAsync(AuthCenterOAuthHttpBinding.GetRemoteIp(ctx), ct),
+            OAuthHttpCachePolicy.PublicShort).ConfigureAwait(false);
+    }
+
+    private static async Task HandleJwksAsync(HttpContext ctx)
+    {
+        var guest = GetGuest(ctx);
+        await AuthCenterOAuthHttpBinding.ExecuteAsync(
+            ctx,
+            ct => guest.Use<IAuthCenterOAuthProtocolService>().GetJwksAsync(AuthCenterOAuthHttpBinding.GetRemoteIp(ctx), ct),
+            OAuthHttpCachePolicy.PublicShort).ConfigureAwait(false);
+    }
+
+    private static async Task HandleUserInfoAsync(HttpContext ctx)
+    {
+        var guest = GetGuest(ctx);
+        if (HttpMethods.IsOptions(ctx.Request.Method))
+        {
+            await AuthCenterOAuthHttpBinding.WriteUserInfoPreflightAsync(ctx).ConfigureAwait(false);
+            return;
+        }
+
+        // P1-5：/userinfo 单一出口——入口一次预置 CORS 头（Origin 命中时），成功/400/401/403/429/500 分支
+        // 均经 ExecuteAsync → WriteResultAsync 统一写出并保留这些头（错误体与 WWW-Authenticate 浏览器可读）。
+        AuthCenterOAuthHttpBinding.ApplyUserInfoCorsHeaders(ctx);
+        var bearer = AuthCenterOAuthHttpBinding.ReadBearerToken(ctx);
+        var remoteIp = AuthCenterOAuthHttpBinding.GetRemoteIp(ctx);
+        await AuthCenterOAuthHttpBinding.ExecuteAsync(
+            ctx,
+            ct => guest.Use<IAuthCenterOAuthProtocolService>().GetUserInfoAsync(bearer, remoteIp, ct),
+            OAuthHttpCachePolicy.NoStore).ConfigureAwait(false);
+    }
+
+    private static async Task HandleIntrospectAsync(HttpContext ctx)
+    {
+        var guest = GetGuest(ctx);
+        var form = await AuthCenterOAuthHttpBinding.ReadFormAsync(ctx).ConfigureAwait(false);
+        if (form.Status != OAuthFormReadStatus.Ok)
+        {
+            await AuthCenterOAuthHttpBinding
+                .WriteResultAsync(ctx, AuthCenterOAuthHttpBinding.ToErrorResult(form.Status), OAuthHttpCachePolicy.NoStore)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        var remoteIp = AuthCenterOAuthHttpBinding.GetRemoteIp(ctx);
+        var basicStatus = AuthCenterOAuthHttpBinding.TryReadBasicCredentials(ctx, out var basicId, out var basicSecret);
+        if (basicStatus == OAuthBasicHeaderStatus.Invalid)
+        {
+            // P2-2：Basic 头非法统一走领域门面（同 oauth:auth:{ip} 限流 + ClientAuthFailed 审计），Web 层不自行短路
+            await AuthCenterOAuthHttpBinding.ExecuteAsync(
+                ctx,
+                ct => guest.Use<IAuthCenterOAuthProtocolService>().RejectClientAuthenticationAsync("introspect", remoteIp, ct: ct),
+                OAuthHttpCachePolicy.NoStore).ConfigureAwait(false);
+            return;
+        }
+
+        var auth = AuthCenterOAuthHttpBinding.BuildClientAuthenticationRequest(basicStatus, basicId, basicSecret, form.Values);
+        var token = AuthCenterOAuthHttpBinding.GetValue(form.Values, "token");
+        var tokenTypeHint = AuthCenterOAuthHttpBinding.GetValue(form.Values, "token_type_hint");
+        await AuthCenterOAuthHttpBinding.ExecuteAsync(
+            ctx,
+            ct => guest.Use<IAuthCenterOAuthProtocolService>().IntrospectAsync(auth, token, tokenTypeHint, remoteIp, ct),
+            OAuthHttpCachePolicy.NoStore).ConfigureAwait(false);
+    }
+
+    private static async Task HandleRevokeAsync(HttpContext ctx)
+    {
+        var guest = GetGuest(ctx);
+        var form = await AuthCenterOAuthHttpBinding.ReadFormAsync(ctx).ConfigureAwait(false);
+        if (form.Status != OAuthFormReadStatus.Ok)
+        {
+            await AuthCenterOAuthHttpBinding
+                .WriteResultAsync(ctx, AuthCenterOAuthHttpBinding.ToErrorResult(form.Status), OAuthHttpCachePolicy.NoStore)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        var remoteIp = AuthCenterOAuthHttpBinding.GetRemoteIp(ctx);
+        var basicStatus = AuthCenterOAuthHttpBinding.TryReadBasicCredentials(ctx, out var basicId, out var basicSecret);
+        if (basicStatus == OAuthBasicHeaderStatus.Invalid)
+        {
+            // P2-2：Basic 头非法统一走领域门面（同 oauth:auth:{ip} 限流 + ClientAuthFailed 审计），Web 层不自行短路
+            await AuthCenterOAuthHttpBinding.ExecuteAsync(
+                ctx,
+                ct => guest.Use<IAuthCenterOAuthProtocolService>().RejectClientAuthenticationAsync("revoke", remoteIp, ct: ct),
+                OAuthHttpCachePolicy.NoStore).ConfigureAwait(false);
+            return;
+        }
+
+        var auth = AuthCenterOAuthHttpBinding.BuildClientAuthenticationRequest(basicStatus, basicId, basicSecret, form.Values);
+        var token = AuthCenterOAuthHttpBinding.GetValue(form.Values, "token");
+        var tokenTypeHint = AuthCenterOAuthHttpBinding.GetValue(form.Values, "token_type_hint");
+        await AuthCenterOAuthHttpBinding.ExecuteAsync(
+            ctx,
+            ct => guest.Use<IAuthCenterOAuthProtocolService>().RevokeAsync(auth, token, tokenTypeHint, remoteIp, ct),
+            OAuthHttpCachePolicy.NoStore).ConfigureAwait(false);
+    }
+
+    private static async Task HandleEndSessionAsync(HttpContext ctx)
+    {
+        var guest = GetGuest(ctx);
+        var source = HttpMethods.IsPost(ctx.Request.Method)
+            ? await AuthCenterOAuthHttpBinding.ReadFormAsync(ctx).ConfigureAwait(false)
+            : AuthCenterOAuthHttpBinding.ReadQuery(ctx);
+        if (source.Status != OAuthFormReadStatus.Ok)
+        {
+            await AuthCenterOAuthHttpBinding
+                .WriteResultAsync(ctx, AuthCenterOAuthHttpBinding.ToErrorResult(source.Status), OAuthHttpCachePolicy.NoStore)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        var idTokenHint = AuthCenterOAuthHttpBinding.GetValue(source.Values, "id_token_hint");
+        var postLogoutRedirectUri = AuthCenterOAuthHttpBinding.GetValue(source.Values, "post_logout_redirect_uri");
+        var state = AuthCenterOAuthHttpBinding.GetValue(source.Values, "state");
+        var remoteIp = AuthCenterOAuthHttpBinding.GetRemoteIp(ctx);
+        await AuthCenterOAuthHttpBinding.ExecuteAsync(
+            ctx,
+            ct => guest.Use<IAuthCenterOAuthProtocolService>().EndSessionAsync(idTokenHint, postLogoutRedirectUri, state, remoteIp, ct),
+            OAuthHttpCachePolicy.NoStore).ConfigureAwait(false);
     }
 
     private static DomainUser<TUserInfo> GetGuest(HttpContext ctx)

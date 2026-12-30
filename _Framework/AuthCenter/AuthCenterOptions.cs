@@ -15,6 +15,10 @@ public class SigningKeyConfig
 
     /// <summary>公钥 PEM 文件路径（可选，默认从私钥推导）。</summary>
     public string? PublicKeyPath { get; set; }
+
+    /// <summary>签发/验签算法（v0.28.0 §4.7——仅 <c>RS256</c>/<c>ES256</c>，默认 "RS256"；其他值 / 无匹配 Active 条目 →
+    /// 启动诊断 AC-DIAG-011 Error fail-fast）。</summary>
+    public string Alg { get; set; } = "RS256";
 }
 
 /// <summary>登录保护策略配置（方案 §5.6——各认证方式窗口/阈值；对齐需求 §5.4 Oracle N3 补全）。</summary>
@@ -123,6 +127,11 @@ public class AuthCenterOptions
     /// <summary>密码策略（V0.9.0 ADR-密码策略与口令协议 决策 5——领域配置节 <c>TKWF:AuthCenter:PasswordPolicy</c>，
     /// Web 层不存在对应开关——安全行为不可由表现层关闭）。</summary>
     public PasswordPolicyOptions PasswordPolicy { get; set; } = new();
+
+    /// <summary>标准协议面（OAuth 2.1 / OIDC）领域配置（v0.28.0 §6.1——领域节 <c>TKWF:AuthCenter:OAuth</c>，P13 领域决策；
+    /// 含 KeyRing manifest 路径、TTL、scope→claims、CORS 白名单、限流阈值、客户端 seed、会话空闲 TTL 与清理作业）。
+    /// 既有字段语义不变；Web 层不存在对应开关。</summary>
+    public OAuthProtocolOptions OAuth { get; set; } = new();
 
     /// <summary>生产标记（true = fail-fast 门——缺密钥/默认值拒绝启动；开发自动生成 + Warning）。</summary>
     public bool IsProduction { get; set; }

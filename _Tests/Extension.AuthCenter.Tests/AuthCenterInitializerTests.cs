@@ -72,7 +72,14 @@ public class AuthCenterInitializerTests
         (typeof(IAuthAccountAdminService), typeof(AuthAccountAdminService)),
         // V0.25.0 WP-E 开发者复用面：口令校验门面 + 账号供应门面（AddConstructibleService 守卫工厂）
         (typeof(IPasswordVerificationService), typeof(PasswordVerificationService)),
-        (typeof(IAccountProvisioningService), typeof(AccountProvisioningService))
+        (typeof(IAccountProvisioningService), typeof(AccountProvisioningService)),
+        // v0.28.0 WP-B 2a 标准协议面：OAuth SPI 适配器 + 协议门面 + 客户端管理门面（AddConstructibleService 守卫工厂）
+        (typeof(IAuthCenterOAuthClientRegistry), typeof(OAuthClientRegistryAdapter)),
+        (typeof(IAuthCenterOAuthUserClaimsProvider), typeof(OAuthUserClaimsAdapter)),
+        (typeof(IAuthCenterOAuthProtocolService), typeof(AuthCenterOAuthProtocolService)),
+        (typeof(IOAuthClientAdminService), typeof(OAuthClientAdminService)),
+        // v0.28.0 §4.7 密钥运维门面（GetKeysAsync 同源 KeyRing 元数据 / ReloadKeysAsync manifest 原子换钥）
+        (typeof(IAuthCenterOAuthKeyService), typeof(AuthCenterOAuthKeyService))
     ];
 
     [Fact]
@@ -227,13 +234,13 @@ public class AuthCenterInitializerTests
     [Fact]
     public void Phase3_CapabilityGroups_InventoryCoversAllRegistrations_Uniquely()
     {
-        Assert.Equal(5, AuthCenterCapabilityGroups.Groups.Count);
+        Assert.Equal(6, AuthCenterCapabilityGroups.Groups.Count);
         Assert.NotEmpty(AuthCenterCapabilityGroups.Registrations);
-        Assert.Equal(47, AuthCenterCapabilityGroups.Registrations.Count); // 原有 29 + 12 端点适配器 + 1 TokenMetadataService + V0.21.0 3（清理/管理门面/管理端点）+ V0.25.0 WP-E 2（IPasswordVerificationService/IAccountProvisioningService）
+        Assert.Equal(58, AuthCenterCapabilityGroups.Registrations.Count); // 原有 47 + v0.28.0 OAuth 组 11（T2：ClientRegistry/UserClaims/ProtocolService/ClientAdmin/Endpoint 5 + T1：AuthorizationCodeStore/RefreshTokenStore/SessionStore/TokenStateInspector/SessionCleanup 5 + §4.7 密钥运维门面 IAuthCenterOAuthKeyService 1）
         var keys = AuthCenterCapabilityGroups.Registrations.Select(r => (r.Group, r.ServiceType, r.ImplementationType)).ToList();
         Assert.Equal(keys.Count, keys.Distinct().Count());
         Assert.All(AuthCenterCapabilityGroups.Registrations, r => Assert.Contains(r.Group, AuthCenterCapabilityGroups.Groups));
-        Assert.Equal(13, AuthCenterCapabilityGroups.Registrations.Count(r => r.ServiceType.Namespace == typeof(ITokenService).Namespace
+        Assert.Equal(14, AuthCenterCapabilityGroups.Registrations.Count(r => r.ServiceType.Namespace == typeof(ITokenService).Namespace
             && r.ServiceType.Name.EndsWith("Endpoint", StringComparison.Ordinal)));
         foreach (var pair in AuthCenterCapabilityGroups.Dependencies)
         {

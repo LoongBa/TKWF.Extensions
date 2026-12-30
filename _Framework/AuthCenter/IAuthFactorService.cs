@@ -79,8 +79,9 @@ public interface IAuthFactorService : IDomainService
     Task<AuthFactorEntityDto> VerifyAsync(string uid, long factorId, CancellationToken ct = default);
 
     /// <summary>重置因素密钥/凭据（SecretHash + SecretUpdatedAt；写 Reset 事件；AC-14 V0.13.1：
-    /// 补 <c>TokenVersion++</c> 同 UoW——重置后旧 Refresh 失效（REFRESH_STALE），与 SetPasswordAsync/UnbindAsync 语义对齐）。</summary>
-    Task<AuthFactorEntityDto> ResetAsync(string uid, long factorId, string? newSecretHash, bool? mustChange = null, CancellationToken ct = default);
+    /// 补 <c>TokenVersion++</c> 同 UoW——重置后旧 Refresh 失效（REFRESH_STALE），与 SetPasswordAsync/UnbindAsync 语义对齐）。
+    /// <paramref name="source"/> 标注本次重置的来源（事件与 SecurityLog 副本同源；供应/迁移/管理路径须如实传入，默认 <see cref="AuthFactorSources.Manual"/>）。</summary>
+    Task<AuthFactorEntityDto> ResetAsync(string uid, long factorId, string? newSecretHash, bool? mustChange = null, AuthFactorSources source = AuthFactorSources.Manual, CancellationToken ct = default);
 
     /// <summary>按 uid 列出全部因素（FactorType 升序）。</summary>
     Task<IReadOnlyList<AuthFactorEntityDto>> ListByUIdAsync(string uid, CancellationToken ct = default);

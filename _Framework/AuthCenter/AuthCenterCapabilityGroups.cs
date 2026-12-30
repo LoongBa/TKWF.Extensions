@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Web.Authentication;
 using TKW.Framework.Utility.Caching;
+using TKW.Framework.Utility.OAuthServer.KeyRing;
 
 namespace TKWF.Ext.AuthCenter;
 
@@ -22,10 +23,11 @@ internal static class AuthCenterCapabilityGroups
     public const string Login = "Login";
     public const string Authorization = "Authorization";
     public const string Ticket = "Ticket";
+    public const string OAuth = "OAuth";
 
     public sealed record Registration(string Group, Type ServiceType, Type ImplementationType, Action<IServiceCollection> Register);
 
-    public static readonly IReadOnlyList<string> Groups = [Token, Account, Login, Authorization, Ticket];
+    public static readonly IReadOnlyList<string> Groups = [Token, Account, Login, Authorization, Ticket, OAuth];
 
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> Dependencies =
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
@@ -34,7 +36,8 @@ internal static class AuthCenterCapabilityGroups
             [Account] = [],
             [Login] = [Token, Account],
             [Authorization] = [Token, Account],
-            [Ticket] = [Token, Account, Login]
+            [Ticket] = [Token, Account, Login],
+            [OAuth] = [Token, Account]
         };
 
     public static readonly IReadOnlyList<Registration> Registrations =
@@ -96,13 +99,30 @@ internal static class AuthCenterCapabilityGroups
         new(Ticket, typeof(IExternalTicketRedeemService), typeof(ExternalTicketRedeemService), s => s.AddConstructibleService<IExternalTicketRedeemService, ExternalTicketRedeemService>()),
         new(Ticket, typeof(IExternalTicketLoginEndpoint), typeof(ExternalTicketLoginEndpointAdapter), s => s.AddConstructibleService<IExternalTicketLoginEndpoint, ExternalTicketLoginEndpointAdapter>()),
         new(Ticket, typeof(IExternalTicketRedeemEndpoint), typeof(ExternalTicketRedeemEndpointAdapter), s => s.AddConstructibleService<IExternalTicketRedeemEndpoint, ExternalTicketRedeemEndpointAdapter>()),
-        new(Ticket, typeof(IOAuthTicketExchangeEndpoint), typeof(OAuthTicketExchangeEndpointAdapter), s => s.AddConstructibleService<IOAuthTicketExchangeEndpoint, OAuthTicketExchangeEndpointAdapter>())
+        new(Ticket, typeof(IOAuthTicketExchangeEndpoint), typeof(OAuthTicketExchangeEndpointAdapter), s => s.AddConstructibleService<IOAuthTicketExchangeEndpoint, OAuthTicketExchangeEndpointAdapter>()),
+
+        // ── OAuth（v0.28.0 标准协议面：SPI 适配器 + 门面 + 管理面 + 密钥运维门面 + T1 存储 SPI） ──
+        new(OAuth, typeof(IAuthCenterOAuthClientRegistry), typeof(OAuthClientRegistryAdapter), s => s.AddConstructibleService<IAuthCenterOAuthClientRegistry, OAuthClientRegistryAdapter>()),
+        new(OAuth, typeof(IAuthCenterOAuthUserClaimsProvider), typeof(OAuthUserClaimsAdapter), s => s.AddConstructibleService<IAuthCenterOAuthUserClaimsProvider, OAuthUserClaimsAdapter>()),
+        new(OAuth, typeof(IAuthCenterOAuthProtocolService), typeof(AuthCenterOAuthProtocolService), s => s.AddConstructibleService<IAuthCenterOAuthProtocolService, AuthCenterOAuthProtocolService>()),
+        new(OAuth, typeof(IOAuthClientAdminService), typeof(OAuthClientAdminService), s => s.AddConstructibleService<IOAuthClientAdminService, OAuthClientAdminService>()),
+        // 密钥运维门面（§4.7：GetKeysAsync 同源 KeyRing 元数据 / ReloadKeysAsync manifest 原子换钥；仅领域调用不开 REST 面）
+        new(OAuth, typeof(IAuthCenterOAuthKeyService), typeof(AuthCenterOAuthKeyService), s => s.AddConstructibleService<IAuthCenterOAuthKeyService, AuthCenterOAuthKeyService>()),
+        new(OAuth, typeof(IOAuthClientsEndpoint), typeof(OAuthClientsEndpointAdapter), s => s.AddConstructibleService<IOAuthClientsEndpoint, OAuthClientsEndpointAdapter>()),
+        // T1 存储 SPI 适配器 + 会话清理服务（约定类名：T1 创建）
+        new(OAuth, typeof(IAuthCenterOAuthAuthorizationCodeStore), typeof(OAuthAuthorizationCodeStoreAdapter), s => s.AddConstructibleService<IAuthCenterOAuthAuthorizationCodeStore, OAuthAuthorizationCodeStoreAdapter>()),
+        new(OAuth, typeof(IAuthCenterOAuthRefreshTokenStore), typeof(OAuthRefreshTokenStoreAdapter), s => s.AddConstructibleService<IAuthCenterOAuthRefreshTokenStore, OAuthRefreshTokenStoreAdapter>()),
+        new(OAuth, typeof(IAuthCenterOAuthSessionStore), typeof(OAuthSessionStoreAdapter), s => s.AddConstructibleService<IAuthCenterOAuthSessionStore, OAuthSessionStoreAdapter>()),
+        new(OAuth, typeof(IAuthCenterOAuthTokenStateInspector), typeof(OAuthTokenStateAdapter), s => s.AddConstructibleService<IAuthCenterOAuthTokenStateInspector, OAuthTokenStateAdapter>()),
+        new(OAuth, typeof(IOAuthSessionCleanupService), typeof(OAuthSessionCleanupService), s => s.AddConstructibleService<IOAuthSessionCleanupService, OAuthSessionCleanupService>())
     ];
 
-    /// <summary>Token 组基础设施注册（DevKeyCache 单例 + IMemoryCache fallback；非领域接口清单）。</summary>
+    /// <summary>Token 组基础设施注册（KeyRing provider/ISigningKeyRing 单例 + IMemoryCache fallback；非领域接口清单）。</summary>
     private static readonly Action<IServiceCollection>[] TokenInfrastructure =
     [
-        s => s.AddSingleton(new DevKeyCache<TokenService.RsaKeySet>()),
+        // v0.28.0 §4.7：唯一 KeyRing 单例 provider（TokenService/标准协议面/legacy Discovery 同源）+ ISigningKeyRing 单例
+        s => s.AddSingleton<AuthCenterSigningKeyRingProvider>(),
+        s => s.AddSingleton<ISigningKeyRing>(sp => sp.GetRequiredService<AuthCenterSigningKeyRingProvider>().Ring),
         s => s.TryAddSingleton<IMemoryCache, MemoryCache>(),
         // V0.21.0：黑名单读路径缓存抽象（默认单机内存；消费方可 services.Replace 为 Redis 等分布式实现）
         s => s.TryAddSingleton<ITokenBlacklistCache, MemoryTokenBlacklistCache>(),

@@ -148,7 +148,8 @@ internal sealed class AccountProvisioningService : DomainServiceBase, IAccountPr
             if (conflict is null && initialPassword is not null)
             {
                 var (hashHex, saltHex) = HashPasswordOnServer(initialPassword);
-                var affected = await Accounts.SetPasswordAsync(uid, hashHex, saltHex, request.MustChangePassword, ct);
+                // 审计来源如实标注 Provisioning（P2-4——不再把供应写口令记作 Manual）
+                var affected = await Accounts.SetPasswordAsync(uid, hashHex, saltHex, request.MustChangePassword, AuthFactorSources.Provisioning, ct);
                 if (affected == 0)
                     throw new InvalidOperationException($"账号已创建但初始口令写入未生效（UId={uid}）");
                 passwordSet = true;

@@ -11,6 +11,7 @@ using TKW.Framework.Core.Hosting;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.AuthController;
 using TKW.Framework.Domain.Interfaces;
+using TKW.Framework.Utility.OAuthServer.Spi;
 using TKWF.Ext.AuthCenter.DTOs;
 using TKWF.Ext.SecurityLog;
 
@@ -48,6 +49,12 @@ public interface IAuthAccountService : IDomainService
     /// <paramref name="mustChange"/> = false（保留原语义不变）；两者共用同一写入口（组装 + 策略 + 历史 + TokenVersion++）。</para>
     /// <paramref name="mustChange"/> 写入密码因素的 MustChange 标记（true = 首次登录认证成功后须改密）。</summary>
     Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, bool mustChange, CancellationToken ct = default);
+
+    /// <summary>设置密码并标注因素事件审计来源（v0.28.0 补全——<see cref="AuthFactorSources"/> 位于主包，供应路径传
+    /// <see cref="AuthFactorSources.Provisioning"/>，不再把供应写口令记成手动操作）。
+    /// <para>与 <see cref="SetPasswordAsync(string, string, string, bool, CancellationToken)"/> 共用同一写入口（组装 + 策略 +
+    /// 历史 + TokenVersion++），仅把 <paramref name="source"/> 透传至口令因素的 Bind/Reset 事件与 SecurityLog 副本。</para></summary>
+    Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, bool mustChange, AuthFactorSources source, CancellationToken ct = default);
 
     /// <summary>修改密码（V0.9.0 ADR-密码策略与口令协议 决策 1——验旧零明文）：服务端解保护存储 → 解析组装格式 →
     /// <c>FixedTimeEquals</c> 比对 <paramref name="oldClientHash"/>（持有旧 clientHash 才能产生匹配值，等价 HMAC 绑定安全）；
@@ -90,14 +97,23 @@ internal sealed class AuthAccountService : DomainServiceBase, IAuthAccountServic
         => DataService.GetByUIdAsync(uid, ct);
     public Task CreateAsync(AuthAccountEntity account, CancellationToken ct = default)
         => DataService.CreateAsync(account, ct);
-    public Task UpdateAsync(AuthAccountEntity account, CancellationToken ct = default)
-        => DataService.UpdateAsync(account, ct);
+    public async Task UpdateAsync(AuthAccountEntity account, CancellationToken ct = default)
+    {
+        await DataService.UpdateAsync(account, ct);
+        // v0.28.0 §4.6 撤销联动：账号被停用（IsEnabled=false）时撤销标准协议面会话与 refresh 族（SubjectDisabled）
+        if (!account.IsEnabled)
+            await OAuthSubjectRevocation.RevokeAsync(User, account.UId, RefreshTokenRevokedReason.SubjectDisabled, ct: ct);
+    }
     public Task<int> IncrementTokenVersionAsync(string uid, CancellationToken ct = default)
         => DataService.IncrementTokenVersionAsync(uid, ct);
 
     /// <inheritdoc cref="IAuthAccountService.SetPasswordAsync(string, string, string, bool, CancellationToken)"/>
-    public async Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, bool mustChange, CancellationToken ct = default)
-        => await WritePasswordAsync(uid, newClientHash, salt, mustChange, ct);
+    public Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, bool mustChange, CancellationToken ct = default)
+        => WritePasswordAsync(uid, newClientHash, salt, mustChange, AuthFactorSources.Manual, ct);
+
+    /// <inheritdoc />
+    public async Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, bool mustChange, AuthFactorSources source, CancellationToken ct = default)
+        => await WritePasswordAsync(uid, newClientHash, salt, mustChange, source, ct);
 
     /// <inheritdoc cref="IAuthAccountService.SetPasswordAsync(string, string, string, CancellationToken)"/>
     public Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, CancellationToken ct = default)
@@ -117,12 +133,12 @@ internal sealed class AuthAccountService : DomainServiceBase, IAuthAccountServic
                 Convert.FromHexString(oldClientHash), storedHash))
             throw new AuthenticationException("PASSWORD_MISMATCH");
 
-        await WritePasswordAsync(uid, newClientHash, newSalt, mustChange: false, ct);   // 复用单入口（策略校验 + 历史 + TokenVersion++）
+        await WritePasswordAsync(uid, newClientHash, newSalt, mustChange: false, AuthFactorSources.Manual, ct);   // 复用单入口（策略校验 + 历史 + TokenVersion++）
     }
 
     /// <summary>密码写入单入口——SecurePassword 组装 + 策略校验 + 因素落库 + 历史 + TokenVersion++。
     /// 返回 1 = 已写入；0 = UId 不存在（契约：影响行数 0 = UId 不存在）。</summary>
-    private async Task<int> WritePasswordAsync(string uid, string newClientHash, string salt, bool mustChange, CancellationToken ct)
+    private async Task<int> WritePasswordAsync(string uid, string newClientHash, string salt, bool mustChange, AuthFactorSources source, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(newClientHash) || string.IsNullOrEmpty(salt))
             throw new ArgumentException("PASSWORD_CREDENTIALS_REQUIRED", nameof(newClientHash));
@@ -147,11 +163,11 @@ internal sealed class AuthAccountService : DomainServiceBase, IAuthAccountServic
         {
             // AC-14（V0.13.1 收敛）：Bind 分支自持一次 ++（BindAsync 无版本递增语义）；
             // Reset 分支由 Factors.ResetAsync 内 TokenVersion++（同 UoW）——语义精确一次，防双递增回归
-            await Factors.BindAsync(uid, AuthFactorTypes.Password, uid, protectedBlob, mustChange, AuthFactorSources.Manual, ct);
+            await Factors.BindAsync(uid, AuthFactorTypes.Password, uid, protectedBlob, mustChange, source, ct);
             await DataService.IncrementTokenVersionAsync(uid, ct);
         }
         else
-            await Factors.ResetAsync(uid, existing.Id, protectedBlob, mustChange, ct);
+            await Factors.ResetAsync(uid, existing.Id, protectedBlob, mustChange, source, ct);
 
         await HistoryDataService.CreateAsync(new PasswordHistoryEntity
         {

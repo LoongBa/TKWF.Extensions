@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Security.Authentication;
 using System.Security.Cryptography;
@@ -9,23 +8,26 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
-using TKW.Framework.Utility.Caching;
+using TKW.Framework.Utility.OAuthServer.KeyRing;
+using TKW.Framework.Utility.OAuthServer.Spi;
 
 namespace TKWF.Ext.AuthCenter;
 
 /// <summary>
 /// 令牌服务——手写 JWT（RS256）签发/验证/刷新/撤销（业界成熟重写，方案 §5.4）。
-/// <para>摒弃 DMP 三缺陷：内存 Lazy&lt;RSA&gt; 密钥（重启丢失/多实例不一致）→ 持久化 PEM 密钥 + kid 轮换；
-/// 内存 ConcurrentDictionary 黑名单（重启丢失）→ AuthTokenBlacklistEntity 落库 + IMemoryCache 短 TTL 前置过滤（Oracle C3）；
+/// <para>DMP 缺陷已摒弃：内存黑名单（重启丢失）→ AuthTokenBlacklistEntity 落库 + IMemoryCache 短 TTL 前置过滤（Oracle C3）；
 /// 直注入 IEntityDAC&lt;AuthRefreshToken&gt;（红线违规）→ 委托 AuthRefreshTokenEntityDataService。</para>
-/// <para>🔒 验签安全加固清单（Oracle C1）：alg 强制 RS256 / FixedTimeEquals / RSA≥2048 / exp·iat / kid 白名单 / iss 校验 / Base64Url 边界。</para>
+/// <para>v0.28.0（方案 §4.7，P11 断代）：密钥层统一到框架 KeyRing（<see cref="ISigningKeyRing"/>，单源由
+/// <c>AuthCenterSigningKeyRingProvider</c> 提供）——签发经 <c>GetActiveSigningKeyAsync("RS256")</c> +
+/// <c>ISigningKeyHandle.SignAsync</c>；验签经 <c>GetSigningKeyAsync(kid)</c> + <c>PublicJwk</c> BCL 验签；
+/// 旧密钥加载器（<c>RsaKeySet</c>/<c>LoadKeysCore</c>/<c>DevKeyCache&lt;RsaKeySet&gt;</c>）删除，不再有第二加载器。</para>
+/// <para>🔒 验签安全加固清单（Oracle C1）：alg 强制 RS256/ES256 且与 kid 条目算法一致 / exp·iat / kid 白名单（KeyRing 查句柄）/ iss 校验 / Base64Url 边界。</para>
 /// <para>B3b（MapGenerated 生成化）：<c>/refresh</c> 失败抛 <see cref="DomainException"/>（400——不再抛
 /// AuthenticationException 以免误映射 401）；<c>/verify</c>/<c>/logout</c> 经 ambient
 /// <see cref="TKW.Framework.Domain.Web.Authentication.ITokenVerificationContext"/> 读中间件写入的当前令牌产物。</para>
@@ -37,9 +39,10 @@ namespace TKWF.Ext.AuthCenter;
 [DiContractIgnore]
 public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetadataService
 {
-    private const string AlgHeader = "RS256";
-    private const int RsaMinKeyBits = 2048;
+    private const string AlgRs256 = "RS256";
+    private const string AlgEs256 = "ES256";
 
+    private readonly ISigningKeyRing _keyRing;
     private readonly IOptions<AuthCenterOptions> _options;
     private AuthAccountEntityDataService? _accountDataService;
     private AuthRefreshTokenEntityDataService? _refreshTokenDataService;
@@ -52,38 +55,28 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
     private IFreezeStateProvider? _freezeState;
     private IFreezeStateProvider FreezeState => _freezeState ??= User.Use<IFreezeStateProvider>();
 
-    // E4 密钥管理抽象（V0.7.0）：开发模式临时 RSA 密钥集缓存（DI 单例 DevKeyCache——非静态，
-    // 替代 V0.5.3 DevRsaKeyCache 进程内静态缓存；测试可并行化）；生产分支（PEM 文件）天然一致不走缓存。
-    private readonly DevKeyCache<TokenService.RsaKeySet> _devKeys;
-
     private AuthAccountEntityDataService AccountDataService => _accountDataService ??= User.Use<AuthAccountEntityDataService>();
     private AuthRefreshTokenEntityDataService RefreshTokenDataService => _refreshTokenDataService ??= User.Use<AuthRefreshTokenEntityDataService>();
     private AuthTokenBlacklistEntityDataService BlacklistDataService => _blacklistDataService ??= User.Use<AuthTokenBlacklistEntityDataService>();
 
-    // 签名密钥（懒加载——启动首个调用时加载，kid 轮换经 SigningKeys 遍历验证）
-    private readonly Lazy<RsaKeySet> _keys;
-
     public TokenService(
         IDomainUser user,
-        DevKeyCache<TokenService.RsaKeySet> devKeys,
+        ISigningKeyRing keyRing,
         IOptions<AuthCenterOptions> options,
         ITokenBlacklistCache blacklistCache,
         ILogger<TokenService> logger)
         : base(user)
     {
+        _keyRing = keyRing ?? throw new ArgumentNullException(nameof(keyRing));
         _options = options;
         _blacklistCache = blacklistCache ?? throw new ArgumentNullException(nameof(blacklistCache));
         _logger = logger;
-        _devKeys = devKeys;
-        // V0.3.1：Lazy 委托到 LoadKeysCore（单一真相源）——runtime 实例路径与 Initializer
-        // 系统作用域预检共用同一实现（Initializer 经 scope.System.Use<ITokenService>() 解析实例后
-        // 调实例 EnsureKeysLoaded()，A' 裁定——领域自治铁律零妥协，见 ADR61 Oracle B4）
-        _keys = new Lazy<RsaKeySet>(() => LoadKeysCore(), isThreadSafe: true);
     }
 
     public async Task<TokenIssueResult> IssueTokenAsync(TokenIssueRequest request, CancellationToken ct = default)
     {
-        var keys = _keys.Value;
+        // v0.28.0（方案 §4.7）：签名句柄来自统一 KeyRing（旧面固定 RS256 Active；无 RS256 Active → no_active_key fail-loud）
+        using var signingKey = await _keyRing.GetActiveSigningKeyAsync(AlgRs256, ct);
         var now = DateTime.UtcNow;
         var jti = NewTokenId();
         // AC-08（V0.13.1）：长时表态——IsLongLived 时 access exp 按 LongLivedTokenExpirationDays（天）签发
@@ -104,7 +97,7 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
             ["exp"] = new DateTimeOffset(exp).ToUnixTimeSeconds(),
             ["iat"] = new DateTimeOffset(now).ToUnixTimeSeconds(),
             ["jti"] = jti,
-            ["kid"] = keys.CurrentKid
+            ["kid"] = signingKey.Kid
         };
 
         // T5（2026-10-09 三层边界）：外部 IdP 登录 token 写 channel_type claim（非空时写——平台差异归渠道类型）
@@ -116,7 +109,7 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
         if (!string.IsNullOrEmpty(_options.Value.Audience))
             payload["aud"] = _options.Value.Audience;
 
-        var accessToken = SignToken(payload, keys);
+        var accessToken = await SignTokenAsync(payload, signingKey, ct);
 
         // Refresh rotation：SHA256 落库（不存明文）+ TokenVersion 闭环（账号当前版本）
         var account = await AccountDataService.GetByUIdAsync(request.UserId, ct);
@@ -143,31 +136,45 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
     {
         if (string.IsNullOrWhiteSpace(accessToken)) throw new AuthenticationException("TOKEN_MALFORMED");
 
-        var keys = _keys.Value;
         var (header, payload, signature, signingInput) = ParseToken(accessToken);
 
-        // C1-a：alg 强制 RS256（防 alg=none / HS256 伪造）——header 为 Base64Url，先解码。
+        // C1-a：alg 白名单（防 alg=none / HS256 伪造）——KeyRing 支持算法 RS256/ES256，且须与 kid 条目算法一致。
         // AC-03（B 档）：格式类异常（Base64 解码失败/JSON 结构非法/缺 alg 键）统一归一 TOKEN_MALFORMED
         //（原散乱 FormatException/JsonException/KeyNotFoundException 上抛），含 alg 语义分派保持安全分类。
         using var headerDoc = DecodeSegment(header);
         var alg = headerDoc.RootElement.TryGetProperty("alg", out var algEl) ? algEl.GetString() : null;
         if (alg is null)
             throw new AuthenticationException("TOKEN_MALFORMED");
-        if (!string.Equals(alg, AlgHeader, StringComparison.Ordinal))
+        if (!string.Equals(alg, AlgRs256, StringComparison.Ordinal)
+            && !string.Equals(alg, AlgEs256, StringComparison.Ordinal))
             throw new AuthenticationException("ALG_NOT_ALLOWED");
 
-        // C1-e：kid 白名单校验（防 kid 注入——验证遍历 SigningKeys）
+        // C1-e：kid 校验（KeyRing 按 kid 取验证句柄——未知 kid → KID_UNKNOWN，防 kid 注入）
         var kid = headerDoc.RootElement.TryGetProperty("kid", out var kidEl) ? kidEl.GetString() : null;
-        if (string.IsNullOrEmpty(kid) || !keys.VerifyKeys.TryGetValue(kid, out var verifyKey))
+        if (string.IsNullOrEmpty(kid))
             throw new AuthenticationException("KID_UNKNOWN");
 
-        // C1-b：签名验证经 RSA.VerifyData（.NET BCL——RS256 验签标准路径；FixedTimeEquals 语义适用于对称 MAC 比对，非 RSA 验签）
-        // C1-g：签名范围 base64url(header).base64url(payload)
-        var signatureBytes = DecodeBase64UrlOrThrow(signature);
-        var expectedSignature = verifyKey.VerifyData(
-            Encoding.UTF8.GetBytes(signingInput), signatureBytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        if (!expectedSignature)
-            throw new AuthenticationException("INVALID_SIGNATURE");
+        ISigningKeyHandle verifyHandle;
+        try
+        {
+            verifyHandle = await _keyRing.GetSigningKeyAsync(kid, ct);
+        }
+        catch (SigningKeyRingException ex) when (ex.ErrorCode == SigningKeyRingException.SigningKeyNotFound)
+        {
+            throw new AuthenticationException("KID_UNKNOWN");
+        }
+
+        using (verifyHandle)
+        {
+            if (!string.Equals(verifyHandle.Algorithm, alg, StringComparison.Ordinal))
+                throw new AuthenticationException("ALG_NOT_ALLOWED");
+
+            // C1-b/C1-g：按句柄公开 JWK 验签（RSA：PKCS#1 v1.5 + SHA-256；EC P-256：IEEE P1363 原始 R‖S）；
+            // 签名范围 base64url(header).base64url(payload)。
+            var signatureBytes = DecodeBase64UrlOrThrow(signature);
+            if (!VerifySignature(verifyHandle.PublicJwk, Encoding.UTF8.GetBytes(signingInput), signatureBytes))
+                throw new AuthenticationException("INVALID_SIGNATURE");
+        }
 
         // C1-d：exp/iat 校验（iat 不得未来；exp 不得过去）——payload 为 Base64Url，先解码
         using var payloadDoc = DecodeSegment(payload);
@@ -372,6 +379,10 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
 
         // ④ TokenVersion++（并发/后续 refresh 失配；不存在 uid 影响 0 行不抛）
         await AccountDataService.IncrementTokenVersionAsync(userId, ct);
+
+        // ⑤ 标准协议面撤销联动（v0.28.0 §4.6）：删除全部标准会话 + 吊销标准 refresh 族（原因 SessionTerminated；
+        //    best-effort：标准面表/服务未装配时跳过，不破坏既有私有面撤销语义）
+        await OAuthSubjectRevocation.RevokeAsync(User, userId, RefreshTokenRevokedReason.SessionTerminated, _logger, ct);
         return written;
     }
 
@@ -417,160 +428,37 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
         await RevokeTokenAsync(ambient.Jti, "logout", ambient.UserId, ambient.ExpiresAtUtc.UtcDateTime, ct);
     }
 
-    /// <summary>启动预检（Initializer.InitializeAsync 经系统作用域解析实例后调用）——触发密钥懒加载，生产 fail-fast（缺 Issuer/密钥 → InvalidOperationException）。</summary>
-    internal void EnsureKeysLoaded() => _ = _keys.Value;
-
     /// <inheritdoc />
-    public TokenMetadataSnapshot GetMetadata()
+    public async Task<TokenMetadataSnapshot> GetMetadataAsync(CancellationToken ct = default)
     {
-        var keys = _keys.Value;
-        var items = new List<TokenSigningKeyMetadata>(keys.VerifyKeys.Count);
-        foreach (var pair in keys.VerifyKeys.OrderBy(p => p.Key, StringComparer.Ordinal))
+        // v0.28.0（方案 §4.7）：数据源 = 统一 KeyRing 的公开验签密钥（Active+Passive、已生效、未过 RetireAfter）；
+        // RSA 填 n/e、EC 填 crv/x/y；结果按 kid 排序保证确定性；仅公开参数，绝不导出私钥。
+        var jwks = await _keyRing.GetVerificationKeysAsync(ct);
+        var items = new List<TokenSigningKeyMetadata>(jwks.Count);
+        foreach (var jwk in jwks.OrderBy(k => k.Kid, StringComparer.Ordinal))
         {
-            var parameters = pair.Value.ExportParameters(false);
-            if (parameters.Modulus is null || parameters.Exponent is null)
-                throw new InvalidOperationException($"RSA 验证密钥缺公钥参数：kid={pair.Key}");
+            if (string.Equals(jwk.Kty, "RSA", StringComparison.Ordinal))
+            {
+                if (jwk.N is null || jwk.E is null)
+                    throw new InvalidOperationException($"RSA 验证密钥缺公钥参数：kid={jwk.Kid}");
+            }
+            else if (string.Equals(jwk.Kty, "EC", StringComparison.Ordinal))
+            {
+                if (jwk.Crv is null || jwk.X is null || jwk.Y is null)
+                    throw new InvalidOperationException($"EC 验证密钥缺公钥参数：kid={jwk.Kid}");
+            }
+            else
+            {
+                throw new InvalidOperationException($"验证密钥类型不受支持：kid={jwk.Kid}，kty={jwk.Kty}");
+            }
+
             items.Add(new TokenSigningKeyMetadata(
-                "RSA",
-                "sig",
-                "RS256",
-                pair.Key,
-                Base64UrlEncode(parameters.Modulus),
-                Base64UrlEncode(parameters.Exponent)));
+                jwk.Kty, jwk.Use, jwk.Algorithm, jwk.Kid, jwk.N, jwk.E, jwk.Crv, jwk.X, jwk.Y));
         }
         return new TokenMetadataSnapshot(_options.Value.Issuer, items);
     }
 
     // ── 私有实现 ──────────────────────────────────────────────────────────
-
-    // V0.5.3：private → internal——DevRsaKeyCache（开发模式密钥集进程内缓存）复用同一类型（token 签发/验签一致性密钥对）
-    // E4 密钥管理抽象（V0.7.0）：实现 IDisposable——DevKeyCache<TKey> 约束（class, IDisposable）前置条件；
-    // ResetForTests 销毁时 Dispose 已缓存密钥集（原 DevRsaKeyCache.ResetForTests 的 Dispose 行为移入类型自身）
-    // 可见性注记：TokenService 为 public（B3b [GenerateController] 要求），嵌套密钥集随之 public——
-    // 内部仍仅限本程序集构造（AddConstructibleService 守卫工厂 + Initializer DevKeyCache 注册）
-    public sealed record RsaKeySet(string CurrentKid, RSA SigningKey, Dictionary<string, RSA> VerifyKeys) : IDisposable
-    {
-        public void Dispose()
-        {
-            SigningKey.Dispose();
-            foreach (var k in VerifyKeys.Values) k.Dispose();
-        }
-    }
-
-    /// <summary>
-    /// 加载签名密钥（fail-fast：生产缺密钥/默认值 → 拒绝启动；开发自动生成临时密钥 + Warning）。
-    /// <para>kid 轮换（JWK RFC 7517 语义）：CurrentKid 指定签发；验证遍历 SigningKeys 全量 kid 匹配。</para>
-    /// <para>V0.3.1：单一真相源——runtime 实例 Lazy 与 Initializer 系统作用域预检
-    /// （经 scope.System.Use&lt;ITokenService&gt;() 解析实例）共享同一实现。</para>
-    /// <para>V0.5.3（转达-2026-10-05 修复）：开发模式（SigningKeyPath 未配置 &amp;&amp; !IsProduction）临时密钥
-    /// 进程内共享——修复跨 scoped 实例密钥不一致（签发实例与验签实例各自 RSA.Create → INVALID_SIGNATURE）；
-    /// 生产分支（PEM 文件）天然一致不走缓存。</para>
-    /// <para>E4 密钥管理抽象（V0.7.0）：改为实例方法——dev 分支经注入的
-    /// <see cref="DevKeyCache{TKey}"/> DI 单例缓存（替代 V0.5.3 DevRsaKeyCache 进程内静态缓存）。</para>
-    /// </summary>
-    private RsaKeySet LoadKeysCore()
-    {
-        var o = _options.Value;
-        var logger = _logger;
-
-        if (string.IsNullOrEmpty(o.Issuer))
-        {
-            if (o.IsProduction) throw new InvalidOperationException("AuthCenterOptions.Issuer 未配置——生产环境禁止签发/验证令牌");
-            logger.LogWarning("AuthCenterOptions.Issuer 未配置——开发环境使用空签发者");
-        }
-
-        var signingKey = CreateRsaFromPem(o.SigningKeyPath);
-        var currentKid = string.IsNullOrEmpty(o.CurrentKid) ? "rsa-key-1" : o.CurrentKid;
-
-        if (signingKey == null)
-        {
-            // 生产 fail-fast；开发自动生成临时密钥（不落盘——重启即变，仅开发便利）
-            if (o.IsProduction)
-                throw new InvalidOperationException($"AuthCenterOptions.SigningKeyPath 未配置——生产环境必须提供 RSA 私钥 PEM（kid={currentKid}）");
-            logger.LogWarning("AuthCenterOptions.SigningKeyPath 未配置——开发环境自动生成临时 RSA 密钥（重启即变，仅限开发）");
-            // E4 密钥管理抽象（V0.7.0）：DI 单例缓存（DevKeyCache 双重校验锁）——每个 scoped 实例解析同一密钥集，
-            // 消除"签发实例与验签实例密钥不同 → INVALID_SIGNATURE"（跨实例验签失败）；仅 dev 分支触发。
-            return _devKeys.GetOrCreate(() => CreateDevKeySet(currentKid, o, logger));
-        }
-
-        EnsureKeyLength(signingKey);
-
-        var verifyKeys = new Dictionary<string, RSA>(StringComparer.Ordinal);
-        if (o.SigningKeys.Count > 0)
-        {
-            foreach (var cfg in o.SigningKeys)
-            {
-                if (string.IsNullOrEmpty(cfg.Kid)) continue;
-                var rsa = CreateRsaFromPem(cfg.PrivateKeyPath) ?? CreateRsaFromPem(cfg.PublicKeyPath);
-                if (rsa == null) continue;
-                EnsureKeyLength(rsa);
-                verifyKeys[cfg.Kid] = rsa;
-            }
-            // CurrentKid 未列入 SigningKeys 时补充（签发密钥即验证密钥）
-            if (!verifyKeys.ContainsKey(currentKid)) verifyKeys[currentKid] = signingKey;
-        }
-        else
-        {
-            verifyKeys[currentKid] = signingKey;
-        }
-
-        logger.LogInformation("认证中心签名密钥已加载：kid={CurrentKid}，验证密钥数={Count}", currentKid, verifyKeys.Count);
-        return new RsaKeySet(currentKid, signingKey, verifyKeys);
-    }
-
-    /// <summary>构建开发模式密钥集（工厂——DevKeyCache 仅首次执行；dev 分支 signingKey 恒为 null，直接 RSA.Create）。</summary>
-    private static RsaKeySet CreateDevKeySet(string currentKid, AuthCenterOptions o, ILogger logger)
-    {
-        var signingKey = RSA.Create(RsaMinKeyBits);
-        EnsureKeyLength(signingKey);
-
-        var verifyKeys = new Dictionary<string, RSA>(StringComparer.Ordinal);
-        if (o.SigningKeys.Count > 0)
-        {
-            foreach (var cfg in o.SigningKeys)
-            {
-                if (string.IsNullOrEmpty(cfg.Kid)) continue;
-                var rsa = CreateRsaFromPem(cfg.PrivateKeyPath) ?? CreateRsaFromPem(cfg.PublicKeyPath);
-                if (rsa == null) continue;
-                EnsureKeyLength(rsa);
-                // AC-18（B 档）：dev 模式配置撞 kid → Warning 告警（重复定义后覆盖先——语义与生产 LoadKeysCore 分支一致）
-                if (verifyKeys.ContainsKey(cfg.Kid))
-                    logger.LogWarning("认证中心 dev 密钥集配置撞 kid：kid={Kid} 重复定义——后配置覆盖先配置（检查 AuthCenterOptions.SigningKeys）", cfg.Kid);
-                verifyKeys[cfg.Kid] = rsa;
-            }
-            if (!verifyKeys.ContainsKey(currentKid)) verifyKeys[currentKid] = signingKey;
-        }
-        else
-        {
-            verifyKeys[currentKid] = signingKey;
-        }
-
-        logger.LogInformation("认证中心签名密钥已加载：kid={CurrentKid}，验证密钥数={Count}", currentKid, verifyKeys.Count);
-        return new RsaKeySet(currentKid, signingKey, verifyKeys);
-    }
-
-    private static RSA? CreateRsaFromPem(string? pemPath)
-    {
-        if (string.IsNullOrEmpty(pemPath) || !File.Exists(pemPath)) return null;
-        var rsa = RSA.Create();
-        try
-        {
-            rsa.ImportFromPem(File.ReadAllText(pemPath));
-            return rsa;
-        }
-        catch
-        {
-            rsa.Dispose();
-            return null;
-        }
-    }
-
-    private static void EnsureKeyLength(RSA rsa)
-    {
-        // C1-c：RSA 密钥长度校验 ≥ 2048-bit（启动 fail-fast）
-        if (rsa.KeySize < RsaMinKeyBits)
-            throw new InvalidOperationException($"RSA 密钥长度 {rsa.KeySize} < {RsaMinKeyBits}——认证中心要求 ≥2048-bit");
-    }
 
     private (string Header, string Payload, string Signature, string SigningInput) ParseToken(string token)
     {
@@ -579,13 +467,15 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
         return (parts[0], parts[1], parts[2], parts[0] + "." + parts[1]);
     }
 
-    private string SignToken(Dictionary<string, object> payload, RsaKeySet keys)
+    /// <summary>JWS 签发（header 形状与旧实现一致：<c>alg</c>=句柄算法、<c>typ</c>=JWT、<c>kid</c>=句柄 kid）。</summary>
+    private static async Task<string> SignTokenAsync(
+        Dictionary<string, object> payload, ISigningKeyHandle signingKey, CancellationToken ct)
     {
         var headerJson = JsonSerializer.Serialize(new Dictionary<string, string>
         {
-            ["alg"] = AlgHeader,
+            ["alg"] = signingKey.Algorithm,
             ["typ"] = "JWT",
-            ["kid"] = keys.CurrentKid
+            ["kid"] = signingKey.Kid
         });
         var payloadJson = JsonSerializer.Serialize(payload);
 
@@ -593,9 +483,56 @@ public sealed class TokenService : DomainServiceBase, ITokenService, ITokenMetad
         var payloadB64 = Base64UrlEncode(Encoding.UTF8.GetBytes(payloadJson));
         var signingInput = headerB64 + "." + payloadB64;
 
-        var signature = keys.SigningKey.SignData(
-            Encoding.UTF8.GetBytes(signingInput), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        // RS256：PKCS#1 v1.5 + SHA-256 原始签名字节（与旧 RSA.SignData 等价）；ES256：JWS 原始 R‖S 64 字节
+        var signature = await signingKey.SignAsync(Encoding.UTF8.GetBytes(signingInput), ct);
         return signingInput + "." + Base64UrlEncode(signature);
+    }
+
+    /// <summary>
+    /// 用 KeyRing 公开 JWK 验签（BCL 原语——框架 <c>JwtSigningUtil</c>/<c>JwtVerifier</c> 为 internal 不可复用）：
+    /// RSA（n/e）→ <c>RSA.VerifyData(SHA256, Pkcs1)</c>；EC P-256（x/y）→ <c>ECDsa.VerifyData(SHA256, IEEE P1363 原始 R‖S)</c>。
+    /// </summary>
+    private static bool VerifySignature(JwkPublicKey jwk, byte[] signingInput, byte[] signature)
+    {
+        if (string.Equals(jwk.Kty, "RSA", StringComparison.Ordinal))
+        {
+            if (string.IsNullOrEmpty(jwk.N) || string.IsNullOrEmpty(jwk.E))
+                throw new InvalidOperationException($"RSA 验证密钥缺公钥参数：kid={jwk.Kid}");
+
+            using var rsa = RSA.Create();
+            rsa.ImportParameters(new RSAParameters
+            {
+                Modulus = Base64UrlDecode(jwk.N),
+                Exponent = Base64UrlDecode(jwk.E)
+            });
+            return rsa.VerifyData(signingInput, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        }
+
+        if (string.Equals(jwk.Kty, "EC", StringComparison.Ordinal))
+        {
+            if (string.IsNullOrEmpty(jwk.X) || string.IsNullOrEmpty(jwk.Y) || string.IsNullOrEmpty(jwk.Crv))
+                throw new InvalidOperationException($"EC 验证密钥缺公钥参数：kid={jwk.Kid}");
+            if (!string.Equals(jwk.Crv, "P-256", StringComparison.Ordinal))
+                throw new InvalidOperationException($"EC 验证密钥曲线不受支持：kid={jwk.Kid}，crv={jwk.Crv}");
+
+            var x = Base64UrlDecode(jwk.X);
+            var y = Base64UrlDecode(jwk.Y);
+            if (x.Length != 32 || y.Length != 32)
+                throw new InvalidOperationException($"EC 验证密钥坐标长度非法：kid={jwk.Kid}");
+            // JWS ES256 签名固定 64 字节 R‖S（IEEE P1363），长度不符直接判验签失败
+            if (signature.Length != 64)
+                return false;
+
+            using var ecdsa = ECDsa.Create(new ECParameters
+            {
+                Curve = ECCurve.NamedCurves.nistP256,
+                Q = new ECPoint { X = x, Y = y }
+            });
+            return ecdsa.VerifyData(
+                signingInput, signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        }
+
+        throw new InvalidOperationException($"验证密钥类型不受支持：kid={jwk.Kid}，kty={jwk.Kty}");
     }
 
     private static string NewTokenId()

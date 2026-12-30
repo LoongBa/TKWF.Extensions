@@ -9,4 +9,8 @@ public static class AuthCenterPermissionNames
 {
     /// <summary>认证中心管理权限（账号列表/详情/删除、令牌撤销、因素查看/解绑——高危运维面）。</summary>
     public const string Admin = "AuthCenter.Admin";
+
+    /// <summary>认证中心 OAuth 客户端管理权限（v0.28.0——<c>/admin/clients</c> CRUD + secret 轮换；
+    /// 与 <c>[RequirePermission]</c> 及 <c>IOAuthClientAdminService</c> 显式 fail-closed 判定共用单源）。</summary>
+    public const string ClientsManage = "AuthCenter.Clients.Manage";
 }

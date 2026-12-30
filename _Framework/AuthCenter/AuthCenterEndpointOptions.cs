@@ -60,6 +60,32 @@ public class AuthCenterEndpointOptions
     /// 默认 <c>/auth/jwks</c>，仅导出验证公钥，默认 true）。</summary>
     public bool JwksEndpointEnabled { get; set; } = true;
 
+    /// <summary>标准协议面 master 开关（v0.28.0 §6.2——**默认 false（fail-safe opt-in）**）：
+    /// false = legacy Discovery/JWKS 原行为、新标准端点不映射；true = 标准 Discovery/JWKS + 按下列各端点开关映射。
+    /// P13：本键仅控 HTTP 暴露面，领域安全判定/配置不受影响（开启前置条件见 AC-DIAG-010~013）。</summary>
+    public bool OAuthProtocolEndpointsEnabled { get; set; } = false;
+
+    /// <summary>标准协议面 UserInfo 端点开关（GET/POST {protocolPrefix}/userinfo——仅 master=true 时生效；**默认 false**）。
+    /// P13：仅控 HTTP 暴露面，Bearer 验签/scope 裁剪等安全判定归领域。</summary>
+    public bool UserInfoEndpointEnabled { get; set; } = false;
+
+    /// <summary>标准协议面令牌内省端点开关（POST {protocolPrefix}/introspect——仅 master=true 时生效；**默认 false**）。
+    /// P13：仅控 HTTP 暴露面，客户端认证/Public 客户端拒绝等安全判定归领域。</summary>
+    public bool IntrospectEndpointEnabled { get; set; } = false;
+
+    /// <summary>标准协议面令牌撤销端点开关（POST {protocolPrefix}/revoke——仅 master=true 时生效；**默认 false**）。
+    /// P13：仅控 HTTP 暴露面，客户端认证/归属校验/黑名单写入等安全判定归领域。</summary>
+    public bool RevokeEndpointEnabled { get; set; } = false;
+
+    /// <summary>标准协议面登出端点开关（GET/POST {protocolPrefix}/end_session——仅 master=true 时生效；**默认 false**）。
+    /// P13：仅控 HTTP 暴露面，<c>id_token_hint</c> 验签与回跳白名单等安全判定归领域。</summary>
+    public bool EndSessionEndpointEnabled { get; set; } = false;
+
+    /// <summary>标准协议面客户端管理端点开关（<c>/admin/clients</c> CRUD + secret 轮换——opt-in 特权运维面；**默认 false**）。
+    /// 开启后仍须领域权限 <c>AuthCenter.Clients.Manage</c>（领域 fail-closed 双保险）；
+    /// P13：本键只控 HTTP 暴露面，权限判定/secret 一次性返回等安全语义归领域。</summary>
+    public bool ClientsAdminEndpointsEnabled { get; set; } = false;
+
     /// <summary>管理端 API 端点开关（V0.21.0——<c>GET/POST/DELETE /admin/accounts*</c> 6 端点；
     /// **默认 false（opt-in 暴露）**——特权运维面仅在消费方显式开启时挂载；开启后仍须领域权限
     /// <c>AuthCenter.Admin</c>（+ Permissions 启用）方可调用（领域门面 fail-closed 双保险）。

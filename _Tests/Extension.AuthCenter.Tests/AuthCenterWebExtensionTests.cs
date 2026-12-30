@@ -667,7 +667,13 @@ public sealed class AuthCenterWebExtensionTests
             ["TKWF:AuthCenter:Web:TicketLoginEndpointEnabled"] = "false",      // V0.10.0 新开关（票据 SPA 兑现）
             ["TKWF:AuthCenter:Web:TicketRedeemEndpointEnabled"] = "false",     // V0.14.0 新开关（业务兑票）
             ["TKWF:AuthCenter:Web:DiscoveryEndpointEnabled"] = "false",        // v0.20.0 P3-4
-            ["TKWF:AuthCenter:Web:JwksEndpointEnabled"] = "false"              // v0.20.0 P3-4
+            ["TKWF:AuthCenter:Web:JwksEndpointEnabled"] = "false",             // v0.20.0 P3-4
+            ["TKWF:AuthCenter:Web:OAuthProtocolEndpointsEnabled"] = "false",   // v0.28.0 标准协议面 master
+            ["TKWF:AuthCenter:Web:UserInfoEndpointEnabled"] = "false",         // v0.28.0 标准协议面端点
+            ["TKWF:AuthCenter:Web:IntrospectEndpointEnabled"] = "false",       // v0.28.0 标准协议面端点
+            ["TKWF:AuthCenter:Web:RevokeEndpointEnabled"] = "false",           // v0.28.0 标准协议面端点
+            ["TKWF:AuthCenter:Web:EndSessionEndpointEnabled"] = "false",       // v0.28.0 标准协议面端点
+            ["TKWF:AuthCenter:Web:ClientsAdminEndpointsEnabled"] = "false"     // v0.28.0 管理面（opt-in）
         }).Build();
         var options = new AuthCenterEndpointOptions();
         config.GetSection("TKWF:AuthCenter:Web").Bind(options);
@@ -681,8 +687,48 @@ public sealed class AuthCenterWebExtensionTests
         Assert.False(options.TicketRedeemEndpointEnabled);  // V0.14.0 新开关配置覆盖
         Assert.False(options.DiscoveryEndpointEnabled);     // v0.20.0 P3-4 配置覆盖
         Assert.False(options.JwksEndpointEnabled);          // v0.20.0 P3-4 配置覆盖
+        Assert.False(options.OAuthProtocolEndpointsEnabled); // v0.28.0 配置覆盖
+        Assert.False(options.UserInfoEndpointEnabled);       // v0.28.0 配置覆盖
+        Assert.False(options.IntrospectEndpointEnabled);
+        Assert.False(options.RevokeEndpointEnabled);
+        Assert.False(options.EndSessionEndpointEnabled);
+        Assert.False(options.ClientsAdminEndpointsEnabled);
         Assert.True(options.SmsSendCodeEndpointEnabled);    // 未配置保持默认
         Assert.True(options.TicketExchangeEndpointEnabled); // 未配置保持默认
+    }
+
+    [Fact]
+    public void ConfigBinding_StandardProtocolSwitches_BindTrue_AndDefaultsFailSafeOff()
+    {
+        // v0.28.0 §6.2：新开关默认全部 false（fail-safe opt-in），配置 true 可逐项开启
+        var defaults = new AuthCenterEndpointOptions();
+        Assert.False(defaults.OAuthProtocolEndpointsEnabled);
+        Assert.False(defaults.UserInfoEndpointEnabled);
+        Assert.False(defaults.IntrospectEndpointEnabled);
+        Assert.False(defaults.RevokeEndpointEnabled);
+        Assert.False(defaults.EndSessionEndpointEnabled);
+        Assert.False(defaults.ClientsAdminEndpointsEnabled);
+        Assert.True(defaults.DiscoveryEndpointEnabled);
+        Assert.True(defaults.JwksEndpointEnabled);
+
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["TKWF:AuthCenter:Web:OAuthProtocolEndpointsEnabled"] = "true",
+            ["TKWF:AuthCenter:Web:UserInfoEndpointEnabled"] = "true",
+            ["TKWF:AuthCenter:Web:IntrospectEndpointEnabled"] = "true",
+            ["TKWF:AuthCenter:Web:RevokeEndpointEnabled"] = "true",
+            ["TKWF:AuthCenter:Web:EndSessionEndpointEnabled"] = "true",
+            ["TKWF:AuthCenter:Web:ClientsAdminEndpointsEnabled"] = "true"
+        }).Build();
+        var options = new AuthCenterEndpointOptions();
+        config.GetSection("TKWF:AuthCenter:Web").Bind(options);
+
+        Assert.True(options.OAuthProtocolEndpointsEnabled);
+        Assert.True(options.UserInfoEndpointEnabled);
+        Assert.True(options.IntrospectEndpointEnabled);
+        Assert.True(options.RevokeEndpointEnabled);
+        Assert.True(options.EndSessionEndpointEnabled);
+        Assert.True(options.ClientsAdminEndpointsEnabled);
     }
 
     [Fact]
@@ -699,6 +745,12 @@ public sealed class AuthCenterWebExtensionTests
         Assert.True(options.DiscoveryEndpointEnabled);       // v0.20.0 P3-4 元数据端点默认开放
         Assert.True(options.JwksEndpointEnabled);            // v0.20.0 P3-4 公钥端点默认开放
         Assert.False(options.AdminAccountsEndpointsEnabled); // V0.21.0 管理端 API 默认关闭（opt-in 暴露）
+        Assert.False(options.OAuthProtocolEndpointsEnabled); // v0.28.0 标准协议面 master 默认关（fail-safe opt-in）
+        Assert.False(options.UserInfoEndpointEnabled);       // v0.28.0 标准协议面端点默认关
+        Assert.False(options.IntrospectEndpointEnabled);
+        Assert.False(options.RevokeEndpointEnabled);
+        Assert.False(options.EndSessionEndpointEnabled);
+        Assert.False(options.ClientsAdminEndpointsEnabled);  // v0.28.0 客户端管理面默认关（opt-in）
     }
 
     [Fact]
@@ -851,6 +903,28 @@ public sealed class AuthCenterWebExtensionTests
         Assert.Equal(13, registry.MappedFacades.Count);
     }
 
+    // ═══════════════════ v0.28.0：OAuth 客户端管理端点 opt-in（ClientsAdminEndpointsEnabled） ═══════════════════
+
+    [Fact]
+    public void DeclareEndpoints_ClientsAdminOptIn_DefaultOff_NotMapped()
+    {
+        var registry = MapEndpoints();
+
+        Assert.DoesNotContain(typeof(IOAuthClientsEndpoint), registry.MappedFacades);
+        Assert.Equal(12, registry.MappedFacades.Count);   // 12 默认切片（AdminAccounts/ClientsAdmin 均 opt-in false）
+    }
+
+    [Fact]
+    public void DeclareEndpoints_ClientsAdminOptIn_TrueMapsAdminClientsSlice_WithMainRegistrationAssembly()
+    {
+        var registry = MapEndpoints(new() { ["TKWF:AuthCenter:Web:ClientsAdminEndpointsEnabled"] = "true" });
+
+        Assert.Contains(typeof(IOAuthClientsEndpoint), registry.MappedFacades);
+        Assert.Equal(13, registry.MappedFacades.Count);   // 12 默认 + ClientsAdmin（AdminAccounts 仍默认 false）
+        var index = registry.MappedFacades.IndexOf(typeof(IOAuthClientsEndpoint));
+        Assert.Same(typeof(AuthCenterWebExtension<>).Assembly, registry.MappedRegistrationAssemblies[index]);
+    }
+
     [Fact]
     public void DeclareEndpoints_SmsSendCodeOnVerifyOff_MapsOnlySendEndpoint()
     {
@@ -885,9 +959,10 @@ public sealed class AuthCenterWebExtensionTests
     }
 
     [Fact]
-    public void EndpointSlices_GqlMetadataPreserved_AndGeneratedCatalogCoversAll13()
+    public void EndpointSlices_GqlMetadataPreserved_AndGeneratedCatalogCoversAll14()
     {
-        // C2：GraphQL 元数据随切片保留——9 默认 true + 4 显式 false（ISmsLogin/ExternalIdpLogin/TicketLogin/AdminAccounts）
+        // C2：GraphQL 元数据随切片保留——9 默认 true + 5 显式 false（ISmsLogin/ExternalIdpLogin/TicketLogin/AdminAccounts +
+        // v0.28.0 IOAuthClientsEndpoint）
         var gqlExpected = new Dictionary<Type, bool>
         {
             [typeof(ISmsSendCodeEndpoint)] = true,
@@ -902,10 +977,11 @@ public sealed class AuthCenterWebExtensionTests
             [typeof(ITokenVerifyEndpoint)] = true,
             [typeof(IGrantsEndpoint)] = true,
             [typeof(IOAuthTicketExchangeEndpoint)] = true,
-            [typeof(IAdminAccountsEndpoint)] = false
+            [typeof(IAdminAccountsEndpoint)] = false,
+            [typeof(IOAuthClientsEndpoint)] = false
         };
         Assert.Equal(9, gqlExpected.Values.Count(v => v));
-        Assert.Equal(4, gqlExpected.Values.Count(v => !v));
+        Assert.Equal(5, gqlExpected.Values.Count(v => !v));
         foreach (var (slice, expected) in gqlExpected)
         {
             if (slice == typeof(IAdminAccountsEndpoint))
@@ -919,11 +995,23 @@ public sealed class AuthCenterWebExtensionTests
                 });
                 continue;
             }
+            if (slice == typeof(IOAuthClientsEndpoint))
+            {
+                var clientAdminMethods = slice.GetMethods().Where(m => m.DeclaringType == slice).ToArray();
+                Assert.Equal(6, clientAdminMethods.Length);
+                Assert.All(clientAdminMethods, m =>
+                {
+                    var attr = m.GetCustomAttribute<TKW.Framework.CodeGeneration.ApiExposeAttribute>();
+                    Assert.NotNull(attr);
+                    Assert.False(attr!.ExposeGraphQL);
+                });
+                continue;
+            }
             var method = slice.GetMethods().Single(m => m.DeclaringType == slice);
             Assert.Equal(expected, method.GetCustomAttribute<TKW.Framework.CodeGeneration.ApiExposeAttribute>()!.ExposeGraphQL);
         }
 
-        // SG1b B4 自注册目录精确 13 切片（含 InterfaceNames/RestRegisteredFacades 精确集合，无遗留第 14 门面）
+        // SG1b B4 自注册目录精确 14 切片（含 InterfaceNames/RestRegisteredFacades 精确集合，无遗留第 15 门面）
         var catalog = typeof(AuthCenterWebExtension<>).Assembly.GetType("TKW.Framework.SourceGen.GeneratedControllerCatalog");
         Assert.NotNull(catalog);
         var expectedFullNames = gqlExpected.Keys.Select(t => t.FullName!).OrderBy(n => n, StringComparer.Ordinal).ToArray();
@@ -945,7 +1033,7 @@ public sealed class AuthCenterWebExtensionTests
         // TKWF_SG1b_EXTIMPL001（控制器/装饰器/DI 注册不生成）。此断言锁死可见性回归。
         var implNames = ((string?)catalog.GetField("ImplementationTypes")?.GetRawConstantValue() ?? string.Empty)
             .Split('|', StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(13, implNames.Length);
+        Assert.Equal(14, implNames.Length);
         Assert.Equal(rawInterfaceNames.Length, implNames.Length);
         for (var i = 0; i < implNames.Length; i++)
         {
@@ -1019,28 +1107,33 @@ public sealed class AuthCenterWebExtensionTests
             => new FakeProtocolEndpointBuilder(ServiceProvider, isHostRoot: true, _routes);
 
         public IProtocolRoute Map(string template, string method, bool allowAnonymous = true)
-            => new FakeProtocolRoute(this, template, method, allowAnonymous);
+            => new FakeProtocolRoute(this, template, [method], allowAnonymous);
 
         public IProtocolRoute Map(string template, params string[] methods)
-            => new FakeProtocolRoute(this, template, methods[0], true);
+            => new FakeProtocolRoute(this, template, methods, allowAnonymous: true);
 
         internal void Record(FakeProtocolRoute route)
-            => _routes.Add(new ProtocolRouteRecord(
-                route.Template, route.Method, route.AllowAnonymous, route.RequireAuth, route.Builder.IsHostRoot, route.Handler));
+        {
+            // 多动词 Map（v0.28.0 /userinfo GET+POST+OPTIONS）按动词逐条记录，便于开关矩阵逐方法断言。
+            foreach (var method in route.Methods)
+                _routes.Add(new ProtocolRouteRecord(
+                    route.Template, method, route.AllowAnonymous, route.RequireAuth, route.Builder.IsHostRoot, route.Handler));
+        }
     }
 
     private sealed class FakeProtocolRoute : IProtocolRoute
     {
         private readonly FakeProtocolEndpointBuilder _builder;
-        public FakeProtocolRoute(FakeProtocolEndpointBuilder builder, string template, string method, bool allowAnonymous)
+        public FakeProtocolRoute(FakeProtocolEndpointBuilder builder, string template, IReadOnlyList<string> methods, bool allowAnonymous)
         {
             _builder = builder;
             Template = template;
-            Method = method;
+            Methods = methods;
             AllowAnonymous = allowAnonymous;
         }
         public string Template { get; }
-        public string Method { get; }
+        public IReadOnlyList<string> Methods { get; }
+        public string Method => Methods[0];
         public bool AllowAnonymous { get; }
         public bool RequireAuth { get; private set; }
         public Delegate? Handler { get; private set; }
@@ -1088,6 +1181,107 @@ public sealed class AuthCenterWebExtensionTests
         var onlyJwks = MapProtocolEndpoints(new() { ["TKWF:AuthCenter:Web:DiscoveryEndpointEnabled"] = "false" });
         Assert.Single(onlyJwks.Routes);
         Assert.Equal("/jwks", onlyJwks.Routes[0].Template);
+    }
+
+    // ═══════════════════ v0.28.0 标准协议面开关矩阵（master + 逐端点） ═══════════════════
+
+    private static Dictionary<string, string?> StandardProtocolSwitchesOn() => new()
+    {
+        ["TKWF:AuthCenter:Web:OAuthProtocolEndpointsEnabled"] = "true",
+        ["TKWF:AuthCenter:Web:DiscoveryEndpointEnabled"] = "true",
+        ["TKWF:AuthCenter:Web:JwksEndpointEnabled"] = "true",
+        ["TKWF:AuthCenter:Web:UserInfoEndpointEnabled"] = "true",
+        ["TKWF:AuthCenter:Web:IntrospectEndpointEnabled"] = "true",
+        ["TKWF:AuthCenter:Web:RevokeEndpointEnabled"] = "true",
+        ["TKWF:AuthCenter:Web:EndSessionEndpointEnabled"] = "true"
+    };
+
+    [Fact]
+    public void DeclareProtocolEndpoints_MasterOff_NewSwitchesOn_StillLegacyOnly()
+    {
+        // master=false（默认）→ 新开关即使 true 也不生效（不出"半可用"；仅 legacy Discovery/JWKS 两最小端点）
+        var builder = MapProtocolEndpoints(new()
+        {
+            ["TKWF:AuthCenter:Web:UserInfoEndpointEnabled"] = "true",
+            ["TKWF:AuthCenter:Web:IntrospectEndpointEnabled"] = "true",
+            ["TKWF:AuthCenter:Web:RevokeEndpointEnabled"] = "true",
+            ["TKWF:AuthCenter:Web:EndSessionEndpointEnabled"] = "true",
+            ["TKWF:AuthCenter:Web:ClientsAdminEndpointsEnabled"] = "true"
+        });
+
+        Assert.Equal(2, builder.Routes.Count);
+        Assert.Contains(builder.Routes, r => r.Template == "/.well-known/openid-configuration" && r.Method == "GET" && r.IsHostRoot && r.AllowAnonymous);
+        Assert.Contains(builder.Routes, r => r.Template == "/jwks" && r.Method == "GET" && r.IsHostRoot && r.AllowAnonymous);
+    }
+
+    [Fact]
+    public void DeclareProtocolEndpoints_MasterOn_Defaults_OnlyDiscoveryAndJwks()
+    {
+        // master=true + 新端点开关默认 false → 只映射 Discovery/JWKS（标准模式），不出任何新端点
+        var builder = MapProtocolEndpoints(new() { ["TKWF:AuthCenter:Web:OAuthProtocolEndpointsEnabled"] = "true" });
+
+        Assert.Equal(2, builder.Routes.Count);
+        Assert.Contains(builder.Routes, r => r.Template == "/.well-known/openid-configuration" && r.Method == "GET");
+        Assert.Contains(builder.Routes, r => r.Template == "/jwks" && r.Method == "GET");
+        Assert.All(builder.Routes, r => Assert.True(r.IsHostRoot && r.AllowAnonymous && r.Handler is not null));
+    }
+
+    [Fact]
+    public void DeclareProtocolEndpoints_MasterOn_AllStandardEndpoints_MapsExpectedRoutesOnHostRootAnonymous()
+    {
+        var builder = MapProtocolEndpoints(StandardProtocolSwitchesOn());
+
+        Assert.False(builder.IsHostRoot);   // OnHostRoot 不突变接收者
+        Assert.Equal(9, builder.Routes.Count);
+        Assert.Contains(builder.Routes, r => r.Template == "/.well-known/openid-configuration" && r.Method == "GET");
+        Assert.Contains(builder.Routes, r => r.Template == "/jwks" && r.Method == "GET");
+        Assert.Contains(builder.Routes, r => r.Template == "/userinfo" && r.Method == "GET");
+        Assert.Contains(builder.Routes, r => r.Template == "/userinfo" && r.Method == "POST");
+        Assert.Contains(builder.Routes, r => r.Template == "/userinfo" && r.Method == "OPTIONS");   // 预检（§5.2）
+        Assert.Contains(builder.Routes, r => r.Template == "/introspect" && r.Method == "POST");
+        Assert.Contains(builder.Routes, r => r.Template == "/revoke" && r.Method == "POST");
+        Assert.Contains(builder.Routes, r => r.Template == "/end_session" && r.Method == "GET");
+        Assert.Contains(builder.Routes, r => r.Template == "/end_session" && r.Method == "POST");
+
+        // 公开面/匿名：全部匿名 + 宿主根 + 有 handler
+        Assert.All(builder.Routes, r =>
+        {
+            Assert.True(r.IsHostRoot);
+            Assert.True(r.AllowAnonymous);
+            Assert.False(r.RequireAuthorization);
+            Assert.NotNull(r.Handler);
+        });
+
+        // 2b 端点不映射（不伪造 authorize/token/register）
+        Assert.DoesNotContain(builder.Routes, r => r.Template is "/authorize" or "/token" or "/register");
+    }
+
+    public static IEnumerable<object[]> StandardEndpointFlagMatrix()
+    {
+        yield return ["DiscoveryEndpointEnabled", "/.well-known/openid-configuration"];
+        yield return ["JwksEndpointEnabled", "/jwks"];
+        yield return ["UserInfoEndpointEnabled", "/userinfo"];
+        yield return ["IntrospectEndpointEnabled", "/introspect"];
+        yield return ["RevokeEndpointEnabled", "/revoke"];
+        yield return ["EndSessionEndpointEnabled", "/end_session"];
+    }
+
+    [Theory]
+    [MemberData(nameof(StandardEndpointFlagMatrix))]
+    public void DeclareProtocolEndpoints_MasterOn_EachFlagOff_OmitsOnlyThatEndpoint(string flag, string template)
+    {
+        var values = StandardProtocolSwitchesOn();
+        values[$"TKWF:AuthCenter:Web:{flag}"] = "false";
+
+        var builder = MapProtocolEndpoints(values);
+
+        Assert.DoesNotContain(builder.Routes, r => r.Template == template);
+        var expectedPresent = new[]
+        {
+            "/.well-known/openid-configuration", "/jwks", "/userinfo", "/introspect", "/revoke", "/end_session"
+        }.Where(t => t != template);
+        var presentTemplates = builder.Routes.Select(r => r.Template).Distinct().ToArray();
+        Assert.All(expectedPresent, t => Assert.Contains(t, presentTemplates));
     }
 
     [Fact]

@@ -37,7 +37,7 @@ public class RedLineComplianceTests
         var partialFiles = Directory.GetFiles(root, "*.cs")
             .Where(f => !f.EndsWith(".g.cs", StringComparison.Ordinal))
             .ToList();
-        Assert.Equal(13, partialFiles.Count); // 13 实体 DataService 分部（V0.19.0 Phase 2a 删 PlatformCredential 15→14；Phase 2c 删 SmsRecord 14→13；V0.9.0 增 UserProfile + PasswordResetCode——凭据/档案分离 + 找回链路；ADR-密码策略 增 PasswordHistory——历史防重用；V0.11.0 增 AuthFactor + AuthFactorEvent + AuthAccountFreeze——认证关系模型）
+        Assert.Equal(17, partialFiles.Count); // 17 实体 DataService 分部（V0.19.0 Phase 2a 删 PlatformCredential 15→14；Phase 2c 删 SmsRecord 14→13；V0.9.0 增 UserProfile + PasswordResetCode——凭据/档案分离 + 找回链路；ADR-密码策略 增 PasswordHistory——历史防重用；V0.11.0 增 AuthFactor + AuthFactorEvent + AuthAccountFreeze——认证关系模型；v0.28.0 增 OAuthClient/OAuthAuthorizationCode/OAuthRefreshToken/OAuthSession——标准协议面 2a 13→17）
 
         foreach (var file in partialFiles)
         {

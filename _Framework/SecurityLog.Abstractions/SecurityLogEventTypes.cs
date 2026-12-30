@@ -1,14 +1,15 @@
 namespace TKWF.Ext.SecurityLog
 {
     /// <summary>
-    /// 安全日志事件字符串常量——收敛 11 事件类型 / 2 结果 / 2 事件分类字面量，
+    /// 安全日志事件字符串常量——收敛 18 事件类型 / 2 结果 / 2 事件分类字面量，
     /// 供采集过滤器（<c>SecurityLogFilterAttribute&lt;TUserInfo&gt;</c>）、聚合查询（<c>GetTopFailedByUserAsync</c>/
     /// <c>GetTopFailedByIpAsync</c> 的 <c>Result=="Failed"</c> 过滤）、扩展直写（AuthCenter 冻结/解冻/因素绑定/解绑——
-    /// ADR-AuthCenter-密码策略与口令协议 决策 7、ADR-AuthCenter-认证因素模型与冻结解绑）与实体注释引用，避免魔法字符串散落。
+    /// ADR-AuthCenter-密码策略与口令协议 决策 7、ADR-AuthCenter-认证因素模型与冻结解绑；v0.28.0 OAuth 标准协议面
+    /// token/会话/客户端事件）与实体注释引用，避免魔法字符串散落。
     /// </summary>
     public static class SecurityLogEventTypes
     {
-        // ── 事件类型（11）──
+        // ── 事件类型（18）──
 
         /// <summary>登录（LoginByPasswordAsync / LoginByContextAsync）。</summary>
         public const string Login = "Login";
@@ -45,6 +46,29 @@ namespace TKWF.Ext.SecurityLog
         /// <summary>认证因素解绑（同上——解绑六步之末直写审计副本）。</summary>
         public const string Unbind = "Unbind";
 
+        // ── OAuth 标准协议面事件类型（v0.28.0 2a，加性；分类见 <see cref="CategoryAuthorization"/>）──
+
+        /// <summary>令牌撤销（v0.28.0 2a——<c>/revoke</c> / 管理撤销；<c>Detail</c> 含 client_id/jti/原因，严禁记令牌明文）。</summary>
+        public const string TokenRevoked = "TokenRevoked";
+
+        /// <summary>会话终止（v0.28.0 2a——<c>/end_session</c> 与登出全量/管理撤销联动删除会话）。</summary>
+        public const string SessionTerminated = "SessionTerminated";
+
+        /// <summary>客户端认证失败（v0.28.0 2a——introspect/revoke 客户端凭据校验失败或 Public 客户端被拒；<c>Detail</c> 含 client_id/原因，严禁记 secret）。</summary>
+        public const string ClientAuthFailed = "ClientAuthFailed";
+
+        /// <summary>OAuth 客户端注册（v0.28.0 2a——管理面创建客户端；严禁记 secret 明文）。</summary>
+        public const string ClientRegistered = "ClientRegistered";
+
+        /// <summary>OAuth 客户端密钥轮换（v0.28.0 2a——管理面轮换；严禁记 secret 明文）。</summary>
+        public const string ClientSecretRotated = "ClientSecretRotated";
+
+        /// <summary>OAuth 客户端更新（v0.28.0 2a——管理面更新客户端配置）。</summary>
+        public const string ClientUpdated = "ClientUpdated";
+
+        /// <summary>OAuth 客户端删除（v0.28.0 2a——管理面删除客户端）。</summary>
+        public const string ClientDeleted = "ClientDeleted";
+
         // ── 结果（2）──
 
         /// <summary>结果：成功。</summary>
@@ -58,7 +82,9 @@ namespace TKWF.Ext.SecurityLog
         /// <summary>事件分类：认证（v0.1.0 采集事件均为 Authentication）。</summary>
         public const string CategoryAuthentication = "Authentication";
 
-        /// <summary>事件分类：授权（预留值，v0.1.0 未采集）。</summary>
+        /// <summary>事件分类：授权（v0.28.0 起 OAuth 标准协议面 token/会话/客户端事件使用本分类：<see cref="TokenRevoked"/>/
+        /// <see cref="SessionTerminated"/>/<see cref="ClientAuthFailed"/>/<see cref="ClientRegistered"/>/
+        /// <see cref="ClientSecretRotated"/>/<see cref="ClientUpdated"/>/<see cref="ClientDeleted"/>；v0.1.0 采集事件不含）。</summary>
         public const string CategoryAuthorization = "Authorization";
     }
 }

@@ -29,6 +29,9 @@ namespace TKWF.Ext.AuthCenter;
     /// <summary>档案 1:1 upsert——按 UId 存在则更新（Nickname/Avatar/Birthday/Gender/Email + UpdateTime），不存在则建。</summary>
     public async Task<UserProfileEntity> CreateOrUpdateAsync(UserProfileEntity profile, CancellationToken ct = default)
     {
+        // 生日为日期值（date-only）：统一归一成 UTC 当日 00:00，避免 SQLite 类型处理器把 Unspecified 按本机时区
+        // 换算成 UTC 后跨时区回读偏移一天（如 1990-05-20 → 1990-05-19T16:00Z）；OIDC birthdate 等投影直接取日期段。
+        profile.Birthday = NormalizeBirthday(profile.Birthday);
         var existing = await GetByUIdAsync(profile.UId, ct);
         if (existing is null)
         {
@@ -47,6 +50,9 @@ namespace TKWF.Ext.AuthCenter;
         await EntityUpdateAsync(existing, ct);
         return existing;
     }
+
+    private static DateTime? NormalizeBirthday(DateTime? birthday)
+        => birthday is { } b ? DateTime.SpecifyKind(b.Date, DateTimeKind.Utc) : null;
 
 /// <summary>按 Email 查档案（找回链路 Email 通道——UId 从档案导入；联系方式角色查询）。</summary>
     public async Task<UserProfileEntity?> GetByEmailAsync(string email, CancellationToken ct = default)

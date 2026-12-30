@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Interfaces;
+using TKW.Framework.Utility.OAuthServer.Spi;
 using TKWF.Ext.SecurityLog;
 
 namespace TKWF.Ext.AuthCenter;
@@ -93,6 +94,8 @@ internal sealed class FreezeService : DomainServiceBase, IFreezeService
         await WriteSecurityLogAsync(
             SecurityLogEventTypes.Freeze, uid, created.CreatedBy,
             $"原因={reason}；到期={freezeEnd?.ToString("O") ?? "永久"}{(string.IsNullOrWhiteSpace(note) ? string.Empty : $"；备注={note}")}", ct);
+        // v0.28.0 §4.6 撤销联动：冻结即撤销标准协议面会话与 refresh 族（原因 SubjectDisabled；best-effort）
+        await OAuthSubjectRevocation.RevokeAsync(User, uid, RefreshTokenRevokedReason.SubjectDisabled, _logger, ct);
         return created;
     }
 

@@ -343,6 +343,7 @@ public class ExternalIdpLoginServiceTests
         public Task<int> IncrementTokenVersionAsync(string uid, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, bool mustChange, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, bool mustChange, AuthFactorSources source, CancellationToken ct = default) => throw new NotSupportedException();
         public Task ChangePasswordAsync(string uid, string oldClientHash, string oldSalt, string newClientHash, string newSalt, CancellationToken ct = default) => throw new NotSupportedException();
         public Task FreezeAsync(string uid, DateTime? freezeEnd, string operatorName, CancellationToken ct = default) => throw new NotSupportedException();
         public Task UnfreezeAsync(string uid, string operatorName, CancellationToken ct = default) => throw new NotSupportedException();

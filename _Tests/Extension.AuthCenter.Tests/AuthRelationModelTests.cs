@@ -312,10 +312,9 @@ public class AuthRelationModelTests
 
         // 完整签发链（TokenService 直建——dev 密钥 + RefreshToken/Blacklist DataService 经 stub.Use 直建）
         var options = AuthenticationTestHost.CreateOptions();
-        var tokenService = new TokenService(user, new TKW.Framework.Utility.Caching.DevKeyCache<TokenService.RsaKeySet>(),
+        var tokenService = new TokenService(user, TestSigningKeyRing.CreateDev(),
             Options.Create(options), new MemoryTokenBlacklistCache(new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions())),
             NullLogger<TokenService>.Instance);
-        tokenService.EnsureKeysLoaded();
         var issued = await tokenService.IssueTokenAsync(
             new TokenIssueRequest("u-reset-stale", AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken);
 

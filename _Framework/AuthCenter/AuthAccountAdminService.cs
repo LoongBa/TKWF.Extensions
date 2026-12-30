@@ -9,6 +9,7 @@ using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.Transactions;
+using TKW.Framework.Utility.OAuthServer.Spi;
 using TKWF.Ext.Permissions.Abstractions;
 
 namespace TKWF.Ext.AuthCenter;
@@ -79,7 +80,10 @@ internal sealed class AuthAccountAdminService : DomainServiceBase, IAuthAccountA
         using var tx = tm is null ? null : await tm.BeginAsync(ct: ct);
         try
         {
-            // ① 先撤销全部令牌（黑名单/refresh 撤销/TokenVersion++）——立即失效优先
+            // ① 先撤销全部令牌（黑名单/refresh 撤销/TokenVersion++）——立即失效优先；
+            //    v0.28.0 §4.6 撤销联动：删除账号前先以 SubjectDisabled 原因撤销标准面会话与 refresh 族
+            //    （先于 TokenService 的 SessionTerminated 联动，原因语义保持 SubjectDisabled）
+            await OAuthSubjectRevocation.RevokeAsync(User, uid, RefreshTokenRevokedReason.SubjectDisabled, ct: ct);
             await Tokens.RevokeAllForUserAsync(uid, "admin-delete", ct);
             // ② 删因素行（释放 Identifier 唯一索引——手机号/邮箱可重新绑定；因素事件留痕保留）
             var factorRows = await FactorRows.EntitySelectAsync(f => f.UId == uid, 0, int.MaxValue, null, ct);
@@ -180,12 +184,20 @@ internal sealed class AuthAccountAdminService : DomainServiceBase, IAuthAccountA
 
     private async Task EnsureAdminAsync(CancellationToken ct)
     {
-        var checker = User.GetOptionalService<IPermissionChecker>();
-        if (checker is null)
+        // 生产装配路径：IPermissionChecker 由 Permissions 扩展经 AddConstructibleService 注册——必须经 User.Use<T>() 解析
+        // （GetOptionalService 不设 CurrentAopUser → 守卫工厂抛 DomainGuardException → 生产已授权也恒 FORBIDDEN——P1-A）。
+        IPermissionChecker checker;
+        try
+        {
+            checker = User.Use<IPermissionChecker>();
+        }
+        catch (Exception ex) when (ex is DomainGuardException or InvalidOperationException)
+        {
             throw new DomainException("认证中心管理权限未启用（Permissions 未装配 / IPermissionChecker 不可用），fail-closed 拒绝")
             {
                 ErrorCode = DomainException.ErrorCodes.Forbidden,
             };
+        }
 
         bool granted;
         try

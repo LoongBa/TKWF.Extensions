@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
@@ -14,28 +15,70 @@ using Microsoft.Extensions.Options;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Web.Authentication;
-using TKW.Framework.Utility.Caching;
+using TKW.Framework.Utility.OAuthServer.KeyRing;
 
 namespace TKWF.Ext.AuthCenter.Tests;
 
 /// <summary>
-/// TokenService 测试——D2 签发载荷契约 / D3 验签+exp+kid+黑名单 / D4 Refresh rotation+TokenVersion+重用检测 / D5 密钥 fail-fast。
+/// TokenService 测试——D2 签发载荷契约 / D3 验签+exp+kid+黑名单 / D4 Refresh rotation+TokenVersion+重用检测 / D5 密钥层 fail-loud。
 /// <para>V4.10.53（领域自治根治后重写）：门面继承 DomainServiceBase，DataService 经基类 User 懒加载（NoAop 路径）——
 /// 测试用可配置 StubDomainUser 直构门面（经基类 User 取上下文），桩内 Use&lt;T&gt;() 按生产 NoAop 路径等价
 /// （ActivatorUtilities 直建 DataService，IEntityDAC 从 DI 解析）。业务断言语义不变。</para>
+/// <para>v0.28.0（方案 §4.7，P11 断代）：TokenService 密钥层统一到框架 <see cref="ISigningKeyRing"/>——
+/// 测试按 AuthCenterOptions 映射构造真实 <see cref="SigningKeyRing"/>（等价 AuthCenterSigningKeyRingProvider 配置模式），
+/// 删除 DevKeyCache/RsaKeySet 构造；签发/验签/元数据断言语义不变（RSA JWK 形状 + EC 新形状）。</para>
 /// </summary>
 public class TokenServiceTests
 {
     private static (TokenService Service, StubDomainUser Stub) CreateService(AuthCenterOptions options)
+        => CreateService(options, CreateRing(options));
+
+    private static (TokenService Service, StubDomainUser Stub) CreateService(AuthCenterOptions options, ISigningKeyRing keyRing)
     {
         var fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
         var stub = AuthenticationTestHost.CreateStub(fsql, register: AuthenticationTestHost.AddAuthRelationSupport); // 全部 15 实体 DAC + 因素/冻结读取链（V0.11.0：刷新区重算认证强度 + 冻结判定）
         var service = new TokenService(
-            stub, new DevKeyCache<TokenService.RsaKeySet>(), // E4 密钥管理抽象（V0.7.0）：dev 分支密钥缓存（单测内单实例自洽）
-            Options.Create(options),
+            stub, keyRing, Options.Create(options),
             new MemoryTokenBlacklistCache(new MemoryCache(new MemoryCacheOptions())), NullLogger<TokenService>.Instance);
         return (service, stub);
     }
+
+    /// <summary>
+    /// 按 AuthCenterOptions 映射构造 KeyRing（测试侧等价 AuthCenterSigningKeyRingProvider 配置模式）：
+    /// CurrentKid 对应 SigningKeyPath 私钥 = Active；SigningKeys 其余 kid 私钥 = Passive；dev（无密钥且非生产）临时 RSA-2048。
+    /// </summary>
+    private static SigningKeyRing CreateRing(AuthCenterOptions options)
+    {
+        var entries = new List<SigningKeyEntry>();
+        var currentKid = string.IsNullOrEmpty(options.CurrentKid) ? "rsa-key-1" : options.CurrentKid;
+        var signingPem = ReadPem(options.SigningKeyPath);
+        if (signingPem is null)
+        {
+            if (options.IsProduction)
+                throw new InvalidOperationException($"AuthCenterOptions.SigningKeyPath 未配置——生产环境必须提供 RSA 私钥 PEM（kid={currentKid}）");
+            using var devRsa = RSA.Create(2048);
+            entries.Add(new SigningKeyEntry(currentKid, "RS256", devRsa.ExportPkcs8PrivateKeyPem(), SigningKeyState.Active));
+        }
+        else
+        {
+            entries.Add(new SigningKeyEntry(currentKid, "RS256", signingPem, SigningKeyState.Active));
+        }
+
+        foreach (var cfg in options.SigningKeys)
+        {
+            if (string.IsNullOrEmpty(cfg.Kid) || string.Equals(cfg.Kid, currentKid, StringComparison.Ordinal))
+                continue;
+            var pem = ReadPem(cfg.PrivateKeyPath);
+            if (pem is null)
+                continue;
+            entries.Add(new SigningKeyEntry(cfg.Kid, cfg.Alg, pem, SigningKeyState.Passive));
+        }
+
+        return new SigningKeyRing(entries);
+    }
+
+    private static string? ReadPem(string? path)
+        => string.IsNullOrEmpty(path) || !File.Exists(path) ? null : File.ReadAllText(path);
 
     private static AuthAccountEntity CreateAccount()
         => new()
@@ -57,6 +100,11 @@ public class TokenServiceTests
 
         var parts = result.AccessToken.Split('.');
         Assert.Equal(3, parts.Length);
+        // v0.28.0（方案 §4.7）：经 KeyRing 签发 header 形状不变（alg/typ/kid）
+        var header = JsonDocument.Parse(Decode(parts[0])).RootElement;
+        Assert.Equal("RS256", header.GetProperty("alg").GetString());
+        Assert.Equal("JWT", header.GetProperty("typ").GetString());
+        Assert.Equal("test-key-1", header.GetProperty("kid").GetString());
         var payload = JsonDocument.Parse(Decode(parts[1])).RootElement;
 
         Assert.Equal("user:" + account.UId, payload.GetProperty("sub").GetString());
@@ -91,25 +139,27 @@ public class TokenServiceTests
         await stub.Use<AuthAccountEntityDataService>().CreateAsync(account, ct: TestContext.Current.CancellationToken);
         var issued = await service.IssueTokenAsync(new TokenIssueRequest(account.UId, AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken);
 
-        var metadata = service.GetMetadata();
+        var metadata = await service.GetMetadataAsync(ct: TestContext.Current.CancellationToken);
 
         Assert.Equal("https://auth.example.test/api/auth", metadata.Issuer);
         var jwk = Assert.Single(metadata.Keys, k => k.Kid == options.CurrentKid);
         Assert.Equal("RSA", jwk.Kty);
         Assert.Equal("sig", jwk.Use);
         Assert.Equal("RS256", jwk.Alg);
+        Assert.Null(jwk.Crv);
         var json = JsonSerializer.Serialize(jwk);
         Assert.DoesNotContain("\"d\"", json);
         Assert.DoesNotContain("\"p\"", json);
         Assert.DoesNotContain("\"q\"", json);
+        Assert.DoesNotContain("\"crv\"", json);
 
         var rsa = RSA.Create();
         try
         {
             rsa.ImportParameters(new RSAParameters
             {
-                Modulus = TokenService.Base64UrlDecode(jwk.N),
-                Exponent = TokenService.Base64UrlDecode(jwk.E)
+                Modulus = TokenService.Base64UrlDecode(jwk.N!),
+                Exponent = TokenService.Base64UrlDecode(jwk.E!)
             });
             var parts = issued.AccessToken.Split('.');
             Assert.Equal(3, parts.Length);
@@ -135,14 +185,14 @@ public class TokenServiceTests
         [
             new SigningKeyConfig { Kid = "rsa-key-2", PrivateKeyPath = k2.PrivateKeyPath, PublicKeyPath = k2.PublicKeyPath },
             new SigningKeyConfig { Kid = "rsa-key-10", PrivateKeyPath = k10.PrivateKeyPath, PublicKeyPath = k10.PublicKeyPath }
-            // 故意不列 CurrentKid rsa-key-1：LoadKeysCore 须自动补入 VerifyKeys
+            // 故意不列 CurrentKid rsa-key-1：KeyRing 以 CurrentKid 对应私钥为 Active 条目（签发密钥即验证密钥）
         ];
         var (service, stub) = CreateService(options);
         var account = CreateAccount();
         await stub.Use<AuthAccountEntityDataService>().CreateAsync(account, ct: TestContext.Current.CancellationToken);
         var issued = await service.IssueTokenAsync(new TokenIssueRequest(account.UId, AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken);
 
-        var metadata = service.GetMetadata();
+        var metadata = await service.GetMetadataAsync(ct: TestContext.Current.CancellationToken);
 
         Assert.Equal(["rsa-key-1", "rsa-key-10", "rsa-key-2"], metadata.Keys.Select(k => k.Kid).ToArray());
         Assert.All(metadata.Keys, k =>
@@ -157,8 +207,8 @@ public class TokenServiceTests
         using var rsa = RSA.Create();
         rsa.ImportParameters(new RSAParameters
         {
-            Modulus = TokenService.Base64UrlDecode(currentJwk.N),
-            Exponent = TokenService.Base64UrlDecode(currentJwk.E)
+            Modulus = TokenService.Base64UrlDecode(currentJwk.N!),
+            Exponent = TokenService.Base64UrlDecode(currentJwk.E!)
         });
         var parts = issued.AccessToken.Split('.');
         Assert.True(rsa.VerifyData(Encoding.UTF8.GetBytes(parts[0] + "." + parts[1]), TokenService.Base64UrlDecode(parts[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
@@ -256,7 +306,8 @@ public class TokenServiceTests
     {
         // v0.18.0 Phase 1（v4.10.176 回执 §四.3）：缺规范键 fail-closed TOKEN_CLAIMS_INVALID（禁静默默认 Sms/Phone）
         var options = AuthenticationTestHost.CreateOptions();
-        var (service, _) = CreateService(options);
+        var ring = CreateRing(options);
+        var (service, _) = CreateService(options, ring);
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var payload = new Dictionary<string, object?>
         {
@@ -269,7 +320,7 @@ public class TokenServiceTests
         };
         if (includeAuthType) payload["authType"] = AuthTypes.Sms;
         if (includeAuthLevel) payload["auth_level"] = (int)AuthLevel.Phone;
-        var token = SignWithServiceKeys(service, JsonSerializer.Serialize(payload));
+        var token = await SignWithRingAsync(ring, JsonSerializer.Serialize(payload), TestContext.Current.CancellationToken);
 
         var ex = await Assert.ThrowsAsync<AuthenticationException>(
             () => service.ValidateTokenAsync(token, ct: TestContext.Current.CancellationToken));
@@ -465,29 +516,96 @@ public class TokenServiceTests
         Assert.True(r1Row!.IsRevoked);
     }
 
-    // ── D5 密钥 fail-fast ─────────────────────────────────────────────
+    // ── D5 密钥层（v0.28.0：统一 KeyRing；生产缺密钥/Issuer 的 fail-fast 归 AuthCenterSigningKeyRingProvider / 启动诊断） ──
 
     [Fact]
-    public void Production_MissingSigningKey_FailFast()
+    public async Task IssueToken_KeyRingWithoutRs256Active_FailsLoudNoActiveKey()
     {
-        var options = new AuthCenterOptions { IsProduction = true, Issuer = "auth-test" };
-        var (service, _) = CreateService(options);
-        Assert.Throws<InvalidOperationException>(() => service.EnsureKeysLoaded());
+        // 旧面签发固定 GetActiveSigningKeyAsync("RS256")——KeyRing 无 RS256 Active（仅 ES256）→ no_active_key fail-loud
+        // （启动期 AC-DIAG-011「无 RS256 Active 条目」的前置拦截对象即本语义）
+        using var ec = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var ring = new SigningKeyRing(
+            [new SigningKeyEntry("ec-only", "ES256", ec.ExportPkcs8PrivateKeyPem(), SigningKeyState.Active)]);
+        var (service, stub) = CreateService(AuthenticationTestHost.CreateOptions(), ring);
+        var account = CreateAccount();
+        await stub.Use<AuthAccountEntityDataService>().CreateAsync(account, ct: TestContext.Current.CancellationToken);
+
+        var ex = await Assert.ThrowsAsync<SigningKeyRingException>(() =>
+            service.IssueTokenAsync(new TokenIssueRequest(account.UId, AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken));
+        Assert.Equal(SigningKeyRingException.NoActiveKey, ex.ErrorCode);
     }
 
     [Fact]
-    public void Production_MissingIssuer_FailFast()
+    public async Task ValidateToken_HeaderAlgMismatchesKidEntryAlgorithm_RejectedAlgNotAllowed()
     {
+        // 白名单内 alg（ES256）但与 kid 条目的算法（RS256）不一致 → ALG_NOT_ALLOWED（防算法混淆）
+        var (service, _) = CreateService(AuthenticationTestHost.CreateOptions());
+        var header = TokenService.Base64UrlEncode(Encoding.UTF8.GetBytes("{\"alg\":\"ES256\",\"typ\":\"JWT\",\"kid\":\"test-key-1\"}"));
+        var payload = TokenService.Base64UrlEncode(Encoding.UTF8.GetBytes("{\"sub\":\"user:u-x\",\"exp\":9999999999}"));
+        var forged = $"{header}.{payload}.AAAA";
+
+        var ex = await Assert.ThrowsAsync<AuthenticationException>(() => service.ValidateTokenAsync(forged, ct: TestContext.Current.CancellationToken));
+        Assert.Equal("ALG_NOT_ALLOWED", ex.Message);
+    }
+
+    [Fact]
+    public async Task Es256KeyRing_MetadataExportsEcJwk_AndTokenVerifies()
+    {
+        // v0.28.0：EC 条目元数据 kty=EC/alg=ES256/crv/x/y（n/e 缺省且 JSON 省略）+ KeyRing 公开 JWK ECDsa 验签路径
         var options = AuthenticationTestHost.CreateOptions();
-        options.Issuer = "";
-        options.IsProduction = true;
-        var (service, _) = CreateService(options);
-        Assert.Throws<InvalidOperationException>(() => service.EnsureKeysLoaded());
+        using var ec = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var ring = new SigningKeyRing(
+            [new SigningKeyEntry("ec-key-1", "ES256", ec.ExportPkcs8PrivateKeyPem(), SigningKeyState.Active)]);
+        var (service, _) = CreateService(options, ring);
+
+        var metadata = await service.GetMetadataAsync(ct: TestContext.Current.CancellationToken);
+        var jwk = Assert.Single(metadata.Keys);
+        Assert.Equal("EC", jwk.Kty);
+        Assert.Equal("sig", jwk.Use);
+        Assert.Equal("ES256", jwk.Alg);
+        Assert.Equal("ec-key-1", jwk.Kid);
+        Assert.Equal("P-256", jwk.Crv);
+        Assert.False(string.IsNullOrWhiteSpace(jwk.X));
+        Assert.False(string.IsNullOrWhiteSpace(jwk.Y));
+        Assert.Null(jwk.N);
+        Assert.Null(jwk.E);
+        var json = JsonSerializer.Serialize(jwk);
+        Assert.DoesNotContain("\"n\"", json);
+        Assert.DoesNotContain("\"e\"", json);
+        Assert.DoesNotContain("\"d\"", json);
+
+        var ct = TestContext.Current.CancellationToken;
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var payload = new Dictionary<string, object?>
+        {
+            ["iss"] = options.Issuer,
+            ["sub"] = "user:u-ec",
+            ["userId"] = "u-ec",
+            ["authType"] = AuthTypes.Sms,
+            ["auth_level"] = (int)AuthLevel.Phone,
+            ["jti"] = "jti-ec",
+            ["iat"] = now,
+            ["exp"] = now + 3600,
+        };
+        using var signHandle = await ring.GetActiveSigningKeyAsync("ES256", ct);
+        var headerB64 = TokenService.Base64UrlEncode(Encoding.UTF8.GetBytes(
+            $"{{\"alg\":\"{signHandle.Algorithm}\",\"typ\":\"JWT\",\"kid\":\"{signHandle.Kid}\"}}"));
+        var payloadB64 = TokenService.Base64UrlEncode(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload)));
+        var signingInput = headerB64 + "." + payloadB64;
+        var signature = await signHandle.SignAsync(Encoding.UTF8.GetBytes(signingInput), ct);
+        var token = signingInput + "." + TokenService.Base64UrlEncode(signature);
+
+        var validation = await service.ValidateTokenAsync(token, ct: ct);
+        Assert.Equal("u-ec", validation.UserId);
+        Assert.Equal(AuthTypes.Sms, validation.AuthType);
+        Assert.Equal((int)AuthLevel.Phone, validation.AuthLevel);
+        Assert.Equal("jti-ec", validation.Jti);
     }
 
     [Fact]
     public async Task Dev_MissingSigningKey_AutoGeneratesTemporary()
     {
+        // dev 分支（无密钥配置且非生产）：临时 RSA 密钥由 KeyRing（生产由 provider 单例首建）提供——CreateRing 等价 dev 条目
         var options = new AuthCenterOptions { IsProduction = false, Issuer = "auth-test" };
         var (service, stub) = CreateService(options);
         var account = CreateAccount();
@@ -606,22 +724,20 @@ public class TokenServiceTests
             services.AddSingleton(context);
         });
         var service = new TokenService(
-            stub, new DevKeyCache<TokenService.RsaKeySet>(), Options.Create(options),
+            stub, CreateRing(options), Options.Create(options),
             new MemoryTokenBlacklistCache(new MemoryCache(new MemoryCacheOptions())), NullLogger<TokenService>.Instance);
         return (service, stub);
     }
 
-    /// <summary>用 service 当前签名密钥重签自定义 payload（测试缺规范键等边界——经 IVT 反射读取私有 _keys 懒加载集）。</summary>
-    private static string SignWithServiceKeys(TokenService service, string payloadJson)
+    /// <summary>用给定 KeyRing 的 Active 句柄重签自定义 payload（测试缺规范键等边界——与 TokenService 签发同一密钥/path）。</summary>
+    private static async Task<string> SignWithRingAsync(ISigningKeyRing keyRing, string payloadJson, CancellationToken ct)
     {
-        var lazyField = typeof(TokenService).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
-        var keys = ((Lazy<TokenService.RsaKeySet>)lazyField.GetValue(service)!).Value;
+        using var handle = await keyRing.GetActiveSigningKeyAsync("RS256", ct);
         var header = TokenService.Base64UrlEncode(Encoding.UTF8.GetBytes(
-            $"{{\"alg\":\"RS256\",\"typ\":\"JWT\",\"kid\":\"{keys.CurrentKid}\"}}"));
+            $"{{\"alg\":\"{handle.Algorithm}\",\"typ\":\"JWT\",\"kid\":\"{handle.Kid}\"}}"));
         var payload = TokenService.Base64UrlEncode(Encoding.UTF8.GetBytes(payloadJson));
         var signingInput = header + "." + payload;
-        var signature = keys.SigningKey.SignData(
-            Encoding.UTF8.GetBytes(signingInput), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var signature = await handle.SignAsync(Encoding.UTF8.GetBytes(signingInput), ct);
         return signingInput + "." + TokenService.Base64UrlEncode(signature);
     }
 

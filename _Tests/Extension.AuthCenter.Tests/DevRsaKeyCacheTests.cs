@@ -1,41 +1,49 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
+using System.Linq;
 using System.Security.Authentication;
 using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using TKW.Framework.Utility.Caching;
+using TKW.Framework.Utility.OAuthServer.KeyRing;
 using Xunit;
 
 namespace TKWF.Ext.AuthCenter.Tests;
 
 /// <summary>
-/// E4 密钥管理抽象（V0.7.0）——开发模式临时 RSA 密钥缓存（<see cref="DevKeyCache{TKey}"/> DI 单例）回归测试。
-/// 继 V0.5.3 DevRsaKeyCache（进程内静态缓存，已删）——现由主框架 <see cref="DevKeyCache{TKey}"/> 泛型实现替代
-/// （TokenService ctor 注入，LoadKeysCore dev 分支经 <c>_devKeys.GetOrCreate</c> 共享）。
-/// <para>T1（核心）：两个独立 TokenService 实例共享同一 DevKeyCache → 签发实例 A / 验签实例 B 成功
-/// （跨实例密钥一致性——缺陷消除唯一证明）；T2：独立缓存实例互不共享密钥集 → 新实例拒旧 token
-/// （隔离有效——原 ResetForTests 隔离语义等价验证；DevKeyCache.ResetForTests 为 TKWF.Utility internal 钩子，
-/// 未对扩展测试 IVT，按"禁反射"约束改用独立缓存实例验证）；T3：DevKeyCache 工厂仅首次执行
-/// （GetOrCreate 两次返回同一实例）。</para>
+/// v0.28.0（方案 §4.7，P11 断代）——开发模式临时密钥一致性（原 <c>DevKeyCache&lt;TokenService.RsaKeySet&gt;</c> 语义迁移到 KeyRing）回归测试。
+/// <para>旧实现经 DI 单例 <c>DevKeyCache&lt;RsaKeySet&gt;</c> 共享 dev 临时 RSA 密钥集（文件名/类名保留以维持引用稳定）；
+/// 现由 <c>AuthCenterSigningKeyRingProvider</c> 单例持有唯一 <see cref="SigningKeyRing"/>（dev 临时条目缓存于该单例）
+/// 并注册 <c>ISigningKeyRing</c> 注入各 <see cref="TokenService"/> 实例——本类直接构造 <see cref="SigningKeyRing"/> 锁定同一语义：</para>
+/// <para>T1：两个 TokenService 实例共享同一 KeyRing → 签发实例 A / 验签实例 B 成功（跨实例密钥一致性——缺陷消除唯一证明）；
+/// T2：独立 KeyRing（另一份临时密钥）实例拒旧 token（隔离有效）；T3：共享 KeyRing 两实例签发/元数据 kid 与公钥一致；
+/// T4：重复 kid 条目 → KeyRing fail-loud <c>duplicate_kid</c>（替代旧 dev Warning；启动诊断 AC-DIAG-003 另锁）；
+/// T5：原子轮换（UpdateKeys）→ 旧 token 仍可验签（旧 kid 转 Passive 保留）、新签发用新 Active kid、JWKS 新旧并存。</para>
 /// </summary>
 public class DevRsaKeyCacheTests
 {
-    // 每用例新实例——DevKeyCache 为实例态（非静态），无跨测试类/跨用例泄漏，无需 ctor Reset
-    private readonly DevKeyCache<TokenService.RsaKeySet> _devKeys = new();
+    private static string NewRsaPem()
+    {
+        using var rsa = RSA.Create(2048);
+        return rsa.ExportPkcs8PrivateKeyPem();
+    }
+
+    private static SigningKeyRing CreateDevRing(string kid = "rsa-key-1")
+        => new([new SigningKeyEntry(kid, "RS256", NewRsaPem(), SigningKeyState.Active)]);
 
     [Fact]
     public async Task DevMode_TwoInstances_IssueThenVerify_Succeeds()
     {
-        // 缺陷复现场景：两个独立 scoped 实例（各持 Lazy<RsaKeySet>）——共享同一 DevKeyCache（DI 单例）→
-        // 签发/验签密钥一致性（修前 A 签发、B 验签必 INVALID_SIGNATURE）
+        // 缺陷复现场景：两个独立 scoped 实例（各持 TokenService，构造注入同一 ISigningKeyRing 单例）→
+        // 签发/验签密钥一致性（修前两实例各持独立密钥集时 A 签发、B 验签必 INVALID_SIGNATURE）
         var options = new AuthCenterOptions { IsProduction = false, Issuer = "auth-test" };
-        var (issuer, issuerStub) = CreateService(options, _devKeys);
-        var (verifier, verifierStub) = CreateService(options, _devKeys);
+        using var ring = CreateDevRing();
+        var (issuer, issuerStub) = CreateService(options, ring);
+        var (verifier, verifierStub) = CreateService(options, ring);
 
         var account = CreateAccount();
         await issuerStub.Use<AuthAccountEntityDataService>().CreateAsync(account, ct: TestContext.Current.CancellationToken);
@@ -43,101 +51,77 @@ public class DevRsaKeyCacheTests
         var issued = await issuer.IssueTokenAsync(
             new TokenIssueRequest(account.UId, AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken);
 
-        // 核心断言：跨实例验签成功（同一 DevKeyCache 密钥集——缺陷消除的唯一证明）
+        // 核心断言：跨实例验签成功（同一 KeyRing——缺陷消除的唯一证明）
         var validation = await verifier.ValidateTokenAsync(issued.AccessToken, ct: TestContext.Current.CancellationToken);
         Assert.Equal(account.UId, validation.UserId);
         Assert.Equal(AuthTypes.Sms, validation.AuthType);
     }
 
     [Fact]
-    public async Task SeparateCache_NewInstanceRejectsOldToken()
+    public async Task SeparateRing_NewInstanceRejectsOldToken()
     {
-        // 先经实例 A（缓存 I）填充密钥集 + 签发 token
+        // 先经实例 A（KeyRing I）签发 token
         var options = new AuthCenterOptions { IsProduction = false, Issuer = "auth-test" };
-        var (issuer, issuerStub) = CreateService(options, _devKeys);
+        using var ring = CreateDevRing();
+        var (issuer, issuerStub) = CreateService(options, ring);
         var account = CreateAccount();
         await issuerStub.Use<AuthAccountEntityDataService>().CreateAsync(account, ct: TestContext.Current.CancellationToken);
         var issued = await issuer.IssueTokenAsync(
             new TokenIssueRequest(account.UId, AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken);
 
-        // 隔离：新实例使用独立 DevKeyCache（另一密钥集——工厂独立生成）——验签旧 token 必须失败
-        //（密钥集不共享 → 隔离有效；等价于原 ResetForTests 清场后重建密钥集的隔离语义）
-        var freshCache = new DevKeyCache<TokenService.RsaKeySet>();
-        var (freshVerifier, _) = CreateService(options, freshCache);
+        // 隔离：新实例使用独立 KeyRing（另一份临时密钥材料——同 kid 但不同密钥对）——验签旧 token 必须失败
+        using var freshRing = CreateDevRing();
+        var (freshVerifier, _) = CreateService(options, freshRing);
         var ex = await Assert.ThrowsAsync<AuthenticationException>(
             () => freshVerifier.ValidateTokenAsync(issued.AccessToken, ct: TestContext.Current.CancellationToken));
         Assert.Contains("INVALID_SIGNATURE", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public void GetOrCreate_RunsFactoryOnce_ReturnsSameInstance()
+    public async Task SharedRing_TwoInstances_IssueWithSameKidAndPublicJwk()
     {
-        var cache = new DevKeyCache<TokenService.RsaKeySet>();
-        var factoryCalls = 0;
+        // 共享同一 KeyRing（等价 provider 单例缓存 dev 临时条目）：两实例签发 header kid 与导出公钥 JWK 完全一致
+        var options = new AuthCenterOptions { IsProduction = false, Issuer = "auth-test" };
+        using var ring = CreateDevRing();
+        var (first, firstStub) = CreateService(options, ring);
+        var (second, _) = CreateService(options, ring);
+        var account = CreateAccount();
+        await firstStub.Use<AuthAccountEntityDataService>().CreateAsync(account, ct: TestContext.Current.CancellationToken);
 
-        TokenService.RsaKeySet Factory()
-        {
-            factoryCalls++;
-            return new TokenService.RsaKeySet("rsa-key-1", RSA.Create(2048), new Dictionary<string, RSA>());
-        }
+        var tokenA = await first.IssueTokenAsync(
+            new TokenIssueRequest(account.UId, AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken);
+        var tokenB = await second.IssueTokenAsync(
+            new TokenIssueRequest(account.UId, AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken);
 
-        // 双重校验锁语义：工厂仅首次执行，后续 GetOrCreate 直接返回已缓存实例（同引用）
-        var first = cache.GetOrCreate(Factory);
-        var second = cache.GetOrCreate(Factory);
-        Assert.Same(first, second);
-        Assert.Equal(1, factoryCalls);
+        Assert.Equal("rsa-key-1", ReadKid(tokenA.AccessToken));
+        Assert.Equal("rsa-key-1", ReadKid(tokenB.AccessToken));
+
+        var metaA = await first.GetMetadataAsync(ct: TestContext.Current.CancellationToken);
+        var metaB = await second.GetMetadataAsync(ct: TestContext.Current.CancellationToken);
+        var jwkA = Assert.Single(metaA.Keys);
+        var jwkB = Assert.Single(metaB.Keys);
+        Assert.Equal(jwkA.Kid, jwkB.Kid);
+        Assert.Equal(jwkA.N, jwkB.N);
+        Assert.Equal(jwkA.E, jwkB.E);
     }
 
-    // AC-18（B 档）：dev 模式 SigningKeys 配置撞 kid（同 kid 重复定义）→ Warning 告警（后配置覆盖先，语义与生产 LoadKeysCore 分支一致）
-    // v0.25.0 WP-F 口径注记：重复 kid 的**启动期**语义已由 AuthCenterStartupDiagnostics 的 AC-DIAG-003（Error，全模式 fail-fast）承接；
-    // 本用例锁定的是直构 TokenService 的 dev 分支既有 Warning（TokenService 密钥加载逻辑未改，KeyRing fail-loud 归 WP-A/WP-B）。
-    // 启动 fail-fast 断言归 AuthCenterStartupDiagnosticsTests；同一配置的诊断侧 Error 断言见下用例。
+    // AC-18（B 档）旧 dev 分支：SigningKeys 撞 kid → Warning 后配置覆盖先；
+    // v0.28.0（方案 §4.7）：密钥单源 KeyRing 对该配置 fail-loud（duplicate_kid，AC-DIAG-011）——
+    // 启动诊断侧 AC-DIAG-003（Error，全模式 fail-fast）另锁（见下用例）。
 
     [Fact]
-    public async Task DevMode_DuplicateKidInSigningKeys_LogsWarning()
+    public void DuplicateKid_KeyRingConstruction_FailsLoudDuplicateKid()
     {
-        // 两个同 kid 配置需各自可加载 PEM——测试临时生成真实 RSA 私钥 PEM 文件
-        var dir = Path.Combine(Path.GetTempPath(), "authc-devkid-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
-        try
-        {
-            var pem1 = Path.Combine(dir, "k1.pem");
-            var pem2 = Path.Combine(dir, "k2.pem");
-            using (var key1 = RSA.Create(2048)) File.WriteAllText(pem1, key1.ExportRSAPrivateKeyPem());
-            using (var key2 = RSA.Create(2048)) File.WriteAllText(pem2, key2.ExportRSAPrivateKeyPem());
-
-            var options = new AuthCenterOptions
-            {
-                IsProduction = false,
-                Issuer = "auth-test",
-                SigningKeys =
-                [
-                    new SigningKeyConfig { Kid = "dup-key", PrivateKeyPath = pem1 },
-                    new SigningKeyConfig { Kid = "dup-key", PrivateKeyPath = pem2 }
-                ]
-            };
-            var logger = new CollectingLogger<TokenService>();
-            var fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
-            var stub = AuthenticationTestHost.CreateStub(fsql);
-            var service = new TokenService(stub, _devKeys, Options.Create(options), new MemoryTokenBlacklistCache(new MemoryCache(new MemoryCacheOptions())), logger);
-
-            var account = CreateAccount();
-            await stub.Use<AuthAccountEntityDataService>().CreateAsync(account, ct: TestContext.Current.CancellationToken);
-            await service.IssueTokenAsync(
-                new TokenIssueRequest(account.UId, AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken);
-
-            Assert.Contains(logger.Warnings, w =>
-                w.Contains("dup-key", StringComparison.Ordinal) && w.Contains("撞 kid", StringComparison.Ordinal));
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        var ex = Assert.Throws<SigningKeyRingException>(() => new SigningKeyRing(
+        [
+            new SigningKeyEntry("dup-key", "RS256", NewRsaPem(), SigningKeyState.Active),
+            new SigningKeyEntry("dup-key", "RS256", NewRsaPem(), SigningKeyState.Passive)
+        ]));
+        Assert.Equal(SigningKeyRingException.DuplicateKid, ex.ErrorCode);
     }
 
     /// <summary>v0.25.0 WP-F：同一重复 kid 配置在启动诊断（<see cref="AuthCenterStartupDiagnostics"/>）中报
-    /// <c>AC-DIAG-003</c> <see cref="LogLevel.Error"/>（全模式生效——启动期 fail-fast；直构 TokenService 旁路诊断的
-    /// dev Warning 见上用例）。</summary>
+    /// <c>AC-DIAG-003</c> <see cref="LogLevel.Error"/>（全模式生效——启动期 fail-fast）。</summary>
     [Fact]
     public void DuplicateKid_SameConfiguration_StartupDiagnosticsReportsAcDiag003Error()
     {
@@ -159,29 +143,60 @@ public class DevRsaKeyCacheTests
         Assert.Contains("dup-key", diag.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>仅收集 Warning 级日志——断言语告警触发（Information 密钥加载日志不收集）。</summary>
-    private sealed class CollectingLogger<T> : ILogger<T>
+    [Fact]
+    public async Task RotatedRing_OldTokenStillVerifies_NewIssueUsesNewActiveKid()
     {
-        public List<string> Warnings { get; } = [];
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Warning;
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
-            if (logLevel == LogLevel.Warning) Warnings.Add(formatter(state, exception));
-        }
+        // 原子轮换（SigningKeyRing.UpdateKeys）：新 Active（rsa-key-2）+ 旧 Passive（rsa-key-1）
+        var options = new AuthCenterOptions { IsProduction = false, Issuer = "auth-test" };
+        var oldPem = NewRsaPem();
+        using var ring = new SigningKeyRing([new SigningKeyEntry("rsa-key-1", "RS256", oldPem, SigningKeyState.Active)]);
+        var (service, stub) = CreateService(options, ring);
+        var account = CreateAccount();
+        await stub.Use<AuthAccountEntityDataService>().CreateAsync(account, ct: TestContext.Current.CancellationToken);
+
+        var oldToken = await service.IssueTokenAsync(
+            new TokenIssueRequest(account.UId, AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken);
+        Assert.Equal("rsa-key-1", ReadKid(oldToken.AccessToken));
+
+        ring.UpdateKeys(
+        [
+            new SigningKeyEntry("rsa-key-2", "RS256", NewRsaPem(), SigningKeyState.Active),
+            new SigningKeyEntry("rsa-key-1", "RS256", oldPem, SigningKeyState.Passive)
+        ]);
+
+        // 旧 token（kid=rsa-key-1，Passive 仍在 KeyRing）验签仍成功
+        var oldValidation = await service.ValidateTokenAsync(oldToken.AccessToken, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(account.UId, oldValidation.UserId);
+
+        // 新签发切到新 Active kid
+        var newToken = await service.IssueTokenAsync(
+            new TokenIssueRequest(account.UId, AuthTypes.Sms, (int)AuthLevel.Phone), ct: TestContext.Current.CancellationToken);
+        Assert.Equal("rsa-key-2", ReadKid(newToken.AccessToken));
+
+        // JWKS/元数据同刻生效：新旧公钥并存（按 kid 排序）
+        var metadata = await service.GetMetadataAsync(ct: TestContext.Current.CancellationToken);
+        Assert.Equal(["rsa-key-1", "rsa-key-2"], metadata.Keys.Select(k => k.Kid).ToArray());
     }
 
-    // ── helpers（对齐 TokenServiceTests.CreateService 形态——独立实例直构 + 显式传入 DevKeyCache）──
+    // ── helpers（独立实例直构 TokenService + 显式传入 KeyRing） ──
 
-    private static (TokenService Service, StubDomainUser Stub) CreateService(AuthCenterOptions options, DevKeyCache<TokenService.RsaKeySet> devKeys)
+    private static (TokenService Service, StubDomainUser Stub) CreateService(AuthCenterOptions options, ISigningKeyRing keyRing)
     {
         var fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
         var stub = AuthenticationTestHost.CreateStub(fsql);
         var service = new TokenService(
-            stub, devKeys,
+            stub, keyRing,
             Options.Create(options),
             new MemoryTokenBlacklistCache(new MemoryCache(new MemoryCacheOptions())), NullLogger<TokenService>.Instance);
         return (service, stub);
+    }
+
+    private static string ReadKid(string accessToken)
+    {
+        var header = accessToken.Split('.')[0].Replace('-', '+').Replace('_', '/');
+        header += new string('=', (4 - header.Length % 4) % 4);
+        using var doc = JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(header)));
+        return doc.RootElement.GetProperty("kid").GetString()!;
     }
 
     private static AuthAccountEntity CreateAccount()

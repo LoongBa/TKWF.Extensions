@@ -4,7 +4,7 @@
 > **Oracle**：Auto-GLM53 PASS WITH CONDITIONS（2026-12-30，P1 七项全部 + 低成本 P2 采纳；见文末变更记录）。
 > **日期**：2026-12-30｜**发起**：扩展模块组｜**性质**：接口设计草案（供框架组回执对齐与 WP-A 实施前参照；**未落代码、未排期、不构成对消费方或框架组的 API 承诺**）
 > **前置门禁**：框架转达 [`转达-AuthCenter标准协议内核与OP归属澄清-请框架组实施.md`](../../../_TKWF/docs/03_扩展模块/转达/转达-AuthCenter标准协议内核与OP归属澄清-请框架组实施.md)（T1 归属澄清 + T2 内核/KeyRing 排期 + T3 per-issuer JWKS）**回执前 WP-A 不启动实现**；本草案仅为「回执前允许先写接口设计草案」的产物，落盘后按 `Agents_TKWF_Ext.md` §3 迭代流程转开发方案 + Oracle 评审。
-> **依据**：[`AuthCenter可替换性与标准协议支持-需求分析与设计结论-2026-12-30.md`](../AuthCenter可替换性与标准协议支持-需求分析与设计结论-2026-12-30.md) §3.2–§3.4 / §4.2 / §五 WP-A / §六 D2；[`ADR-AuthCenter-OIDC标准协议与可替换性目标架构`](../ADR/ADR-AuthCenter-OIDC标准协议与可替换性目标架构.md) §5.1-2/3、§5.2；[`v0.25.0-接入治理与开发者复用面-开发方案`](../v0.25.0-接入治理与开发者复用面-开发方案.md)（已实施边界：第 1 批只落治理与开发者复用面，标准端点未实现）
+> **依据**：[`AuthCenter可替换性与标准协议支持-需求分析与设计结论-2026-12-30.md`](./AuthCenter可替换性与标准协议支持-需求分析与设计结论-2026-12-30.md) §3.2–§3.4 / §4.2 / §五 WP-A / §六 D2；[`ADR-AuthCenter-OIDC标准协议与可替换性目标架构`](./ADR/ADR-AuthCenter-OIDC标准协议与可替换性目标架构.md) §5.1-2/3、§5.2；[`v0.25.0-接入治理与开发者复用面-开发方案`](./v0.25.0-接入治理与开发者复用面-开发方案.md)（已实施边界：第 1 批只落治理与开发者复用面，标准端点未实现）
 > **对称参照**：框架 `TKW.Framework.Utility.OAuthClient`（`_TKWF/_Framework/Utility/OAuthClient/`，`Pkce`/`StateGenerator`/`IdTokenDecoder`/`JwksManager`/`OidcDiscoveryClient`/`OidcDiscoveryResult`/`OAuthProtocolException`/`OAuthTokenResponse`）；资源服务器 `_TKWF/_Domain.Infrastructure/Web/OAuth/OAuthResourceServerOptions.cs`
 
 ---

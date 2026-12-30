@@ -20,5 +20,13 @@ public sealed class AuthCenterPermissionDefinitionContributor : IPermissionDefin
             Group = "AuthCenter",
             Description = "认证中心管理端 API（账号列表/详情/删除、令牌批量撤销、因素查看/解绑）",
         });
+
+        context.Add(new PermissionDefinition
+        {
+            Name = AuthCenterPermissionNames.ClientsManage,
+            DisplayName = "认证中心 OAuth 客户端管理权限",
+            Group = "AuthCenter",
+            Description = "认证中心 OAuth 客户端管理端 API（/admin/clients CRUD + secret 轮换，v0.28.0）",
+        });
     }
 }

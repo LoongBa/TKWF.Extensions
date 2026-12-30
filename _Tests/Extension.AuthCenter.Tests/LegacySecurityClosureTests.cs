@@ -56,11 +56,10 @@ public class LegacySecurityClosureTests
         var stub = AuthenticationTestHost.CreateStub(fsql, register: (services, user) =>
         {
             var tokenService = new TokenService(
-                user, new DevKeyCache<TokenService.RsaKeySet>(), Options.Create(options),
+                user, TestSigningKeyRing.CreateDev(), Options.Create(options),
                 new MemoryTokenBlacklistCache(new MemoryCache(new MemoryCacheOptions())),
                 NullLogger<TokenService>.Instance);
             services.AddSingleton<ITokenService>(tokenService);
-            tokenService.EnsureKeysLoaded();
             services.AddSingleton<IAuthGrantCommandService>(new AuthGrantCommandService(user));
             services.AddSingleton<IAuthGrantQueryService>(new AuthGrantQueryService(user, new FakeTokenVerificationContext("u-fed")));
             AuthenticationTestHost.AddAuthRelationSupport(services, user);
@@ -85,7 +84,7 @@ public class LegacySecurityClosureTests
         var fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
         var cache = new FakeBlacklistCache();
         var stub = AuthenticationTestHost.CreateStub(fsql, register: AuthenticationTestHost.AddAuthRelationSupport);
-        var service = new TokenService(stub, new DevKeyCache<TokenService.RsaKeySet>(),
+        var service = new TokenService(stub, TestSigningKeyRing.CreateDev(),
             Options.Create(AuthenticationTestHost.CreateOptions()), cache, NullLogger<TokenService>.Instance);
         return (service, stub, cache);
     }
@@ -144,9 +143,17 @@ public class LegacySecurityClosureTests
     {
         var ctx = new TKWF.Ext.Permissions.Abstractions.PermissionDefinitionContext();
         new AuthCenterPermissionDefinitionContributor().Define(ctx);
-        var def = Assert.Single(ctx.Definitions);
-        Assert.Equal(AuthCenterPermissionNames.Admin, def.Name);
-        Assert.Equal("AuthCenter", def.Group);
+        Assert.Collection(ctx.Definitions,
+            admin =>
+            {
+                Assert.Equal(AuthCenterPermissionNames.Admin, admin.Name);
+                Assert.Equal("AuthCenter", admin.Group);
+            },
+            clients =>
+            {
+                Assert.Equal(AuthCenterPermissionNames.ClientsManage, clients.Name);
+                Assert.Equal("AuthCenter", clients.Group);
+            });
     }
 
     // ── 4. 黑名单缓存抽象 ──

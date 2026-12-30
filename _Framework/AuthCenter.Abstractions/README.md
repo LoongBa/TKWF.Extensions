@@ -1,6 +1,6 @@
 # TKWF.Ext.AuthCenter.Abstractions 认证中心契约抽象
 
-**状态**: 契约抽象（ADR48 L2 依赖倒置 / ADR-AuthCenter-归层与命名） | **版本**: V0.6.0（已发布 tag `AuthCenter.Abstractions/v0.6.0`，2026-12-25；前版 V0.4.0 功能线 2026-12-22 Phase 3：wire DTO + 12 端点契约切片迁入） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（`IDomainService`——`User.Use<T>()` 帧内解析准入）+ `TKWF.CodeGeneration.Abstractions`（仅 `[ApiExpose]` 属性契约，非 SG1 分析器）+ `TKWF.Federation.Abstractions`（`FederatedTicketPayload`——D03 1.4 供给层契约）
+**状态**: 契约抽象（ADR48 L2 依赖倒置 / ADR-AuthCenter-归层与命名） | **版本**: **V0.7.0（已发布 tag `AuthCenter.Abstractions/v0.7.0`，2026-12-30；新增 `IPasswordVerificationService`/`IAccountProvisioningService` 契约，纯新增无破坏）**；前版 V0.6.0（已发布 tag `AuthCenter.Abstractions/v0.6.0`，2026-12-25；前版 V0.4.0 功能线 2026-12-22 Phase 3：wire DTO + 12 端点契约切片迁入） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（`IDomainService`——`User.Use<T>()` 帧内解析准入）+ `TKWF.CodeGeneration.Abstractions`（仅 `[ApiExpose]` 属性契约，非 SG1 分析器）+ `TKWF.Federation.Abstractions`（`FederatedTicketPayload`——D03 1.4 供给层契约）
 
 ## 定位
 
@@ -25,7 +25,7 @@
 ## 版本与发布
 
 - MinVerTagPrefix：`AuthCenter.Abstractions/v`（独立 tag 独立演进）
-- **V0.25.0 功能线（未打 tag）**：新增 `IPasswordVerificationService`（+`PasswordVerificationResult`/`PasswordVerificationFailureCodes`）与 `IAccountProvisioningService`（+`ProvisionAccountRequest`/`ProvisionAccountResult`/`AccountProvisioningConflictCodes`）——纯新增，无破坏性删改；`SetPasswordAsync` 4 参重载留在主包 `IAuthAccountService`（未进契约包）；API 基线随批次重生成
+- **V0.7.0（已发布 tag `AuthCenter.Abstractions/v0.7.0`，2026-12-30；v0.25.0 功能线）**：新增 `IPasswordVerificationService`（+`PasswordVerificationResult`/`PasswordVerificationFailureCodes`）与 `IAccountProvisioningService`（+`ProvisionAccountRequest`/`ProvisionAccountResult`/`AccountProvisioningConflictCodes`）——纯新增，无破坏性删改；`SetPasswordAsync` 4 参重载留在主包 `IAuthAccountService`（未进契约包）；API 基线随批次重生成
 - **V0.4.0（功能线 2026-12-22，Phase 3 P3-1）**：wire DTO（`EndpointContracts.cs`/`TokenContracts.cs`/`OAuthTicketContracts.cs`）与 12 端点契约切片迁入；新增 `TKWF.CodeGeneration.Abstractions` 属性契约引用（非 SG1 分析器）；与主包 v0.20.0 同提交合并 tag
 - **V0.2.0（2026-10-30，D03 阶段 3/4 发布链路）**：新增 `IExternalIdentityProvisioningService`/`IWeakIdentityCleanupService` 双契约 + 新增 `→ Federation.Abstractions` 引用（`ProvisionAsync` 入参 `FederatedTicketPayload`）；依赖图单向（FA 不反向引用，无循环）——minor bump；发布顺序 `Federation.Abstractions/v0.6.0` → `AuthCenter.Abstractions/v0.2.0` → `Federation.WeChat/v0.17.0` → `Federation/v0.17.0` → `AuthCenter/v0.13.0` → `WeChatOperations/v0.7.0`（已执行，CI 6/6 全绿）
 - 历史：SSO 立项期（2026-10-05）以 `Authentication.Abstractions` 名拆包（契约 `ISsoAccountQueryService`/`ISsoChannelMapService` + DTO），归层后随 `AuthCenter` 改名；V0.1.x 为 preview 线

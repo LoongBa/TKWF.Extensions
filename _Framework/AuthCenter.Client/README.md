@@ -1,6 +1,6 @@
 # TKWF.Ext.AuthCenter.Client 认证中心客户端技术规范
 
-**状态**: 无状态薄客户端库（**不启用扩展**——无 `[TKWFExtension]` / 无 Initializer / 无白名单 / 零实体 / 零 SG1 / 零持久化，不建表） | **版本**: v0.1.0 功能线**开发中（未 tag、未在线发布）** | **框架**: .NET 10 | **依赖**: `TKWF.Ext.AuthCenter.Abstractions`（wire DTO 单一源；传递引用 `TKWF.Federation.Abstractions` 的 `FederatedTicketPayload`）+ `Microsoft.Extensions.Http`（`IHttpClientFactory` typed client）
+**状态**: 无状态薄客户端库（**不启用扩展**——无 `[TKWFExtension]` / 无 Initializer / 无白名单 / 零实体 / 零 SG1 / 零持久化，不建表） | **版本**: **v0.1.0（已发布 tag `AuthCenter.Client/v0.1.0`，2026-12-30；本地部署完成，在线未发布）** | **框架**: .NET 10 | **依赖**: `TKWF.Ext.AuthCenter.Abstractions`（wire DTO 单一源；传递引用 `TKWF.Federation.Abstractions` 的 `FederatedTicketPayload`）+ `Microsoft.Extensions.Http`（`IHttpClientFactory` typed client）
 
 **核心约束**: 只做**认证中心私有便捷面**的极简出站客户端（v0.1.0 = 业务兑票一个 typed client）/ **不是完整 SDK**（不做登录编排、令牌缓存、自动重试、账号模型抽象）/ **不引用 `TKWF.Ext.AuthCenter` 主包**（不启用扩展、不建 13 表）/ **票据单次消费不自动重试** / **不记录 ticket 与响应体明文**。
 
@@ -219,6 +219,6 @@ services.AddHttpClient<IAuthCenterTicketClient, AuthCenterTicketClient>()
 
 | 版本 | 内容 |
 |------|------|
-| v0.1.0（功能线开发中，**未 tag**） | 首版：`AuthCenterClientOptions` / `IAuthCenterTicketClient` / `AuthCenterTicketClient`（业务兑票 `POST` + 2xx 反序列化 `FederatedTicketPayload` + RFC 9457 ProblemDetails `errorCode`→`AuthCenterClientException`（`Retry-After` / 截断 `RawBody`）+ 网络/超时归并 `AUTH_CENTER_UNAVAILABLE` + 取消透传）/ `AuthCenterClientErrorCodes` / `AuthCenterClientServiceCollectionExtensions.AddAuthCenterClient`（注册期 fail-fast）/ `AuthCenterClientTestHandler` / README / manifest；配套测试项目 `_Tests/Extension.AuthCenter.Client.Tests` |
+| v0.1.0（已发布 tag `AuthCenter.Client/v0.1.0`，2026-12-30；本地部署完成，在线未发布） | 首版：`AuthCenterClientOptions` / `IAuthCenterTicketClient` / `AuthCenterTicketClient`（业务兑票 `POST` + 2xx 反序列化 `FederatedTicketPayload` + RFC 9457 ProblemDetails `errorCode`→`AuthCenterClientException`（`Retry-After` / 截断 `RawBody`）+ 网络/超时归并 `AUTH_CENTER_UNAVAILABLE` + 取消透传）/ `AuthCenterClientErrorCodes` / `AuthCenterClientServiceCollectionExtensions.AddAuthCenterClient`（注册期 fail-fast）/ `AuthCenterClientTestHandler` / README / manifest；配套测试项目 `_Tests/Extension.AuthCenter.Client.Tests` |
 
 <!-- EOF -->

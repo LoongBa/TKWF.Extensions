@@ -68,7 +68,7 @@
   },
   "notes": [
     "无状态薄客户端：不启用扩展（无 [TKWFExtension]/无 Initializer/无白名单）、零实体、零 SG1 分析器/CodeGeneration、不建表；仅依赖 TKWF.Ext.AuthCenter.Abstractions（DTO 单一源）+ Microsoft.Extensions.Http，不引用 TKWF.Ext.AuthCenter 主包",
-    "v0.1.0 功能线开发中（未 tag）：仅私有便捷面业务兑票一个 typed client（POST {BaseAddress}/api/auth/login/ticket/redeem → FederatedTicketPayload）；票据单次消费，不自动重试；不签发认证凭据/token、不做登录编排/令牌缓存",
+    "v0.1.0（已发布 tag AuthCenter.Client/v0.1.0，2026-12-30）：仅私有便捷面业务兑票一个 typed client（POST {BaseAddress}/api/auth/login/ticket/redeem → FederatedTicketPayload）；票据单次消费，不自动重试；不签发认证凭据/token、不做登录编排/令牌缓存",
     "非完整 SDK：标准 OIDC/OAuth2 协议接入走标准 OIDC 库或框架 Utility.OAuthClient（WP-B 标准协议端点落地后）；本包为 B-002 变更（2026-12-30 用户裁定历史边界可变更）后允许的极简无状态客户端包（范围边界见台账 B-013）",
     "私有面过渡提示（B-014）：本包消费的兑票端点属过渡窗口私有便捷面——文档只教标准路径方向、新接入禁走旧私有面；消费方迁移完成后逐项断代清理（见 docs/技术债与边界台账.md B-014）"
   ]

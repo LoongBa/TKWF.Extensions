@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using FreeSql;
@@ -435,6 +436,48 @@ public class OAuthAuthorizeServiceTests
         Assert.Empty(await ListCodesAsync(f.User));
     }
 
+    // ── 11c. 防御性长度上限 scope≤1024 / redirect_uri≤512 可达性（注册异常超长 scope/redirect_uri 的客户端）→ 302 invalid_request ──
+
+    [Fact]
+    public async Task OverlongScopeAndRedirectUri_Return302InvalidRequest_WhenPassFrameworkValidator()
+    {
+        // P1-1 补测：框架 AuthorizationRequestValidator 只校验 scope ⊆ client.Scopes 与 redirect_uri 已注册；
+        // 对「注册了超长 scope / 超长 redirect_uri 的异常客户端」请求可通过框架校验，随后 2b 语义守卫 fail-closed（302 invalid_request）。
+        var f = await CreateFixtureAsync();
+
+        // scope > 1024（client.Scopes 含该超长 token → 框架 invalid_scope 不触发，命中 2b 长度守卫）
+        var longScope = new string('s', 1025);
+        await f.SeedClientRawAsync("c-long-scope", [RedirectUri], [longScope]);
+        var scopeResult = await f.Service.AuthorizeAsync(
+            BaseRequest() with { ClientId = "c-long-scope", Scope = longScope }, "9.9.9.9", Ct);
+        Assert.Equal(302, scopeResult.StatusCode);
+        var scopeLocation = scopeResult.Headers!["Location"];
+        Assert.StartsWith(RedirectUri + "?", scopeLocation, StringComparison.Ordinal);
+        Assert.Equal(OAuthErrorCodes.InvalidRequest, QueryParam(scopeLocation, "error"));
+        Assert.Equal("scope is too long (max 1024)", QueryParam(scopeLocation, "error_description"));
+        Assert.Equal("st-1", QueryParam(scopeLocation, "state"));
+        Assert.Equal(Issuer, QueryParam(scopeLocation, "iss"));
+        Assert.Null(TryQueryParam(scopeLocation, "code"));
+
+        // redirect_uri > 512（注册了超长 redirect_uri → 框架精确匹配通过，命中 2b 长度守卫）
+        var longRedirect = "https://client.example.com/cb?payload=" + new string('r', 500);
+        Assert.True(longRedirect.Length > 512, $"len={longRedirect.Length}");
+        await f.SeedClientRawAsync("c-long-redirect", [longRedirect], ["openid"]);
+        var redirectResult = await f.Service.AuthorizeAsync(
+            BaseRequest() with { ClientId = "c-long-redirect", RedirectUri = longRedirect, Scope = "openid" }, "9.9.9.9", Ct);
+        Assert.Equal(302, redirectResult.StatusCode);
+        var redirectLocation = redirectResult.Headers!["Location"];
+        Assert.StartsWith(longRedirect + "&", redirectLocation, StringComparison.Ordinal);
+        Assert.Equal(OAuthErrorCodes.InvalidRequest, QueryParam(redirectLocation, "error"));
+        Assert.Equal("redirect_uri is too long (max 512)", QueryParam(redirectLocation, "error_description"));
+        Assert.Equal("st-1", QueryParam(redirectLocation, "state"));
+        Assert.Equal(Issuer, QueryParam(redirectLocation, "iss"));
+        Assert.Null(TryQueryParam(redirectLocation, "code"));
+
+        Assert.Equal(0, f.Coordinator.BeginCalls);
+        Assert.Empty(await ListCodesAsync(f.User));
+    }
+
     // ── 12. 限流 → 429 HTML + Retry-After ──
 
     [Fact]
@@ -791,6 +834,24 @@ public class OAuthAuthorizeServiceTests
             }, Ct);
 
         public Task SeedPublicClientAsync(string clientId) => SeedClientAsync(clientId, confidential: false, trusted: true, enabled: true);
+
+        /// <summary>按指定 RedirectUris/Scopes 建受信任 Public 客户端（用于超长字段守卫可达性用例）。</summary>
+        public Task SeedClientRawAsync(string clientId, string[] redirectUris, string[] scopes)
+            => User.Use<OAuthClientEntityDataService>().EntityCreateAsync(new OAuthClientEntity
+            {
+                ClientId = clientId,
+                ClientType = 2,
+                SecretHash = null,
+                AuthMethods = "[\"none\"]",
+                RedirectUris = JsonSerializer.Serialize(redirectUris),
+                PostLogoutRedirectUris = "[]",
+                GrantTypes = "[\"authorization_code\",\"refresh_token\"]",
+                Scopes = JsonSerializer.Serialize(scopes),
+                Audiences = "[]",
+                RequirePkce = true,
+                Trusted = true,
+                IsEnabled = true,
+            }, Ct);
 
         public Task SaveSessionAsync(string sessionId, string subject, DateTimeOffset authTime, string[] amr, string? acr)
             => User.Use<IAuthCenterOAuthSessionStore>().SaveAsync(

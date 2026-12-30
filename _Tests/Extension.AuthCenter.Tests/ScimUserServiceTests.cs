@@ -470,6 +470,60 @@ public class ScimUserServiceTests
     }
 
     [Fact]
+    public async Task Patch_ActiveFalse_WithConflictingPhone_IsAtomic_DisableNotApplied()
+    {
+        // P2-7 补测：同一 PATCH 内 active:false + phoneNumbers 指向他号已占用号码 → 整体拒绝（409 uniqueness），
+        // 目标账号仍启用、因素/令牌/审计零副作用（实现：手机冲突在 PrecheckProfileAndPhoneAsync 预检先于 ApplyMutation → 停用从未落库）。
+        using var host = CreateHost();
+        await SeedClientAsync(host);
+        var protocol = host.User.Use<IAuthCenterScimProtocolService>();
+
+        Assert.Equal(201, (await protocol.CreateUserAsync(Token,
+            """{"userName":"u-patch-atomic","name":{"displayName":"Atomic"},"phoneNumbers":[{"primary":true,"value":"13800005001"}]}""",
+            "203.0.113.7", Ct)).StatusCode);
+        Assert.Equal(201, (await protocol.CreateUserAsync(Token,
+            """{"userName":"u-patch-other","name":{"displayName":"Other"},"phoneNumbers":[{"primary":true,"value":"13800005002"}]}""",
+            "203.0.113.7", Ct)).StatusCode);
+
+        var uid = "u-patch-atomic";
+        var before = await host.User.Use<AuthAccountEntityDataService>().GetByUIdAsync(uid, Ct);
+        Assert.NotNull(before);
+        var tokenVersionBefore = before!.TokenVersion;
+
+        // 预备活跃令牌：若 active:false 先落库并联动撤销，会话/refresh 会被破坏
+        await host.User.Use<IAuthCenterOAuthSessionStore>().SaveAsync(
+            new OidcSession("sid-atomic-1", uid, DateTimeOffset.UtcNow, ["pwd"], "urn:tk:acr:password", DateTimeOffset.UtcNow), Ct);
+        await host.User.Use<IAuthCenterOAuthRefreshTokenStore>().StoreAsync(
+            new RefreshTokenRecord("hash-atomic-std-1", "fam-atomic-1", ClientId, uid, "openid", "sid-atomic-1",
+                DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1), null, null, null, null, null), Ct);
+
+        const string patch = """
+        {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":[{"op":"replace","path":"active","value":false},{"op":"replace","path":"phoneNumbers","value":[{"primary":true,"value":"13800005002"}]}]}
+        """;
+        var result = await protocol.PatchUserAsync(Token, uid, patch, "203.0.113.7", Ct);
+
+        Assert.Equal(409, result.StatusCode);
+        Assert.Contains("uniqueness", result.Body!);
+        Assert.Contains("phone number already bound", result.Body!);
+
+        var after = await host.User.Use<AuthAccountEntityDataService>().GetByUIdAsync(uid, Ct);
+        Assert.True(after!.IsEnabled);
+        Assert.Equal(tokenVersionBefore, after.TokenVersion);
+        Assert.Equal("13800005001", await host.User.Use<IAuthFactorService>().GetPrimaryPhoneAsync(uid, Ct));
+        Assert.Equal(uid, (await host.User.Use<IAuthFactorService>().GetByPhoneAsync("13800005001", Ct))!.UId);
+        Assert.Equal("u-patch-other", (await host.User.Use<IAuthFactorService>().GetByPhoneAsync("13800005002", Ct))!.UId);
+
+        // 停用联动零副作用：无 Deprovision 审计、会话仍在、标准 refresh 未吊销
+        Assert.DoesNotContain(host.SecurityLog.Entries, e => e.EventType == SecurityLogEventTypes.Deprovision);
+        Assert.DoesNotContain(host.Audit!.Entries, e => e.Summary == "scim-deprovision");
+        Assert.NotNull(await host.User.Use<OAuthSessionEntityDataService>().GetBySessionIdAsync("sid-atomic-1", Ct));
+        var stdRefresh = await host.User.Use<OAuthRefreshTokenEntityDataService>().GetByTokenHashAsync("hash-atomic-std-1", Ct);
+        Assert.NotNull(stdRefresh);
+        Assert.Null(stdRefresh!.RevokedAt);
+        Assert.Null(stdRefresh!.RevokedReason);
+    }
+
+    [Fact]
     public async Task Patch_UnsupportedPaths_AreAtomic_AndTooMany_AndMutability()
     {
         using var host = CreateHost(s => s.MaxPatchOperations = 2);

@@ -8,8 +8,13 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using TKW.Framework.Domain.AuthController;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Utility.Cryptography;
+using TKW.Framework.Utility.OAuthServer;
+using TKW.Framework.Utility.OAuthServer.Spi;
 using TKWF.Ext.AuditLogging;
 using TKWF.Ext.SecurityLog;
 
@@ -242,6 +247,95 @@ public class AccountMigrationServiceTests
     }
 
     [Fact]
+    public async Task Import_Overwrite_DisablingExistingAccount_RevokesTokens()
+    {
+        // P2-6 补测：Overwrite 把既有启用账号改为停用（包内 isEnabled=false）→ UpdateAsync(IsEnabled=false) 触发
+        // SubjectDisabled 标准面联动 + ITokenService.RevokeAllForUserAsync("migration-deactivate") 私有面撤销。
+        using var source = CreateHost();
+        await SeedAccountAsync(source, "u-overwrite-off", isEnabled: false, nickname: "Disabled");
+        var package = await ExportAsync(source, includePasswordHashes: false);
+
+        using var target = CreateHost();
+        await SeedAccountAsync(target, "u-overwrite-off", isEnabled: true, nickname: "Enabled");
+        var tokenVersionBefore = (await target.User.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-overwrite-off", Ct))!.TokenVersion;
+
+        // 预备活跃令牌：标准面会话 + 标准 refresh 族 + 私有面 refresh（access 黑名单 jti 来源）
+        await target.User.Use<IAuthCenterOAuthSessionStore>().SaveAsync(
+            new OidcSession("sid-mig-1", "u-overwrite-off", DateTimeOffset.UtcNow, ["pwd"], "urn:tk:acr:password", DateTimeOffset.UtcNow), Ct);
+        await target.User.Use<IAuthCenterOAuthRefreshTokenStore>().StoreAsync(
+            new RefreshTokenRecord("hash-mig-std-1", "fam-mig-1", "c1", "u-overwrite-off", "openid", "sid-mig-1",
+                DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1), null, null, null, null, null), Ct);
+        await target.User.Use<AuthRefreshTokenEntityDataService>().CreateAsync(new AuthRefreshTokenEntity
+        {
+            Jti = "jti-mig-1",
+            UserId = "u-overwrite-off",
+            AuthType = "password",
+            TokenHash = "hash-mig-1",
+            TokenVersion = 0,
+            ExpiresAt = DateTime.UtcNow.AddDays(1),
+        }, Ct);
+
+        var result = await target.User.Use<IAccountMigrationService>().ImportAsync(
+            new ImportRequest(ImportConflictPolicy.Overwrite), new MemoryStream(package), Ct);
+        Assert.Equal(1, result.Imported);
+        Assert.Equal(0, result.Skipped);
+        Assert.Equal(0, result.Failed);
+
+        var account = await target.User.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-overwrite-off", Ct);
+        Assert.False(account!.IsEnabled);
+        Assert.True(account.TokenVersion > tokenVersionBefore,
+            $"expected TokenVersion bumped by RevokeAllForUserAsync, before={tokenVersionBefore}, after={account.TokenVersion}");
+
+        // ① UpdateAsync(IsEnabled=false) → SubjectDisabled：标准会话删除 + 标准 refresh 族吊销
+        Assert.Null(await target.User.Use<OAuthSessionEntityDataService>().GetBySessionIdAsync("sid-mig-1", Ct));
+        var stdRefresh = await target.User.Use<OAuthRefreshTokenEntityDataService>().GetByTokenHashAsync("hash-mig-std-1", Ct);
+        Assert.NotNull(stdRefresh);
+        Assert.Equal("SubjectDisabled", stdRefresh!.RevokedReason);
+        Assert.NotNull(stdRefresh!.RevokedAt);
+
+        // ② RevokeAllForUserAsync("migration-deactivate")：私有 refresh 撤销 + access jti 进黑名单
+        var privRefresh = await target.User.Use<AuthRefreshTokenEntityDataService>().GetByTokenHashAsync("hash-mig-1", Ct);
+        Assert.True(privRefresh!.IsRevoked);
+        var blacklist = await target.User.Use<AuthTokenBlacklistEntityDataService>().GetByJtiAsync("jti-mig-1", Ct);
+        Assert.NotNull(blacklist);
+        Assert.Equal("migration-deactivate", blacklist!.Reason);
+    }
+
+    [Fact]
+    public async Task Import_AllowIssuerMismatch_WithFailPolicy_Conflict_RejectsWholePackage_ZeroWrite()
+    {
+        // P2-6 补测：issuer 不一致（AllowIssuerMismatch=true 放行）× policy=Fail 且有冲突 → 预检阶段整包中止、零写入。
+        using var source = CreateHost();
+        await SeedAccountAsync(source, "u-issuer-conflict", isEnabled: true, nickname: "NewNick", email: "new@example.com");
+        var package = await ExportAsync(source, includePasswordHashes: false);
+
+        using var target = CreateHost(issuer: "https://other.example.com/auth");
+        await SeedAccountAsync(target, "u-issuer-conflict", isEnabled: false, nickname: "OldNick", email: "old@example.com");
+        var service = target.User.Use<IAccountMigrationService>();
+
+        // 顺序锁定：AllowIssuerMismatch=false 时 issuer 守卫先于 Fail 冲突预检拒绝（与默认策略同语义）
+        var issuerRejected = await Assert.ThrowsAsync<DomainException>(() => service.ImportAsync(
+            new ImportRequest(ImportConflictPolicy.Fail), new MemoryStream(package), Ct));
+        Assert.Equal("MIGRATION_ISSUER_MISMATCH", issuerRejected.ErrorCode);
+        Assert.Empty(target.Audit!.Entries);
+
+        // AllowIssuerMismatch=true：issuer 放行后进入 Fail 冲突预检 → 整包中止（MIGRATION_CONFLICT）、零写入
+        var conflictRejected = await Assert.ThrowsAsync<DomainException>(() => service.ImportAsync(
+            new ImportRequest(ImportConflictPolicy.Fail, AllowIssuerMismatch: true), new MemoryStream(package), Ct));
+        Assert.Equal("MIGRATION_CONFLICT", conflictRejected.ErrorCode);
+
+        var account = await target.User.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-issuer-conflict", Ct);
+        Assert.NotNull(account);
+        Assert.False(account!.IsEnabled);
+        Assert.Equal(0, account.TokenVersion);
+        var profile = await target.User.Use<UserProfileEntityDataService>().GetByUIdAsync("u-issuer-conflict", Ct);
+        Assert.Equal("OldNick", profile!.Nickname);
+        Assert.Equal("old@example.com", profile.Email);
+        Assert.Empty(target.Audit!.Entries);                     // Fail 预检先于 pre 汇总业务审计 → 无审计/无写入
+        Assert.DoesNotContain(target.SecurityLog.Entries, e => e.EventType == SecurityLogEventTypes.MigrationImport);
+    }
+
+    [Fact]
     public async Task Import_IssuerMismatch_DefaultRejected_AllowContinuesAndReports()
     {
         using var source = CreateHost();
@@ -451,6 +545,33 @@ public class AccountMigrationServiceTests
         Assert.NotNull(result.Errors);
         Assert.Contains("MIGRATION_POST_AUDIT_FAILED", result.Errors!);
         Assert.NotNull(await target.User.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-post-audit", Ct));
+    }
+
+    [Fact]
+    public async Task Import_PostAuditFailure_WithNullLogger_DoesNotThrow_AccountsCommitted()
+    {
+        // R2 修复回归（P2 null logger 空安全）：post 审计 catch 内 _logger?.LogError 在 logger=null 宿主下不抛 NullReferenceException，
+        // 仍返回 ImportResult（Errors 含 MIGRATION_POST_AUDIT_FAILED）。直建服务（logger: null）。
+        using var source = CreateHost();
+        await SeedAccountAsync(source, "u-post-audit-null", nickname: "PostAuditNull");
+        var package = await ExportAsync(source, includePasswordHashes: false);
+
+        using var target = CreateHost();
+        var nullLoggerService = new AccountMigrationService(
+            target.User,
+            Options.Create(target.AuthOptions),
+            target.Provider.GetRequiredService<ICredentialProtector>(),
+            target.RateLimit,
+            serviceProvider: target.Provider,
+            logger: null);
+        target.Audit!.FailOnCallNumber = 2;   // 第 1 次 = pre 汇总审计成功；第 2 次 = post 审计失败
+
+        var result = await nullLoggerService.ImportAsync(new ImportRequest(), new MemoryStream(package), Ct);
+
+        Assert.Equal(1, result.Imported);
+        Assert.NotNull(result.Errors);
+        Assert.Contains("MIGRATION_POST_AUDIT_FAILED", result.Errors!);
+        Assert.NotNull(await target.User.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-post-audit-null", Ct));
     }
 
     [Fact]

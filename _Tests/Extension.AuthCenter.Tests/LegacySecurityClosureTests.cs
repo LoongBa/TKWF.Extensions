@@ -153,6 +153,21 @@ public class LegacySecurityClosureTests
             {
                 Assert.Equal(AuthCenterPermissionNames.ClientsManage, clients.Name);
                 Assert.Equal("AuthCenter", clients.Group);
+            },
+            migrationExport =>
+            {
+                Assert.Equal(AuthCenterPermissionNames.MigrationExport, migrationExport.Name);
+                Assert.Equal("AuthCenter", migrationExport.Group);
+            },
+            migrationExportCredentials =>
+            {
+                Assert.Equal(AuthCenterPermissionNames.MigrationExportCredentials, migrationExportCredentials.Name);
+                Assert.Equal("AuthCenter", migrationExportCredentials.Group);
+            },
+            migrationImport =>
+            {
+                Assert.Equal(AuthCenterPermissionNames.MigrationImport, migrationImport.Name);
+                Assert.Equal("AuthCenter", migrationImport.Group);
             });
     }
 

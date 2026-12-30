@@ -47,6 +47,13 @@ public class PasswordVerificationServiceTests
             services.AddSingleton<IFreezeService>(new FreezeService(
                 user, Options.Create(new SecurityLoggingOptions()), NullLogger<FreezeService>.Instance));
             services.AddSingleton<IFreezeStateProvider>(new FreezeStateProvider(user));
+            services.AddSingleton<IAuthAccountService>(new AuthAccountService(
+                user, Options.Create(new DomainOptions()), Options.Create(new AuthCenterOptions()), Protector));
+            // v0.26.0 WP-C：B-014 过渡写路径委托 ICredentialWriteCore（单实现双注册）
+            services.AddSingleton<IAccountCredentialService>(sp => new AccountCredentialService(
+                user, Options.Create(new DomainOptions()), Options.Create(new AuthCenterOptions()), Protector, sp,
+                NullLogger<AccountCredentialService>.Instance));
+            services.AddSingleton<ICredentialWriteCore>(sp => (ICredentialWriteCore)sp.GetRequiredService<IAccountCredentialService>());
         });
     }
 

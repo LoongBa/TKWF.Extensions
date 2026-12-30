@@ -70,4 +70,12 @@ namespace TKWF.Ext.AuthCenter;
              r => new OAuthRefreshTokenEntity { RevokedAt = revokedAtUtc, RevokedReason = reasonName },
              ct);
      }
+
+     /// <summary>按会话标识吊销（幂等）：仅 <c>SessionId == sessionId &amp;&amp; RevokedAt == null</c> 的行置 <c>RevokedAt</c> +
+     /// <c>RevokedReason</c>（枚举名落库）——供 <c>/end_session</c> 会话终止显式吊销（v0.29.0 2b §3.5）。</summary>
+     public async Task<int> RevokeBySessionAsync(string sessionId, DateTime revokedAtUtc, string reasonName, CancellationToken ct = default)
+         => await EntityUpdateWhereAsync(
+             r => r.SessionId == sessionId && r.RevokedAt == null,
+             r => new OAuthRefreshTokenEntity { RevokedAt = revokedAtUtc, RevokedReason = reasonName },
+             ct);
 }

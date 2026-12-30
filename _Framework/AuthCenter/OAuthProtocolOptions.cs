@@ -43,7 +43,7 @@ public class OAuthProtocolOptions
     public Dictionary<string, string[]> ScopeClaims { get; set; } = new();
 
     /// <summary>CORS 精确 Origin 白名单（领域安全策略，默认空；<b>禁 <c>*</c></b>，生产禁非 https 源 →
-    /// 启动诊断 AC-DIAG-013 Error；仅 <c>/userinfo</c>（2b 扩 <c>/token</c>）应用，Web 层只负责应用）。</summary>
+    /// 启动诊断 AC-DIAG-013 Error；仅 <c>/userinfo</c> 与 <c>/token</c>（v0.29.0 2b）应用，Web 层只负责应用）。</summary>
     public string[] CorsAllowedOrigins { get; set; } = [];
 
     /// <summary>标准协议面端点限流阈值（领域单一源；默认见 <see cref="OAuthRateLimitOptions"/>）。</summary>
@@ -87,6 +87,12 @@ public class OAuthRateLimitOptions
 
     /// <summary>客户端认证失败兜底每 IP 每分钟上限（默认 600；认证失败路径按 IP 维度 <c>oauth:auth:{ip}</c>，防枚举/爆破）。</summary>
     public int AuthFailurePerMinutePerIp { get; set; } = 600;
+
+    /// <summary><c>/authorize</c> 每 IP 每分钟上限（默认 120；v0.29.0 2b §4.2——键 <c>oauth:authorize:{ip}</c>）。</summary>
+    public int AuthorizePerMinutePerIp { get; set; } = 120;
+
+    /// <summary><c>/token</c> 每客户端每分钟上限（默认 600；v0.29.0 2b §4.2——键 <c>oauth:token:{clientId}</c>，客户端认证之后取 <c>ClientId</c>）。</summary>
+    public int TokenPerMinutePerClient { get; set; } = 600;
 }
 
 /// <summary>

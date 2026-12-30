@@ -21,9 +21,9 @@ namespace TKWF.Ext.AuthCenter
         [FreeSql.DataAnnotations.Column(IsPrimary = true, IsIdentity = true, Position = 1)]
         public long Id { get; set; }
 
-        /// <summary>平台内部 id（Ext 账号表 AuthAccount.UId）。</summary>
+        /// <summary>平台内部 id（Ext 账号表 AuthAccount.UId；v0.27.0 WP-D 起长度上限 128）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 2)]
-        [MaxLength(32)]
+        [MaxLength(128)]
         public string PlatformAccountId { get; set; } = "";
 
         /// <summary>业务应用 id。</summary>

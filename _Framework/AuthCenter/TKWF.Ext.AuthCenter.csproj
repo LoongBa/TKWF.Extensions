@@ -60,6 +60,13 @@
     <ProjectReference Include="..\SecurityLog.Abstractions\TKWF.Ext.SecurityLog.Abstractions.csproj" />
   </ItemGroup>
 
+  <!-- v0.26.0 WP-C §1.5/§6.4：业务审计写入门面（IBusinessAuditWriter）契约引用——RestorePasswordHashAsync 可空解析
+       （IServiceProvider.GetService<IBusinessAuditWriter>()，未装配跳过业务审计、SecurityLog 仍写；仅契约包，不引主包、
+       不加 [TKWFExtensionDependency]——运行时可选；适配通知必载） -->
+  <ItemGroup>
+    <ProjectReference Include="..\AuditLogging.Abstractions\TKWF.Ext.AuditLogging.Abstractions.csproj" />
+  </ItemGroup>
+
   <!-- V0.19.0（Phase 2c，v4.10.176 边界收敛）：SMS 验证码引擎唯一归 SmsCode——AuthCenter 仅经
        SmsCode.Abstractions 契约包委托（L2 门控合法：契约包零实体零 SG1）；不再引用 SmsCode 主包/TKWF.Sms.* 协议库 -->
   <ItemGroup>

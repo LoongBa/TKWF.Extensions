@@ -79,7 +79,20 @@ public class AuthCenterInitializerTests
         (typeof(IAuthCenterOAuthProtocolService), typeof(AuthCenterOAuthProtocolService)),
         (typeof(IOAuthClientAdminService), typeof(OAuthClientAdminService)),
         // v0.28.0 §4.7 密钥运维门面（GetKeysAsync 同源 KeyRing 元数据 / ReloadKeysAsync manifest 原子换钥）
-        (typeof(IAuthCenterOAuthKeyService), typeof(AuthCenterOAuthKeyService))
+        (typeof(IAuthCenterOAuthKeyService), typeof(AuthCenterOAuthKeyService)),
+        // v0.29.0 2b 标准协议面：/authorize 编排 + WP-C 端口 B（IAuthorizationCodeIssuer）/token 编排
+        (typeof(IAuthCenterOAuthAuthorizeService), typeof(AuthCenterOAuthAuthorizeService)),
+        (typeof(IAuthorizationCodeIssuer), typeof(AuthCenterOAuthAuthorizeService)),
+        (typeof(IAuthCenterOAuthTokenService), typeof(AuthCenterOAuthTokenService)),
+        // v0.26.0 WP-C：服务端凭据写核（public + internal 双界面）与登录交互（协调器 + 步骤 API 内部面）
+        (typeof(IAccountCredentialService), typeof(AccountCredentialService)),
+        (typeof(ICredentialWriteCore), typeof(AccountCredentialService)),
+        (typeof(ILoginInteractionCoordinator), typeof(LoginInteractionService)),
+        (typeof(ILoginInteractionStepService), typeof(LoginInteractionService)),
+        // v0.27.0 WP-D：SCIM 2.0 协议面 + 账号迁移门面
+        (typeof(IAuthCenterScimProtocolService), typeof(AuthCenterScimProtocolService)),
+        (typeof(IScimUserService), typeof(ScimUserService)),
+        (typeof(IAccountMigrationService), typeof(AccountMigrationService))
     ];
 
     [Fact]
@@ -234,9 +247,9 @@ public class AuthCenterInitializerTests
     [Fact]
     public void Phase3_CapabilityGroups_InventoryCoversAllRegistrations_Uniquely()
     {
-        Assert.Equal(6, AuthCenterCapabilityGroups.Groups.Count);
+        Assert.Equal(8, AuthCenterCapabilityGroups.Groups.Count);
         Assert.NotEmpty(AuthCenterCapabilityGroups.Registrations);
-        Assert.Equal(58, AuthCenterCapabilityGroups.Registrations.Count); // 原有 47 + v0.28.0 OAuth 组 11（T2：ClientRegistry/UserClaims/ProtocolService/ClientAdmin/Endpoint 5 + T1：AuthorizationCodeStore/RefreshTokenStore/SessionStore/TokenStateInspector/SessionCleanup 5 + §4.7 密钥运维门面 IAuthCenterOAuthKeyService 1）
+        Assert.Equal(72, AuthCenterCapabilityGroups.Registrations.Count); // 58 + 2b OAuth +3 + WP-C Account +2/LoginInteraction +6 + WP-D Lifecycle +3（Account 16 / OAuth 14 / LoginInteraction 6 / Lifecycle 3）
         var keys = AuthCenterCapabilityGroups.Registrations.Select(r => (r.Group, r.ServiceType, r.ImplementationType)).ToList();
         Assert.Equal(keys.Count, keys.Distinct().Count());
         Assert.All(AuthCenterCapabilityGroups.Registrations, r => Assert.Contains(r.Group, AuthCenterCapabilityGroups.Groups));

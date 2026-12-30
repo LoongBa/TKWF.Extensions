@@ -12,14 +12,16 @@ namespace TKWF.Ext.AuthCenter;
 /// <para><see cref="StatusCode"/> 已映射后的 HTTP 状态码；<see cref="Body"/> 为 JSON 字符串或 null（无响应体）；
 /// <see cref="WwwAuthenticate"/> 为 <c>WWW-Authenticate</c> 头值（UserInfo / client 认证 401 的 Basic 质询）；
 /// <see cref="RetryAfterSeconds"/> 为 429 的 <c>Retry-After</c> 秒数；<see cref="Headers"/> 为附加响应头
-/// （如 EndSession 302 的 <c>Location</c>）。</para>
+/// （如 EndSession 302 的 <c>Location</c>）；<see cref="ContentType"/> 为可选响应内容类型覆盖
+/// （null = 默认 <c>application/json; charset=utf-8</c>；v0.29.0 2b 的 HTML 错误页等使用）。</para>
 /// </summary>
 internal sealed record OAuthEndpointResult(
     int StatusCode,
     string? Body,
     string? WwwAuthenticate = null,
     int? RetryAfterSeconds = null,
-    IReadOnlyDictionary<string, string>? Headers = null);
+    IReadOnlyDictionary<string, string>? Headers = null,
+    string? ContentType = null);
 
 /// <summary>
 /// 认证中心 OAuth 标准协议面领域门面（v0.28.0 §4.0/§5.5——internal 冻结签名，供 T3 Web 薄层对接）。

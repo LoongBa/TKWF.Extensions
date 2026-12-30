@@ -26,9 +26,9 @@ namespace TKWF.Ext.AuthCenter
         [FreeSql.DataAnnotations.Column(IsPrimary = true, IsIdentity = true, Position = 1)]
         public long Id { get; set; }
 
-        /// <summary>平台内部 id（AuthAccount.UId——历史归属账号）。</summary>
+        /// <summary>平台内部 id（AuthAccount.UId——历史归属账号；v0.27.0 WP-D 起长度上限 128）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 2)]
-        [MaxLength(32)]
+        [MaxLength(128)]
         public string UId { get; set; } = "";
 
         /// <summary>客户端算的密码散列组装格式（<c>{iterations}.{b64salt}.{b64hash}</c>——防重用比对源；服务端零明文）。</summary>

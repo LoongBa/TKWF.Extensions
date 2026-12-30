@@ -32,6 +32,11 @@ internal interface IAuthCenterOAuthRefreshTokenStore : IRefreshTokenStore, IDoma
     /// <summary>按 subject（<paramref name="clientId"/> 非空时限定该客户端）吊销全部未吊销 refresh 记录
     /// （落库 <c>RevokedReason</c> = <paramref name="reason"/> 枚举名；幂等）。</summary>
     Task RevokeBySubjectAsync(string subject, string? clientId, RefreshTokenRevokedReason reason, CancellationToken ct = default);
+
+    /// <summary>按会话标识吊销（条件更新 <c>SessionId == sessionId &amp;&amp; RevokedAt == null</c>；落库
+    /// <c>RevokedReason</c> = <paramref name="reason"/> 枚举名；幂等）——供 <c>/end_session</c> 会话终止显式吊销
+    /// 该 <c>sid</c> 的 refresh 记录（v0.29.0 2b §3.5）。</summary>
+    Task RevokeBySessionAsync(string sessionId, RefreshTokenRevokedReason reason, CancellationToken ct = default);
 }
 
 /// <summary>标准协议面 OIDC 会话存储组合接口（<see cref="ISessionStore"/> + <see cref="IDomainService"/>）。

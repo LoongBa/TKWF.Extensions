@@ -9,7 +9,6 @@ using TKW.Framework.Core.Hosting;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.Transactions;
-using TKW.Framework.Utility.Cryptography;
 
 namespace TKWF.Ext.AuthCenter;
 
@@ -20,9 +19,8 @@ namespace TKWF.Ext.AuthCenter;
 /// （Uid 已存在 → <c>ACCOUNT_EXISTS</c>；手机号已绑其他账号 → <c>PHONE_ALREADY_BOUND</c>，均不修改数据）→
 /// <see cref="ITransactionManager"/> 单 UoW（缺失时 LogWarning 明示无事务保护，退化为自动提交顺序执行）→
 /// <see cref="IAuthAccountService.CreateAsync"/> → <see cref="IAuthFactorService.BindAsync"/>(Sms/Provisioning) →
-/// 服务端哈希 <c>{iterations}.{b64salt}.{b64hash}</c>（<see cref="PasswordHasher.HashPassword"/>，迭代数取
-/// <c>DomainOptions.Auth.Pbkdf2Iterations</c> 单一来源）→ 拆出 hash/salt 的 hex 调
-/// <see cref="IAuthAccountService.SetPasswordAsync(string, string, string, bool, CancellationToken)"/>（复用策略/历史/TokenVersion++/因素绑定）
+/// 初始口令经单一服务端写核 <c>IAccountCredentialService.SetPasswordAsync</c>（v0.26.0 WP-C §4.6：
+/// 委托写核，删除原 <c>HashPasswordOnServer</c> 并行实现；来源 <see cref="AuthFactorSources.Provisioning"/>）
 /// → 显式 CommitAsync（A-14 纪律：加入式 scope 也须显式提交）/异常 RollbackAsync。</para>
 /// <para>并发兜底：同 Uid 唯一索引冲突 → <c>ACCOUNT_EXISTS</c>；手机号唯一索引冲突（或 <see cref="IAuthFactorService.BindAsync"/>
 /// 已映射的 <c>FACTOR_ALREADY_BOUND</c>）→ <c>PHONE_ALREADY_BOUND</c>；两者均回滚后返回冲突结果，不吞其它异常。
@@ -33,10 +31,9 @@ namespace TKWF.Ext.AuthCenter;
 [DiContractIgnore]
 internal sealed class AccountProvisioningService : DomainServiceBase, IAccountProvisioningService
 {
-    /// <summary>UId 列上限（<see cref="AuthAccountEntity.UId"/> MaxLength 32——超长在建库前拒绝）。</summary>
-    private const int UidMaxLength = 32;
+    /// <summary>UId 列上限（<see cref="AuthAccountEntity.UId"/> MaxLength 128——v0.27.0 WP-D 起长度上限 128，超长在建库前拒绝）。</summary>
+    private const int UidMaxLength = 128;
 
-    private readonly IOptions<DomainOptions> _domainOptions;
     private readonly IOptions<AuthCenterOptions> _authOptions;
     private readonly ILogger<AccountProvisioningService> _logger;
 
@@ -44,7 +41,10 @@ internal sealed class AccountProvisioningService : DomainServiceBase, IAccountPr
     private IAuthAccountService Accounts => _accounts ??= User.Use<IAuthAccountService>();
     private IAuthFactorService? _factors;
     private IAuthFactorService Factors => _factors ??= User.Use<IAuthFactorService>();
+    private IAccountCredentialService? _credentials;
+    private IAccountCredentialService Credentials => _credentials ??= User.Use<IAccountCredentialService>();
 
+    /// <summary>构造（签名保持既有 4 参——Options 仍由组合根供给以兼容既有调用方；写核经 <c>User.Use&lt;IAccountCredentialService&gt;()</c> 懒加载）。</summary>
     public AccountProvisioningService(
         IDomainUser user,
         IOptions<DomainOptions> domainOptions,
@@ -52,7 +52,7 @@ internal sealed class AccountProvisioningService : DomainServiceBase, IAccountPr
         ILogger<AccountProvisioningService> logger)
         : base(user)
     {
-        _domainOptions = domainOptions ?? throw new ArgumentNullException(nameof(domainOptions));
+        ArgumentNullException.ThrowIfNull(domainOptions);
         _authOptions = authOptions ?? throw new ArgumentNullException(nameof(authOptions));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -144,14 +144,15 @@ internal sealed class AccountProvisioningService : DomainServiceBase, IAccountPr
                 }
             }
 
-            // ③ 服务端哈希初始口令（D1——不接收预计算客户端哈希）
+            // ③ 初始口令委托单一服务端写核（D1——v0.26.0 WP-C §4.6：删 HashPasswordOnServer/IAuthAccountService 哈希拆分调用）
             if (conflict is null && initialPassword is not null)
             {
-                var (hashHex, saltHex) = HashPasswordOnServer(initialPassword);
                 // 审计来源如实标注 Provisioning（P2-4——不再把供应写口令记作 Manual）
-                var affected = await Accounts.SetPasswordAsync(uid, hashHex, saltHex, request.MustChangePassword, AuthFactorSources.Provisioning, ct);
-                if (affected == 0)
-                    throw new InvalidOperationException($"账号已创建但初始口令写入未生效（UId={uid}）");
+                var writeResult = await Credentials.SetPasswordAsync(
+                    new SetPasswordRequest(uid, initialPassword, request.MustChangePassword, AuthFactorSources.Provisioning), ct);
+                if (!writeResult.Succeeded)
+                    throw new InvalidOperationException(
+                        $"账号已创建但初始口令写入未生效（UId={uid}，FailureCode={writeResult.FailureCode}）");
                 passwordSet = true;
             }
 
@@ -170,21 +171,6 @@ internal sealed class AccountProvisioningService : DomainServiceBase, IAccountPr
             if (scope is not null) await scope.RollbackAsync(CancellationToken.None);   // 取消场景不掩盖原始异常
             throw;
         }
-    }
-
-    /// <summary>
-    /// 服务端口令哈希（D1）——<see cref="PasswordHasher.HashPassword"/> 产出 <c>{iterations}.{b64salt}.{b64hash}</c>，
-    /// 拆出 hash/salt 的 hex 供 <see cref="IAuthAccountService.SetPasswordAsync(string, string, string, bool, CancellationToken)"/>
-    /// 按既有组装格式落库（同一格式契约：既有 SecurePassword 记录与本次服务端哈希记录均可经 <see cref="PasswordHasher.VerifyPassword"/> 验证）。
-    /// </summary>
-    private (string HashHex, string SaltHex) HashPasswordOnServer(string password)
-    {
-        var iterations = _domainOptions.Value.Auth.Pbkdf2Iterations;   // 单一来源（600000），不硬编码
-        var assembled = PasswordHasher.HashPassword(password, iterations);
-        var parts = assembled.Split('.', 3);
-        if (parts.Length != 3)
-            throw new InvalidOperationException("PasswordHasher 输出不符合 {iterations}.{b64salt}.{b64hash} 组装格式");
-        return (Convert.ToHexString(Convert.FromBase64String(parts[2])), Convert.ToHexString(Convert.FromBase64String(parts[1])));
     }
 
     /// <summary>

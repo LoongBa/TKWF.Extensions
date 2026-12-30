@@ -178,8 +178,8 @@ internal sealed class AuthAccountAdminService : DomainServiceBase, IAuthAccountA
     {
         if (string.IsNullOrWhiteSpace(uid))
             throw new ArgumentException("uid 不能为空", nameof(uid));
-        if (uid.Length > 32)
-            throw new ArgumentException("uid 长度不能超过 32", nameof(uid));
+        if (uid.Length > 128)
+            throw new ArgumentException("uid 长度不能超过 128", nameof(uid));
     }
 
     private async Task EnsureAdminAsync(CancellationToken ct)

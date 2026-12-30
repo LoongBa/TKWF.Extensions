@@ -111,6 +111,13 @@ internal sealed class OAuthRefreshTokenStoreAdapter : DomainServiceBase, IAuthCe
         await Tokens.RevokeBySubjectAsync(subject, clientId, _timeProvider.GetUtcNow().UtcDateTime, reasonName, ct);
     }
 
+    /// <inheritdoc />
+    public async Task RevokeBySessionAsync(string sessionId, RefreshTokenRevokedReason reason, CancellationToken ct = default)
+    {
+        var reasonName = ToReasonName(reason);
+        await Tokens.RevokeBySessionAsync(sessionId, _timeProvider.GetUtcNow().UtcDateTime, reasonName, ct);
+    }
+
     private static RefreshTokenRotationConflict ClassifyConflict(OAuthRefreshTokenEntity? current, DateTime consumedNowUtc)
     {
         if (current is null) return RefreshTokenRotationConflict.NotFound;

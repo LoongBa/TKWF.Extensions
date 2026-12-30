@@ -96,4 +96,27 @@ public class AuthCenterEndpointOptions
     /// 明文 11 字段 + extensions，不建会话不发 token；消费方为 DMP Merchant 后端服务间调用；
     /// 验票失败 → 400 TICKET_INVALID / 冻结禁用 → 400 ACCOUNT_FROZEN|ACCOUNT_DISABLED / 频控 → 429 / 未装配 → 503）。</summary>
     public bool TicketRedeemEndpointEnabled { get; set; } = true;
+
+    /// <summary>标准登录交互步骤 API 暴露面开关（<c>/auth/login-interaction/*</c> 4 端点——v0.26.0 WP-C §6.2；
+    /// **默认 false**，仅 master <c>OAuthProtocolEndpointsEnabled=true</c> 时生效）。
+    /// P13：仅控 HTTP 暴露面，不改变任何安全判定（同源/频控/统一失败/审计恒执行，领域决策归 <see cref="LoginInteractionOptions"/>）。</summary>
+    public bool LoginInteractionEndpointsEnabled { get; set; } = false;
+
+    /// <summary>OAuth 标准协议面授权端点开关（<c>GET {protocolPrefix}/authorize</c>——v0.29.0 2b §4.2；仅 master=true 时生效；**默认 false**）。
+    /// P13：仅控 HTTP 暴露面，客户端校验/会话/acr/限流等安全判定归领域。</summary>
+    public bool AuthorizeEndpointEnabled { get; set; } = false;
+
+    /// <summary>OAuth 标准协议面令牌端点开关（<c>POST/OPTIONS {protocolPrefix}/token</c>——v0.29.0 2b §4.2；仅 master=true 时生效；**默认 false**）。
+    /// P13：仅控 HTTP 暴露面，客户端认证/授权码兑换/refresh 轮换等安全判定归领域。</summary>
+    public bool TokenEndpointEnabled { get; set; } = false;
+
+    /// <summary>SCIM 2.0 协议面挂载开关（<c>{hostRoot}/scim/v2/*</c> 9 条路由——v0.27.0 WP-D §2.1/§5.1；**默认 false**）：
+    /// false = 不映射 → 404；true 时仍须领域 <c>Scim.AllowedClientIds</c> 非空（AC-DIAG-007 Error）+ 静态 Secret Token 验证 + scope。
+    /// P13：仅控 HTTP 暴露面，允许列表/scope/限流/请求体上限等安全判定归领域 <see cref="ScimOptions"/>。</summary>
+    public bool ScimEndpointsEnabled { get; set; } = false;
+
+    /// <summary>账号迁移管理端点挂载开关（<c>/api/auth/admin/migration/*</c> 3 条路由——v0.27.0 WP-D §3.3/§5.1；**默认 false**）：
+    /// false = 不映射；true 时仍须已认证（<c>RequireAuthorization</c>）+ 领域权限键 + 领域 <c>Migration.Enabled</c>（AC-DIAG-009 Error 门审计装配）。
+    /// P13：仅控 HTTP 暴露面，权限/审计/包加密/限流等安全判定归领域 <see cref="MigrationOptions"/>。</summary>
+    public bool MigrationEndpointsEnabled { get; set; } = false;
 }

@@ -62,10 +62,10 @@ internal static class PasswordCredentialVerifier
             return AssembledCredentialResult.Fail(PasswordVerificationFailureCodes.PasswordFormatInvalid);
         }
 
-        if (!TryDecodeAssembled(assembled, out var hash))
+        if (!TryDecodeAssembled(assembled, out var hash, out var iterations, out var saltLength))
             return AssembledCredentialResult.Fail(PasswordVerificationFailureCodes.PasswordFormatInvalid);
 
-        return AssembledCredentialResult.Ok(assembled, hash!);
+        return AssembledCredentialResult.Ok(assembled, hash!, iterations, saltLength);
     }
 
     /// <summary>
@@ -127,6 +127,44 @@ internal static class PasswordCredentialVerifier
     }
 
     /// <summary>
+    /// 服务端明文校验 + 升级判定（v0.26.0 WP-C §4.5——rehash-on-login 只读扩展；<b>只读</b>：本方法不写任何存储，
+    /// 写回只经 <c>ICredentialWriteCore.UpgradeHashAsync</c>）：校验通过返回 null；需要升级时经
+    /// <paramref name="upgradedAssembled"/> 给出升级后的组装串（<see cref="PasswordHasher.HashPassword"/>，盐 16 字节）。
+    /// <para>判定 <c>NeedsRehash</c>：<c>iterations &lt; targetIterations</c> 或 <c>saltLength != 16</c>（32 字节盐 =
+    /// SecurePassword 客户端契约旧格式 → 升级为 16 盐服务端哈希）。</para>
+    /// </summary>
+    internal static string? VerifyPlaintextWithUpgrade(
+        ICredentialProtector protector, string secretHash, string password, int targetIterations,
+        out string? upgradedAssembled)
+    {
+        upgradedAssembled = null;
+        if (string.IsNullOrEmpty(password))
+            return PasswordVerificationFailureCodes.PasswordRequired;
+
+        var parsed = UnprotectAssembled(protector, secretHash);
+        if (!parsed.Success) return parsed.FailureCode;
+
+        try
+        {
+            if (!PasswordHasher.VerifyPassword(password, parsed.Assembled!))
+                return PasswordVerificationFailureCodes.PasswordMismatch;
+        }
+        catch (CryptographicException)
+        {
+            return PasswordVerificationFailureCodes.PasswordDecryptFailed;   // fail-closed：不视为通过
+        }
+        catch (Exception ex) when (ex is FormatException or ArgumentException or OverflowException)
+        {
+            return PasswordVerificationFailureCodes.PasswordFormatInvalid;
+        }
+
+        var needsRehash = parsed.Iterations < targetIterations || parsed.SaltLength != 16;
+        if (needsRehash)
+            upgradedAssembled = PasswordHasher.HashPassword(password, targetIterations);
+        return null;
+    }
+
+    /// <summary>
     /// 明文口令复杂度策略校验（P2-2——落共享核供 Provisioning 与后续 WP-C 标准登录/重哈希复用）：
     /// <c>EnforcePolicy=false</c> 直接通过；否则按 <see cref="PasswordPolicyOptions.MinLength"/> 与
     /// <see cref="PasswordPolicyOptions.MinCategories"/>（大写/小写/数字/符号 4 类中至少含 N 类）校验。
@@ -162,16 +200,23 @@ internal static class PasswordCredentialVerifier
     /// <summary>是否符号类（显式仅标点/符号，不用 catch-all——空白/控制符/非分类字符不计入类别）。</summary>
     private static bool IsSymbolCategory(char ch) => char.IsPunctuation(ch) || char.IsSymbol(ch);
 
-    /// <summary>组装格式全量预检：三段 + 迭代数范围 + 严格 base64 盐（16/32 字节）+ 严格 base64 hash（32 字节）。</summary>
-    private static bool TryDecodeAssembled(string assembled, out byte[]? hash)
+    /// <summary>组装格式全量预检：三段 + 迭代数范围 + 严格 base64 盐（16/32 字节）+ 严格 base64 hash（32 字节）。
+    /// 校验通过时带出解析后的 <paramref name="iterations"/> 与 <paramref name="saltLength"/>（WP-C §4.3 Restore 白名单 / §4.5 rehash 判定共用口径）。</summary>
+    internal static bool TryDecodeAssembled(string assembled, out byte[]? hash, out int iterations, out int saltLength)
     {
         hash = null;
+        iterations = 0;
+        saltLength = 0;
         var parts = assembled.Split('.', 3);
         if (parts.Length != 3) return false;
-        if (!int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var iterations)) return false;
-        if (iterations < MinIterations || iterations > MaxIterations) return false;
-        if (!TryDecodeSegment(parts[1], SaltSizes, out _)) return false;
-        return TryDecodeSegment(parts[2], HashSizes, out hash);
+        if (!int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var parsedIterations)) return false;
+        if (parsedIterations < MinIterations || parsedIterations > MaxIterations) return false;
+        if (!TryDecodeSegment(parts[1], SaltSizes, out var saltBytes)) return false;
+        if (!TryDecodeSegment(parts[2], HashSizes, out var hashBytes)) return false;
+        iterations = parsedIterations;
+        saltLength = saltBytes!.Length;
+        hash = hashBytes;
+        return true;
     }
 
     /// <summary>严格 base64 段解码（非法字符/非规范填充/解码长度不符一律失败，不抛）。</summary>
@@ -196,10 +241,13 @@ internal static class PasswordCredentialVerifier
 /// <param name="Success">是否可用（true 时 <paramref name="Assembled"/> 与 <paramref name="Hash"/> 非空）。</param>
 /// <param name="Assembled">解保护后的组装格式串。</param>
 /// <param name="Hash">b64hash 段解码后的 32 字节（客户端 hash / 服务端 PBKDF2 输出）。</param>
+/// <param name="Iterations">解析出的 PBKDF2 迭代数（成功时；失败为 0）——rehash 判定用。</param>
+/// <param name="SaltLength">解析出的盐字节长度（16/32；成功时；失败为 0）——rehash 判定用。</param>
 /// <param name="FailureCode">失败码（<see cref="PasswordVerificationFailureCodes"/> 常量）。</param>
-internal sealed record AssembledCredentialResult(bool Success, string? Assembled, byte[]? Hash, string? FailureCode)
+internal sealed record AssembledCredentialResult(bool Success, string? Assembled, byte[]? Hash, string? FailureCode, int Iterations, int SaltLength)
 {
-    public static AssembledCredentialResult Ok(string assembled, byte[] hash) => new(true, assembled, hash, null);
+    public static AssembledCredentialResult Ok(string assembled, byte[] hash, int iterations, int saltLength)
+        => new(true, assembled, hash, null, iterations, saltLength);
 
-    public static AssembledCredentialResult Fail(string failureCode) => new(false, null, null, failureCode);
+    public static AssembledCredentialResult Fail(string failureCode) => new(false, null, null, failureCode, 0, 0);
 }

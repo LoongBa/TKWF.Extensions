@@ -155,7 +155,7 @@ internal sealed class AuthFactorService : DomainServiceBase, IAuthFactorService
     }
 
     /// <inheritdoc />
-    public async Task<AuthFactorEntityDto> ResetAsync(string uid, long factorId, string? newSecretHash, bool? mustChange = null, AuthFactorSources source = AuthFactorSources.Manual, CancellationToken ct = default)
+    public async Task<AuthFactorEntityDto> ResetAsync(string uid, long factorId, string? newSecretHash, bool? mustChange = null, AuthFactorSources source = AuthFactorSources.Manual, CancellationToken ct = default, bool incrementTokenVersion = true)
     {
         // AC-14（V0.13.1）：重置 = 因素秘密变更路径——补 TokenVersion++（同 UoW，镜像 UnbindAsync L116-125 五步）。
         // 内链（WritePasswordAsync）已收敛为 ResetAsync 单点 ++；外链（消费方直调 IAuthFactorService.ResetAsync
@@ -178,8 +178,9 @@ internal sealed class AuthFactorService : DomainServiceBase, IAuthFactorService
             factor.SecretUpdatedAt = DateTime.UtcNow;
             factor.UpdateTime = DateTime.UtcNow;
             factor = await FactorDataService.EntityUpdateAsync(factor, ct);
-            // ③ TokenVersion++（旧 Refresh 失效闭环——同 UoW）
-            await AccountService.IncrementTokenVersionAsync(uid, ct);
+            // ③ TokenVersion++（旧 Refresh 失效闭环——同 UoW；v0.26.0 WP-C §4.4：仅 incrementTokenVersion=true 时递增）
+            if (incrementTokenVersion)
+                await AccountService.IncrementTokenVersionAsync(uid, ct);
             // ④ SecurityLog Reset 副本（审计对等——对齐 Bind/Unbind 调用点）
             await WriteSecurityLogAsync("Reset", uid, factor.FactorType, factor.Identifier, source, null, ct);
             // ⑤ Commit
@@ -259,6 +260,16 @@ internal sealed class AuthFactorService : DomainServiceBase, IAuthFactorService
         var normalized = NormalizeIdentifier(AuthFactorTypes.Sms, phone);
         var entity = await FactorDataService.EntityGetAsync(
             f => f.FactorType == (int)AuthFactorTypes.Sms && f.Identifier == normalized, ct);
+        return entity is null ? null : AuthFactorEntityDto.FromEntity(entity);
+    }
+
+    /// <inheritdoc />
+    public async Task<AuthFactorEntityDto?> GetByEmailAsync(string email, CancellationToken ct = default)
+    {
+        // v0.26.0 WP-C §4.4：与 GetByPhoneAsync 对称（Email Identifier = 小写 trim；不过滤 State）。
+        var normalized = NormalizeIdentifier(AuthFactorTypes.Email, email);
+        var entity = await FactorDataService.EntityGetAsync(
+            f => f.FactorType == (int)AuthFactorTypes.Email && f.Identifier == normalized, ct);
         return entity is null ? null : AuthFactorEntityDto.FromEntity(entity);
     }
 

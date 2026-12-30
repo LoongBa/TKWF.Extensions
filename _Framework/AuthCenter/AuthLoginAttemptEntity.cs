@@ -19,9 +19,9 @@ namespace TKWF.Ext.AuthCenter
         [FreeSql.DataAnnotations.Column(IsPrimary = true, IsIdentity = true, Position = 1)]
         public long Id { get; set; }
 
-        /// <summary>登录标识（手机号/openid/用户名）。</summary>
+        /// <summary>登录标识（手机号/openid/用户名/UId；v0.27.0 WP-D 起长度上限 128，覆盖 128 字符 UId 登录审计）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 2)]
-        [MaxLength(100)]
+        [MaxLength(128)]
         public string UserIdentity { get; set; } = "";
 
         /// <summary>认证方式：sms/federated/password/redeem（T5 2026-10-09——federated 替代 wechat）。</summary>

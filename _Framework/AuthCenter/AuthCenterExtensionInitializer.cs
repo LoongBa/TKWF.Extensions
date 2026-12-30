@@ -11,9 +11,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
+using TKW.Framework.Domain.AuthController;
 using TKW.Framework.Domain.BackgroundJobs;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Utility.RateLimitChecks;
+using TKWF.Ext.AuditLogging;
 using TKWF.Ext.SmsCode;
 
 namespace TKWF.Ext.AuthCenter;
@@ -60,6 +62,10 @@ public partial class AuthCenterExtensionInitializer<TUserInfo> : ExtensionInitia
         RegisterTicketGroup(services);
         // v0.28.0：OAuth 标准协议面能力组（SPI 适配器/KeyRing 单例 provider/协议门面/管理面；单源清单 AuthCenterCapabilityGroups）
         AuthCenterCapabilityGroups.RegisterGroup(services, AuthCenterCapabilityGroups.OAuth);
+        // v0.26.0 WP-C：登录交互能力组（4 因子 + ILoginInteractionCoordinator + ILoginInteractionStepService；紧随 OAuth 组之后）
+        AuthCenterCapabilityGroups.RegisterGroup(services, AuthCenterCapabilityGroups.LoginInteraction);
+        // v0.27.0 WP-D：Lifecycle 组（SCIM 协议面 + 账号迁移门面）
+        AuthCenterCapabilityGroups.RegisterGroup(services, AuthCenterCapabilityGroups.Lifecycle);
 
         // V0.21.0 黑名单清理周期作业接线（镜像 WeChatOperations 先例）：
         //   IDomainUserAccessor<TUserInfo> 桥（SystemActor）+ 内部系统用户供给器（非泛型作业闭包 TUserInfo）
@@ -94,15 +100,22 @@ public partial class AuthCenterExtensionInitializer<TUserInfo> : ExtensionInitia
 
         // v0.28.0：OAuth 域配置校验（不新增诊断码；非法值 fail-fast 抛 ArgumentException/ArgumentOutOfRangeException）
         AuthCenterStartupDiagnostics.ValidateOAuthConfiguration(options);
+        // v0.26.0 WP-C §6.1：登录交互域配置校验（AuthRequestTtlSeconds/SecondFactorProofTtlSeconds/EmailOtp/RateLimits）
+        AuthCenterStartupDiagnostics.ValidateLoginInteractionConfiguration(options);
+        // v0.27.0 WP-D §5.3：SCIM/迁移域配置校验（不新增诊断码）
+        AuthCenterStartupDiagnostics.ValidateScimMigrationConfiguration(options, endpointOptions);
 
-        // v0.25.0 WP-F + v0.28.0：启动期配置诊断（AC-DIAG-001~006 + 010/011/013）——先于 KeyRing 预检，
+        // v0.25.0 WP-F + v0.28.0 + v0.26.0 WP-C + v0.27.0 WP-D：启动期配置诊断（AC-DIAG-001~009 + 010/011/013/015）——先于 KeyRing 预检，
         // 避免密钥 fail-fast 掩盖配置诊断；Error 项先记日志再 fail-fast，Warning 项仅告警不阻断既有消费方启动；
-        // AC-DIAG-010 跨层读取 Web master 开关 OAuthProtocolEndpointsEnabled（仅判定，不改变 P13 配置归属）
+        // AC-DIAG-008 ④：仅解析 ICredentialProtector 普通单例（不调用、不探测守卫工厂服务、不建作用域）；
+        // AC-DIAG-009：在 sysScope.System 内 GetOptionalService<IBusinessAuditWriter>() 判可用（不探测守卫工厂接口）
         AuthCenterStartupDiagnostics.LogAndThrowIfErrors(
             logger,
             options,
             AuthCenterStartupDiagnostics.ResolveIsMemoryRateLimit(sp),
-            endpointOptions);
+            endpointOptions,
+            new AuthCenterStartupPrerequisites(sp.GetService<ICredentialProtector>() is not (null or NullCredentialProtector)),
+            sysScope.System.GetOptionalService<IBusinessAuditWriter>() is not null);
 
         // v0.28.0：KeyRing 单一实例预检（T2 AuthCenterSigningKeyRingProvider.EnsureLoaded()）——失败映射
         // AC-DIAG-011（配置模式 KeyRing 构建 fail-loud）/ AC-DIAG-012（manifest 加载失败或 Active kid ≠ CurrentKid）
@@ -220,6 +233,9 @@ public partial class AuthCenterExtensionInitializer<TUserInfo> : ExtensionInitia
         var clientId = seed.ClientId?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(clientId))
             throw new ArgumentException("AuthCenterOptions.OAuth.SeedClients 项 ClientId 不能为空", nameof(seed));
+        if (clientId.Contains(':'))
+            throw new ArgumentException(
+                $"OAuth.SeedClients['{clientId}'] 的 ClientId 不得包含 ':'（SCIM Secret Token 约定 {{client_id}}:{{client_secret}} 的切分分隔符）", nameof(seed));
 
         if (seed.ClientType is not (1 or 2))
         {

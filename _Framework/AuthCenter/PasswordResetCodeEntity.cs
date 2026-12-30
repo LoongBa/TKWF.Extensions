@@ -24,9 +24,9 @@ namespace TKWF.Ext.AuthCenter
         [FreeSql.DataAnnotations.Column(IsPrimary = true, IsIdentity = true, Position = 1)]
         public long Id { get; set; }
 
-        /// <summary>平台内部 id（AuthAccount.UId——UId-keyed，非 userName；找回目标账号）。</summary>
+        /// <summary>平台内部 id（AuthAccount.UId——UId-keyed，非 userName；找回目标账号；v0.27.0 WP-D 起长度上限 128）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 2)]
-        [MaxLength(32)]
+        [MaxLength(128)]
         public string UId { get; set; } = "";
 
         /// <summary>找回通道（SMS/Email/OAuthTicket——SmsScenes.Reset 语义 / Emailing 投递 / 扫码前置证明）。</summary>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using TKW.Framework.Domain;
@@ -10,7 +10,9 @@ namespace TKWF.Ext.AuthCenter;
 
 /// <summary>数据服务：用户档案实体——认证中心基础档案 1:1（V0.9.0 凭据/档案表级分离 A.1：Nickname/Avatar/Birthday/Gender/Email）。
 /// <para>红线（数据访问）：档案读写经 SG1 生成 <see cref="UserProfileEntityDataService"/>——零 ORM 直注入。</para>
-/// <para>V0.9.0（T2/T3）：档案读写入口——AuthAccountUserProfileSource / AuthAccountQueryService.ToDto 等消费方经此读写 1:1 档案。</para></summary>
+/// <para>V0.9.0（T2/T3）：档案读写入口——AuthAccountUserProfileSource / AuthAccountQueryService.ToDto 等消费方经此读写 1:1 档案。</para>
+/// <para>v0.27.0 WP-D：<c>ScimExternalId</c> 读写辅助与唯一冲突判据（SCIM externalId 与迁移导入共用；唯一索引
+/// <c>TKWFIX_UserProfile_ScimExtId</c>，NULL 放行、空串统一转 null）。</para></summary>
 // 提示：标准 CRUD 逻辑和构造函数已由 UserProfileEntityDataService.g.cs 承载。
 // 这里的分部类仅用于编写特定的业务查询方法。
 //
@@ -46,6 +48,7 @@ namespace TKWF.Ext.AuthCenter;
         existing.Birthday = profile.Birthday;
         existing.Gender = profile.Gender;
         existing.Email = profile.Email;
+        existing.ScimExternalId = profile.ScimExternalId;
         existing.UpdateTime = DateTime.UtcNow;
         await EntityUpdateAsync(existing, ct);
         return existing;
@@ -54,12 +57,110 @@ namespace TKWF.Ext.AuthCenter;
     private static DateTime? NormalizeBirthday(DateTime? birthday)
         => birthday is { } b ? DateTime.SpecifyKind(b.Date, DateTimeKind.Utc) : null;
 
-/// <summary>按 Email 查档案（找回链路 Email 通道——UId 从档案导入；联系方式角色查询）。</summary>
+    /// <summary>按 Email 查档案（找回链路 Email 通道——UId 从档案导入；联系方式角色查询）。</summary>
     public async Task<UserProfileEntity?> GetByEmailAsync(string email, CancellationToken ct = default)
         => await EntityGetAsync(p => p.Email == email, ct);
 
+    /// <summary>按 SCIM externalId 查档案（v0.27.0 WP-D §2.3/§2.7.2——唯一索引 <c>TKWFIX_UserProfile_ScimExtId</c> 反查）。</summary>
+    public async Task<UserProfileEntity?> GetByScimExternalIdAsync(string externalId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(externalId))
+            return null;
+        var normalized = externalId.Trim();
+        return await EntityGetAsync(p => p.ScimExternalId == normalized, ct);
+    }
+
+    /// <summary>SCIM externalId 是否已被其他 UId 占用（唯一性预检；<paramref name="exceptUid"/> 自身放行）。</summary>
+    public async Task<bool> IsScimExternalIdTakenAsync(string? externalId, string? exceptUid, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(externalId))
+            return false;
+        var row = await GetByScimExternalIdAsync(externalId, ct);
+        return row is not null && !string.Equals(row.UId, exceptUid, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// SCIM 写面档案 upsert（v0.27.0 WP-D §2.3）：仅更新 Nickname/Email/ScimExternalId（Avatar/Birthday/Gender
+    /// 等其他档案字段原样保留）；无行创建。空串 externalId 统一转 null。
+    /// </summary>
+    public async Task<UserProfileEntity> SaveScimFieldsAsync(
+        string uid, string? nickname, string? email, string? scimExternalId, CancellationToken ct = default)
+    {
+        var normalizedExternalId = NormalizeExternalId(scimExternalId);
+        var now = DateTime.UtcNow;
+        var existing = await GetByUIdAsync(uid, ct);
+        if (existing is null)
+        {
+            var created = new UserProfileEntity
+            {
+                UId = uid,
+                Nickname = nickname,
+                Email = email,
+                ScimExternalId = normalizedExternalId,
+                CreateTime = now,
+                UpdateTime = now,
+            };
+            return await EntityCreateAsync(created, ct);
+        }
+
+        existing.Nickname = nickname;
+        existing.Email = email;
+        existing.ScimExternalId = normalizedExternalId;
+        existing.UpdateTime = now;
+        return await EntityUpdateAsync(existing, ct);
+    }
+
+    /// <summary>
+    /// 迁移导入/覆盖档案 upsert（v0.27.0 WP-D §3.4）：按包内档案全量字段（Nickname/Avatar/Birthday/Gender/Email/
+    /// ScimExternalId/ProfileSource/LastProfileSourceAt）落库；生日沿用 <see cref="NormalizeBirthday"/> 归一。
+    /// </summary>
+    public async Task<UserProfileEntity> SaveMigrationProfileAsync(UserProfileEntity source, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        source.Birthday = NormalizeBirthday(source.Birthday);
+        var normalizedExternalId = NormalizeExternalId(source.ScimExternalId);
+        var now = DateTime.UtcNow;
+        var existing = await GetByUIdAsync(source.UId, ct);
+        if (existing is null)
+        {
+            source.ScimExternalId = normalizedExternalId;
+            source.CreateTime = now;
+            source.UpdateTime = now;
+            await EntityCreateAsync(source, ct);
+            return source;
+        }
+
+        existing.Nickname = source.Nickname;
+        existing.Avatar = source.Avatar;
+        existing.Birthday = source.Birthday;
+        existing.Gender = source.Gender;
+        existing.Email = source.Email;
+        existing.ScimExternalId = normalizedExternalId;
+        existing.ProfileSource = source.ProfileSource;
+        existing.LastProfileSourceAt = source.LastProfileSourceAt;
+        existing.UpdateTime = now;
+        await EntityUpdateAsync(existing, ct);
+        return existing;
+    }
+
+    /// <summary>唯一冲突判据（SCIM externalId 唯一索引 <c>TKWFIX_UserProfile_ScimExtId</c> 或列级约束）——多方言沿 InnerException 链判定。</summary>
+    internal static bool IsScimExternalIdConflict(Exception ex)
+    {
+        for (var current = ex; current is not null; current = current.InnerException)
+        {
+            var message = current.Message;
+            if (message.Contains("TKWFIX_UserProfile_ScimExtId", StringComparison.OrdinalIgnoreCase)
+                || message.Contains("ScimExternalId", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    private static string? NormalizeExternalId(string? externalId)
+        => string.IsNullOrWhiteSpace(externalId) ? null : externalId.Trim();
+
      // 场景：业务驱动的删除（自动按 HasSoftDelete 分派：有软删→软删，无软删→物理删）
-     public async Task<bool> AdminDeleteAsync(long id, CancellationToken ct)
+     public async Task<bool> AdminDeleteAsync(long id, CancellationToken ct = default)
      {
          // 公共 DeleteAsync 自动分派——不调用 [Obsolete] 的 InternalHardDeleteAsync（ADR15）
          return await DeleteAsync(id, ct);

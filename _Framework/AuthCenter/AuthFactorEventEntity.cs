@@ -22,9 +22,9 @@ namespace TKWF.Ext.AuthCenter
         [FreeSql.DataAnnotations.Column(IsPrimary = true, IsIdentity = true, Position = 1)]
         public long Id { get; set; }
 
-        /// <summary>平台内部 id（u-{unixMs}-{rand}）；与 OccurredAt 构成查询索引。</summary>
+        /// <summary>平台内部 id（u-{unixMs}-{rand}；v0.27.0 WP-D 起长度上限 128）；与 OccurredAt 构成查询索引。</summary>
         [FreeSql.DataAnnotations.Column(Position = 2)]
-        [MaxLength(32)]
+        [MaxLength(128)]
         public string UId { get; set; } = "";
 
         /// <summary>因子类型：1=Password / 2=Sms / 3=Email / 4=Federated / 5=Totp(预留) / 6=Passkey(预留)。</summary>
@@ -52,9 +52,9 @@ namespace TKWF.Ext.AuthCenter
         [FreeSql.DataAnnotations.Column(Position = 8)]
         public DateTime ReceivedAt { get; set; } = DateTime.UtcNow;
 
-        /// <summary>操作者平台 id（null = 系统/匿名操作）。</summary>
+        /// <summary>操作者平台 id（null = 系统/匿名操作；v0.27.0 WP-D 起长度上限 128）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 9)]
-        [MaxLength(32)]
+        [MaxLength(128)]
         public string? OperatorUId { get; set; }
 
         /// <summary>操作者显示名（快照，不随档案变更漂移）。</summary>

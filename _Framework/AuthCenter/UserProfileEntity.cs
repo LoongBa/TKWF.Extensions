@@ -16,6 +16,7 @@ namespace TKWF.Ext.AuthCenter
     /// </summary>
     [Table("TKWF_UserProfile")]
     [FreeSql.DataAnnotations.Index("TKWFIX_UserProfile_UId", nameof(UId), IsUnique = true)] // 1:1 到 AuthAccount.UId
+    [FreeSql.DataAnnotations.Index("TKWFIX_UserProfile_ScimExtId", nameof(ScimExternalId), IsUnique = true)] // v0.27.0 WP-D：SCIM externalId 唯一（NULL 放行）
     [DomainGenerateCode(DefaultPageSize = 50)]
     public partial class UserProfileEntity
     {
@@ -23,9 +24,9 @@ namespace TKWF.Ext.AuthCenter
         [FreeSql.DataAnnotations.Column(IsPrimary = true, IsIdentity = true, Position = 1)]
         public long Id { get; set; }
 
-        /// <summary>平台内部 id（1:1 关联 <see cref="AuthAccountEntity.UId"/>——档案仅此标识，无独立删除生命周期）。</summary>
+        /// <summary>平台内部 id（1:1 关联 <see cref="AuthAccountEntity.UId"/>——档案仅此标识，无独立删除生命周期；v0.27.0 WP-D 起长度上限 128）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 2)]
-        [MaxLength(32)]
+        [MaxLength(128)]
         public string UId { get; set; } = "";
 
         /// <summary>昵称（V0.9.0 从 AuthAccount 迁入；微信授权拉取）。</summary>
@@ -64,6 +65,12 @@ namespace TKWF.Ext.AuthCenter
         /// <summary>最近档案来源写入时刻（UTC，可空——未做过档案合并的纯自建账号）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 11)]
         public DateTime? LastProfileSourceAt { get; set; }
+
+        /// <summary>SCIM externalId（v0.27.0 WP-D——可空，长度上限 128；非空时唯一索引 <c>TKWFIX_UserProfile_ScimExtId</c>，
+        /// NULL 放行，空串统一转 null；仅作外部目录标识，不是登录凭据）。</summary>
+        [FreeSql.DataAnnotations.Column(Position = 12)]
+        [MaxLength(128)]
+        public string? ScimExternalId { get; set; }
 
         /// <summary>创建时间（UTC）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 8)]

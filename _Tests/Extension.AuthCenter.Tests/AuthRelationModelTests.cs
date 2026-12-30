@@ -24,6 +24,7 @@ public class AuthRelationModelTests
         var securityOptions = securityLog ?? new SecurityLoggingOptions();
         var options = authOptions ?? AuthenticationTestHost.CreateOptions();
         var fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
+        var protector = new FakeCredentialProtector();
 
         var user = AuthenticationTestHost.CreateStub(fsql, register: (services, u) =>
         {
@@ -34,7 +35,11 @@ public class AuthRelationModelTests
                 new FreezeService(u, Options.Create(securityOptions), NullLogger<FreezeService>.Instance));
             services.AddSingleton<IFreezeStateProvider>(new FreezeStateProvider(u));
             services.AddSingleton<IAuthAccountService>(new AuthAccountService(
-                u, Options.Create(new DomainOptions()), Options.Create(options), new FakeCredentialProtector()));
+                u, Options.Create(new DomainOptions()), Options.Create(options), protector));
+            services.AddSingleton<IAccountCredentialService>(sp => new AccountCredentialService(
+                u, Options.Create(new DomainOptions()), Options.Create(options), protector, sp,
+                NullLogger<AccountCredentialService>.Instance));
+            services.AddSingleton<ICredentialWriteCore>(sp => (ICredentialWriteCore)sp.GetRequiredService<IAccountCredentialService>());
         });
 
         return (user, store);

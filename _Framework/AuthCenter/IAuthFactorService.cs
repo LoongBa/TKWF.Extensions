@@ -45,22 +45,6 @@ public enum AuthFactorEventTypes
     Reset = 4,
 }
 
-/// <summary>因素事件来源（AuthFactorEventEntity.Source 列语义：1=Manual / 2=Business / 3=Policy / 4=Provisioning）。</summary>
-public enum AuthFactorSources
-{
-    /// <summary>手动（默认——控制台/API 显式操作）。</summary>
-    Manual = 1,
-
-    /// <summary>业务（业务事件驱动）。</summary>
-    Business = 2,
-
-    /// <summary>策略（风控/策略自动触发）。</summary>
-    Policy = 3,
-
-    /// <summary>建号/供应（Provisioning 自动绑定）。</summary>
-    Provisioning = 4,
-}
-
 /// <summary>
 /// 认证因素服务（V0.11.0 Iteration 1 Wave 1b 门面层——方案 §4.7 D4）——认证因素（凭据）绑定/解绑/验证/重置/
 /// 查询 + 派生值（主手机号 / AuthLevel / 通道绑定）；每次操作追加写 <c>AuthFactorEventEntity</c>（领域事实源，
@@ -79,9 +63,11 @@ public interface IAuthFactorService : IDomainService
     Task<AuthFactorEntityDto> VerifyAsync(string uid, long factorId, CancellationToken ct = default);
 
     /// <summary>重置因素密钥/凭据（SecretHash + SecretUpdatedAt；写 Reset 事件；AC-14 V0.13.1：
-    /// 补 <c>TokenVersion++</c> 同 UoW——重置后旧 Refresh 失效（REFRESH_STALE），与 SetPasswordAsync/UnbindAsync 语义对齐）。
-    /// <paramref name="source"/> 标注本次重置的来源（事件与 SecurityLog 副本同源；供应/迁移/管理路径须如实传入，默认 <see cref="AuthFactorSources.Manual"/>）。</summary>
-    Task<AuthFactorEntityDto> ResetAsync(string uid, long factorId, string? newSecretHash, bool? mustChange = null, AuthFactorSources source = AuthFactorSources.Manual, CancellationToken ct = default);
+    /// 默认补 <c>TokenVersion++</c> 同 UoW——重置后旧 Refresh 失效（REFRESH_STALE），与 SetPasswordAsync/UnbindAsync 语义对齐）。
+    /// <paramref name="source"/> 标注本次重置的来源（事件与 SecurityLog 副本同源；供应/迁移/管理路径须如实传入，默认 <see cref="AuthFactorSources.Manual"/>）。
+    /// <para>v0.26.0 WP-C §4.4（P11 断代）：<paramref name="incrementTokenVersion"/> 显式控制 TokenVersion 递增（默认 true 保持既有语义；
+    /// 唯一非递增调用方 = <c>ICredentialWriteCore</c> 的预哈希恢复在 <c>MustChange=false</c> 时传 false）。</para></summary>
+    Task<AuthFactorEntityDto> ResetAsync(string uid, long factorId, string? newSecretHash, bool? mustChange = null, AuthFactorSources source = AuthFactorSources.Manual, CancellationToken ct = default, bool incrementTokenVersion = true);
 
     /// <summary>按 uid 列出全部因素（FactorType 升序）。</summary>
     Task<IReadOnlyList<AuthFactorEntityDto>> ListByUIdAsync(string uid, CancellationToken ct = default);
@@ -106,6 +92,10 @@ public interface IAuthFactorService : IDomainService
     /// 替代 <c>AuthAccount.Phone</c> 列查询，`SmsAuthenticationProvider` 与 `IAuthAccountQueryService.GetByPhoneAsync`
     /// 共用本方法作为唯一入口）；不存在返回 null。</summary>
     Task<AuthFactorEntityDto?> GetByPhoneAsync(string phone, CancellationToken ct = default);
+
+    /// <summary>按邮箱反查因素（v0.26.0 WP-C §4.4——与 <see cref="GetByPhoneAsync"/> 对称的按邮箱反查；
+    /// Email 因素 Identifier = 小写 trim 规范化后，不过滤 State）；不存在返回 null。</summary>
+    Task<AuthFactorEntityDto?> GetByEmailAsync(string email, CancellationToken ct = default);
 
     /// <summary>解绑被拒——最后一个 Active 因素不可解绑（方案 §4.7 守卫）。</summary>
     public const string LAST_FACTOR_CANNOT_UNBIND = "LAST_FACTOR_CANNOT_UNBIND";

@@ -16,6 +16,13 @@ namespace TKWF.Ext.AuthCenter;
 internal sealed record AuthCenterStartupDiagnostic(string Code, LogLevel Severity, string Message);
 
 /// <summary>
+/// 启动期诊断的外部前置事实（v0.26.0 WP-C §6.3——<b>仅保留凭据保护器可用性一项</b>；不含 <c>AuthorizationCodeIssuerAvailable</c>，
+/// 不对 2b 守卫工厂服务做启动期探测）。null 视为可用（既有调用方/测试源兼容）。
+/// </summary>
+/// <param name="CredentialProtectorUsable"><c>ICredentialProtector</c> 可解析且非 <c>NullCredentialProtector</c>（AC-DIAG-008 ④）。</param>
+internal sealed record AuthCenterStartupPrerequisites(bool CredentialProtectorUsable = true);
+
+/// <summary>
 /// v0.25.0 WP-F 启动期配置诊断——纯领域层只读 <see cref="AuthCenterOptions"/>（<b>除 AC-DIAG-010 判定 master
 /// 开关外不读取</b> <c>TKWF:AuthCenter:Web</c> 暴露面开关，P13 配置分层；校验开关不可配，始终按规则执行）。
 /// <para>v0.28.0（标准协议面 v1 2a）新增 <c>AC-DIAG-010</c>~<c>AC-DIAG-013</c>：其中 <c>AC-DIAG-010</c> 是唯一跨层判定
@@ -55,6 +62,12 @@ internal static class AuthCenterStartupDiagnostics
     /// <summary>AC-DIAG-006：生产环境 <c>RedirectUriWhitelist</c> 为空或 null（Warning）。</summary>
     internal const string RedirectUriWhitelistEmptyCode = "AC-DIAG-006";
 
+    /// <summary>AC-DIAG-007：<c>ScimEndpointsEnabled=true</c> 且 <c>Scim.AllowedClientIds</c> 为空/null（Error，启动 fail-fast；v0.27.0 WP-D §5.3）。</summary>
+    internal const string ScimConfigurationInvalidCode = "AC-DIAG-007";
+
+    /// <summary>AC-DIAG-009：迁移启用且 <c>IBusinessAuditWriter</c> 缺失（Error fail-fast）/ SCIM 启用缺失（Warning；v0.27.0 WP-D §5.3）。</summary>
+    internal const string LifecycleAuditUnavailableCode = "AC-DIAG-009";
+
     /// <summary>AC-DIAG-010：标准协议面启用（<c>OAuthProtocolEndpointsEnabled=true</c>）且 <c>Issuer</c> 非绝对 https / 非法要素 / 不以 <c>/auth</c> 结尾（Error，启动 fail-fast）。</summary>
     internal const string OAuthIssuerInvalidCode = "AC-DIAG-010";
 
@@ -64,8 +77,14 @@ internal static class AuthCenterStartupDiagnostics
     /// <summary>AC-DIAG-012：manifest 模式加载失败 / manifest Active kid ≠ <c>CurrentKid</c> / manifest 缺少 RS256 Active 条目（Error，启动 fail-fast）。</summary>
     internal const string SigningKeyManifestInvalidCode = "AC-DIAG-012";
 
+    /// <summary>AC-DIAG-008：登录交互配置非法 / 登录交互暴露面启用却缺 <c>LoginUiUrl</c> / 生产非 https / <c>ICredentialProtector</c> 不可用（Error，启动 fail-fast；v0.26.0 WP-C §6.3 + v0.29.0 2b §4.5）。</summary>
+    internal const string LoginInteractionInvalidCode = "AC-DIAG-008";
+
     /// <summary>AC-DIAG-013：<c>OAuth.CorsAllowedOrigins</c> 含 <c>*</c> 或（生产）非 https 源 / 非法解析（Error，启动 fail-fast）。</summary>
     internal const string CorsOriginInvalidCode = "AC-DIAG-013";
+
+    /// <summary>AC-DIAG-015：标准协议面 <c>/authorize</c> 启用（<c>AuthorizeEndpointEnabled=true</c>）但登录交互步骤 API 未暴露（<c>LoginInteractionEndpointsEnabled=false</c>，半接线；Error，启动 fail-fast；v0.29.0 2b §4.5）。</summary>
+    internal const string OAuthProtocolHalfWiredCode = "AC-DIAG-015";
 
     /// <summary>
     /// 收集启动期诊断（纯函数，测试可直调）。
@@ -78,11 +97,14 @@ internal static class AuthCenterStartupDiagnostics
     /// <param name="options">认证中心领域配置（只读）。</param>
     /// <param name="isMemoryRateLimit">解析到的 <see cref="IRateLimitCheck"/> 是否为默认的 <see cref="MemoryRateLimitCheck"/>。</param>
     /// <param name="endpointOptions">表现层 Web 开关（仅 AC-DIAG-010 判定 master <c>OAuthProtocolEndpointsEnabled</c> 使用；null 视为 master=false）。</param>
+    /// <param name="prerequisites">启动期外部前置事实（v0.26.0 WP-C §6.3：仅 <c>ICredentialProtector</c> 可用性；null 视为可用）。</param>
     /// <returns>按规则顺序排列的诊断列表（无问题时为空列表）。</returns>
     internal static IReadOnlyList<AuthCenterStartupDiagnostic> Collect(
         AuthCenterOptions options,
         bool isMemoryRateLimit,
-        AuthCenterEndpointOptions? endpointOptions = null)
+        AuthCenterEndpointOptions? endpointOptions = null,
+        AuthCenterStartupPrerequisites? prerequisites = null,
+        bool? hasBusinessAuditWriter = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         var diagnostics = new List<AuthCenterStartupDiagnostic>();
@@ -201,6 +223,88 @@ internal static class AuthCenterStartupDiagnostics
                 + "请修正白名单或移除非法项。"));
         }
 
+        // AC-DIAG-008（Error；v0.26.0 WP-C §6.3 四条件 + v0.29.0 2b 联动）：
+        // ① LoginUiUrl 非空但非法（非合法 URL / 绝对 URL 与 Issuer 非同源 / 含 query/fragment）；
+        // ② 登录交互暴露面启用（master 且 LoginInteractionEndpointsEnabled 或 AuthorizeEndpointEnabled）且 LoginUiUrl 空白；
+        // ③ 生产 LoginUiUrl 为绝对 URL 但 scheme ≠ https；
+        // ④ 登录交互暴露面启用且 ICredentialProtector 不可用（含 NullCredentialProtector）。
+        var loginInteraction = options.LoginInteraction ?? new LoginInteractionOptions();
+        // 登录交互暴露面启用 = (master 且 LoginInteractionEndpointsEnabled) 或 AuthorizeEndpointEnabled（2b §4.5 条件②联动）
+        var loginInteractionExposed = (endpointOptions?.OAuthProtocolEndpointsEnabled == true
+                && endpointOptions.LoginInteractionEndpointsEnabled)
+            || endpointOptions?.AuthorizeEndpointEnabled == true;
+        var loginUiUrl = loginInteraction.LoginUiUrl;
+        var loginUiBlank = string.IsNullOrWhiteSpace(loginUiUrl);
+        var loginUiIssues = new List<string>();
+        if (!loginUiBlank)
+            loginUiIssues.AddRange(FindLoginUiUrlIssues(loginUiUrl!, options.Issuer, options.IsProduction));
+        if (loginInteractionExposed && loginUiBlank)
+        {
+            loginUiIssues.Add(
+                "登录交互暴露面已启用（OAuthProtocolEndpointsEnabled=true 且 LoginInteractionEndpointsEnabled/AuthorizeEndpointEnabled 启用）"
+                + "但 LoginInteraction.LoginUiUrl 空白——/authorize 与登录步骤 API 需要登录 UI 跳转目标");
+        }
+        if (loginInteractionExposed && prerequisites?.CredentialProtectorUsable == false)
+        {
+            loginUiIssues.Add(
+                "ICredentialProtector 不可用（未配置 DomainOptions.Auth.CredentialProtectionKeyBase64 或注册为 NullCredentialProtector）"
+                + "——登录交互绑定 cookie（__Secure-ac-lr）与 SSO 会话 cookie（__Secure-ac-sess）均不可用");
+        }
+        if (loginUiIssues.Count > 0)
+        {
+            diagnostics.Add(new AuthCenterStartupDiagnostic(
+                LoginInteractionInvalidCode,
+                LogLevel.Error,
+                $"AC-DIAG-008：登录交互配置非法（{string.Join("；", loginUiIssues)}）——"
+                + "请修正 AuthCenterOptions.LoginInteraction.LoginUiUrl（相对路径以 / 开头，或与 Issuer scheme+host+port 同源的绝对 URL，无 query/fragment）、"
+                + "配置 CredentialProtectionKeyBase64 或关闭登录交互/授权端点开关。"));
+        }
+
+        // AC-DIAG-007（Error；v0.27.0 WP-D §5.3）：SCIM 端点启用且领域 AllowedClientIds 为空/null（fail-closed）
+        var scim = options.Scim ?? new ScimOptions();
+        if (endpointOptions?.ScimEndpointsEnabled == true
+            && (scim.AllowedClientIds is null || scim.AllowedClientIds.Count == 0))
+        {
+            diagnostics.Add(new AuthCenterStartupDiagnostic(
+                ScimConfigurationInvalidCode,
+                LogLevel.Error,
+                "AC-DIAG-007：SCIM 2.0 协议面已启用（ScimEndpointsEnabled=true）但 AuthCenterOptions.Scim.AllowedClientIds 为空"
+                + "——默认拒绝所有客户端（fail-closed），SCIM 端点不可用；请在 TKWF:AuthCenter:Scim:AllowedClientIds 配置允许的 OAuth client_id 列表，"
+                + "或关闭 ScimEndpointsEnabled。"));
+        }
+
+        // AC-DIAG-009（v0.27.0 WP-D §5.3）：业务审计不可用（hasBusinessAuditWriter != true，null 视为不可用 fail-closed）
+        var auditWriterMissing = hasBusinessAuditWriter != true;
+        if (auditWriterMissing && endpointOptions?.MigrationEndpointsEnabled == true)
+        {
+            diagnostics.Add(new AuthCenterStartupDiagnostic(
+                LifecycleAuditUnavailableCode,
+                LogLevel.Error,
+                "AC-DIAG-009：账号迁移端点已启用（MigrationEndpointsEnabled=true）但 IBusinessAuditWriter 不可用"
+                + "——导出/导入凭据包必须写业务事实审计；请装配 AuditLogging 扩展（IBusinessAuditWriter）或关闭 MigrationEndpointsEnabled。"));
+        }
+        else if (auditWriterMissing && endpointOptions?.ScimEndpointsEnabled == true)
+        {
+            diagnostics.Add(new AuthCenterStartupDiagnostic(
+                LifecycleAuditUnavailableCode,
+                LogLevel.Warning,
+                "AC-DIAG-009：SCIM 端点已启用但 IBusinessAuditWriter 不可用——安全审计（ISecurityLogSink）仍生效，"
+                + "业务事实审计省略（建议生产装配 AuditLogging 扩展）。"));
+        }
+
+        // AC-DIAG-015（Error；v0.29.0 2b §4.5）：master + AuthorizeEndpointEnabled 但 LoginInteractionEndpointsEnabled=false（半接线）
+        if (endpointOptions?.OAuthProtocolEndpointsEnabled == true
+            && endpointOptions.AuthorizeEndpointEnabled
+            && !endpointOptions.LoginInteractionEndpointsEnabled)
+        {
+            diagnostics.Add(new AuthCenterStartupDiagnostic(
+                OAuthProtocolHalfWiredCode,
+                LogLevel.Error,
+                "AC-DIAG-015：标准协议面 /authorize 已启用（AuthorizeEndpointEnabled=true）但登录交互步骤 API 未暴露"
+                + "（LoginInteractionEndpointsEnabled=false）——/authorize 需要登录交互时必然失败（半接线）；"
+                + "请同时开启 LoginInteractionEndpointsEnabled 或关闭 AuthorizeEndpointEnabled。"));
+        }
+
         return diagnostics;
     }
 
@@ -213,15 +317,18 @@ internal static class AuthCenterStartupDiagnostics
     /// <param name="options">认证中心领域配置（只读）。</param>
     /// <param name="isMemoryRateLimit">解析到的 <see cref="IRateLimitCheck"/> 是否为默认 <see cref="MemoryRateLimitCheck"/>。</param>
     /// <param name="endpointOptions">表现层 Web 开关（仅 AC-DIAG-010 master 判定；null 视为 master=false）。</param>
+    /// <param name="prerequisites">启动期外部前置事实（仅 <c>ICredentialProtector</c> 可用性；null 视为可用）。</param>
     /// <exception cref="InvalidOperationException">存在 Error 级诊断（配置缺陷 fail-fast）。</exception>
     internal static void LogAndThrowIfErrors(
         ILogger logger,
         AuthCenterOptions options,
         bool isMemoryRateLimit,
-        AuthCenterEndpointOptions? endpointOptions = null)
+        AuthCenterEndpointOptions? endpointOptions = null,
+        AuthCenterStartupPrerequisites? prerequisites = null,
+        bool? hasBusinessAuditWriter = null)
     {
         ArgumentNullException.ThrowIfNull(logger);
-        var diagnostics = Collect(options, isMemoryRateLimit, endpointOptions);
+        var diagnostics = Collect(options, isMemoryRateLimit, endpointOptions, prerequisites, hasBusinessAuditWriter);
         var errors = new List<AuthCenterStartupDiagnostic>();
         foreach (var diagnostic in diagnostics)
         {
@@ -268,20 +375,199 @@ internal static class AuthCenterStartupDiagnostics
         }
 
         var cleanup = oauth.Cleanup ?? new OAuthSessionCleanupOptions();
-        if (!cleanup.Enabled)
-            return;
-        if (string.IsNullOrWhiteSpace(cleanup.Cron))
+        if (cleanup.Enabled)
         {
-            throw new ArgumentException(
-                "AuthCenterOptions.OAuth.Cleanup.Cron 不能为空（Unix 5-field cron）", nameof(options));
+            if (string.IsNullOrWhiteSpace(cleanup.Cron))
+            {
+                throw new ArgumentException(
+                    "AuthCenterOptions.OAuth.Cleanup.Cron 不能为空（Unix 5-field cron）", nameof(options));
+            }
+
+            if (cleanup.BatchSize < 1 || cleanup.MaxRounds < 1)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(options),
+                    $"OAuth.Cleanup.BatchSize/MaxRounds 必须 >= 1（当前值：BatchSize={cleanup.BatchSize}, MaxRounds={cleanup.MaxRounds}）");
+            }
         }
 
-        if (cleanup.BatchSize < 1 || cleanup.MaxRounds < 1)
+        // v0.29.0 2b §4.2 同批配置校验：RateLimits 全部字段 >= 1（补齐 2a 未校验字段 + Authorize/Token 新阈值）
+        var rateLimits = oauth.RateLimits ?? new OAuthRateLimitOptions();
+        RequirePositiveRateLimit(rateLimits.IntrospectPerMinutePerClient, "OAuth.RateLimits.IntrospectPerMinutePerClient");
+        RequirePositiveRateLimit(rateLimits.RevokePerMinutePerClient, "OAuth.RateLimits.RevokePerMinutePerClient");
+        RequirePositiveRateLimit(rateLimits.UserInfoPerMinutePerIp, "OAuth.RateLimits.UserInfoPerMinutePerIp");
+        RequirePositiveRateLimit(rateLimits.EndSessionPerMinutePerIp, "OAuth.RateLimits.EndSessionPerMinutePerIp");
+        RequirePositiveRateLimit(rateLimits.DiscoveryPerMinutePerIp, "OAuth.RateLimits.DiscoveryPerMinutePerIp");
+        RequirePositiveRateLimit(rateLimits.JwksPerMinutePerIp, "OAuth.RateLimits.JwksPerMinutePerIp");
+        RequirePositiveRateLimit(rateLimits.AuthFailurePerMinutePerIp, "OAuth.RateLimits.AuthFailurePerMinutePerIp");
+        RequirePositiveRateLimit(rateLimits.AuthorizePerMinutePerIp, "OAuth.RateLimits.AuthorizePerMinutePerIp");
+        RequirePositiveRateLimit(rateLimits.TokenPerMinutePerClient, "OAuth.RateLimits.TokenPerMinutePerClient");
+    }
+
+    /// <summary>
+    /// v0.26.0 WP-C §6.1 同批配置校验（<b>不新增诊断码</b>；fail-fast 抛 <see cref="ArgumentOutOfRangeException"/>/<see cref="ArgumentException"/>）：
+    /// <list type="bullet">
+    /// <item><c>LoginInteraction.AuthRequestTtlSeconds</c> 不在 <c>[60, 900]</c> → <see cref="ArgumentOutOfRangeException"/></item>
+    /// <item><c>LoginInteraction.SecondFactorProofTtlSeconds</c> 不在 <c>[1, 120]</c> → <see cref="ArgumentOutOfRangeException"/></item>
+    /// <item><c>LoginInteraction.EmailOtp</c> 数值项 <c>&lt; 1</c> → <see cref="ArgumentOutOfRangeException"/></item>
+    /// <item><c>LoginInteraction.RateLimits</c> 全部字段 <c>&lt; 1</c> → <see cref="ArgumentOutOfRangeException"/></item>
+    /// </list>
+    /// </summary>
+    internal static void ValidateLoginInteractionConfiguration(AuthCenterOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var login = options.LoginInteraction ?? new LoginInteractionOptions();
+
+        if (login.AuthRequestTtlSeconds is < 60 or > 900)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(options),
-                $"OAuth.Cleanup.BatchSize/MaxRounds 必须 >= 1（当前值：BatchSize={cleanup.BatchSize}, MaxRounds={cleanup.MaxRounds}）");
+                login.AuthRequestTtlSeconds,
+                $"AuthCenterOptions.LoginInteraction.AuthRequestTtlSeconds 必须在 [60, 900] 范围（当前值：{login.AuthRequestTtlSeconds}）");
         }
+
+        if (login.SecondFactorProofTtlSeconds is < 1 or > 120)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                login.SecondFactorProofTtlSeconds,
+                $"AuthCenterOptions.LoginInteraction.SecondFactorProofTtlSeconds 必须在 [1, 120] 范围（当前值：{login.SecondFactorProofTtlSeconds}）");
+        }
+
+        var emailOtp = login.EmailOtp ?? new EmailOtpOptions();
+        if (emailOtp.TtlSeconds < 1)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options), emailOtp.TtlSeconds,
+                $"AuthCenterOptions.LoginInteraction.EmailOtp.TtlSeconds 必须 >= 1（当前值：{emailOtp.TtlSeconds}）");
+        }
+        if (emailOtp.MaxAttempts < 1)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options), emailOtp.MaxAttempts,
+                $"AuthCenterOptions.LoginInteraction.EmailOtp.MaxAttempts 必须 >= 1（当前值：{emailOtp.MaxAttempts}）");
+        }
+        if (emailOtp.ResendIntervalSeconds < 1)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options), emailOtp.ResendIntervalSeconds,
+                $"AuthCenterOptions.LoginInteraction.EmailOtp.ResendIntervalSeconds 必须 >= 1（当前值：{emailOtp.ResendIntervalSeconds}）");
+        }
+
+        var rateLimits = login.RateLimits ?? new LoginInteractionRateLimitOptions();
+        RequirePositiveRateLimit(rateLimits.MetaPerMinutePerIp, "LoginInteraction.RateLimits.MetaPerMinutePerIp");
+        RequirePositiveRateLimit(rateLimits.ChallengePerMinutePerIdentifier, "LoginInteraction.RateLimits.ChallengePerMinutePerIdentifier");
+        RequirePositiveRateLimit(rateLimits.ChallengePerMinutePerIp, "LoginInteraction.RateLimits.ChallengePerMinutePerIp");
+        RequirePositiveRateLimit(rateLimits.VerifyPerTenMinutesPerIdentifier, "LoginInteraction.RateLimits.VerifyPerTenMinutesPerIdentifier");
+        RequirePositiveRateLimit(rateLimits.VerifyPerHourPerIp, "LoginInteraction.RateLimits.VerifyPerHourPerIp");
+        RequirePositiveRateLimit(rateLimits.ProofPerMinutePerIdentifier, "LoginInteraction.RateLimits.ProofPerMinutePerIdentifier");
+        RequirePositiveRateLimit(rateLimits.EmailOtpResendPerInterval, "LoginInteraction.RateLimits.EmailOtpResendPerInterval");
+        RequirePositiveRateLimit(rateLimits.EmailOtpPerHourPerIdentifier, "LoginInteraction.RateLimits.EmailOtpPerHourPerIdentifier");
+        RequirePositiveRateLimit(rateLimits.EmailOtpPerDayPerIdentifier, "LoginInteraction.RateLimits.EmailOtpPerDayPerIdentifier");
+        RequirePositiveRateLimit(rateLimits.CompletePerMinutePerIp, "LoginInteraction.RateLimits.CompletePerMinutePerIp");
+    }
+
+    /// <summary>
+    /// v0.27.0 WP-D §5.3 同批配置校验（不新增诊断码；fail-fast）：Scim/Migration 数值与必填校验。
+    /// </summary>
+    internal static void ValidateScimMigrationConfiguration(AuthCenterOptions options, AuthCenterEndpointOptions? endpointOptions = null)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var scim = options.Scim ?? new ScimOptions();
+        if (string.IsNullOrWhiteSpace(scim.RequiredScope))
+            throw new ArgumentException("AuthCenterOptions.Scim.RequiredScope 不能为空", nameof(options));
+        if (scim.DefaultPageSize < 1) throw new ArgumentOutOfRangeException(nameof(options), scim.DefaultPageSize, "AuthCenterOptions.Scim.DefaultPageSize 必须 >= 1");
+        if (scim.MaxPageSize < 1) throw new ArgumentOutOfRangeException(nameof(options), scim.MaxPageSize, "AuthCenterOptions.Scim.MaxPageSize 必须 >= 1");
+        if (scim.DefaultPageSize > scim.MaxPageSize) throw new ArgumentOutOfRangeException(nameof(options), scim.DefaultPageSize, "AuthCenterOptions.Scim.DefaultPageSize 不得大于 MaxPageSize");
+        if (scim.RequestsPerMinutePerClient < 1) throw new ArgumentOutOfRangeException(nameof(options), scim.RequestsPerMinutePerClient, "AuthCenterOptions.Scim.RequestsPerMinutePerClient 必须 >= 1");
+        if (scim.WritesPerMinutePerClient < 1) throw new ArgumentOutOfRangeException(nameof(options), scim.WritesPerMinutePerClient, "AuthCenterOptions.Scim.WritesPerMinutePerClient 必须 >= 1");
+        if (scim.AuthAttemptsPerMinutePerIp < 1) throw new ArgumentOutOfRangeException(nameof(options), scim.AuthAttemptsPerMinutePerIp, "AuthCenterOptions.Scim.AuthAttemptsPerMinutePerIp 必须 >= 1");
+        if (scim.MaxRequestBodyBytes < 1) throw new ArgumentOutOfRangeException(nameof(options), scim.MaxRequestBodyBytes, "AuthCenterOptions.Scim.MaxRequestBodyBytes 必须 >= 1");
+        if (scim.MaxPatchOperations < 1) throw new ArgumentOutOfRangeException(nameof(options), scim.MaxPatchOperations, "AuthCenterOptions.Scim.MaxPatchOperations 必须 >= 1");
+
+        var migration = options.Migration ?? new MigrationOptions();
+        if (migration.KdfIterations < 100000) throw new ArgumentOutOfRangeException(nameof(options), migration.KdfIterations, "AuthCenterOptions.Migration.KdfIterations 必须 >= 100000");
+        if (migration.MaxBundleBytes < 1) throw new ArgumentOutOfRangeException(nameof(options), migration.MaxBundleBytes, "AuthCenterOptions.Migration.MaxBundleBytes 必须 >= 1");
+        if (migration.ExportPerHourPerActor < 1) throw new ArgumentOutOfRangeException(nameof(options), migration.ExportPerHourPerActor, "AuthCenterOptions.Migration.ExportPerHourPerActor 必须 >= 1");
+        if (migration.ImportPerHourPerActor < 1) throw new ArgumentOutOfRangeException(nameof(options), migration.ImportPerHourPerActor, "AuthCenterOptions.Migration.ImportPerHourPerActor 必须 >= 1");
+        if ((migration.Enabled || endpointOptions?.MigrationEndpointsEnabled == true)
+            && string.IsNullOrWhiteSpace(migration.BundlePassphrase))
+        {
+            throw new ArgumentException("AuthCenterOptions.Migration.BundlePassphrase 不能为空（启用迁移时必填）", nameof(options));
+        }
+    }
+
+    private static void RequirePositiveRateLimit(int value, string name)
+    {
+        if (value < 1)
+        {
+            throw new ArgumentOutOfRangeException(
+                name, value, $"AuthCenterOptions.{name} 必须 >= 1（当前值：{value}）——频控阈值配置非法");
+        }
+    }
+
+    /// <summary>LoginUiUrl 非法项（AC-DIAG-008 ①/③）：空白由调用方判定；相对路径以 <c>/</c> 开头且无 query/fragment；
+    /// 绝对 URL 仅 http/https、无 query/fragment、origin（scheme+host+port）与 <c>Issuer</c> 一致；生产绝对 URL 须 https。</summary>
+    private static List<string> FindLoginUiUrlIssues(string? loginUiUrl, string? issuer, bool isProduction)
+    {
+        var issues = new List<string>();
+        if (loginUiUrl is null)
+            return issues;
+        if (!string.Equals(loginUiUrl, loginUiUrl.Trim(), StringComparison.Ordinal))
+            issues.Add("LoginUiUrl 含首尾空白");
+        var value = loginUiUrl.Trim();
+        if (value.Length == 0)
+            return issues;
+
+        if (value.StartsWith("//", StringComparison.Ordinal))
+        {
+            issues.Add("LoginUiUrl 不支持协议相对 URL");
+            return issues;
+        }
+
+        if (value.StartsWith("/", StringComparison.Ordinal))
+        {
+            if (value.Contains('?') || value.Contains('#'))
+                issues.Add("LoginUiUrl 相对路径不得含 query/fragment");
+            return issues;
+        }
+
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri))
+        {
+            issues.Add("LoginUiUrl 既不是以 / 开头的相对路径，也不是合法绝对 URL");
+            return issues;
+        }
+
+        var isHttp = string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase);
+        var isHttps = string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
+        if (!isHttp && !isHttps)
+        {
+            issues.Add($"LoginUiUrl scheme 不受支持（当前：{uri.Scheme}）");
+            return issues;
+        }
+
+        if (!string.IsNullOrEmpty(uri.Query))
+            issues.Add("LoginUiUrl 不得含 query");
+        if (!string.IsNullOrEmpty(uri.Fragment))
+            issues.Add("LoginUiUrl 不得含 fragment");
+
+        if (string.IsNullOrWhiteSpace(issuer) || !Uri.TryCreate(issuer, UriKind.Absolute, out var issuerUri))
+        {
+            issues.Add("LoginUiUrl 为绝对 URL 但无法与 AuthCenterOptions.Issuer 比对同源（Issuer 非法或为空）");
+        }
+        else if (!string.Equals(uri.Scheme, issuerUri.Scheme, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(uri.Host, issuerUri.Host, StringComparison.OrdinalIgnoreCase)
+            || uri.Port != issuerUri.Port)
+        {
+            issues.Add(
+                $"LoginUiUrl 为绝对 URL 但 origin（{uri.Scheme}://{uri.Host}:{uri.Port}）与 AuthCenterOptions.Issuer 的 origin"
+                + $"（{issuerUri.Scheme}://{issuerUri.Host}:{issuerUri.Port}）不一致（不支持跨源登录 UI）");
+        }
+
+        if (isProduction && !isHttps)
+            issues.Add("生产环境（IsProduction=true）LoginUiUrl 为绝对 URL 时须使用 https");
+
+        return issues;
     }
 
     /// <summary>

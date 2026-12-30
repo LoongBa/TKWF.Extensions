@@ -56,6 +56,11 @@ public class AccountProvisioningServiceTests
             services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(u));
             services.AddSingleton<IAuthAccountService>(new AuthAccountService(
                 u, Options.Create(domainOptions), Options.Create(authOptions), protector));
+            // v0.26.0 WP-C：写核经 User.Use<IAccountCredentialService>/ICredentialWriteCore 懒加载（单实现双注册）
+            services.AddSingleton<IAccountCredentialService>(sp => new AccountCredentialService(
+                u, Options.Create(domainOptions), Options.Create(authOptions), protector, sp,
+                NullLogger<AccountCredentialService>.Instance));
+            services.AddSingleton<ICredentialWriteCore>(sp => (ICredentialWriteCore)sp.GetRequiredService<IAccountCredentialService>());
             if (recording is not null)
                 services.AddSingleton<ITransactionManager>(recording);
         });
@@ -429,8 +434,8 @@ public class AccountProvisioningServiceTests
             => inner.UnbindAsync(uid, factorId, operatorName, ct);
         public Task<AuthFactorEntityDto> VerifyAsync(string uid, long factorId, CancellationToken ct = default)
             => inner.VerifyAsync(uid, factorId, ct);
-        public Task<AuthFactorEntityDto> ResetAsync(string uid, long factorId, string? newSecretHash, bool? mustChange = null, AuthFactorSources source = AuthFactorSources.Manual, CancellationToken ct = default)
-            => inner.ResetAsync(uid, factorId, newSecretHash, mustChange, source, ct);
+        public Task<AuthFactorEntityDto> ResetAsync(string uid, long factorId, string? newSecretHash, bool? mustChange = null, AuthFactorSources source = AuthFactorSources.Manual, CancellationToken ct = default, bool incrementTokenVersion = true)
+            => inner.ResetAsync(uid, factorId, newSecretHash, mustChange, source, ct, incrementTokenVersion);
         public Task<IReadOnlyList<AuthFactorEntityDto>> ListByUIdAsync(string uid, CancellationToken ct = default)
             => inner.ListByUIdAsync(uid, ct);
         public Task<bool> HasAnyActiveAsync(string uid, CancellationToken ct = default)
@@ -445,6 +450,8 @@ public class AccountProvisioningServiceTests
             => inner.GetByExternalIdAsync(channelId, externalUserId, ct);
         public Task<AuthFactorEntityDto?> GetByPhoneAsync(string phone, CancellationToken ct = default)
             => inner.GetByPhoneAsync(phone, ct);
+        public Task<AuthFactorEntityDto?> GetByEmailAsync(string email, CancellationToken ct = default)
+            => inner.GetByEmailAsync(email, ct);
     }
 
     /// <summary>日志捕获桩（tm=null 降级路径的 Warning 断言）。</summary>

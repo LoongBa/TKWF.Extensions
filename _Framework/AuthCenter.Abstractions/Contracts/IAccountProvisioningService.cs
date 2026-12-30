@@ -25,7 +25,7 @@ public interface IAccountProvisioningService : IDomainService
 {
     /// <summary>
     /// 供应账号（单 UoW：建号 → 可选绑手机 → 可选设初始口令）。
-    /// <para>输入校验：<paramref name="request"/> 非空、Uid trim 后非空白且长度 ≤ 32、提供的 Phone/InitialPassword 不得为空白
+    /// <para>输入校验：<paramref name="request"/> 非空、Uid trim 后非空白且长度 ≤ 128、提供的 Phone/InitialPassword 不得为空白
     /// （违反抛 <see cref="System.ArgumentException"/>）；口令复杂度不满足抛
     /// <see cref="System.Security.Authentication.AuthenticationException"/>（<c>PASSWORD_POLICY_VIOLATION</c>）。</para>
     /// <para>冲突（不抛、不改数据，返回 <see cref="ProvisionAccountResult"/>）：账号已存在 →
@@ -36,7 +36,7 @@ public interface IAccountProvisioningService : IDomainService
 }
 
 /// <summary>账号供应请求。</summary>
-/// <param name="Uid">平台内部 id（trim 后使用，须非空白且 ≤ 32 字符）。</param>
+/// <param name="Uid">平台内部 id（trim 后使用，须非空白且 ≤ 128 字符）。</param>
 /// <param name="Phone">手机号（可选——提供则绑定 Sms 因素，规范化交 <c>IAuthFactorService</c> 单点）。</param>
 /// <param name="InitialPassword">初始明文口令（可选——提供则服务端哈希写入；不得为空白字符串）。</param>
 /// <param name="MustChangePassword">初始口令是否标记首次登录强制改密（默认 true；仅在有初始口令时生效）。</param>

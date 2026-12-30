@@ -14,6 +14,7 @@ using TKW.Framework.Domain.Hosting;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.Web.Authentication;
 using TKW.Framework.Domain.Web.Extensions;
+using TKW.Framework.Utility.OAuthServer;
 
 namespace TKWF.Ext.AuthCenter;
 
@@ -179,6 +180,31 @@ public sealed class AuthCenterWebExtension<TUserInfo> : IWebExtension
         var endpointOptions = ResolveOptions(builder.ServiceProvider);
         var hostRoot = builder.OnHostRoot();
 
+        // v0.27.0 WP-D §2.1/§2.4：SCIM 2.0 协议面子集（独立于 OAuth master；默认关闭；9 条路由挂宿主根 /auth/scim/v2/*）
+        if (endpointOptions.ScimEndpointsEnabled)
+        {
+            hostRoot.Map("/scim/v2/Users", "GET").WithHandler((RequestDelegate)AuthCenterScimHttpBinding.HandleListUsersAsync);
+            hostRoot.Map("/scim/v2/Users", "POST").WithHandler((RequestDelegate)AuthCenterScimHttpBinding.HandleCreateUserAsync);
+            hostRoot.Map("/scim/v2/Users/{id}", "GET").WithHandler((RequestDelegate)AuthCenterScimHttpBinding.HandleGetUserAsync);
+            hostRoot.Map("/scim/v2/Users/{id}", "PUT").WithHandler((RequestDelegate)AuthCenterScimHttpBinding.HandleReplaceUserAsync);
+            hostRoot.Map("/scim/v2/Users/{id}", "PATCH").WithHandler((RequestDelegate)AuthCenterScimHttpBinding.HandlePatchUserAsync);
+            hostRoot.Map("/scim/v2/Users/{id}", "DELETE").WithHandler((RequestDelegate)AuthCenterScimHttpBinding.HandleDeleteUserAsync);
+            hostRoot.Map("/scim/v2/ServiceProviderConfig", "GET").WithHandler((RequestDelegate)AuthCenterScimHttpBinding.HandleServiceProviderConfigAsync);
+            hostRoot.Map("/scim/v2/ResourceTypes", "GET").WithHandler((RequestDelegate)AuthCenterScimHttpBinding.HandleResourceTypesAsync);
+            hostRoot.Map("/scim/v2/Schemas", "GET").WithHandler((RequestDelegate)AuthCenterScimHttpBinding.HandleSchemasAsync);
+        }
+
+        // v0.27.0 WP-D §3.3：账号迁移管理面（REST 根 3 路由 + RequireAuthorization；默认关闭）
+        if (endpointOptions.MigrationEndpointsEnabled)
+        {
+            builder.Map("/admin/migration/export", "POST").RequireAuthorization()
+                .WithHandler((RequestDelegate)AuthCenterMigrationHttpBinding.HandleMigrationExportAsync);
+            builder.Map("/admin/migration/import/preview", "POST").RequireAuthorization()
+                .WithHandler((RequestDelegate)AuthCenterMigrationHttpBinding.HandleMigrationPreviewAsync);
+            builder.Map("/admin/migration/import", "POST").RequireAuthorization()
+                .WithHandler((RequestDelegate)AuthCenterMigrationHttpBinding.HandleMigrationImportAsync);
+        }
+
         if (!endpointOptions.OAuthProtocolEndpointsEnabled)
         {
             // legacy 模式（默认）：响应形状与现状一致（Discovery 仅 issuer + 请求推导 jwks_uri；JWKS {keys:[...]}；
@@ -203,6 +229,23 @@ public sealed class AuthCenterWebExtension<TUserInfo> : IWebExtension
             hostRoot.Map("/revoke", "POST").WithHandler((RequestDelegate)HandleRevokeAsync);
         if (endpointOptions.EndSessionEndpointEnabled)
             hostRoot.Map("/end_session", "GET", "POST").WithHandler((RequestDelegate)HandleEndSessionAsync);
+        // v0.29.0 2b §2.1/§3.1：/authorize（GET）与 /token（POST/OPTIONS）——仅 master=true + 逐开关；只追加不重排
+        if (endpointOptions.AuthorizeEndpointEnabled)
+            hostRoot.Map("/authorize", "GET").WithHandler((RequestDelegate)HandleAuthorizeAsync);
+        if (endpointOptions.TokenEndpointEnabled)
+            hostRoot.Map("/token", "POST", "OPTIONS").WithHandler((RequestDelegate)HandleTokenAsync);
+        // v0.26.0 WP-C §5.1：登录交互步骤 API 4 端点——仅 master=true + LoginInteractionEndpointsEnabled
+        if (endpointOptions.LoginInteractionEndpointsEnabled)
+        {
+            hostRoot.Map(AuthCenterLoginInteractionHttpBinding.RouteTemplate, "GET")
+                .WithHandler((RequestDelegate)AuthCenterLoginInteractionHttpBinding.HandleGetMetadataAsync);
+            hostRoot.Map(AuthCenterLoginInteractionHttpBinding.ChallengeRouteTemplate, "POST")
+                .WithHandler((RequestDelegate)AuthCenterLoginInteractionHttpBinding.HandleChallengeAsync);
+            hostRoot.Map(AuthCenterLoginInteractionHttpBinding.VerifyRouteTemplate, "POST")
+                .WithHandler((RequestDelegate)AuthCenterLoginInteractionHttpBinding.HandleVerifyAsync);
+            hostRoot.Map(AuthCenterLoginInteractionHttpBinding.CompleteRouteTemplate, "POST")
+                .WithHandler((RequestDelegate)AuthCenterLoginInteractionHttpBinding.HandleCompleteAsync);
+        }
     }
 
     internal static string BuildDiscoveryJwksUri(HttpContext ctx)
@@ -357,6 +400,119 @@ public sealed class AuthCenterWebExtension<TUserInfo> : IWebExtension
             ctx,
             ct => guest.Use<IAuthCenterOAuthProtocolService>().EndSessionAsync(idTokenHint, postLogoutRedirectUri, state, remoteIp, ct),
             OAuthHttpCachePolicy.NoStore).ConfigureAwait(false);
+    }
+
+    private static async Task HandleAuthorizeAsync(HttpContext ctx)
+    {
+        var guest = GetGuest(ctx);
+        // 重复关键参数（client_id/redirect_uri/response_type/scope/state/nonce/code_challenge/prompt/max_age/acr_values...）
+        // → 400 最小 HTML 错误页（不回跳、零入参回显；§2.1/§2.2）
+        var query = AuthCenterOAuthHttpBinding.ReadQuery(ctx, AuthCenterOAuthHttpBinding.AuthorizeSingleValueKeys);
+        if (query.Status != OAuthFormReadStatus.Ok)
+        {
+            await AuthCenterOAuthHttpBinding
+                .WriteResultAsync(ctx, OAuthAuthorizeErrorPage.BadRequest(OAuthErrorCodes.InvalidRequest), OAuthHttpCachePolicy.NoStore)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        var values = query.Values;
+        var request = new OAuthAuthorizeHttpRequest(
+            ClientId: AuthCenterOAuthHttpBinding.GetValue(values, "client_id"),
+            RedirectUri: AuthCenterOAuthHttpBinding.GetValue(values, "redirect_uri"),
+            ResponseType: AuthCenterOAuthHttpBinding.GetValue(values, "response_type"),
+            Scope: AuthCenterOAuthHttpBinding.GetValue(values, "scope"),
+            State: AuthCenterOAuthHttpBinding.GetValue(values, "state"),
+            Nonce: AuthCenterOAuthHttpBinding.GetValue(values, "nonce"),
+            CodeChallenge: AuthCenterOAuthHttpBinding.GetValue(values, "code_challenge"),
+            CodeChallengeMethod: AuthCenterOAuthHttpBinding.GetValue(values, "code_challenge_method"),
+            Prompt: AuthCenterOAuthHttpBinding.GetValue(values, "prompt"),
+            MaxAge: AuthCenterOAuthHttpBinding.GetValue(values, "max_age"),
+            AcrValues: AuthCenterOAuthHttpBinding.GetValue(values, "acr_values"),
+            LoginHint: AuthCenterOAuthHttpBinding.GetValue(values, "login_hint"),
+            ResponseMode: AuthCenterOAuthHttpBinding.GetValue(values, "response_mode"),
+            SsoCookieValue: ReadSsoSessionCookie(ctx));
+
+        var remoteIp = AuthCenterOAuthHttpBinding.GetRemoteIp(ctx);
+        await AuthCenterOAuthHttpBinding.ExecuteAsync(
+            ctx,
+            ct => guest.Use<IAuthCenterOAuthAuthorizeService>().AuthorizeAsync(request, remoteIp, ct),
+            OAuthHttpCachePolicy.NoStore).ConfigureAwait(false);
+    }
+
+    private static async Task HandleTokenAsync(HttpContext ctx)
+    {
+        var guest = GetGuest(ctx);
+        if (HttpMethods.IsOptions(ctx.Request.Method))
+        {
+            await AuthCenterOAuthHttpBinding.WriteTokenPreflightAsync(ctx).ConfigureAwait(false);
+            return;
+        }
+
+        // /token 入口一次预置 CORS 头（Origin 命中白名单时）——全部成功/错误/异常分支经 WriteResultAsync 保留（无 Allow-Credentials）
+        AuthCenterOAuthHttpBinding.ApplyCorsHeaders(ctx);
+
+        var form = await AuthCenterOAuthHttpBinding.ReadFormAsync(ctx).ConfigureAwait(false);
+        if (form.Status != OAuthFormReadStatus.Ok)
+        {
+            await AuthCenterOAuthHttpBinding
+                .WriteResultAsync(ctx, AuthCenterOAuthHttpBinding.ToErrorResult(form.Status), OAuthHttpCachePolicy.NoStore)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        var remoteIp = AuthCenterOAuthHttpBinding.GetRemoteIp(ctx);
+        var basicStatus = AuthCenterOAuthHttpBinding.TryReadBasicCredentials(ctx, out var basicId, out var basicSecret);
+        if (basicStatus == OAuthBasicHeaderStatus.Invalid)
+        {
+            // P2-2 同口径：Basic 头非法统一走领域门面（oauth:auth:{ip} 限流 + ClientAuthFailed 审计）
+            await AuthCenterOAuthHttpBinding.ExecuteAsync(
+                ctx,
+                ct => guest.Use<IAuthCenterOAuthProtocolService>().RejectClientAuthenticationAsync("token", remoteIp, ct: ct),
+                OAuthHttpCachePolicy.NoStore).ConfigureAwait(false);
+            return;
+        }
+
+        var auth = AuthCenterOAuthHttpBinding.BuildClientAuthenticationRequest(basicStatus, basicId, basicSecret, form.Values);
+        var tokenRequest = new OAuthTokenHttpRequest(
+            GrantType: AuthCenterOAuthHttpBinding.GetValue(form.Values, "grant_type"),
+            Code: AuthCenterOAuthHttpBinding.GetValue(form.Values, "code"),
+            RedirectUri: AuthCenterOAuthHttpBinding.GetValue(form.Values, "redirect_uri"),
+            CodeVerifier: AuthCenterOAuthHttpBinding.GetValue(form.Values, "code_verifier"),
+            RefreshToken: AuthCenterOAuthHttpBinding.GetValue(form.Values, "refresh_token"),
+            Scope: AuthCenterOAuthHttpBinding.GetValue(form.Values, "scope"));
+        await AuthCenterOAuthHttpBinding.ExecuteAsync(
+            ctx,
+            ct => guest.Use<IAuthCenterOAuthTokenService>().TokenAsync(auth, tokenRequest, remoteIp, ct),
+            OAuthHttpCachePolicy.NoStore).ConfigureAwait(false);
+    }
+
+    /// <summary>读取 <c>__Secure-ac-sess</c> SSO 会话 cookie 原值（缺失/多值 → null；验签/解密归领域）。</summary>
+    private static string? ReadSsoSessionCookie(HttpContext ctx)
+    {
+        if (!ctx.Request.Headers.TryGetValue("Cookie", out var cookieHeaders) || cookieHeaders.Count == 0)
+            return null;
+
+        string? value = null;
+        var matches = 0;
+        foreach (var header in cookieHeaders)
+        {
+            if (string.IsNullOrEmpty(header))
+                continue;
+            foreach (var part in header.Split(';'))
+            {
+                var pair = part.Trim();
+                var eq = pair.IndexOf('=');
+                if (eq <= 0)
+                    continue;
+                if (!string.Equals(pair[..eq].Trim(), OAuthSessionCookie.Name, StringComparison.Ordinal))
+                    continue;
+                matches++;
+                value = pair[(eq + 1)..].Trim();
+            }
+        }
+
+        return matches == 1 && !string.IsNullOrEmpty(value) ? value : null;
     }
 
     private static DomainUser<TUserInfo> GetGuest(HttpContext ctx)

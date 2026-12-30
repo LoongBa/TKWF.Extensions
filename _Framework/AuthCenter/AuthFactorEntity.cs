@@ -25,9 +25,9 @@ namespace TKWF.Ext.AuthCenter
         [FreeSql.DataAnnotations.Column(IsPrimary = true, IsIdentity = true, Position = 1)]
         public long Id { get; set; }
 
-        /// <summary>平台内部 id（MemberUId 风格 u-{unixMs}-{rand}）——JWT sub 引用；与 FactorType 联合索引。</summary>
+        /// <summary>平台内部 id（MemberUId 风格 u-{unixMs}-{rand}；v0.27.0 WP-D 起长度上限 128）——JWT sub 引用；与 FactorType 联合索引。</summary>
         [FreeSql.DataAnnotations.Column(Position = 2)]
-        [MaxLength(32)]
+        [MaxLength(128)]
         public string UId { get; set; } = "";
 
         /// <summary>因子类型：1=Password / 2=Sms / 3=Email / 4=Federated / 5=Totp(预留) / 6=Passkey(预留)。

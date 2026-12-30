@@ -1,4 +1,5 @@
 # public-api-surface v1 package=TKWF.Ext.AuthCenter.Abstractions
+type record public sealed TKWF.Ext.AuthCenter.AccountExportRequest (bool IncludePasswordHashes = false, bool IncludeProfile = true, bool IncludePlatformMaps = false)
 type class public static TKWF.Ext.AuthCenter.AccountProvisioningConflictCodes
   field public const string AccountExists = "ACCOUNT_EXISTS"
   field public const string PhoneAlreadyBound = "PHONE_ALREADY_BOUND"
@@ -7,11 +8,48 @@ type record public sealed TKWF.Ext.AuthCenter.AdminAccountItemDto (string UId, b
 type record public sealed TKWF.Ext.AuthCenter.AdminAccountPageDto (long Total, IReadOnlyList < AdminAccountItemDto > Items)
 type record public sealed TKWF.Ext.AuthCenter.AdminFactorViewDto (long Id, int FactorType, string Identifier, int State, bool MustChange, DateTime ? BoundAt, DateTime ? VerifiedAt, DateTime ? LastUsedAt, DateTime ? SecretUpdatedAt)
 type record public sealed TKWF.Ext.AuthCenter.AdminRevokeTokensRequest (string ? Reason = null)
+type class public static TKWF.Ext.AuthCenter.AuthCenterAcrValues
+  field public const string EmailOtp = "urn:tk:acr:email_otp"
+  field public const string Federated = "urn:tk:acr:federated"
+  field public const string Mfa = "urn:tk:acr:mfa"
+  field public const string PasswordAcr = "urn:tk:acr:password"
+  field public const string Sms = "urn:tk:acr:sms"
+  property public static IReadOnlyList < string > All { get; }
 type class public static TKWF.Ext.AuthCenter.AuthCenterPermissionNames
   field public const string Admin = "AuthCenter.Admin"
   field public const string ClientsManage = "AuthCenter.Clients.Manage"
+  field public const string MigrationExport = "AuthCenter.Migration.Export"
+  field public const string MigrationExportCredentials = "AuthCenter.Migration.ExportCredentials"
+  field public const string MigrationImport = "AuthCenter.Migration.Import"
+enum public TKWF.Ext.AuthCenter.AuthFactorSources
+  enum-member #0 Manual = 1
+  enum-member #1 Business = 2
+  enum-member #2 Policy = 3
+  enum-member #3 Provisioning = 4
+  enum-member #4 Migration = 5
+type record public sealed TKWF.Ext.AuthCenter.AuthMethodChallenge (string ? ChallengeId, string NextAction, string ? RedirectUrl = null, int ? RetryAfterSeconds = null, int ? ExpiresInSeconds = null, string ? FailureCode = null)
+type record public sealed TKWF.Ext.AuthCenter.AuthMethodChallengeContext (string AuthRequestHash, string ? Identifier, string ? CaptchaToken, IReadOnlyDictionary < string , string ? > ? Parameters, string ? RemoteIp)
+type record public sealed TKWF.Ext.AuthCenter.AuthMethodVerifyContext (string AuthRequestHash, string ? ChallengeId, string ? Identifier, string ? Credential, IReadOnlyDictionary < string , string ? > ? Parameters, string ? RemoteIp)
+type record public sealed TKWF.Ext.AuthCenter.AuthMethodVerifyResult (bool Success, string ? UserId, string ? Acr = null, IReadOnlyList < string > ? Amr = null, string ? FailReason = null, bool MustChangePassword = false)
+type record public sealed TKWF.Ext.AuthCenter.AuthorizationCodeIssuance (bool Succeeded, string ? RedirectLocation, string ? FailureCode = null)
+type record public sealed TKWF.Ext.AuthCenter.AuthorizationCodeIssueInput (string ClientId, string Subject, string RedirectUri, string ? Scope, string ? Nonce, string ? CodeChallenge, string ? CodeChallengeMethod, string ? SessionId, DateTimeOffset AuthTime, IReadOnlyCollection < string > Amr, string ? Acr, string ? State)
+type class public static TKWF.Ext.AuthCenter.AuthorizationCodeIssuerFailureCodes
+  field public const string InvalidRequest = "invalid_request"
+  field public const string ServerError = "server_error"
+  field public const string UnauthorizedClient = "unauthorized_client"
+type record public sealed TKWF.Ext.AuthCenter.ChangePasswordRequest (string Uid, string CurrentPassword, string NewPassword, string ? ActorUid = null)
 type record public sealed TKWF.Ext.AuthCenter.CreateOAuthClientRequest (string ClientId, int ClientType, string [  ] ? AuthMethods = null, string [  ] ? RedirectUris = null, string [  ] ? PostLogoutRedirectUris = null, string [  ] ? GrantTypes = null, string [  ] ? Scopes = null, string [  ] ? Audiences = null, bool RequirePkce = true, bool Trusted = false, bool IsEnabled = true)
 type record public sealed TKWF.Ext.AuthCenter.CreateOAuthClientResult (OAuthClientDto Client, string ? Secret)
+type class public static TKWF.Ext.AuthCenter.CredentialWriteFailureCodes
+  field public const string AccountNotFound = "ACCOUNT_NOT_FOUND"
+  field public const string InvalidSource = "INVALID_SOURCE"
+  field public const string PasswordHashFormatInvalid = "PASSWORD_HASH_FORMAT_INVALID"
+  field public const string PasswordMismatch = "PASSWORD_MISMATCH"
+  field public const string PasswordNotSet = "PASSWORD_NOT_SET"
+  field public const string PasswordPolicyViolation = "PASSWORD_POLICY_VIOLATION"
+  field public const string PasswordRequired = "PASSWORD_REQUIRED"
+  field public const string PasswordReuseRejected = "PASSWORD_REUSE_REJECTED"
+type record public sealed TKWF.Ext.AuthCenter.CredentialWriteResult (bool Succeeded, string ? FailureCode = null)
 type record public sealed TKWF.Ext.AuthCenter.ExternalIdentityDto (string UId, string ChannelId, string ExternalUserId, DateTime LinkedAt)
 type record public sealed TKWF.Ext.AuthCenter.ExternalIdpAuthResult (bool Success, string ? ExternalUserId, string ? FailReason, int AuthLevel)
 type record public sealed TKWF.Ext.AuthCenter.ExternalProfile (string ? Nickname, string ? AvatarUrl, string ? Gender, string ? City, string ? Province, string ? Country, string ? Language, int ? SubscribeStatus, DateTime ? SubscribeTime, string ? Phone)
@@ -19,6 +57,14 @@ type record public sealed TKWF.Ext.AuthCenter.ExternalTicketLoginRequest (string
 type record public sealed TKWF.Ext.AuthCenter.ExternalTicketRedeemRequest (string Ticket)
 type record public sealed TKWF.Ext.AuthCenter.GrantView (string AppId, IReadOnlyList < string > Scopes, System . DateTime ? ValidUntil, string Source, int Status)
 type record public sealed TKWF.Ext.AuthCenter.GrantsResponse (IReadOnlyList < GrantView > Grants)
+type interface public TKWF.Ext.AuthCenter.IAccountCredentialService : IDomainService
+  method Task < CredentialWriteResult > ChangePasswordAsync(ChangePasswordRequest request, CancellationToken ct = default)
+  method Task < CredentialWriteResult > RestorePasswordHashAsync(RestorePasswordHashRequest request, CancellationToken ct = default)
+  method Task < CredentialWriteResult > SetPasswordAsync(SetPasswordRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IAccountMigrationService : IDomainService
+  method Task < ImportPlan > PreviewImportAsync(Stream package, CancellationToken ct = default)
+  method Task < ImportResult > ImportAsync(ImportRequest request, Stream package, CancellationToken ct = default)
+  method Task ExportAsync(AccountExportRequest request, Stream destination, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.IAccountProvisioningService : IDomainService
   method Task < ProvisionAccountResult > ProvisionAsync(ProvisionAccountRequest request, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.IAdminAccountsEndpoint : IDomainService
@@ -28,6 +74,15 @@ type interface public TKWF.Ext.AuthCenter.IAdminAccountsEndpoint : IDomainServic
   [ApiExpose ( RestRoute = "/admin/accounts/{uid}/factors" , RestMethod = "GET" , ExposeGraphQL = false )] [RequirePermission ( AuthCenterPermissionNames . Admin )] method Task < IReadOnlyList < AdminFactorViewDto > > ListFactorsAsync(string uid, CancellationToken ct = default)
   [ApiExpose ( RestRoute = "/admin/accounts/{uid}/factors/{factorId}" , RestMethod = "DELETE" , ExposeGraphQL = false )] [RequirePermission ( AuthCenterPermissionNames . Admin )] method Task < bool > UnbindFactorAsync(string uid, long factorId, CancellationToken ct = default)
   [ApiExpose ( RestRoute = "/admin/accounts/{uid}/revoke-tokens" , RestMethod = "POST" , ExposeGraphQL = false )] [RequirePermission ( AuthCenterPermissionNames . Admin )] method Task < int > RevokeTokensAsync(string uid, AdminRevokeTokensRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IAuthenticationMethod : IDomainService
+  method Task < AuthMethodChallenge > ChallengeAsync(AuthMethodChallengeContext context, CancellationToken ct = default)
+  method Task < AuthMethodVerifyResult > VerifyAsync(AuthMethodVerifyContext context, CancellationToken ct = default)
+  method Task < bool > IsAvailableAsync(CancellationToken ct = default)
+  property IReadOnlyList < string > Amr { get; }
+  property string Acr { get; }
+  property string Method { get; }
+type interface public TKWF.Ext.AuthCenter.IAuthorizationCodeIssuer : IDomainService
+  method Task < AuthorizationCodeIssuance > IssueAsync(AuthorizationCodeIssueInput input, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.IExternalIdentityProvisioningService : IDomainService
   method Task < ProvisionedIdentity > ProvisionAsync(FederatedTicketPayload payload, CancellationToken ct = default)
   method Task MergeProfileAsync(string platformUid, ExternalProfile profile, string source, CancellationToken ct = default)
@@ -48,6 +103,9 @@ type interface public TKWF.Ext.AuthCenter.IExternalTicketRedeemEndpoint : IDomai
   [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/login/ticket/redeem" , RestMethod = "POST" , AllowAnonymous = true )] method Task < FederatedTicketPayload > RedeemAsync(ExternalTicketRedeemRequest request, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.IGrantsEndpoint : IDomainService
   [ApiExpose ( RestRoute = "/grants" , RestMethod = "GET" )] method Task < GrantsResponse > GetGrantsAsync(string ? appId = null, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.ILoginInteractionCoordinator : IDomainService
+  method Task < LoginInteractionBeginResult > BeginAsync(LoginInteractionBeginRequest request, CancellationToken ct = default)
+  method Task < LoginInteractionCompletion > TryCompleteAsync(LoginInteractionCompleteRequest request, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.IOAuthClientAdminService : IDomainService
   method Task < CreateOAuthClientResult > CreateAsync(CreateOAuthClientRequest request, CancellationToken ct = default)
   method Task < IReadOnlyList < OAuthClientDto > > ListAsync(CancellationToken ct = default)
@@ -70,6 +128,8 @@ type interface public TKWF.Ext.AuthCenter.IPasswordLoginServiceContract : IDomai
   [AllowAnonymousFlag] method Task < TokenResponse > LoginAsync(PasswordLoginRequest request, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.IPasswordVerificationService : IDomainService
   method Task < PasswordVerificationResult > VerifyAsync(string uid, string password, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.ISecondFactorProofVerifier : IDomainService
+  method Task < SecondFactorProofVerification > VerifyAsync(SecondFactorProofContext context, string secondFactorProof, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.ISmsLoginEndpoint : IDomainService
   [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/login/sms" , RestMethod = "POST" , AllowAnonymous = true , ExposeGraphQL = false )] method Task < TokenResponse > LoginAsync(SmsLoginRequest request, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.ISmsSendCodeEndpoint : IDomainService
@@ -90,6 +150,24 @@ type interface public TKWF.Ext.AuthCenter.IWeakIdentityCleanupService : IDomainS
   method Task < WeakIdentityPage > QueryWeakIdentitiesAsync(WeakIdentityCriteria criteria, CancellationToken ct = default)
   method Task < WeakIdentityStats > GetWeakStatsAsync(CancellationToken ct = default)
   method Task < int > PurgeAsync(IReadOnlyList < string > platformUids, PurgeMode mode, CancellationToken ct = default)
+enum public TKWF.Ext.AuthCenter.ImportConflictPolicy
+  enum-member #0 Skip = 0
+  enum-member #1 Fail = 1
+  enum-member #2 Overwrite = 2
+type record public sealed TKWF.Ext.AuthCenter.ImportItemResult (string Uid, string Outcome, string ? ReasonCode)
+type record public sealed TKWF.Ext.AuthCenter.ImportPlan (bool CanImport, string SchemaVersion, string Issuer, bool IssuerMismatch, int TotalAccounts, int ToCreate, int Conflicts, int Skipped, IReadOnlyList < string > Errors)
+type record public sealed TKWF.Ext.AuthCenter.ImportRequest (ImportConflictPolicy Policy = ImportConflictPolicy . Skip, bool ForceChangePassword = false, bool AllowIssuerMismatch = false)
+type record public sealed TKWF.Ext.AuthCenter.ImportResult (int Imported, int Skipped, int Failed, bool IssuerMismatch, IReadOnlyList < ImportItemResult > Items, IReadOnlyList < string > ? Errors = null)
+type record public sealed TKWF.Ext.AuthCenter.LoginInteractionAuthorizedContext (string ClientId, string RedirectUri, string ? Scope, string ? State, string ? Nonce, string ? CodeChallenge, string ? CodeChallengeMethod, string Subject, string SessionId, DateTimeOffset AuthTime, string ? Acr, IReadOnlyCollection < string > Amr)
+type record public sealed TKWF.Ext.AuthCenter.LoginInteractionBeginRequest (string ClientId, string RedirectUri, string ? Scope, string ? State, string ? Nonce, string ? CodeChallenge, string ? CodeChallengeMethod, string ? Prompt, int ? MaxAge, string ? LoginHint, string ? AcrValues)
+type record public sealed TKWF.Ext.AuthCenter.LoginInteractionBeginResult (string AuthRequest, string LoginUiRedirectUrl, string BindingCookieHeader, int ExpiresInSeconds)
+type record public sealed TKWF.Ext.AuthCenter.LoginInteractionCompleteRequest (string AuthRequest, string ? BindingCookie, string ? RemoteIp)
+type record public sealed TKWF.Ext.AuthCenter.LoginInteractionCompletion (bool Succeeded, string ? FailureCode, LoginInteractionAuthorizedContext ? Context)
+type class public static TKWF.Ext.AuthCenter.LoginInteractionFailureCodes
+  field public const string AuthorizationServiceUnavailable = "AUTHORIZATION_SERVICE_UNAVAILABLE"
+  field public const string InvalidRequest = "INVALID_REQUEST"
+  field public const string LoginRequired = "LOGIN_REQUIRED"
+  field public const string UnmetAuthenticationRequirements = "UNMET_AUTHENTICATION_REQUIREMENTS"
 type record public sealed TKWF.Ext.AuthCenter.OAuthClientDto (string ClientId, int ClientType, string [  ] AuthMethods, string [  ] RedirectUris, string [  ] PostLogoutRedirectUris, string [  ] GrantTypes, string [  ] Scopes, string [  ] Audiences, bool RequirePkce, bool Trusted, bool IsEnabled, DateTime CreateTime, DateTime UpdateTime)
 type class public static TKWF.Ext.AuthCenter.OAuthTicketErrorCodes
   field public const string TicketAlreadyBound = "TICKET_ALREADY_BOUND"
@@ -126,8 +204,12 @@ enum public TKWF.Ext.AuthCenter.PurgeMode
   enum-member #0 SoftDelete = 0
   enum-member #1 PhysicalDelete = 1
 type record public sealed TKWF.Ext.AuthCenter.RefreshRequest ([property ::JsonPropertyName ( "refresh_token" )] string RefreshToken)
+type record public sealed TKWF.Ext.AuthCenter.RestorePasswordHashRequest (string Uid, string AssembledHash, bool MustChangePassword = false, AuthFactorSources Source = AuthFactorSources . Provisioning, string ? ActorUid = null)
 type record public sealed TKWF.Ext.AuthCenter.RotateOAuthClientSecretResult (string ClientId, string Secret)
+type record public sealed TKWF.Ext.AuthCenter.SecondFactorProofContext (string AuthRequestId, string UserId, string ? RequiredAcr, IReadOnlyList < string > RequiredAmr, string ? Identifier)
+type record public sealed TKWF.Ext.AuthCenter.SecondFactorProofVerification (bool Verified, string ? Acr = null, IReadOnlyList < string > ? Amr = null, string ? FailReason = null)
 type record public sealed TKWF.Ext.AuthCenter.SendSmsCodeRequest (string Phone, string Scene, string ? CaptchaToken = null)
+type record public sealed TKWF.Ext.AuthCenter.SetPasswordRequest (string Uid, string NewPassword, bool MustChangePassword = false, AuthFactorSources Source = AuthFactorSources . Manual, string ? ActorUid = null)
 type record public sealed TKWF.Ext.AuthCenter.SmsLoginRequest (string Phone, string Code)
 type record public sealed TKWF.Ext.AuthCenter.SmsVerifyRequest (string Phone, string Code, string Scene)
 type record public sealed TKWF.Ext.AuthCenter.SmsVerifyResponse (bool Verified)

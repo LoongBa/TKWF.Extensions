@@ -133,6 +133,21 @@ public class AuthCenterOptions
     /// 既有字段语义不变；Web 层不存在对应开关。</summary>
     public OAuthProtocolOptions OAuth { get; set; } = new();
 
+    /// <summary>标准登录交互与因子编排领域配置（v0.26.0 WP-C §6.1——领域节 <c>TKWF:AuthCenter:LoginInteraction</c>，P13 领域决策；
+    /// 含登录 UI 地址、<c>auth_request</c> TTL、rehash 开关、第二因素 proof TTL、Email OTP 与限流阈值）。
+    /// Web 层仅暴露面开关 <see cref="AuthCenterEndpointOptions.LoginInteractionEndpointsEnabled"/>，无同名双源。</summary>
+    public LoginInteractionOptions LoginInteraction { get; set; } = new();
+
+    /// <summary>SCIM 2.0 服务端子集领域配置（v0.27.0 WP-D §5.2——领域节 <c>TKWF:AuthCenter:Scim</c>，P13 领域决策；
+    /// 含允许客户端列表（默认空 = 拒绝所有，fail-closed）、必需 scope、分页与限流/请求体上限）。
+    /// Web 层仅暴露面开关 <see cref="AuthCenterEndpointOptions.ScimEndpointsEnabled"/>，不存在放宽 SCIM 安全判定的开关。</summary>
+    public ScimOptions Scim { get; set; } = new();
+
+    /// <summary>账号迁移领域配置（v0.27.0 WP-D §5.2——领域节 <c>TKWF:AuthCenter:Migration</c>，P13 领域决策；
+    /// 含领域能力门（默认 false）、包体上限、包加密口令、KDF 迭代与限流阈值）。
+    /// Web 层仅暴露面开关 <see cref="AuthCenterEndpointOptions.MigrationEndpointsEnabled"/>，同名双源禁止。</summary>
+    public MigrationOptions Migration { get; set; } = new();
+
     /// <summary>生产标记（true = fail-fast 门——缺密钥/默认值拒绝启动；开发自动生成 + Warning）。</summary>
     public bool IsProduction { get; set; }
 }

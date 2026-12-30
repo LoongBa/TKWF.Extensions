@@ -258,10 +258,10 @@ public class PasswordCapabilityTests
     [Fact]
     public async Task SetPassword_TrimHistory_KeepsRecentGenerations()
     {
-        var stub = CreateStub(out _);
-        await SeedAccountAsync(stub, "u-pol-trim", "13800000602");
         var options = AuthenticationTestHost.CreateOptions();
         options.PasswordPolicy.HistoryRetentionCount = 2;   // 只保留最近 2 代
+        var stub = CreateStub(out _, authOptions: options);
+        await SeedAccountAsync(stub, "u-pol-trim", "13800000602");
         var write = new AuthAccountService(stub,
             Options.Create(new DomainOptions()), Options.Create(options), CreateProtector());
 
@@ -694,9 +694,13 @@ public class PasswordCapabilityTests
 
     // ── 测试桩 ───────────────────────────────────────────────────────
 
-    private static StubDomainUser CreateStub(out IFreeSql fsql, Action<IServiceCollection, StubDomainUser>? register = null)
+    private static StubDomainUser CreateStub(
+        out IFreeSql fsql,
+        Action<IServiceCollection, StubDomainUser>? register = null,
+        AuthCenterOptions? authOptions = null)
     {
         fsql = AuthenticationTestHost.CreateInMemoryFreeSql();
+        var effectiveAuthOptions = authOptions ?? AuthenticationTestHost.CreateOptions();
         return AuthenticationTestHost.CreateStub(fsql, register: (services, user) =>
         {
             services.AddSingleton<IAuthFactorService>(new AuthFactorService(
@@ -706,8 +710,17 @@ public class PasswordCapabilityTests
             services.AddSingleton<IAuthAccountService>(new AuthAccountService(
                 user,
                 Options.Create(new DomainOptions()),
-                Options.Create(AuthenticationTestHost.CreateOptions()),
+                Options.Create(effectiveAuthOptions),
                 CreateProtector()));
+            // v0.26.0 WP-C：B-014 过渡写路径（SetPasswordAsync/ChangePasswordAsync）委托 ICredentialWriteCore
+            services.AddSingleton<IAccountCredentialService>(sp => new AccountCredentialService(
+                user,
+                Options.Create(new DomainOptions()),
+                Options.Create(effectiveAuthOptions),
+                CreateProtector(),
+                sp,
+                NullLogger<AccountCredentialService>.Instance));
+            services.AddSingleton<ICredentialWriteCore>(sp => (ICredentialWriteCore)sp.GetRequiredService<IAccountCredentialService>());
             register?.Invoke(services, user);
         });
     }

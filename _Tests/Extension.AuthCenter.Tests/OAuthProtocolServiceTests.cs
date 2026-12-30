@@ -865,6 +865,7 @@ public class OAuthProtocolServiceTests
         private readonly Dictionary<string, RefreshTokenRecord> _byHash = new(StringComparer.Ordinal);
         public List<(string FamilyId, RefreshTokenRevokedReason Reason)> RevokedFamilies { get; } = [];
         public List<(string Subject, string? ClientId)> RevokedSubjects { get; } = [];
+        public List<(string SessionId, RefreshTokenRevokedReason Reason)> RevokedSessions { get; } = [];
 
         public void Seed(string token, RefreshTokenRecord record) => _byHash[HashToken(token)] = record;
 
@@ -896,6 +897,12 @@ public class OAuthProtocolServiceTests
         public Task RevokeBySubjectAsync(string subject, string? clientId, RefreshTokenRevokedReason reason, CancellationToken ct = default)
         {
             RevokedSubjects.Add((subject, clientId));
+            return Task.CompletedTask;
+        }
+
+        public Task RevokeBySessionAsync(string sessionId, RefreshTokenRevokedReason reason, CancellationToken ct = default)
+        {
+            RevokedSessions.Add((sessionId, reason));
             return Task.CompletedTask;
         }
     }

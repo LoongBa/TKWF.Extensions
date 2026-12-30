@@ -287,6 +287,9 @@ internal sealed class OAuthClientAdminService : DomainServiceBase, IOAuthClientA
             throw new ArgumentException("ClientId 不能为空", nameof(clientId));
         if (clientId.Length > MaxClientIdLength)
             throw new ArgumentException($"ClientId 长度不能超过 {MaxClientIdLength}", nameof(clientId));
+        // v0.27.0 WP-D §2.2.2：ClientId 不得含 ':'——SCIM 静态 Secret Token 形态 {client_id}:{client_secret} 按首个 ':' 切分
+        if (clientId.Contains(':', StringComparison.Ordinal))
+            throw new ArgumentException("ClientId 不得包含 ':'（SCIM 静态 Secret Token 格式 {client_id}:{client_secret} 依赖首个冒号切分）", nameof(clientId));
     }
 
     private static string GenerateSecret()

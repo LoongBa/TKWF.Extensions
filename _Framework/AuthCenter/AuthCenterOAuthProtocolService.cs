@@ -81,20 +81,67 @@ internal sealed class AuthCenterOAuthProtocolService : DomainServiceBase, IAuthC
             var baseUrl = options.Issuer.TrimEnd('/');
 
             var claimsMapping = User.Use<IAuthCenterOAuthUserClaimsProvider>().GetScopeClaimMapping();
+            var authorizeEnabled = endpoints.AuthorizeEndpointEnabled;
+            var tokenEnabled = endpoints.TokenEndpointEnabled;
+
+            // v0.29.0 2b §4.1：仅启用的 2b 端点声明对应字段（null 即省略，不伪造未实现能力）
+            string[]? grantTypesSupported = null;
+            if (tokenEnabled)
+            {
+                grantTypesSupported = authorizeEnabled
+                    ? new[] { "authorization_code", "refresh_token", "client_credentials" }
+                    : new[] { "client_credentials" };
+            }
+
+            string[]? idTokenAlgorithms = null;
+            if (authorizeEnabled && tokenEnabled)
+            {
+                var keys = await _keyRing.GetKeysAsync(ct);
+                var now = _timeProvider.GetUtcNow();
+                var activeAlgorithms = keys
+                    .Where(k => k.State == SigningKeyState.Active && (k.NotBefore is null || k.NotBefore <= now))
+                    .Select(k => k.Algorithm)
+                    .ToHashSet(StringComparer.Ordinal);
+                var ordered = BuildServerOptions(_options.Value, keys.Select(k => k.Algorithm))
+                    .SigningAlgorithms
+                    .Where(activeAlgorithms.Contains)
+                    .ToArray();
+                if (ordered.Length > 0)
+                    idTokenAlgorithms = ordered;
+            }
+
             var config = new DiscoveryConfiguration
             {
                 Issuer = issuerUri,
+                AuthorizationEndpoint = authorizeEnabled ? new Uri(baseUrl + "/authorize", UriKind.Absolute) : null,
+                TokenEndpoint = tokenEnabled ? new Uri(baseUrl + "/token", UriKind.Absolute) : null,
                 JwksUri = endpoints.JwksEndpointEnabled ? new Uri(baseUrl + "/jwks", UriKind.Absolute) : null,
                 UserInfoEndpoint = endpoints.UserInfoEndpointEnabled ? new Uri(baseUrl + "/userinfo", UriKind.Absolute) : null,
                 IntrospectionEndpoint = endpoints.IntrospectEndpointEnabled ? new Uri(baseUrl + "/introspect", UriKind.Absolute) : null,
                 RevocationEndpoint = endpoints.RevokeEndpointEnabled ? new Uri(baseUrl + "/revoke", UriKind.Absolute) : null,
                 EndSessionEndpoint = endpoints.EndSessionEndpointEnabled ? new Uri(baseUrl + "/end_session", UriKind.Absolute) : null,
+                ResponseTypesSupported = authorizeEnabled ? new[] { "code" } : null,
+                ResponseModesSupported = authorizeEnabled ? new[] { "query" } : null,
+                GrantTypesSupported = grantTypesSupported,
                 SubjectTypesSupported = new[] { "public" },
+                IdTokenSigningAlgValuesSupported = idTokenAlgorithms,
                 ScopesSupported = MergeScopes(oauth),
                 ClaimsSupported = MergeClaimsSupported(claimsMapping),
+                TokenEndpointAuthMethodsSupported = tokenEnabled
+                    ? new[] { "client_secret_basic", "client_secret_post", "none" }
+                    : null,
+                CodeChallengeMethodsSupported = authorizeEnabled ? new[] { "S256" } : null,
             };
 
             var document = DiscoveryDocumentBuilder.Build(config);
+            if (authorizeEnabled)
+            {
+                // S3：框架 DiscoveryDocumentBuilder 无 authorization_response_iss_parameter_supported（不改框架）→
+                // 扩展侧复制既有属性并追加（RFC 9207；v0.29.0 2b §4.1）
+                return new OAuthEndpointResult(
+                    200,
+                    OAuthProtocolJson.AppendBooleanProperty(document, "authorization_response_iss_parameter_supported", true));
+            }
             return new OAuthEndpointResult(200, document.GetRawText());
         });
 
@@ -145,7 +192,7 @@ internal sealed class AuthCenterOAuthProtocolService : DomainServiceBase, IAuthC
             };
             return new OAuthEndpointResult(
                 status,
-                SerializeError(error),
+                OAuthProtocolJson.SerializeError(error),
                 outcome.WwwAuthenticate ?? OAuthErrorFactory.BuildWwwAuthenticateBearer(null, error));
         });
 
@@ -268,25 +315,43 @@ internal sealed class AuthCenterOAuthProtocolService : DomainServiceBase, IAuthC
             if (!outcome.Succeeded)
             {
                 var error = outcome.Error ?? OAuthErrorFactory.InvalidRequest("id_token_hint is required");
-                return new OAuthEndpointResult(400, SerializeError(error));
+                return new OAuthEndpointResult(400, OAuthProtocolJson.SerializeError(error));
             }
 
             // P2-1：登出删除会话后写 SessionTerminated 审计（best-effort；hint 已经过框架验签，仅解码非敏感 claims 概要，
             // 严禁记录 token 原文/签名）
             var (auditSub, auditSid, auditClientId) = ReadIdTokenHintAuditClaims(idTokenHint);
+
+            // v0.29.0 2b §3.5：会话删除后显式吊销标准 refresh（有 sid 按会话；无 sid 按 subject；幂等）+ 清 SSO cookie
+            var refreshTokens = User.Use<IAuthCenterOAuthRefreshTokenStore>();
+            if (!string.IsNullOrWhiteSpace(auditSid))
+                await refreshTokens.RevokeBySessionAsync(auditSid, RefreshTokenRevokedReason.SessionTerminated, ct);
+            else if (!string.IsNullOrWhiteSpace(auditSub))
+                await refreshTokens.RevokeBySubjectAsync(auditSub, null, RefreshTokenRevokedReason.SessionTerminated, ct);
+
             await WriteSecurityLogAsync(
                 SecurityLogEventTypes.SessionTerminated, "end_session", auditSub ?? "", SecurityLogEventTypes.ResultSuccess,
                 $"endpoint=end_session;client_id={auditClientId ?? ""};sid={auditSid ?? ""};redirect={(!string.IsNullOrEmpty(outcome.PostLogoutRedirectUri) ? "yes" : "no")}",
                 remoteIp, ct);
 
+            var clearSessionCookie = OAuthSessionCookie.BuildClearCookieHeader();
             if (string.IsNullOrEmpty(outcome.PostLogoutRedirectUri))
-                return new OAuthEndpointResult(200, "{\"logged_out\":true}");
+            {
+                return new OAuthEndpointResult(
+                    200,
+                    "{\"logged_out\":true}",
+                    Headers: new Dictionary<string, string>(StringComparer.Ordinal) { ["Set-Cookie"] = clearSessionCookie });
+            }
 
-            var location = BuildRedirectLocation(outcome.PostLogoutRedirectUri, outcome.State);
+            var location = OAuthProtocolJson.BuildRedirectLocation(outcome.PostLogoutRedirectUri, ("state", outcome.State));
             return new OAuthEndpointResult(
                 302,
                 null,
-                Headers: new Dictionary<string, string>(StringComparer.Ordinal) { ["Location"] = location });
+                Headers: new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["Location"] = location,
+                    ["Set-Cookie"] = clearSessionCookie,
+                });
         });
 
     /// <summary>
@@ -384,7 +449,7 @@ internal sealed class AuthCenterOAuthProtocolService : DomainServiceBase, IAuthC
             _logger?.LogError(ex,
                 "OAuth 端点 {Endpoint} 处理失败——收敛为 500 server_error（ErrorCode={ErrorCode}）",
                 endpoint, errorCode ?? "-");
-            return new OAuthEndpointResult(500, SerializeError(OAuthErrorFactory.ServerError()));
+            return new OAuthEndpointResult(500, OAuthProtocolJson.SerializeError(OAuthErrorFactory.ServerError()));
         }
     }
 
@@ -397,7 +462,7 @@ internal sealed class AuthCenterOAuthProtocolService : DomainServiceBase, IAuthC
         var retryAfter = RetryAfterSeconds.From(_rateLimit.GetRetryAfter(key, window));
         return new OAuthEndpointResult(
             429,
-            SerializeError(OAuthErrorFactory.TemporarilyUnavailable(RateLimitExceededDescription)),
+            OAuthProtocolJson.SerializeError(OAuthErrorFactory.TemporarilyUnavailable(RateLimitExceededDescription)),
             RetryAfterSeconds: retryAfter);
     }
 
@@ -422,14 +487,14 @@ internal sealed class AuthCenterOAuthProtocolService : DomainServiceBase, IAuthC
             var retryAfter = RetryAfterSeconds.From(_rateLimit.GetRetryAfter(authKey, window));
             return new OAuthEndpointResult(
                 429,
-                SerializeError(OAuthErrorFactory.TemporarilyUnavailable(RateLimitExceededDescription)),
+                OAuthProtocolJson.SerializeError(OAuthErrorFactory.TemporarilyUnavailable(RateLimitExceededDescription)),
                 RetryAfterSeconds: retryAfter);
         }
 
         await WriteSecurityLogAsync(
             SecurityLogEventTypes.ClientAuthFailed, endpoint, effectiveClientId, SecurityLogEventTypes.ResultFailed,
             $"endpoint={endpoint};reason={reason}", remoteIp, ct);
-        return new OAuthEndpointResult(401, SerializeError(OAuthErrorFactory.InvalidClient()), WwwAuthenticate: BasicChallenge);
+        return new OAuthEndpointResult(401, OAuthProtocolJson.SerializeError(OAuthErrorFactory.InvalidClient()), WwwAuthenticate: BasicChallenge);
     }
 
     private static string ExtractClientId(ClientAuthenticationRequest? auth)
@@ -448,8 +513,8 @@ internal sealed class AuthCenterOAuthProtocolService : DomainServiceBase, IAuthC
     private static OAuthEndpointResult MapHandlerError(OAuthError error)
     {
         if (string.Equals(error.Error, OAuthErrorCodes.InvalidClient, StringComparison.Ordinal))
-            return new OAuthEndpointResult(401, SerializeError(OAuthErrorFactory.InvalidClient()), WwwAuthenticate: BasicChallenge);
-        return new OAuthEndpointResult(400, SerializeError(error));
+            return new OAuthEndpointResult(401, OAuthProtocolJson.SerializeError(OAuthErrorFactory.InvalidClient()), WwwAuthenticate: BasicChallenge);
+        return new OAuthEndpointResult(400, OAuthProtocolJson.SerializeError(error));
     }
 
     private async Task WriteSecurityLogAsync(
@@ -519,37 +584,7 @@ internal sealed class AuthCenterOAuthProtocolService : DomainServiceBase, IAuthC
         return result.ToArray();
     }
 
-    private static string BuildRedirectLocation(string redirectUri, string? state)
-    {
-        if (string.IsNullOrEmpty(state))
-            return redirectUri;
-
-        var builder = new UriBuilder(redirectUri);
-        var existing = builder.Query;
-        var stateParam = "state=" + Uri.EscapeDataString(state);
-        builder.Query = string.IsNullOrEmpty(existing) || existing == "?"
-            ? stateParam
-            : existing.TrimStart('?') + "&" + stateParam;
-        return builder.Uri.AbsoluteUri;
-    }
-
-    // ─── OAuth 响应体序列化（显式 Utf8JsonWriter：AOT 安全 + 精确 snake_case 字段 + 省略 null） ───
-
-    private static string SerializeError(OAuthError error)
-    {
-        var buffer = new ArrayBufferWriter<byte>();
-        using (var writer = new Utf8JsonWriter(buffer))
-        {
-            writer.WriteStartObject();
-            writer.WriteString("error", error.Error);
-            if (!string.IsNullOrEmpty(error.ErrorDescription))
-                writer.WriteString("error_description", error.ErrorDescription);
-            if (!string.IsNullOrEmpty(error.State))
-                writer.WriteString("state", error.State);
-            writer.WriteEndObject();
-        }
-        return Encoding.UTF8.GetString(buffer.WrittenSpan);
-    }
+    // ─── OAuth 响应体序列化（v0.29.0：错误体/回跳统一复用 OAuthProtocolJson；本类保留 Introspection/claims 序列化） ───
 
     private static string SerializeIntrospection(IntrospectionResponse response)
     {

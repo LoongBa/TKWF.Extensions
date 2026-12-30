@@ -21,9 +21,9 @@ namespace TKWF.Ext.AuthCenter
         [FreeSql.DataAnnotations.Column(IsPrimary = true, IsIdentity = true, Position = 1)]
         public long Id { get; set; }
 
-        /// <summary>平台内部 id（JWT sub 同源——授权归属用户）。</summary>
+        /// <summary>平台内部 id（JWT sub 同源——授权归属用户；v0.27.0 WP-D 起长度上限 128）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 2)]
-        [MaxLength(50)]
+        [MaxLength(128)]
         public string UserId { get; set; } = "";
 
         /// <summary>授权应用 id（/grants 查询维度）。</summary>

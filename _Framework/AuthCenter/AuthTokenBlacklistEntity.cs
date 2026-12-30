@@ -24,9 +24,9 @@ namespace TKWF.Ext.AuthCenter
         [MaxLength(64)]
         public string Jti { get; set; } = "";
 
-        /// <summary>平台内部 id。</summary>
+        /// <summary>平台内部 id（v0.27.0 WP-D 起长度上限 128，对齐 AuthAccount.UId 扩宽）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 3)]
-        [MaxLength(32)]
+        [MaxLength(128)]
         public string UserId { get; set; } = "";
 
         /// <summary>黑名单条目过期（= 该 token 自然过期时间，UTC）。</summary>

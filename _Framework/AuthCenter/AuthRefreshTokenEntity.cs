@@ -25,9 +25,9 @@ namespace TKWF.Ext.AuthCenter
         [MaxLength(64)]
         public string Jti { get; set; } = "";
 
-        /// <summary>平台内部 id（JWT sub 引用）。</summary>
+        /// <summary>平台内部 id（JWT sub 引用；v0.27.0 WP-D 起长度上限 128）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 3)]
-        [MaxLength(32)]
+        [MaxLength(128)]
         public string UserId { get; set; } = "";
 
         /// <summary>签发时认证方式：sms/federated/password/redeem（T5 2026-10-09——federated 替代 wechat）。</summary>

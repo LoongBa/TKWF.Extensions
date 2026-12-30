@@ -30,6 +30,9 @@ public static class AuthTypes
     /// <summary>密码（V0.9.0 B.9 落地：PasswordAuthenticationProvider——扩展点实现启用）。</summary>
     public const string Password = "password";
 
+    /// <summary>邮箱验证码（v0.26.0 WP-C §3.2——标准登录 <c>email_otp</c> 因子；供 <c>EnabledAuthTypes</c> 与 <c>AuthLoginAttemptEntity.AuthType</c> 使用）。</summary>
+    public const string EmailOtp = "email_otp";
+
     /// <summary>口令兑换（教育线特有，扩展点）。</summary>
     public const string Redeem = "redeem";
 

@@ -81,7 +81,10 @@ internal static class AuthCenterOAuthHttpBinding
     internal const string NoCachePragma = "no-cache";
     internal const string BasicChallenge = "Basic realm=\"authcenter\"";
 
-    /// <summary>单值语义关键参数（安全语义——重复即 400 <c>invalid_request</c>，防参数污染）。</summary>
+    /// <summary>单值语义关键参数（安全语义——重复即 400 <c>invalid_request</c>，防参数污染）。
+    /// <para>v0.29.0 2b：全局扩 <c>/token</c> 表单键（<c>grant_type</c>/<c>code</c>/<c>redirect_uri</c>/<c>code_verifier</c>/
+    /// <c>refresh_token</c>/<c>scope</c>）——2a 其它端点未用这些键，无行为影响（§3.1）。<c>/authorize</c> 另见
+    /// <see cref="AuthorizeSingleValueKeys"/>。</para></summary>
     private static readonly HashSet<string> SingleValueKeys = new(StringComparer.Ordinal)
     {
         "client_id",
@@ -90,6 +93,28 @@ internal static class AuthCenterOAuthHttpBinding
         "token_type_hint",
         "id_token_hint",
         "post_logout_redirect_uri",
+        "grant_type",
+        "code",
+        "redirect_uri",
+        "code_verifier",
+        "refresh_token",
+        "scope",
+    };
+
+    /// <summary><c>/authorize</c> 单值语义关键参数（v0.29.0 2b §2.1：<see cref="SingleValueKeys"/> ∪ 授权请求参数——
+    /// 重复关键参数 → 400 最小 HTML 错误页、不回跳；<c>state</c> 亦单值防回显歧义）。</summary>
+    internal static readonly HashSet<string> AuthorizeSingleValueKeys = new(SingleValueKeys, StringComparer.Ordinal)
+    {
+        "response_type",
+        "state",
+        "nonce",
+        "code_challenge",
+        "code_challenge_method",
+        "prompt",
+        "max_age",
+        "acr_values",
+        "login_hint",
+        "response_mode",
     };
 
     private static readonly IReadOnlyDictionary<string, string?> EmptyValues =
@@ -151,7 +176,7 @@ internal static class AuthCenterOAuthHttpBinding
 
         if (result.Body is not null)
         {
-            response.ContentType = JsonContentType;
+            response.ContentType = result.ContentType ?? JsonContentType;
             await response.WriteAsync(result.Body, ctx.RequestAborted).ConfigureAwait(false);
         }
     }
@@ -201,14 +226,16 @@ internal static class AuthCenterOAuthHttpBinding
         await ctx.Response.WriteAsync(json, ctx.RequestAborted).ConfigureAwait(false);
     }
 
-    // ─── CORS（仅 /userinfo） ───
+    // ─── CORS（仅 /userinfo、/token） ───
 
     /// <summary>
-    /// <c>/userinfo</c> 入口预置 CORS 响应头：Origin 命中领域白名单（Ordinal 精确、拒 <c>*</c>）时写
+    /// 入口预置 CORS 响应头（通用：<c>/userinfo</c> 与 <c>/token</c> 共用）：Origin 命中领域白名单
+    /// （<see cref="OAuthProtocolOptions.CorsAllowedOrigins"/>，Ordinal 精确、拒 <c>*</c>）时写
     /// <c>Access-Control-Allow-Origin: &lt;origin&gt;</c> + <c>Vary: Origin</c>；未命中不输出任何 CORS 头。
-    /// 后续所有响应分支（成功/400/401/403/429/500）经统一写出保留这些头。返回是否命中。
+    /// <b>绝不输出 <c>Access-Control-Allow-Credentials</c></b>（公共客户端无 cookie 凭据）。后续所有响应分支
+    /// （成功/400/401/403/429/500）经统一写出保留这些头。返回是否命中。
     /// </summary>
-    internal static bool ApplyUserInfoCorsHeaders(HttpContext ctx)
+    internal static bool ApplyCorsHeaders(HttpContext ctx)
     {
         var origin = ReadOrigin(ctx);
         if (!IsOriginAllowed(ctx, origin))
@@ -219,15 +246,35 @@ internal static class AuthCenterOAuthHttpBinding
         return true;
     }
 
+    /// <summary><c>/userinfo</c> 入口预置 CORS 响应头（2a 既有签名；委托 <see cref="ApplyCorsHeaders"/>）。</summary>
+    internal static bool ApplyUserInfoCorsHeaders(HttpContext ctx) => ApplyCorsHeaders(ctx);
+
     /// <summary>
     /// <c>OPTIONS /userinfo</c> 预检：一律 204；Origin 命中时输出 CORS 预检头
     /// （Allow-Methods: GET, POST、Allow-Headers: Authorization, Content-Type、Max-Age: 600）；未命中不输出任何 CORS 头。
     /// </summary>
     internal static Task WriteUserInfoPreflightAsync(HttpContext ctx)
     {
-        if (ApplyUserInfoCorsHeaders(ctx))
+        if (ApplyCorsHeaders(ctx))
         {
             ctx.Response.Headers["Access-Control-Allow-Methods"] = "GET, POST";
+            ctx.Response.Headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type";
+            ctx.Response.Headers["Access-Control-Max-Age"] = "600";
+        }
+        ctx.Response.StatusCode = StatusCodes.Status204NoContent;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// <c>OPTIONS /token</c> 预检（v0.29.0 2b §3.1）：一律 204；Origin 命中时输出 CORS 预检头
+    /// （Allow-Methods: POST, OPTIONS、Allow-Headers: Authorization, Content-Type、Max-Age: 600；
+    /// <b>无 Allow-Credentials</b>）；未命中不输出任何 CORS 头。
+    /// </summary>
+    internal static Task WriteTokenPreflightAsync(HttpContext ctx)
+    {
+        if (ApplyCorsHeaders(ctx))
+        {
+            ctx.Response.Headers["Access-Control-Allow-Methods"] = "POST, OPTIONS";
             ctx.Response.Headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type";
             ctx.Response.Headers["Access-Control-Max-Age"] = "600";
         }
@@ -396,18 +443,20 @@ internal static class AuthCenterOAuthHttpBinding
                 return new OAuthFormReadResult(OAuthFormReadStatus.TooLarge, EmptyValues);
         }
 
-        return Materialize(form);
+        return Materialize(form, SingleValueKeys);
     }
-    /// <summary>GET 查询串解析（重复关键参数 → <see cref="OAuthFormReadStatus.InvalidRequest"/>；<c>state</c> 等回显取首值）。</summary>
-    internal static OAuthFormReadResult ReadQuery(HttpContext ctx)
-        => Materialize(ctx.Request.Query);
+    /// <summary>GET 查询串解析（重复关键参数 → <see cref="OAuthFormReadStatus.InvalidRequest"/>；<c>state</c> 等回显取首值）。
+    /// <para>v0.29.0 2b：可选 <paramref name="singleValueKeys"/>（<c>/authorize</c> 传 <see cref="AuthorizeSingleValueKeys"/>，
+    /// 缺省 = 既有 <see cref="SingleValueKeys"/>，2a <c>/end_session</c> 行为零变化）。</para></summary>
+    internal static OAuthFormReadResult ReadQuery(HttpContext ctx, IReadOnlySet<string>? singleValueKeys = null)
+        => Materialize(ctx.Request.Query, singleValueKeys ?? SingleValueKeys);
 
-    private static OAuthFormReadResult Materialize(IEnumerable<KeyValuePair<string, StringValues>> source)
+    private static OAuthFormReadResult Materialize(IEnumerable<KeyValuePair<string, StringValues>> source, IReadOnlySet<string> singleValueKeys)
     {
         var values = new Dictionary<string, string?>(StringComparer.Ordinal);
         foreach (var pair in source)
         {
-            if (SingleValueKeys.Contains(pair.Key) && pair.Value.Count > 1)
+            if (singleValueKeys.Contains(pair.Key) && pair.Value.Count > 1)
                 return new OAuthFormReadResult(OAuthFormReadStatus.InvalidRequest, EmptyValues);
             values[pair.Key] = pair.Value.Count > 0 ? pair.Value[0] : null;
         }

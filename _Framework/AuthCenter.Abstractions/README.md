@@ -22,6 +22,8 @@
 | DTO / record | `ExternalIdentityDto` / `ExternalProfile` / `SsoAccountDto` + wire DTO（`SendSmsCodeRequest`/`SmsLoginRequest`/`SmsVerifyRequest`/`SmsVerifyResponse`/`RefreshRequest`/`VerifyResponse`/`GrantView`/`GrantsResponse`/`ExternalTicketRedeemRequest`/`TicketExchangeRequest`/`TokenIssueRequest`/`TokenValidationResult`/`OAuthTicketIssueRequest` 等） |
 | **端点契约切片（v0.20.0 Phase 3）** | 12 个 `[ApiExpose]` REST 切片：`ISmsSendCodeEndpoint`/`ISmsVerifyCodeEndpoint`/`ISmsLoginEndpoint`/`IPasswordLoginEndpoint`/`IExternalIdpLoginEndpoint`/`IExternalTicketLoginEndpoint`/`IExternalTicketRedeemEndpoint`/`ITokenRefreshEndpoint`/`ITokenLogoutEndpoint`/`ITokenVerifyEndpoint`/`IGrantsEndpoint`/`IOAuthTicketExchangeEndpoint`——主包 WebExtension 经 `MapGenerated<TSlice>(主包程序集)` 逐端点映射；主包领域门面保留领域签名 |
 
+| **v0.26.0/v0.29.0 合并批次契约（功能线未 tag，目标 v0.8.0）** | `ILoginInteractionCoordinator`（`BeginAsync`/`TryCompleteAsync`；WP-C 实现）、`IAuthorizationCodeIssuer`（2b 实现）、`IAuthenticationMethod`（四因子 SPI + `AuthCenterAcrValues`）、`ISecondFactorProofVerifier`（fail-closed）、`IAccountCredentialService`（D1 单一服务端写核 + `RestorePasswordHashAsync`）、`AuthFactorSources`（迁入 Abstractions；`Migration=5`）、`IAccountMigrationService`（导出/预览/导入 DTO，WP-D）；`AuthCenterPermissionNames` +3（`Migration.Export`/`ExportCredentials`/`Import`）；`SecurityLog.Abstractions` 本批 +11 常量；消费方须重编，API 基线已重生成 |
+
 ## 版本与发布
 
 - MinVerTagPrefix：`AuthCenter.Abstractions/v`（独立 tag 独立演进）

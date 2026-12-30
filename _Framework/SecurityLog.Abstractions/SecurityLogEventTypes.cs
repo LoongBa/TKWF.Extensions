@@ -1,7 +1,7 @@
 namespace TKWF.Ext.SecurityLog
 {
     /// <summary>
-    /// 安全日志事件字符串常量——收敛 18 事件类型 / 2 结果 / 2 事件分类字面量，
+    /// 安全日志事件字符串常量——收敛 25 事件类型 / 2 结果 / 2 事件分类字面量，
     /// 供采集过滤器（<c>SecurityLogFilterAttribute&lt;TUserInfo&gt;</c>）、聚合查询（<c>GetTopFailedByUserAsync</c>/
     /// <c>GetTopFailedByIpAsync</c> 的 <c>Result=="Failed"</c> 过滤）、扩展直写（AuthCenter 冻结/解冻/因素绑定/解绑——
     /// ADR-AuthCenter-密码策略与口令协议 决策 7、ADR-AuthCenter-认证因素模型与冻结解绑；v0.28.0 OAuth 标准协议面
@@ -9,7 +9,7 @@ namespace TKWF.Ext.SecurityLog
     /// </summary>
     public static class SecurityLogEventTypes
     {
-        // ── 事件类型（18）──
+        // ── 事件类型（25）──
 
         /// <summary>登录（LoginByPasswordAsync / LoginByContextAsync）。</summary>
         public const string Login = "Login";
@@ -68,6 +68,56 @@ namespace TKWF.Ext.SecurityLog
 
         /// <summary>OAuth 客户端删除（v0.28.0 2a——管理面删除客户端）。</summary>
         public const string ClientDeleted = "ClientDeleted";
+
+        // ── 标准登录交互与因子编排事件类型（v0.26.0 WP-C，加性；分类见 <see cref="CategoryAuthorization"/> / <see cref="CategoryAuthentication"/>）──
+
+        /// <summary>登录交互完成（v0.26.0 WP-C——<c>complete</c> 成功；分类 <see cref="CategoryAuthorization"/>；
+        /// <c>Detail</c> 含 client_id/sid/acr/amr，严禁记句柄/cookie/授权码明文）。</summary>
+        public const string LoginInteractionCompleted = "LoginInteractionCompleted";
+
+        /// <summary>第二因素校验通过（v0.26.0 WP-C——分类 <see cref="CategoryAuthentication"/>；
+        /// <c>Detail</c> 含 uid/acr/amr/verified，严禁记 proof 值）。</summary>
+        public const string SecondFactorVerified = "SecondFactorVerified";
+
+        /// <summary>口令哈希恢复（v0.26.0 WP-C——预哈希恢复写路径；分类 <see cref="CategoryAuthentication"/>；
+        /// <c>Detail</c> 含 uid/source/mustChange/tokenVersionBumped，严禁记哈希/盐）。</summary>
+        public const string PasswordRestored = "PasswordRestored";
+
+        /// <summary>口令哈希升级（v0.26.0 WP-C——rehash-on-login；分类 <see cref="CategoryAuthentication"/>；
+        /// <c>Detail</c> 含 uid/oldIterations/oldSaltBytes，严禁记哈希）。</summary>
+        public const string PasswordHashUpgraded = "PasswordHashUpgraded";
+
+        // ── OAuth 授权码登录流事件类型（v0.29.0 2b，加性；分类见 <see cref="CategoryAuthorization"/>）──
+
+        /// <summary>授权码签发（v0.29.0 2b——<c>/authorize</c> SSO 直发码或 <c>IssueAsync</c>；<c>UserName</c>=sub；
+        /// <c>Detail</c> 含 client_id/sid/scope/via，严禁记授权码明文）。</summary>
+        public const string AuthorizationCodeIssued = "AuthorizationCodeIssued";
+
+        /// <summary>令牌签发成功（v0.29.0 2b——<c>/token</c>；<c>UserName</c>=client_id；
+        /// <c>Detail</c> 含 grant_type/client_id/scope/refresh/id_token 标志，严禁记 token 值）。</summary>
+        public const string TokenIssued = "TokenIssued";
+
+        /// <summary>Refresh Token 重用检测（v0.29.0 2b——整族已吊销；<c>UserName</c>=client_id；
+        /// <c>Detail</c> 含 grant_type/client_id/family_revoked，严禁记 token 值）。</summary>
+        public const string RefreshTokenReuseDetected = "RefreshTokenReuseDetected";
+
+        // ── 账号生命周期（SCIM 供应）与迁移事件类型（v0.27.0 WP-D，加性；分类见 <see cref="CategoryAuthentication"/>）──
+
+        /// <summary>账号供应（v0.27.0 WP-D——SCIM <c>POST /Users</c> 建号；分类 <see cref="CategoryAuthentication"/>；
+        /// <c>UserName</c>=被供应 UId；<c>Detail</c> 含 client_id/动作，严禁记 token/secret/哈希/明文）。</summary>
+        public const string Provision = "Provision";
+
+        /// <summary>账号停用（v0.27.0 WP-D——SCIM <c>active:false</c> / PUT / DELETE；分类 <see cref="CategoryAuthentication"/>；
+        /// <c>UserName</c>=被停用 UId；<c>Detail</c> 含 client_id/动作，严禁记 token/secret）。</summary>
+        public const string Deprovision = "Deprovision";
+
+        /// <summary>迁移包导出（v0.27.0 WP-D——<c>IAccountMigrationService.ExportAsync</c>；分类 <see cref="CategoryAuthentication"/>；
+        /// <c>Detail</c> 含计数/includePasswordHashes/包 sha256，严禁记口令/密钥/哈希）。</summary>
+        public const string MigrationExport = "MigrationExport";
+
+        /// <summary>迁移包导入（v0.27.0 WP-D——<c>IAccountMigrationService.ImportAsync</c>；分类 <see cref="CategoryAuthentication"/>；
+        /// <c>Detail</c> 含 imported/skipped/failed/issuerMismatch/包 sha256，严禁记口令/密钥/哈希）。</summary>
+        public const string MigrationImport = "MigrationImport";
 
         // ── 结果（2）──
 

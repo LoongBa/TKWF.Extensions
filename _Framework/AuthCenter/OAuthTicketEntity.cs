@@ -49,9 +49,9 @@ namespace TKWF.Ext.AuthCenter
         [MaxLength(64)]
         public string? CodeVerifierHash { get; set; }
 
-        /// <summary>签发时绑定用户（登录成功/绑定归并后）。</summary>
+        /// <summary>签发时绑定用户（登录成功/绑定归并后；可空；v0.27.0 WP-D 起长度上限 128）。</summary>
         [FreeSql.DataAnnotations.Column(Position = 8)]
-        [MaxLength(32)]
+        [MaxLength(128)]
         public string? UserId { get; set; }
 
         /// <summary>过期时间（UTC，TTL 5min）。</summary>

@@ -441,4 +441,13 @@ builder.ConfigWebAppDomain<MyUserInfo, MyDomainInitializer, DomainWebOptions>(..
 - **审计**：`SecurityLog.Abstractions` 新增加性常量 `TokenRevoked`/`SessionTerminated`/`ClientAuthFailed`/`ClientRegistered`/`ClientSecretRotated`/`ClientUpdated`/`ClientDeleted`（分类 `CategoryAuthorization`；消费方须重编；API 基线重生成）。
 - **边界**：2a 仅资源服务器/机器侧，**不含 `/authorize`/`/token`/授权码登录/PKCE 授权流程/consent**（2b 独立迭代）；标准面 `sub = UId`（无前缀），旧私有 token `sub = user:{UId}` / `typ="JWT"` 不产生有效标准面结果（硬防线）；`TokenVersion` 不在标准 Access JWT 中（在线失效依赖短 TTL + `sid` 会话删除 + `jti` 黑名单）；`OAuth.AccessTokenLifetimeSeconds` 与旧 `AccessTokenExpirationMinutes` 分属两类 token 不混用；适配通知 `docs/适配通知/v0.28.0-AuthCenter-标准协议面v1（2a）-适配通知.md`。
 
+---
+
+## v0.29.0 合并批次（2b 授权码登录流 + WP-C 标准登录交互 + WP-D SCIM/迁移；功能线未 tag）
+
+- **2b**：`GET /auth/authorize`（`AuthorizeEndpointEnabled`）与 `POST/OPTIONS /auth/token`（`TokenEndpointEnabled`）默认关；`authorization_code`+PKCE S256、`refresh_token` rotation/reuse、`client_credentials`；Discovery 2b 字段 + `authorization_response_iss_parameter_supported`；CORS 仅 `/userinfo`+`/token`（精确 Origin 白名单、无 `Allow-Credentials`）；RFC 9207 `iss`；SSO cookie `__Secure-ac-sess`（`ICredentialProtector.Protect("sso:"+sid)`，`Path=/auth/`）；`Trusted=false` → `unauthorized_client`（同意 UI 属 B-013）；`/end_session` 吊销 sid refresh + 清 cookie；`AC-DIAG-015` 半接线；零新表。
+- **WP-C**：2 新表 `TKWF_AuthRequest`/`TKWF_AuthLoginChallenge`（17→19；`docs/AuthCenter/DDL-v0.26.0-登录交互.sql`）；`/auth/login-interaction/{authRequest}` 4 步骤 API（默认关，master 内；OP 内部面不进 Discovery；RFC 9457 ProblemDetails+UPPER_SNAKE errorCode；同源 Origin+绑定 cookie+一次性 CAS+TTL+统一失败）；`IAuthenticationMethod` 四因子（Password/Sms/EmailOtp/Federated）与 `ISecondFactorProofVerifier` fail-closed；D1 服务端口令单写核 `IAccountCredentialService`（`RestorePasswordHashAsync` 预哈希恢复、`AuthFactorSources.Migration=5`、rehash-on-login、`IAccountProvisioningService`/`IAuthAccountService` 委托）；`AC-DIAG-008`（4 条件）。
+- **WP-D**：SCIM 2.0 Users 子集 9 路由（`/auth/scim/v2/*`，默认关；静态 Secret Token `{client_id}:{client_secret}` 复用 client `SecretHash`，零第二凭证体系；`AC-DIAG-007/009`）；账号迁移导出/导入 3 路由（`/api/auth/admin/migration/*`，默认关 + `RequireAuthorization`；JSONL+AES-256-GCM+PBKDF2+footer sha256；哈希白名单整包预检零写入；`RestorePasswordHashAsync`；3 权限键 `AuthCenter.Migration.Export/ExportCredentials/Import`；`IBusinessAuditWriter` fail-closed）；UId 类列宽 12 表 14 列→128 + `UserProfile.ScimExternalId`（`docs/AuthCenter/DDL-v0.27.0-账号生命周期与迁移.sql`）；`ClientId` 禁 `:`；新增 `AuditLogging.Abstractions` 契约引用。
+- **能力组**：58→72（8 组：+LoginInteraction 6、+Lifecycle 3、Account +2、OAuth +3）；**审计常量**：`SecurityLog.Abstractions` 本批 +11 加性（WP-C 4、2b 3、WP-D 4）；**合并适配通知**：`docs/适配通知/v0.29.0-AuthCenter-标准协议面与账号生命周期-适配通知.md`；**诊断表**：部署指南 §四（007~009/015）。
+
 <!-- EOF -->

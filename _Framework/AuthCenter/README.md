@@ -202,6 +202,16 @@ builder.ConfigWebAppDomain<MyUserInfo, MyDomainInitializer, DomainWebOptions>(..
 - **部署形态专项（P3-4；v4.10.211 / ADR174 宿主根归属）**：新增协议端点 `GET /auth/.well-known/openid-configuration` 与 `GET /auth/jwks`（经 `IProtocolEndpointBuilder.OnHostRoot()` 挂宿主根 + 模块前缀 `auth`，匿名只读公钥 JWK，受 `TKWF:AuthCenter:Web:DiscoveryEndpointEnabled` / `JwksEndpointEnabled` 控制，默认 true；与业务 REST 根 `TKWF:Api:RestBasePath` 解耦）；`ITokenMetadataService` 独立于 `ITokenService`；删除死 `AuthCenterOptions.VerifyMode`/`VerifyMode` 枚举；详见 `docs/AuthCenter/部署形态与接入方式-使用指南.md` 与 `docs/AuthCenter/ADR/ADR-AuthCenter-部署形态与可替换性边界.md`。
 - **GraphQL 面**：端点切片保留原 `ExposeGraphQL` 语义（源码核实 9 个默认暴露、3 个显式关闭：`ISmsLoginEndpoint`/`IExternalIdpLoginEndpoint`/`IExternalTicketLoginEndpoint`），resolver 门面名随切片变化；主包领域门面不再携带 `[ApiExpose]`（原 `ExposeRest=false` 内部方法不再进入 SG2 生成面，领域方法签名不变；适配通知列明）。
 
+### 6. v0.25.0 功能线（接入治理与开发者复用面，开发中／未 tag）
+
+> 本段为 v0.25.0 功能线（2026-12-30）交付说明——**未打 tag、未发布**；开发方案见 `docs/AuthCenter/v0.25.0-接入治理与开发者复用面-开发方案.md`，目标架构见 `docs/AuthCenter/ADR/ADR-AuthCenter-OIDC标准协议与可替换性目标架构.md`。
+
+- **启动期诊断（WP-F）**：新增 `AuthCenterStartupDiagnostics`（`internal static`，纯领域层只读 `AuthCenterOptions`，不读取 `TKWF:AuthCenter:Web`）；`InitializeAsync` 在 `EnsureKeysLoaded()` 之前调用 `LogAndThrowIfErrors`——`AC-DIAG-001`（生产 Issuer 非绝对 http/https URL）/`AC-DIAG-002`（生产缺 Audience）/`AC-DIAG-005`（生产默认进程内 `MemoryRateLimitCheck`）/`AC-DIAG-006`（生产空白 `RedirectUriWhitelist`）为 Warning；`AC-DIAG-003`（`SigningKeys` 重复非空 `Kid`）为 **Error**（先记日志再 `InvalidOperationException` fail-fast，全模式生效）；`AC-DIAG-004`（空白 `Kid` 条目）为 Warning。诊断码/级别/触发条件/处置明细唯一源见 `docs/AuthCenter/部署形态与接入方式-使用指南.md`「启动期诊断（v0.25.0）」；部署样例见 `docs/AuthCenter/部署配置模板-集中式多实例与每租户.md`。`CurrentKid` 不在 `SigningKeys` 仍合法（自动补入验证集）。
+- **新增领域门面契约（WP-E）**：`TKWF.Ext.AuthCenter.Abstractions` 新增 `IPasswordVerificationService`（服务端口令校验门面——复用共享校验核/框架 `PasswordHasher`，不暴露 `SecretHash` 组装格式；过渡门面，退出节点见 B-014）与 `IAccountProvisioningService`（单 UoW 幂等供应：建号/绑手机/服务端哈希初始密码/MustChange；冲突返回结果不静默覆盖）；`IAuthAccountService` 增补 `SetPasswordAsync(uid, newClientHash, salt, mustChange, ct)` 重载（原 3 参重载保留委托 `mustChange:false`）。
+- **薄客户端包（WP-E）**：新增可选无状态包 `TKWF.Ext.AuthCenter.Client`（`_Framework/AuthCenter.Client/`，独立版本线 `AuthCenter.Client/v*`；不启用扩展/零实体/零 SG1/不建表）：私有便捷面业务兑票 typed client、RFC 9457 `errorCode` → 类型化异常、DI 注册、测试 handler；用法与契约见 `_Framework/AuthCenter.Client/README.md`。定位为私有便捷面的薄封装——**不是完整 SDK，不代表标准 OIDC/OAuth2 支持**（标准协议接入待 Profile v1 交付后走标准库/框架原语）。
+- **边界与过渡面（B-013 / B-014）**：`OIDC/OAuth2 Profile v1` 是分期目标，标准端点（`/authorize`/`/token`/`/userinfo`/`/introspect`/`/revoke`/`/end_session` 等）**尚未实现**；当前仅 Discovery/JWKS 只读元数据端点。过渡期私有面（`SecurePassword`/私有 REST/票据等）按 B-014 保留为**便捷扩展**——文档只教标准路径、新接入禁止走私有面、消费方迁移完成后逐项断代清理。历史边界 B-002 已由新 ADR 修订（拆分为 B-013 / B-014）；明细见 `docs/技术债与边界台账.md`（此处不复制）。
+- **消费方适配**：对外契约纯新增（可选采用 Client/门面）+ 启动诊断告警整改建议——**无需强制适配**（建议性适配通知；见 `docs/适配通知/`）；重复 `Kid` 由启动期 Error fail-fast 拦截（原 TokenService dev Warning 仅直构 TokenService 旁路启动时仍存在，属过渡）。
+
 ## 四、核心组件清单
 
 | **组件** | **职责** | **默认实现** |

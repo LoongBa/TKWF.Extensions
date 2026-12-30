@@ -4,6 +4,8 @@
 > **日期**：2026-10-07
 > **关联**：ADR-AuthCenter-身份域数据模型与密码能力边界（B.9-B.11 归属裁定）· ADR-RateLimiting-点检查原语与三层限流分工（频控接线）· ADR-AuthCenter-归层与命名 · `docs/AuthCenter/v0.9.0-身份域重构与密码能力-开发方案.md`（P0-1 方案 A 覆盖 + T6 协议形态覆盖）· ADR48 D7（依赖倒置）· ADR90（领域自治）· AGENTS §8（配置分层）· SecurityLog README §四（写路径边界声明同步）
 > **性质**：密码能力**策略面**裁定——身份域 ADR 已定归属与链路（验证/修改/找回），本 ADR 补足**协议形态 / 限流接线 / 锁定与冻结边界 / 密码策略面 / TokenVersion 触发点**五组裁定
+>
+> **修订注记（2026-12-30，用户裁定 D1；由 `ADR-AuthCenter-OIDC标准协议与可替换性目标架构` D1 取代）**：本 ADR **决策 1（§五 第 1 条）「统一 SecurePassword 协议、服务端零明文、客户端派生 clientHash」已被取代**——标准路径改为**服务端加盐哈希**（复用框架 `PasswordHasher`，PBKDF2-SHA256 自描述多参数可配、常量时间比较、可重哈希），客户端派生哈希（SecurePassword）不再作为标准登录协议，退为过渡/非标准面。**过渡安排**：既有客户端派生 PBKDF2 记录（`{iterations}.{b64salt}.{b64hash}`）可由服务端 PBKDF2 直接校验并平滑重哈希（无需强制全量重置）；**新写入走服务端盐哈希**；登录协议切换归 **WP-C**（第 3 批），本批（第 1 批 WP-E）仅新增服务端校验门面 `IPasswordVerificationService` 与供应侧服务端哈希 `IAccountProvisioningService`，**不改旧登录协议、不改密码存储格式**。决策 2~7（频控/冻结/TokenVersion/策略面/SecurityLog 日志）维持不变。过渡窗口私有面边界见台账 **B-014**；本文原文保留不改。
 
 ---
 
@@ -78,6 +80,7 @@
 ## 五、决策
 
 1. 口令协议：**统一 SecurePassword 协议，零明文降级**——复用框架原语（`ICredentialProtector`/`IChallengeTokenService`/`DomainAuthOptions.Pbkdf2Iterations`），AuthCenter 自建 UId 面向编排，`AuthAccount.PasswordHash` 存客户端算的 clientHash 组装格式（自描述 `"{iterations}.{b64salt}.{b64hash}"`，迭代数取 `DomainOptions.Auth.Pbkdf2Iterations` 单一来源，不采用 PasswordHasher 硬编码 350000）。**覆盖开发方案 T6 + 现存 PasswordHasher 明文实现 + PasswordCapabilityTests 测试重写。**
+   > **⚠️ 已被取代（2026-12-30）**：本标准登录协议条款由 [`ADR-AuthCenter-OIDC标准协议与可替换性目标架构`](./ADR-AuthCenter-OIDC标准协议与可替换性目标架构.md) **D1** 取代——标准路径为**服务端盐哈希**，SecurePassword 退为过渡/非标准面；既有该格式记录可服务端 PBKDF2 校验并重哈希，**登录协议切换归 WP-C**，本批仅新增服务端校验门面/供应服务端哈希（不改旧登录、不改存储格式）。原条款保留为历史快照。
 2. 密码频控/锁定：`IRateLimitCheck` 双 Provider（AuthCenter Initializer 注册 `MemoryRateLimitCheck` fallback `TryAddSingleton`；消费方显式注册 `SqlCountRateLimitCheck` 得 DB 跨实例）；**锁定=限流**（`TryAcquire`+`GetRetryAfter`），不建独立锁定表、不落账号状态。**覆盖 P0-1 方案 A defer**。
 3. 账号冻结：`IsFrozen` + 可选 `FreezeEnd` 独立列（A.2 白名单准入论证见 §六）；认证路径补冻结检查（拦新签发 + refresh）；SecurityLog 加 `Freeze`/`Unfreeze` 事件类型，AuthCenter 直写 `User.Use<ISecurityLogStore>()`。
 4. TokenVersion++ 触发点集合：改密 / 找回 / 联邦绑定变更；MFA 绑定解绑为关联待办。
@@ -126,6 +129,7 @@
 | 2026-10-07 | 起草（五组裁定：协议形态 / 限流接线 / 锁定冻结边界 / 策略面 / TokenVersion 触发点；覆盖 P0-1 方案 A；白名单准入论证待 Oracle 评审补充） |
 | 2026-10-07 | Oracle1 评审 APPROVE WITH CONDITIONS 并入：B1（协议形态修正——覆盖开发方案 T6 明文实现 + 用户裁定统一 SecurePassword 零明文降级 + 测试重写登记）/ B2（LastPasswordChangedAt 移入 PasswordHistoryEntity + MustChangePassword 逐列准入）/ B3（SecurityLog README §四 边界声明同步 + Options.Enabled=false 跳过写入）+ M1-M6（TokenVersion 表述精确化 / P0-1 开发方案 §5.9 标记覆盖 / fail-closed 措辞 / 4 处 IsEnabled 位置 / Options 耦合记录 / sliding-fixed 缓解建议）——定稿 |
 | 2026-10-07 | 用户裁定追加：PBKDF2 迭代数一次性迁移不兼容旧 hash；不支持"可调低"（保守方案：默认高强度 const 底线 + 文档安全基线声明）；RsaUtil ≥2048 守卫——三项随本次转达框架组 |
+| 2026-12-30 | 只追加注记（不改原文）：头部修订注记 + 决策 1 处 ⚠️ 注记——决策 1（SecurePassword 客户端派生哈希/服务端零明文）由 `ADR-AuthCenter-OIDC标准协议与可替换性目标架构` D1 取代；过渡安排 = 旧记录服务端 PBKDF2 校验并重哈希 / 新写走服务端盐哈希；登录协议切换归 WP-C；决策 2~7 维持不变；过渡面边界见台账 B-014 |
 
 ---
 <!-- EOF -->

@@ -1,4 +1,7 @@
 # public-api-surface v1 package=TKWF.Ext.AuthCenter.Abstractions
+type class public static TKWF.Ext.AuthCenter.AccountProvisioningConflictCodes
+  field public const string AccountExists = "ACCOUNT_EXISTS"
+  field public const string PhoneAlreadyBound = "PHONE_ALREADY_BOUND"
 type record public sealed TKWF.Ext.AuthCenter.AdminAccountDetailDto (string UId, bool IsEnabled, int TokenVersion, DateTime CreateTime, DateTime UpdateTime, int AuthLevel, string ? Nickname, string ? Avatar, string ? Email, IReadOnlyList < AdminFactorViewDto > Factors)
 type record public sealed TKWF.Ext.AuthCenter.AdminAccountItemDto (string UId, bool IsEnabled, int TokenVersion, DateTime CreateTime, DateTime UpdateTime)
 type record public sealed TKWF.Ext.AuthCenter.AdminAccountPageDto (long Total, IReadOnlyList < AdminAccountItemDto > Items)
@@ -13,6 +16,8 @@ type record public sealed TKWF.Ext.AuthCenter.ExternalTicketLoginRequest (string
 type record public sealed TKWF.Ext.AuthCenter.ExternalTicketRedeemRequest (string Ticket)
 type record public sealed TKWF.Ext.AuthCenter.GrantView (string AppId, IReadOnlyList < string > Scopes, System . DateTime ? ValidUntil, string Source, int Status)
 type record public sealed TKWF.Ext.AuthCenter.GrantsResponse (IReadOnlyList < GrantView > Grants)
+type interface public TKWF.Ext.AuthCenter.IAccountProvisioningService : IDomainService
+  method Task < ProvisionAccountResult > ProvisionAsync(ProvisionAccountRequest request, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.IAdminAccountsEndpoint : IDomainService
   [ApiExpose ( RestRoute = "/admin/accounts" , RestMethod = "GET" , ExposeGraphQL = false )] [RequirePermission ( AuthCenterPermissionNames . Admin )] method Task < AdminAccountPageDto > ListAccountsAsync(int skip = 0, int take = 20, string ? keyword = null, bool ? isEnabled = null, CancellationToken ct = default)
   [ApiExpose ( RestRoute = "/admin/accounts/{uid}" , RestMethod = "DELETE" , ExposeGraphQL = false )] [RequirePermission ( AuthCenterPermissionNames . Admin )] method Task < bool > DeleteAccountAsync(string uid, CancellationToken ct = default)
@@ -46,6 +51,8 @@ type interface public TKWF.Ext.AuthCenter.IPasswordLoginEndpoint : IDomainServic
   [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/login/password" , RestMethod = "POST" , AllowAnonymous = true )] method Task < TokenResponse > LoginAsync(PasswordLoginRequest request, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.IPasswordLoginServiceContract : IDomainService
   [AllowAnonymousFlag] method Task < TokenResponse > LoginAsync(PasswordLoginRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IPasswordVerificationService : IDomainService
+  method Task < PasswordVerificationResult > VerifyAsync(string uid, string password, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.ISmsLoginEndpoint : IDomainService
   [AllowAnonymousFlag] [ApiExpose ( RestRoute = "/login/sms" , RestMethod = "POST" , AllowAnonymous = true , ExposeGraphQL = false )] method Task < TokenResponse > LoginAsync(SmsLoginRequest request, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.ISmsSendCodeEndpoint : IDomainService
@@ -79,11 +86,23 @@ type class public static TKWF.Ext.AuthCenter.OAuthTicketTypes
   field public const string Bind = "bind"
   field public const string Login = "login"
 type record public sealed TKWF.Ext.AuthCenter.PasswordLoginRequest (string Identifier, string ClientHash, string Salt)
+type class public static TKWF.Ext.AuthCenter.PasswordVerificationFailureCodes
+  field public const string AccountDisabled = "ACCOUNT_DISABLED"
+  field public const string AccountFrozen = "ACCOUNT_FROZEN"
+  field public const string AccountNotFound = "ACCOUNT_NOT_FOUND"
+  field public const string PasswordDecryptFailed = "PASSWORD_DECRYPT_FAILED"
+  field public const string PasswordFormatInvalid = "PASSWORD_FORMAT_INVALID"
+  field public const string PasswordMismatch = "PASSWORD_MISMATCH"
+  field public const string PasswordNotSet = "PASSWORD_NOT_SET"
+  field public const string PasswordRequired = "PASSWORD_REQUIRED"
+type record public sealed TKWF.Ext.AuthCenter.PasswordVerificationResult (bool Verified, string ? FailureCode = null)
 type class public static TKWF.Ext.AuthCenter.ProfileSource
   field public const string Event = "event"
   field public const string MerchantSet = "merchant_set"
   field public const string OAuthUserInfo = "oauth_userinfo"
   field public const string UserFilled = "user_filled"
+type record public sealed TKWF.Ext.AuthCenter.ProvisionAccountRequest (string Uid, string ? Phone = null, string ? InitialPassword = null, bool MustChangePassword = true)
+type record public sealed TKWF.Ext.AuthCenter.ProvisionAccountResult (bool Created, string Uid, bool PasswordSet = false, bool PhoneBound = false, string ? ConflictReason = null)
 type record public sealed TKWF.Ext.AuthCenter.ProvisionedIdentity (string PlatformUid, bool IsNew)
 enum public TKWF.Ext.AuthCenter.PurgeMode
   enum-member #0 SoftDelete = 0

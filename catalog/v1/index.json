@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-30.1",
-  "generatedAt": "2026-12-30T05:02:57Z",
+  "generatedAt": "2026-12-30T12:21:40Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "da36268095f2f7acf839faf501cfa8ce3c993899"
+    "commit": "2d668fbe432b704b43b461f7ed4ddad921ef10a7"
   },
   "framework": {
     "baseline": "4.10.242",
@@ -14,14 +14,14 @@
     "tagNote": "本仓不含框架源码/框架 tag；框架 tag 由 framework 仓权威，本仓只记 CPM 基线"
   },
   "counts": {
-    "total": 67,
-    "csproj": 64,
-    "main": 37,
+    "total": 68,
+    "csproj": 65,
+    "main": 38,
     "abstractions": 15,
     "platform": 11,
     "tool": 1,
     "retired": 3,
-    "untagged": 0
+    "untagged": 1
   },
   "extensions": [
     {
@@ -161,6 +161,21 @@
         "version": "0.6.0"
       },
       "detail": "extensions/AuthCenter.Abstractions.json"
+    },
+    {
+      "id": "AuthCenter.Client",
+      "packageId": "TKWF.Ext.AuthCenter.Client",
+      "kind": "main",
+      "assemblyRole": "core",
+      "status": "active",
+      "maturity": "beta",
+      "title": "认证中心客户端",
+      "summary": "认证中心私有便捷面的无状态薄客户端（v0.1.0：业务兑票 typed client + RFC 9457 errorC",
+      "categories": [
+        "authentication",
+        "integration"
+      ],
+      "detail": "extensions/AuthCenter.Client.json"
     },
     {
       "id": "Authentication",

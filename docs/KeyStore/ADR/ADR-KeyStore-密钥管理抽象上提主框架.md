@@ -38,6 +38,7 @@
 ### 不适用边界
 
 - **签名密钥管理全量统一**（prod PEM 加载 + dev 缓存 + kid 轮换合并为 KeyRing）：TokenService/Token2Service 加载逻辑各异（RS256 PKCS#1 vs ES256）——E4 原始意图（OpenIddict 四层凭证 + 自动轮换 + 自定义 KeyStore + HSM）未触发（无独立 OAuth 服务器/通知签名/HSM 消费方出现），演进方向单列，不在本 ADR 范围。
+  > **注记（2026-12-30）**：上述「触发条件」（独立 OAuth 服务器 / HSM）**已由 AuthCenter 标准协议目标架构满足**（[`ADR-AuthCenter-OIDC标准协议与可替换性目标架构`](../../AuthCenter/ADR/ADR-AuthCenter-OIDC标准协议与可替换性目标架构.md) D2）——签名密钥环 `ISigningKeyRing`（kid→key、active/passive 轮换、不重启生效、fail-loud、密钥源可插拔含 KMS/HSM 适配位）**归属框架 `TKW.Framework.Utility.OAuthServer` 提案**（经 `../_TKWF/docs/03_扩展模块/转达/转达-AuthCenter标准协议内核与OP归属澄清-请框架组实施.md` 转达框架组，**待框架组回执**）；`TokenService`/`Token2Service` 密钥加载后续迁入同一 KeyRing。**不复活 KeyStore 扩展**（`_Framework/KeyStore` 已不存在，仅留 ADR 记录），也不复用 `ISymmetricKeyProvider`（仅对称 at-rest 加密，职责不同）。原文保留为历史快照。
 - **`ICredentialProtector` 合并**：不同契约（byte[] 凭据保护 vs string 业务密文），保持并列。
 - **`ResetForTests` 公开化**：测试钩子 internal（`InternalsVisibleTo` 测试访问），公开接口不含测试关注（契约约束）。
 
@@ -87,7 +88,7 @@
 
 ### 后续待办
 
-- 演进方向（E4 原始意图）：签名密钥管理全量统一（`ISigningKeyProvider`/KeyRing）——触发条件：独立 OAuth 服务器/通知签名/第三方 IdP 需 HSM；自动轮换 + 自定义 KeyStore（OpenIddict 四层凭证 + Duende 自动密钥管理）。
+- 演进方向（E4 原始意图）：签名密钥管理全量统一（`ISigningKeyProvider`/KeyRing）——触发条件：独立 OAuth 服务器/通知签名/第三方 IdP 需 HSM；自动轮换 + 自定义 KeyStore（OpenIddict 四层凭证 + Duende 自动密钥管理）。（→ **2026-12-30 注记**：该触发条件已由 AuthCenter 标准协议目标架构满足，见 §三 不适用边界注记——`ISigningKeyRing` 归框架 `Utility.OAuthServer` 提案、待框架组回执；**不复活 KeyStore 扩展**）
 
 ## 七、关联文档
 
@@ -103,5 +104,6 @@
 | 日期 | 变更内容 |
 |------|---------|
 | 2026-10-06 | 初始版本——E4 密钥管理抽象上提主框架裁定（推翻转达 §四.3 不上主框架）：5 份复制链收敛（族系 A → `DevKeyCache<TKey>` + 族系 B → `ISymmetricKeyProvider`/`FileSymmetricKeyProvider`）+ keyed DI 首次引入（ADR96）+ 格式统一单段 + 加密边界上移服务层 + Reset 契约 internal；Oracle 评审 PASS WITH CONDITIONS（6×P1 + 4×P2 修订闭环，bg_af4c585d）；三扩展实施（AuthCenter V0.7.0 / Federation V0.2.0 / MFA V0.2.0）全量回归通过 |
+| 2026-12-30 | 只追加注记（不改原文）：§三 不适用边界 + §六 后续待办 + 本表——「签名密钥管理全量统一未触发（无独立 OAuth 服务器/HSM）」的触发条件已由 AuthCenter 标准协议目标架构（`Utility.OAuthServer` 内核 `ISigningKeyRing`）满足，归属框架 `Utility.OAuthServer` 提案（待框架组回执，转达 `转达-AuthCenter标准协议内核与OP归属澄清-请框架组实施.md`）；**不复活 KeyStore 扩展** |
 
 <!-- EOF -->

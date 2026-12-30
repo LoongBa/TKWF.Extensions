@@ -50,7 +50,7 @@ internal static class AuthCenterCapabilityGroups
         new(Token, typeof(ITokenLogoutEndpoint), typeof(TokenLogoutEndpointAdapter), s => s.AddConstructibleService<ITokenLogoutEndpoint, TokenLogoutEndpointAdapter>()),
         new(Token, typeof(ITokenVerifyEndpoint), typeof(TokenVerifyEndpointAdapter), s => s.AddConstructibleService<ITokenVerifyEndpoint, TokenVerifyEndpointAdapter>()),
 
-        // ── Account（10） ──
+        // ── Account（14：10 + V0.21.0 管理端 2 + V0.25.0 口令校验/账号供应 2） ──
         new(Account, typeof(IAuthAccountQueryService), typeof(AuthAccountQueryService), s => s.AddConstructibleService<IAuthAccountQueryService, AuthAccountQueryService>()),
         new(Account, typeof(ISsoAccountQueryService), typeof(AuthAccountQueryService), s => s.AddConstructibleService<ISsoAccountQueryService, AuthAccountQueryService>()),
         new(Account, typeof(IAuthAccountService), typeof(AuthAccountService), s => s.AddConstructibleService<IAuthAccountService, AuthAccountService>()),
@@ -64,6 +64,9 @@ internal static class AuthCenterCapabilityGroups
         // V0.21.0 管理端：领域管理门面 + 端点适配器
         new(Account, typeof(IAuthAccountAdminService), typeof(AuthAccountAdminService), s => s.AddConstructibleService<IAuthAccountAdminService, AuthAccountAdminService>()),
         new(Account, typeof(IAdminAccountsEndpoint), typeof(AdminAccountsEndpointAdapter), s => s.AddConstructibleService<IAdminAccountsEndpoint, AdminAccountsEndpointAdapter>()),
+        // V0.25.0 WP-E 开发者复用面：口令校验门面（过渡/内部）+ 账号供应门面（进程内持久门面）
+        new(Account, typeof(IPasswordVerificationService), typeof(PasswordVerificationService), s => s.AddConstructibleService<IPasswordVerificationService, PasswordVerificationService>()),
+        new(Account, typeof(IAccountProvisioningService), typeof(AccountProvisioningService), s => s.AddConstructibleService<IAccountProvisioningService, AccountProvisioningService>()),
 
         // ── Login（14：2 Provider + 7 门面 + 5 端点适配器） ──
         new(Login, typeof(IAuthenticationProvider), typeof(SmsAuthenticationProvider), s => s.TryAddEnumerableConstructible<IAuthenticationProvider, SmsAuthenticationProvider>()),

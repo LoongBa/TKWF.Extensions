@@ -2,6 +2,8 @@
 
 > **日期**：2026-12-22｜**阶段**：内部测试期（无兼容包袱、允许断代重构）｜**状态**：**活跃**（v0.20.0 Phase 3 P3-4 裁定；Oracle R1/R2 PASS WITH CONDITIONS，随 Phase 3 主方案闭环 C1–C8，本 ADR 对应 C3 开关黑盒策略修订）｜**v4.10.211 / ADR174 修订（2026-12-27）**：协议端点已由 `OnHostRoot()` 锚宿主根（`/auth/.well-known/openid-configuration`、`/auth/jwks`），**脱离 `TKWF:Api:RestBasePath`**；§4.1 已按 v4.10.211 / ADR174 修订为 `/auth` 口径（v0.20.0 的 `/api/auth/...` 与旧 `Issuer=https://auth.example.com/api/auth` 示例为历史快照），现行口径见 `docs/AuthCenter/部署形态与接入方式-使用指南.md` 与 `docs/适配通知/v4.10.211-适配通知.md`（形态 A/B/C 可替换面与绑定面裁定不变）
 > **关联**：`docs/AuthCenter/v0.20.0-Phase3-P3-4-部署形态与可替换性-专项方案.md`；`docs/AuthCenter/v0.20.0-Phase3-装配契约收敛-开发方案.md`（§三、§五、§十）；`docs/AuthCenter/认证中心-使用指南.md`；`docs/AuthCenter/消费方认证方式接入-使用指南.md`；`_Framework/AuthCenter/README.md`；`../_TKWF/docs/02-迭代开发/V4/v4.10.178-AuthCenter边界收敛Phase3-装配契约收敛-框架组回执.md`
+>
+> **修订说明（2026-12-30，用户裁定「历史需求、可变更」）**：本 ADR §4.5 首两条（「不做完整 OIDC Authorization Server（`authorize`/`token`/`userinfo`）」「不新增 `AuthCenter.Client` 包」）与 §三 不适用边界首条中的「不授权任何完整 OIDC Authorization Server 协议实现 / 不授权新增 `AuthCenter.Client` SDK 包」**已由 `ADR-AuthCenter-OIDC标准协议与可替换性目标架构`（D6 边界修订）取代**：标准 OIDC/OAuth 2.1 Profile v1 为**分期目标**（WP-B/WP-C 交付，当前未实现），允许新增极简无状态客户端包 `TKWF.Ext.AuthCenter.Client`；台账 B-002 已落痕销号并拆分为 B-013（高级/非目标边界）+ B-014（过渡窗口私有面边界）。本 ADR 原文作为 v0.20.0 历史快照保留不改，现行口径以新 ADR + `docs/AuthCenter/部署形态与接入方式-使用指南.md` 为准。
 
 ## 一、目的与目标
 
@@ -77,6 +79,8 @@
 - 不抽象整套账号数据模型；不修改框架代码（含框架 OAuth 中间件）；若发现框架能力缺口，按转达流程向框架组提出。
 - 集成测试按 Oracle C3 策略：默认全开单宿主做黑盒 HTTP 验证（Discovery/JWKS JSON 形状、匿名可访问、JWKS 验真实签发 token 含 `iss`/`aud`/`exp`/`kid`、私钥不泄漏），不建多配置 DomainHost（进程单例约束）；开关矩阵用 fake `IProtocolEndpointBuilder` 调 `DeclareProtocolEndpoints` 作映射层断言，不声称多配置 404 黑盒。
 
+> **修订注记（2026-12-30，用户裁定「历史需求、可变更」；由 `ADR-AuthCenter-OIDC标准协议与可替换性目标架构` D6 取代）**：本节第 1 条「不做完整 OIDC Authorization Server（`authorize`/`token`/`userinfo`）」与第 2 条「不新增 `AuthCenter.Client` 包」**已失效**——现标准 Profile（OIDC/OAuth 2.1：Discovery/JWKS/UserInfo/Introspect/Revoke/EndSession/授权码+PKCE/客户端注册表/SCIM 目标子集）为**分期目标**（WP-A~WP-D 交付；当前仅 WP-F/WP-E 第 1 批在实施，标准端点尚未实现，本 ADR 不宣称可用）；允许新增极简无状态客户端包 `TKWF.Ext.AuthCenter.Client`（不启用扩展/零实体/零 SG1）。**保留**的边界：SAML 2.0 AS / LDAP 服务器 / 账号数据模型 provider 抽象 / 完整 OAuth 同意 UI / 客户端派生哈希标准路径 / 「配置枚举切换 IdP」假切换，以及 CIBA、DCR、PAR、DPoP、back-channel logout 等未入 v1 能力——见新 ADR §三 与台账 **B-013**；过渡期私有面（`SecurePassword`/私有 REST/票据）见台账 **B-014**。本节原文作为 v0.20.0 历史快照保留不改。
+
 ## 五、后果
 
 - **正面**：三种部署/接入形态均有明确可验证路径；远端业务系统只需框架资源服务器三件套 + AuthCenter 发布标准 JWKS/Discovery 即可接入，免手工 PEM 分发；死配置清理消除「配置枚举即可切换认证中心」的误导；P13 配置归属防止 Web 层绕过领域安全策略；不新增包/版本线、不改框架代码。
@@ -96,3 +100,4 @@
 | 日期 | 变更 |
 |---|---|
 | 2026-12-22 | 初始裁定（v0.20.0 Phase 3 P3-4：三形态 + 可替换面/绑定面冻结 + 死 `VerifyMode` 清理 + 配置归属 P13） |
+| 2026-12-30 | 只追加注记（不改原文）：头部修订说明 + §4.5 后修订注记——本节「不做完整 OIDC AS」「不新增 `AuthCenter.Client` 包」条款已按用户 2026-12-30 裁定由 `ADR-AuthCenter-OIDC标准协议与可替换性目标架构`（D6）取代；标准 Profile 为分期目标（当前未实现），高级/非目标边界见台账 B-013，过渡窗口私有面边界见 B-014（B-002 已落痕销号） |

@@ -13,7 +13,7 @@ namespace TKWF.Ext.AuthCenter;
 /// 扫码 = 身份持有证明（前置条件，改密前证明持有微信——OAuthTicket 链路设计，通道编排归消费方/装配层）。</para>
 /// <para>自带投递（B.11）：InitiateResetAsync 生成码后**自行投递**（SMS 经 <see cref="ISmsVerificationService.SendCodeAsync"/> Reset 场景；
 /// Email 经 Emailing 投递；修复 Account <c>DefaultPasswordResetFlow</c> 生成码不投递缺口）。</para>
-/// <para>落地：<c>SetPasswordAsync</c> 委托 <see cref="IAuthAccountService.SetPasswordAsync"/>（PasswordHasher + TokenVersion++）。</para>
+/// <para>落地：<c>SetPasswordAsync</c> 委托 <c>IAuthAccountService.SetPasswordAsync</c>（PasswordHasher + TokenVersion++）。</para>
 /// </summary>
 public interface IPasswordResetService : IDomainService
 {

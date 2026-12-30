@@ -89,6 +89,9 @@ public class DevRsaKeyCacheTests
     }
 
     // AC-18（B 档）：dev 模式 SigningKeys 配置撞 kid（同 kid 重复定义）→ Warning 告警（后配置覆盖先，语义与生产 LoadKeysCore 分支一致）
+    // v0.25.0 WP-F 口径注记：重复 kid 的**启动期**语义已由 AuthCenterStartupDiagnostics 的 AC-DIAG-003（Error，全模式 fail-fast）承接；
+    // 本用例锁定的是直构 TokenService 的 dev 分支既有 Warning（TokenService 密钥加载逻辑未改，KeyRing fail-loud 归 WP-A/WP-B）。
+    // 启动 fail-fast 断言归 AuthCenterStartupDiagnosticsTests；同一配置的诊断侧 Error 断言见下用例。
 
     [Fact]
     public async Task DevMode_DuplicateKidInSigningKeys_LogsWarning()
@@ -130,6 +133,30 @@ public class DevRsaKeyCacheTests
         {
             Directory.Delete(dir, recursive: true);
         }
+    }
+
+    /// <summary>v0.25.0 WP-F：同一重复 kid 配置在启动诊断（<see cref="AuthCenterStartupDiagnostics"/>）中报
+    /// <c>AC-DIAG-003</c> <see cref="LogLevel.Error"/>（全模式生效——启动期 fail-fast；直构 TokenService 旁路诊断的
+    /// dev Warning 见上用例）。</summary>
+    [Fact]
+    public void DuplicateKid_SameConfiguration_StartupDiagnosticsReportsAcDiag003Error()
+    {
+        var options = new AuthCenterOptions
+        {
+            IsProduction = false,
+            Issuer = "auth-test",
+            SigningKeys =
+            [
+                new SigningKeyConfig { Kid = "dup-key", PrivateKeyPath = "k1.pem" },
+                new SigningKeyConfig { Kid = "dup-key", PrivateKeyPath = "k2.pem" }
+            ]
+        };
+
+        var diagnostics = AuthCenterStartupDiagnostics.Collect(options, isMemoryRateLimit: false);
+
+        var diag = Assert.Single(diagnostics, d => d.Code == AuthCenterStartupDiagnostics.DuplicateKidCode);
+        Assert.Equal(LogLevel.Error, diag.Severity);
+        Assert.Contains("dup-key", diag.Message, StringComparison.Ordinal);
     }
 
     /// <summary>仅收集 Warning 级日志——断言语告警触发（Information 密钥加载日志不收集）。</summary>

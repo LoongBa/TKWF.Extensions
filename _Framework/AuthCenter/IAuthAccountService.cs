@@ -43,9 +43,15 @@ public interface IAuthAccountService : IDomainService
     /// <paramref name="salt"/> 为 hex(salt 32bytes)。</summary>
     Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, CancellationToken ct = default);
 
+    /// <summary>设置密码并显式指定强制改密标记（v0.25.0 新增重载——供应/管理侧写初始口令时无需回读 SecretHash 做 Reset 变通）。
+    /// <para>与 3 参 <see cref="SetPasswordAsync(string, string, string, CancellationToken)"/> 的关系：旧 3 参恒等于本重载
+    /// <paramref name="mustChange"/> = false（保留原语义不变）；两者共用同一写入口（组装 + 策略 + 历史 + TokenVersion++）。</para>
+    /// <paramref name="mustChange"/> 写入密码因素的 MustChange 标记（true = 首次登录认证成功后须改密）。</summary>
+    Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, bool mustChange, CancellationToken ct = default);
+
     /// <summary>修改密码（V0.9.0 ADR-密码策略与口令协议 决策 1——验旧零明文）：服务端解保护存储 → 解析组装格式 →
     /// <c>FixedTimeEquals</c> 比对 <paramref name="oldClientHash"/>（持有旧 clientHash 才能产生匹配值，等价 HMAC 绑定安全）；
-    /// 成功设新（同 <see cref="SetPasswordAsync"/> 语义）+ TokenVersion++；验旧失败抛 <c>PASSWORD_MISMATCH</c>。</summary>
+    /// 成功设新（同 <see cref="SetPasswordAsync(string, string, string, CancellationToken)"/> 语义）+ TokenVersion++；验旧失败抛 <c>PASSWORD_MISMATCH</c>。</summary>
     Task ChangePasswordAsync(string uid, string oldClientHash, string oldSalt, string newClientHash, string newSalt, CancellationToken ct = default);
 }
 
@@ -89,9 +95,13 @@ internal sealed class AuthAccountService : DomainServiceBase, IAuthAccountServic
     public Task<int> IncrementTokenVersionAsync(string uid, CancellationToken ct = default)
         => DataService.IncrementTokenVersionAsync(uid, ct);
 
-    /// <inheritdoc cref="IAuthAccountService.SetPasswordAsync"/>
-    public async Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, CancellationToken ct = default)
-        => await WritePasswordAsync(uid, newClientHash, salt, mustChange: false, ct);
+    /// <inheritdoc cref="IAuthAccountService.SetPasswordAsync(string, string, string, bool, CancellationToken)"/>
+    public async Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, bool mustChange, CancellationToken ct = default)
+        => await WritePasswordAsync(uid, newClientHash, salt, mustChange, ct);
+
+    /// <inheritdoc cref="IAuthAccountService.SetPasswordAsync(string, string, string, CancellationToken)"/>
+    public Task<int> SetPasswordAsync(string uid, string newClientHash, string salt, CancellationToken ct = default)
+        => SetPasswordAsync(uid, newClientHash, salt, mustChange: false, ct);
 
     /// <inheritdoc cref="IAuthAccountService.ChangePasswordAsync"/>
     public async Task ChangePasswordAsync(string uid, string oldClientHash, string oldSalt, string newClientHash, string newSalt, CancellationToken ct = default)

@@ -1,0 +1,75 @@
+{
+  "$schema": "../../catalog/v1/manifest.schema.json",
+  "id": "AuthCenter.Client",
+  "kind": "main",
+  "status": "active",
+  "maturity": "beta",
+  "title": {
+    "zh": "认证中心客户端"
+  },
+  "summary": "认证中心私有便捷面的无状态薄客户端（v0.1.0：业务兑票 typed client + RFC 9457 errorCode 类型化异常 + DI 注册 + 测试 handler）；不启用扩展、零实体零 SG1、不建表；不是完整 SDK，标准 OIDC/OAuth2 接入走标准库。",
+  "categories": [
+    "authentication",
+    "integration"
+  ],
+  "keywords": [
+    "认证中心",
+    "客户端",
+    "HttpClient",
+    "typed client",
+    "兑票",
+    "ProblemDetails"
+  ],
+  "chooseWhen": [
+    "需要以 typed client 消费认证中心私有便捷面的业务兑票端点（POST /api/auth/login/ticket/redeem）",
+    "需要把 RFC 9457 ProblemDetails errorCode 映射为类型化异常并读取 Retry-After",
+    "需要给消费方单测提供不发起真实网络的 HttpMessageHandler"
+  ],
+  "notFor": [
+    "标准 OIDC/OAuth2 协议接入 → 标准 OIDC 库或框架 Utility.OAuthClient（WP-B 后）",
+    "需要认证中心扩展装配/数据底座 → AuthCenter 主包",
+    "需要登录编排、令牌缓存或自动重试 → 本包不提供"
+  ],
+  "capabilities": [
+    {
+      "id": "client",
+      "title": "认证中心后端客户端",
+      "summary": "业务兑票 typed client（IAuthCenterTicketClient / AuthCenterTicketClient）+ AuthCenterClientException（ErrorCode / StatusCode / RetryAfterSeconds / Title / Detail / 截断 RawBody）+ AuthCenterClientErrorCodes + AddAuthCenterClient DI 注册 + AuthCenterClientTestHandler。",
+      "surface": [
+        "library"
+      ],
+      "entryPoints": [
+        "IAuthCenterTicketClient",
+        "AuthCenterTicketClient",
+        "AddAuthCenterClient",
+        "AuthCenterClientOptions",
+        "AuthCenterClientException",
+        "AuthCenterClientErrorCodes",
+        "AuthCenterClientTestHandler"
+      ]
+    }
+  ],
+  "integration": {
+    "form": "contract",
+    "packages": [
+      "TKWF.Ext.AuthCenter.Client"
+    ]
+  },
+  "cost": {
+    "setup": "low",
+    "tables": 0,
+    "migrations": false,
+    "externalServices": [
+      "AuthCenter"
+    ]
+  },
+  "docs": {
+    "guide": "docs/AuthCenter/部署形态与接入方式-使用指南.md"
+  },
+  "notes": [
+    "无状态薄客户端：不启用扩展（无 [TKWFExtension]/无 Initializer/无白名单）、零实体、零 SG1 分析器/CodeGeneration、不建表；仅依赖 TKWF.Ext.AuthCenter.Abstractions（DTO 单一源）+ Microsoft.Extensions.Http，不引用 TKWF.Ext.AuthCenter 主包",
+    "v0.1.0 功能线开发中（未 tag）：仅私有便捷面业务兑票一个 typed client（POST {BaseAddress}/api/auth/login/ticket/redeem → FederatedTicketPayload）；票据单次消费，不自动重试；不签发认证凭据/token、不做登录编排/令牌缓存",
+    "非完整 SDK：标准 OIDC/OAuth2 协议接入走标准 OIDC 库或框架 Utility.OAuthClient（WP-B 标准协议端点落地后）；本包为 B-002 变更（2026-12-30 用户裁定历史边界可变更）后允许的极简无状态客户端包（范围边界见台账 B-013）",
+    "私有面过渡提示（B-014）：本包消费的兑票端点属过渡窗口私有便捷面——文档只教标准路径方向、新接入禁走旧私有面；消费方迁移完成后逐项断代清理（见 docs/技术债与边界台账.md B-014）"
+  ]
+}

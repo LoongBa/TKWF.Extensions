@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
@@ -67,12 +68,20 @@ public partial class AuthCenterExtensionInitializer<TUserInfo> : ExtensionInitia
     }
 
     /// <summary>
-    /// 幂等初始化——签名密钥 fail-fast 预检（生产缺 Issuer/密钥 → InvalidOperationException 拒绝启动；开发自动生成临时密钥 + Warning）。
+    /// 幂等初始化——启动期配置诊断（v0.25.0 WP-F：AC-DIAG-001~006，重复 kid 等 Error 项 fail-fast）
+    /// + 签名密钥 fail-fast 预检（生产缺 Issuer/密钥 → InvalidOperationException 拒绝启动；开发自动生成临时密钥 + Warning）。
     /// </summary>
     public override async Task InitializeAsync(IServiceProvider sp)
     {
         var host = sp.GetRequiredService<DomainHost<TUserInfo>>();
         await using var sysScope = await host.BeginSystemScopeAsync(); // 不传 sp——框架内部建子 scope
+
+        // v0.25.0 WP-F：启动期配置诊断（AC-DIAG-001~006）——先于 EnsureKeysLoaded，避免密钥 fail-fast 掩盖配置诊断；
+        // Error 项先记日志再 fail-fast（重复 kid），Warning 项仅告警不阻断既有消费方启动
+        AuthCenterStartupDiagnostics.LogAndThrowIfErrors(
+            sp.GetService<ILoggerFactory>()?.CreateLogger("AuthCenter.Startup") ?? NullLogger.Instance,
+            sp.GetService<IOptions<AuthCenterOptions>>()?.Value ?? new AuthCenterOptions(),
+            AuthCenterStartupDiagnostics.ResolveIsMemoryRateLimit(sp));
 
         var tokenService = sysScope.System.Use<ITokenService>();
         if (tokenService is TokenService concrete)

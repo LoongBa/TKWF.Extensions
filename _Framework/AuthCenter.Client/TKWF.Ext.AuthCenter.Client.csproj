@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup Label="Globals">
+    <SccProjectName>SAK</SccProjectName>
+    <SccProvider>SAK</SccProvider>
+    <SccAuxPath>SAK</SccAuxPath>
+    <SccLocalPath>SAK</SccLocalPath>
+    <Platforms>AnyCPU;x64</Platforms>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>TKWF.Ext.AuthCenter.Client</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <MinVerTagPrefix>AuthCenter.Client/v</MinVerTagPrefix>
+    <PackageId>TKWF.Ext.AuthCenter.Client</PackageId>
+    <Description>TKWF 扩展：认证中心无状态薄客户端（AuthCenter.Client——认证中心私有便捷面的 typed client：v0.1.0 业务兑票 POST {prefix}/login/ticket/redeem → FederatedTicketPayload；RFC 9457 ProblemDetails errorCode → AuthCenterClientException（含 Retry-After 与截断 RawBody）；AddAuthCenterClient DI 注册 + AuthCenterClientTestHandler）。不启用扩展/无白名单/零实体零 SG1/不建表/不引 AuthCenter 主包；不是完整 SDK——标准 OIDC/OAuth2 接入走标准库与框架 Utility.OAuthClient（WP-B 后），不做登录编排/令牌缓存/自动重试</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- DTO 单一源（wire 契约）：ExternalTicketRedeemRequest（TKWF.Ext.AuthCenter 命名空间）+
+         FederatedTicketPayload（经 Abstractions 传递引用 Federation.Abstractions）。
+         ⚠️ 不引用 TKWF.Ext.AuthCenter 主包（无扩展装配/无白名单/无实体/无 SG1） -->
+    <ProjectReference Include="..\AuthCenter.Abstractions\TKWF.Ext.AuthCenter.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 出站 HTTP（typed client + IHttpClientFactory；CPM 10.0.16）——不引 AspNetCore、不引 SG1 分析器/CodeGeneration -->
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+
+</Project>

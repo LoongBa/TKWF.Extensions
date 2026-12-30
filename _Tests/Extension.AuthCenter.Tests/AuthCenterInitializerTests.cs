@@ -69,7 +69,10 @@ public class AuthCenterInitializerTests
         (typeof(IExternalTicketLoginServiceContract), typeof(ExternalTicketLoginService)),
         // V0.21.0 黑名单清理 + 管理端领域门面
         (typeof(ITokenBlacklistCleanupService), typeof(TokenBlacklistCleanupService)),
-        (typeof(IAuthAccountAdminService), typeof(AuthAccountAdminService))
+        (typeof(IAuthAccountAdminService), typeof(AuthAccountAdminService)),
+        // V0.25.0 WP-E 开发者复用面：口令校验门面 + 账号供应门面（AddConstructibleService 守卫工厂）
+        (typeof(IPasswordVerificationService), typeof(PasswordVerificationService)),
+        (typeof(IAccountProvisioningService), typeof(AccountProvisioningService))
     ];
 
     [Fact]
@@ -226,7 +229,7 @@ public class AuthCenterInitializerTests
     {
         Assert.Equal(5, AuthCenterCapabilityGroups.Groups.Count);
         Assert.NotEmpty(AuthCenterCapabilityGroups.Registrations);
-        Assert.Equal(45, AuthCenterCapabilityGroups.Registrations.Count); // 原有 29 + 12 端点适配器 + 1 TokenMetadataService + V0.21.0 3（清理/管理门面/管理端点）
+        Assert.Equal(47, AuthCenterCapabilityGroups.Registrations.Count); // 原有 29 + 12 端点适配器 + 1 TokenMetadataService + V0.21.0 3（清理/管理门面/管理端点）+ V0.25.0 WP-E 2（IPasswordVerificationService/IAccountProvisioningService）
         var keys = AuthCenterCapabilityGroups.Registrations.Select(r => (r.Group, r.ServiceType, r.ImplementationType)).ToList();
         Assert.Equal(keys.Count, keys.Distinct().Count());
         Assert.All(AuthCenterCapabilityGroups.Registrations, r => Assert.Contains(r.Group, AuthCenterCapabilityGroups.Groups));

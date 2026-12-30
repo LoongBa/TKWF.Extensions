@@ -125,6 +125,10 @@
   <Folder Name="/_Framework/AuthCenter.Abstractions/">
     <Project Path="_Framework/AuthCenter.Abstractions/TKWF.Ext.AuthCenter.Abstractions.csproj" />
   </Folder>
+  <!-- v0.1.0（2026-12-30 WP-E）：AuthCenter 无状态薄客户端（私有便捷面业务兑票 typed client；不启用扩展/零实体/零 SG1） -->
+  <Folder Name="/_Framework/AuthCenter.Client/">
+    <Project Path="_Framework/AuthCenter.Client/TKWF.Ext.AuthCenter.Client.csproj" />
+  </Folder>
   <!-- v0.1.0（2026-12-07 T-10 项 2）：短信接入模块——契约包 + 腾讯云/阿里云纯协议库（平台库，非扩展；零 SDK） -->
   <Folder Name="/_Framework/Sms.Abstractions/">
     <Project Path="_Framework/Sms.Abstractions/TKWF.Sms.Abstractions.csproj" />
@@ -267,6 +271,9 @@
   </Folder>
 <Folder Name="/_Tests/Extension.AuthCenter.Tests/">
     <Project Path="_Tests/Extension.AuthCenter.Tests/TKWF.Ext.AuthCenter.Tests.csproj" />
+  </Folder>
+  <Folder Name="/_Tests/Extension.AuthCenter.Client.Tests/">
+    <Project Path="_Tests/Extension.AuthCenter.Client.Tests/TKWF.Ext.AuthCenter.Client.Tests.csproj" />
   </Folder>
   <Folder Name="/_Framework/Federation/">
     <Project Path="_Framework/Federation/TKWF.Ext.Federation.csproj" />

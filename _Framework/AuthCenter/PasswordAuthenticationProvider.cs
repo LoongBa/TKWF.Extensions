@@ -1,6 +1,4 @@
 using System;
-using System.Security.Authentication;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -17,7 +15,8 @@ namespace TKWF.Ext.AuthCenter;
 /// （PBKDF2 600000，DomainOptions.Auth.Pbkdf2Iterations 单一来源），服务端<b>解保护存储 + 组装解析 + FixedTimeEquals 比对</b>，
 /// 服务端零明文（<see cref="ICredentialProtector"/> AES-GCM——DB 泄露不可解密）。镜像 SmsAuthenticationProvider 范式）。
 /// <para>流程：Identifier（UId 或 Phone——凭据标识）→ 查账号 → <c>IsEnabled</c> + <c>IFreezeStateProvider.IsFrozenAsync</c> 状态检查 →
-/// <c>Unprotect(PasswordHash)</c> 解保护 → 解析组装格式 → <c>FixedTimeEquals(clientHash)</c> 比对 → 成功返回 UId。
+/// 经共享核 <see cref="PasswordCredentialVerifier"/> 解保护 + 组装格式全量预检 + <c>FixedTimeEquals(clientHash)</c> 比对 → 成功返回 UId
+/// （v0.25.0 共享核与 <see cref="PasswordVerificationService"/> 同一份实现——行为/错误码不变）。
 /// 失败语义：PASSWORD_REQUIRED / ACCOUNT_NOT_FOUND / ACCOUNT_DISABLED / ACCOUNT_FROZEN / PASSWORD_NOT_SET /
 /// PASSWORD_MISMATCH / PASSWORD_DECRYPT_FAILED / PASSWORD_FORMAT_INVALID（调用方负责 RecordAttemptAsync 落库）。</para>
 /// <para>⚠️ 不实现 <c>IAccountPasswordManager</c> 第二实现（ADR B.10——userName/IdentityUser 契约平行不互认）。</para>
@@ -57,12 +56,14 @@ internal sealed class PasswordAuthenticationProvider : DomainServiceBase, IAuthe
     public async Task<ProviderAuthenticateResult> AuthenticateAsync(ProviderAuthenticateContext context, CancellationToken ct = default)
     {
         // ① SecurePassword 验证输入：ClientHash + Salt（客户端算的 PBKDF2 产物）——服务端零明文（认证凭据归 AuthFactorEntity，账号表无密码列）
-        if (string.IsNullOrWhiteSpace(context.Identifier)
-            || string.IsNullOrWhiteSpace(context.ClientHash) || string.IsNullOrWhiteSpace(context.Salt))
+        var identifier = context.Identifier;
+        var clientHash = context.ClientHash;
+        var salt = context.Salt;
+        if (string.IsNullOrWhiteSpace(identifier) || string.IsNullOrWhiteSpace(clientHash) || string.IsNullOrWhiteSpace(salt))
             return new ProviderAuthenticateResult(false, null, "PASSWORD_REQUIRED");
 
         // 凭据标识解析：Identifier 可为 UId 或 Phone（凭据角色——登录锚点）
-        var account = await FindByIdentifierAsync(context.Identifier, ct);
+        var account = await FindByIdentifierAsync(identifier, ct);
         if (account is null)
             return new ProviderAuthenticateResult(false, null, "ACCOUNT_NOT_FOUND");
         if (!account.IsEnabled)
@@ -76,29 +77,13 @@ internal sealed class PasswordAuthenticationProvider : DomainServiceBase, IAuthe
         if (string.IsNullOrEmpty(secretHash))
             return new ProviderAuthenticateResult(false, null, "PASSWORD_NOT_SET");
 
-        // ① SecurePassword 验证：解保护存储 → 解析组装格式 → FixedTimeEquals 比对 clientHash（服务端零明文）
-        try
+        // ① SecurePassword 验证：共享校验核（解保护存储 → 组装格式全量预检 → FixedTimeEquals 比对 clientHash——服务端零明文）
+        var failure = PasswordCredentialVerifier.VerifyClientHash(_credentialProtector, secretHash, clientHash);
+        if (failure is not null)
         {
-            var assembledBytes = _credentialProtector.Unprotect(secretHash);
-            var assembled = System.Text.Encoding.UTF8.GetString(assembledBytes);
-            var parts = assembled.Split('.', 3);
-            if (parts.Length != 3) return new ProviderAuthenticateResult(false, null, "PASSWORD_FORMAT_INVALID");
-
-            var storedHash = Convert.FromBase64String(parts[2]);   // b64hash 段 = 客户端算的 clientHash
-            var submittedHash = Convert.FromHexString(context.ClientHash);
-            if (submittedHash.Length != 32 || !CryptographicOperations.FixedTimeEquals(submittedHash, storedHash))
-            {
+            if (failure == PasswordVerificationFailureCodes.PasswordMismatch)
                 _logger.LogDebug("密码登录认证失败——PASSWORD_MISMATCH（UId={UId}）", account.UId);
-                return new ProviderAuthenticateResult(false, null, "PASSWORD_MISMATCH");
-            }
-        }
-        catch (System.Security.Cryptography.CryptographicException)
-        {
-            return new ProviderAuthenticateResult(false, null, "PASSWORD_DECRYPT_FAILED");   // 密钥变更/非法 blob
-        }
-        catch (FormatException)
-        {
-            return new ProviderAuthenticateResult(false, null, "PASSWORD_FORMAT_INVALID");    // 非法 hex
+            return new ProviderAuthenticateResult(false, null, failure);
         }
 
         // ⑥ 初始密码强制改密：认证成功但 MustChange=true → 门面/装配层据此编排改密（返回信号，登录仍成功——首次登录）

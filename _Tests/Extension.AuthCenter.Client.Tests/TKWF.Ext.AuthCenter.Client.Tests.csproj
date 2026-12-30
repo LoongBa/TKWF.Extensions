@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>TKWF.Ext.AuthCenter.Client.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="xunit.v3" />
+    <!-- DLL 模式集中注入 DI/Options（Directory.Build.props）；NuGet 模式须显式声明（禁重复 → 条件化，对齐仓库测试项目先例） -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Condition="'$(UseLocalFw)' != 'true'" />
+    <PackageReference Include="Microsoft.Extensions.Options" Condition="'$(UseLocalFw)' != 'true'" />
+    <!-- DI 路径测试运行时（AddHttpClient 内部 AddLogging）——Microsoft.Extensions.Http 传依赖，显式声明防 DLL 模式缺口 -->
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <!-- ConfigurePrimaryHttpMessageHandler（DI 路径注入 AuthCenterClientTestHandler） -->
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Options" />
+    <Using Include="TKWF.Ext.AuthCenter.Client" />
+    <Using Include="TKWF.Ext.AuthCenter" />
+    <Using Include="TKWF.Ext.Federation" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\_Framework\AuthCenter.Client\TKWF.Ext.AuthCenter.Client.csproj" />
+    <!-- wire DTO 单一源（ExternalTicketRedeemRequest；FederatedTicketPayload 经其传递） -->
+    <ProjectReference Include="..\..\_Framework\AuthCenter.Abstractions\TKWF.Ext.AuthCenter.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

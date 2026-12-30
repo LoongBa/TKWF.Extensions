@@ -1,6 +1,7 @@
 # WP-A `TKW.Framework.Utility.OAuthServer` 接口设计草案
 
-> **状态**：📝 **草案（DRAFT）— 待框架组回执 / 非承诺 API / 未实施**；**Oracle（Auto-GLM53）PASS WITH CONDITIONS（2026-12-30）条件已闭环**（P1 七项全部 + 低成本 P2 采纳；见文末变更记录）
+> **状态**：📝 **草案（历史设计稿）— 已由框架 v4.10.243 实际交付落实（T1/T2/T3 已交付并本地部署；见 `../_TKWF/docs/02-迭代开发/V4/v4.10.243-AuthCenter标准协议内核与OP归属澄清-框架组回执.md`）**；实际实现与本稿差异以框架回执 §二.2 ★1-★5 与框架源码为准（内核同包 `TKWF.Utility`/`TKW.Framework.Utility.OAuthServer`；SPI 采纳 6/8 + 新增 `ITokenStateInspector`，不含 `ILoginInteractionCoordinator`/`IConsentService`；`SecretHash=sha256:<hex>` 单轮 SHA-256；`ISigningKeyRing`/`SigningKeyRing`+`FileSigningKeySource`；资源服务器 `IssuerJwksMap` + 可选 `IOAuthIssuerJwksResolver`；`RefreshTokenRecord.FamilyExpiresAt`；`IAuthorizationCodeStore.FindAsync`）；本稿保留作设计依据与差异对照，**不再作为待办实施蓝图**。
+> **Oracle**：Auto-GLM53 PASS WITH CONDITIONS（2026-12-30，P1 七项全部 + 低成本 P2 采纳；见文末变更记录）。
 > **日期**：2026-12-30｜**发起**：扩展模块组｜**性质**：接口设计草案（供框架组回执对齐与 WP-A 实施前参照；**未落代码、未排期、不构成对消费方或框架组的 API 承诺**）
 > **前置门禁**：框架转达 [`转达-AuthCenter标准协议内核与OP归属澄清-请框架组实施.md`](../../../_TKWF/docs/03_扩展模块/转达/转达-AuthCenter标准协议内核与OP归属澄清-请框架组实施.md)（T1 归属澄清 + T2 内核/KeyRing 排期 + T3 per-issuer JWKS）**回执前 WP-A 不启动实现**；本草案仅为「回执前允许先写接口设计草案」的产物，落盘后按 `Agents_TKWF_Ext.md` §3 迭代流程转开发方案 + Oracle 评审。
 > **依据**：[`AuthCenter可替换性与标准协议支持-需求分析与设计结论-2026-12-30.md`](../AuthCenter可替换性与标准协议支持-需求分析与设计结论-2026-12-30.md) §3.2–§3.4 / §4.2 / §五 WP-A / §六 D2；[`ADR-AuthCenter-OIDC标准协议与可替换性目标架构`](../ADR/ADR-AuthCenter-OIDC标准协议与可替换性目标架构.md) §5.1-2/3、§5.2；[`v0.25.0-接入治理与开发者复用面-开发方案`](../v0.25.0-接入治理与开发者复用面-开发方案.md)（已实施边界：第 1 批只落治理与开发者复用面，标准端点未实现）

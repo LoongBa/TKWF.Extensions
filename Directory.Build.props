@@ -109,18 +109,20 @@
     _PushToRefs: 编译后自动推送 DLL 到 refs\，供消费者 DLL 模式引用。
     对齐主框架 _TKWF 的 _PushToRefs 机制。
 
-    V4.9.106：推送目标改为部署根 build\refs（TKWFDeployPath，真实复制）——
-    扩展 DLL 与主框架 DLL 统一进部署包 build\refs，消费端统一经环境变量引用（去 junction）；
+    2026-12-30（转达 v4.10.242 部署 refs 隔离）：部署根推送目标为 build\extensions\refs（扩展专属目录）——
+    扩展产物只落扩展侧 refs，**不得写入** %TKWFDeployPath%\build\refs（框架单版本 refs 由框架组独占维护）；
     未设置环境变量时 fallback 本仓库 build\refs（独立构建场景，消费者经 $(TKWExtRoot) 引用）。
+    源码树 build\refs 仍双写（EduPlatform/XiaoShuTong 等消费方经 $(TKWExtRoot)build\refs 引用；框架
+    build-deployment.ps1 第 1b 步亦以本仓 build\refs 为扩展源）。
   -->
   <!-- 2026-11-20 部署包纯度收口：测试工程不推送 refs（IsTestProject 由 Microsoft.NET.Test.Sdk 在导入链置位，Target 执行期求值可见）。一条条件同时关断 dll/xml 与部署根/源码树双写。 -->
   <Target Name="_PushToRefs" AfterTargets="Build" Condition="'$(TargetFramework)' != '' And '$(NoBuild)' != 'true' And '$(IsTestProject)' != 'true'">
     <PropertyGroup>
-      <!-- 优先部署根环境变量（去软链、真实复制），fallback 本仓库 build\refs -->
-      <_RefsDir Condition="'$(TKWFDeployPath)' != ''">$([System.IO.Path]::GetFullPath('$(TKWFDeployPath)'))\build\refs\</_RefsDir>
+      <!-- 优先部署根扩展 refs（去软链、真实复制），fallback 本仓库 build\refs -->
+      <_RefsDir Condition="'$(TKWFDeployPath)' != ''">$([System.IO.Path]::GetFullPath('$(TKWFDeployPath)'))\build\extensions\refs\</_RefsDir>
       <_RefsDir Condition="'$(_RefsDir)' == ''">$(MSBuildThisFileDirectory)build\refs\</_RefsDir>
-      <!-- BUG004 (v4.10.17): 源码树 refs 双写——消费端（DMP-Lite 等）经 $(TKWExtRoot)build\refs 引用扩展 DLL，
-           仅推部署 refs 时本仓库 refs 陈旧（CS0436 复现根因之一）；TKWFDeployPath 设置时同时推本仓库 refs。
+      <!-- BUG004 (v4.10.17): 源码树 refs 双写——EduPlatform/XiaoShuTong 等消费端经 $(TKWExtRoot)build\refs 引用扩展 DLL，
+           仅推部署扩展 refs 时本仓库 refs 陈旧（CS0436 复现根因之一）；TKWFDeployPath 设置时同时推本仓库 refs。
            未设置环境变量时 _RefsDir 已指向本仓库 refs，避免重复复制。 -->
       <_RefsDirSource Condition="'$(TKWFDeployPath)' != ''">$(MSBuildThisFileDirectory)build\refs\</_RefsDirSource>
     </PropertyGroup>

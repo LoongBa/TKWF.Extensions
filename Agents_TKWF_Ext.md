@@ -123,12 +123,12 @@
   - **提前申请**：扩展需要在线发布时，**先申请/提醒框架组发布当前框架最新**（转达文档或口头，给出期望的框架 tag 版本），框架组发布后再走扩展 `workflow_dispatch`。权威发布纪律见主框架 `docs/AE-Kit/skills/tkwf-design-principles/references/guides/迭代与发布纪律.md` §二（本仓库无独立副本）。
 - **发布后部署纪律（2026-10-09 用户裁定）**：tag push 后 **本地全量部署优先**（DLL 模式先验证，避免阻塞其它项目等 dll）；CI 发布后**不必等待 nuget.org 传播**（publish job success 即闭环——index 传播延迟是 nuget.org 侧特性，不阻塞后续工作）。
 - **扩展清单更新纪律（2026-12-23 用户裁定）**：**发布新扩展或更新扩展后，必须更新扩展清单**（`catalog/v1/` 机器可读目录，git-tracked）——打 tag / 新增扩展 / 能力、依赖、适配或选型语义变化后：① 改对应 `_Framework/{Ext}/extension.manifest.json`（新增扩展必须建 manifest；版本号/依赖/基线/扫描字段由生成器派生，**禁止手写**）；② 跑 `pwsh build/gen-versions.ps1` + `pwsh build/gen-catalog.ps1` 重生成并提交；③ `-Check` 零漂移（CI `catalog-check`（-Check + schema）；健康自检 HK-D4 仅完整性）。**只改 README/版本表不更新清单 = 发布未收尾**；清单是消费方 Agent 选型与升级适配的唯一机器可读入口（Skill `tkwf-extensions-catalog` + `build/tkwf-ext.ps1`）。
-- **扩展部署收口脚本（2026-10-26 新增，对偶框架 `_TKWF\build\build-deployment.ps1`）**：`build\build-ext-deployment.ps1`——扩展 DLL 日常由 `_PushToRefs` 构建后自动推送 `%TKWFDeployPath%\build\refs\`（与框架 DLL 混驻）；**但消费方（DMP 等）csproj 对扩展实际引用 `%TKWFDeployPath%\build\extensions\refs\`——脚本收尾已补 `build\refs` → `build\extensions\refs` 同步（对齐框架 `build-deployment.ps1` 第 1b 步）；历史遗留/未同步时手动同步或跑框架脚本**），但**项目已删除/重命名 → refs 孤儿 DLL 永不被覆盖**（框架 -Cleanup 同型问题扩展侧无解），需脚本收口。使用场景：
-  - **发布后/定期一致性收口**：`.\build\build-ext-deployment.ps1 -Cleanup`（清空 refs 扩展 DLL → 重建 slnx → 全量推送 → 孤儿清理）
+- **扩展部署收口脚本（2026-10-26 新增，对偶框架 `_TKWF\build\build-deployment.ps1`）**：`build\build-ext-deployment.ps1`——**2026-12-30 部署 refs 隔离（响应框架转达 v4.10.242 / BD-004 口径）**：扩展 DLL 日常由 `_PushToRefs` 构建后自动推送 **`%TKWFDeployPath%\build\extensions\refs\`（扩展专属目录）+ 本仓库源码树 `build\refs\`**，**绝不写入 `%TKWFDeployPath%\build\refs\`（框架单版本 refs 由框架组独占维护）**；本仓库 `build\refs\` 供 `EduPlatform`/`XiaoShuTong` 经 `$(TKWExtRoot)build\refs` 引用及框架 `build-deployment.ps1` 第 1b 步作为扩展源。但**项目已删除/重命名 → refs 孤儿 DLL 永不被覆盖**（框架 -Cleanup 同型问题扩展侧无解），需脚本收口。使用场景：
+  - **发布后/定期一致性收口**：`.\build\build-ext-deployment.ps1 -Cleanup`（清空扩展专属 refs 的 DLL/XML → 重建 slnx → 全量推送 → 孤儿清理；不触碰框架 `build\refs`）
   - **单扩展快速重推**：`.\build\build-ext-deployment.ps1 -Ext {扩展名}`（构建指定扩展 → _PushToRefs 推送）
-  - **消费方引用源同步（2026-11-27 实证）**：脚本收尾自动把 `build\refs` 扩展 DLL/`*.xml` 同步到 `%TKWFDeployPath%\build\extensions\refs\`（DMP 等 csproj 实际引用此路径；被占用时 WARN 提示重跑）
+  - **隔离校验（2026-12-30）**：脚本收尾校验扩展 refs 仅含扩展前缀 DLL/XML（防旧 104 混入回归）+ 只读回证框架 `build\refs` 无扩展前缀产物（发现即 ERR）+ 拦截指向非本仓库 `build\refs` 的 junction/链接（防旧链接透写框架 refs）；`refs-manifest.json` 按目录各自计算并只写扩展 refs（部署 `build\extensions\refs` + 本仓库 `build\refs`）
   - **只读巡检**：`.\build\build-ext-deployment.ps1 -SkipBuild -NoCleanOrphans`（孤儿只报不删）
-  - **边界铁律**：只碰 `TKWF.Ext.*`/`TKWF.Federation.*` 前缀，**绝不碰框架 DLL**；孤儿判定 = refs 扩展 DLL vs 全仓库 csproj 合法产出名（排除 `Federation.Template` 占位符）；`-Zip` 仅打包扩展 DLL（框架全量 zip 归框架脚本）
+  - **边界铁律**：正常收口只处理 `TKWF.Ext.*`/`TKWF.Federation.*`/`TKWF.Sms.*` 前缀；部署模式 `-Cleanup` 清空扩展专属 refs 目录内全部 DLL/XML（含旧混入残留；独立模式仅清扩展前缀），**绝不写/不删框架 `build\refs`**；孤儿判定 = refs 扩展 DLL vs 全仓库 csproj 合法产出名（排除 `Federation.Template` 占位符）；`-Zip` 仅打包扩展 DLL（框架全量 zip 归框架脚本）
 
 ---
 

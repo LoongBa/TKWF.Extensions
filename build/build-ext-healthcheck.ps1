@@ -1611,8 +1611,15 @@ function Invoke-HKE2 {
 
 function Invoke-HKE3 {
     $dep = $env:TKWFDeployPath
-    $refs = if ($dep) { Join-Path $dep 'build\refs' } else { Join-Path $Repo 'build\refs' }
-    if (-not (Test-Path -LiteralPath $refs)) { return }
+    # 2026-12-30 部署 refs 隔离：扩展 DLL 只落 build\extensions\refs（不再写框架 build\refs）
+    $refs = if ($dep) { Join-Path $dep 'build\extensions\refs' } else { Join-Path $Repo 'build\refs' }
+    $refsLabel = if ($dep) { 'build/extensions/refs' } else { 'build/refs' }
+    if (-not (Test-Path -LiteralPath $refs)) {
+        if ($dep) {
+            Add-Finding 'HK-E3' 'P2' '部署扩展 refs 缺失（未部署扩展或隔离路径配置错误）' $refsLabel '' '运行 build\build-ext-deployment.ps1 -Cleanup 生成扩展专属 refs'
+        }
+        return
+    }
     $legal = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($p in $script:Projects) { [void]$legal.Add($p.Name) }
     $testProjectNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -1640,7 +1647,33 @@ function Invoke-HKE3 {
         $clusters = @($dlls | Group-Object { $_.LastWriteTime.ToString('yyyy-MM-dd') } | Sort-Object Name)
         if ($clusters.Count -gt 1) {
             $desc = ($clusters | ForEach-Object { "$($_.Name)=$($_.Count)" }) -join '; '
-            Add-Finding 'HK-E3' 'INFO' 'refs 扩展 DLL 存在跨日批次（只读提示）' 'build/refs' $desc '如需一致性收口：build-ext-deployment.ps1 -Cleanup'
+            Add-Finding 'HK-E3' 'INFO' 'refs 扩展 DLL 存在跨日批次（只读提示）' $refsLabel $desc '如需一致性收口：build-ext-deployment.ps1 -Cleanup'
+        }
+    }
+    # 源码树 build\refs ↔ 部署扩展 refs 一致性（框架 build-deployment 第 1b 步以仓库 build\refs 为扩展源）
+    if ($dep) {
+        $repoRefs = Join-Path $Repo 'build\refs'
+        if ((Test-Path -LiteralPath $repoRefs) -and ($repoRefs -ne $refs)) {
+            $repoDlls = @(Get-ChildItem -LiteralPath $repoRefs -Filter 'TKWF.Ext.*.dll' -File -ErrorAction SilentlyContinue) +
+                        @(Get-ChildItem -LiteralPath $repoRefs -Filter 'TKWF.Federation.*.dll' -File -ErrorAction SilentlyContinue) +
+                        @(Get-ChildItem -LiteralPath $repoRefs -Filter 'TKWF.Sms.*.dll' -File -ErrorAction SilentlyContinue)
+            $repoMap = @{}; foreach ($d in $repoDlls) { $repoMap[$d.BaseName] = $d }
+            $deployMap = @{}; foreach ($d in $dlls) { $deployMap[$d.BaseName] = $d }
+            $missingInDeploy = @($repoMap.Keys | Where-Object { -not $deployMap.ContainsKey($_) } | Sort-Object)
+            $missingInRepo = @($deployMap.Keys | Where-Object { -not $repoMap.ContainsKey($_) } | Sort-Object)
+            $hashDiff = @()
+            foreach ($k in ($repoMap.Keys | Where-Object { $deployMap.ContainsKey($_) } | Sort-Object)) {
+                $rh = (Get-FileHash -LiteralPath $repoMap[$k].FullName -Algorithm SHA256).Hash
+                $dh = (Get-FileHash -LiteralPath $deployMap[$k].FullName -Algorithm SHA256).Hash
+                if ($rh -ne $dh) { $hashDiff += $k }
+            }
+            if ($missingInDeploy.Count -gt 0 -or $missingInRepo.Count -gt 0 -or $hashDiff.Count -gt 0) {
+                $parts = @()
+                if ($missingInDeploy.Count -gt 0) { $parts += "部署缺: $($missingInDeploy -join ', ')" }
+                if ($missingInRepo.Count -gt 0) { $parts += "仓库缺: $($missingInRepo -join ', ')" }
+                if ($hashDiff.Count -gt 0) { $parts += "内容不一致: $($hashDiff -join ', ')" }
+                Add-Finding 'HK-E3' 'P2' '仓库 build\refs 与部署扩展 refs 不一致（框架 1b 源风险）' 'build/refs ↔ build/extensions/refs' ($parts -join '; ') '重跑 build\build-ext-deployment.ps1 -Cleanup 同步两处扩展 refs'
+            }
         }
     }
 }
@@ -1997,9 +2030,11 @@ if (-not $NoWrite) {
     [void]$sb.AppendLine("> 生成：$reportDate | 模式 **$Mode** | 范围 **$scopeSource** | 分支 ``$branch`` @ ``$gitHead`` | 耗时 ${duration}s")
     [void]$sb.AppendLine('> 机制文档：`docs/扩展模块健康自检与优化机制.md`；本报告由 `build/build-ext-healthcheck.ps1` 生成（只读巡检）。')
     $refsForReport = if ($env:TKWFDeployPath) { Join-Path $env:TKWFDeployPath 'build\refs' } else { Join-Path $Repo 'build\refs' }
-    $refsState = if (Test-Path -LiteralPath $refsForReport) { '存在' } else { '缺失（E3/D2 受限）' }
+    $extRefsForReport = if ($env:TKWFDeployPath) { Join-Path $env:TKWFDeployPath 'build\extensions\refs' } else { Join-Path $Repo 'build\refs' }
+    $refsState = if (Test-Path -LiteralPath $refsForReport) { '存在' } else { '缺失（D2 受限）' }
+    $extRefsState = if (Test-Path -LiteralPath $extRefsForReport) { '存在' } else { '缺失（E3 受限）' }
     $feedState = if ($env:TKWFDeployPath -and (Test-Path -LiteralPath (Join-Path $env:TKWFDeployPath 'local-feed'))) { '存在' } else { '缺失/未设置' }
-    [void]$sb.AppendLine("> 环境：TKWFDeployPath=$(if ($env:TKWFDeployPath) { '已设置' } else { '未设置' }) | refs=$refsState | local-feed=$feedState")
+    [void]$sb.AppendLine("> 环境：TKWFDeployPath=$(if ($env:TKWFDeployPath) { '已设置' } else { '未设置' }) | framework-refs=$refsState | extension-refs=$extRefsState | local-feed=$feedState")
     [void]$sb.AppendLine()
     [void]$sb.AppendLine('## 摘要')
     [void]$sb.AppendLine()

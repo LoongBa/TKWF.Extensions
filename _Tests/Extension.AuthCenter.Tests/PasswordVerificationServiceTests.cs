@@ -206,6 +206,33 @@ public class PasswordVerificationServiceTests
         Assert.Equal(PasswordVerificationFailureCodes.PasswordFormatInvalid, result.FailureCode);
     }
 
+    /// <summary>protector 不可用（NullCredentialProtector 的 Unprotect 抛 InvalidOperationException）→ fail-closed PASSWORD_DECRYPT_FAILED，不冒泡异常（DMP-Lite 反馈，BR-50）。</summary>
+    [Fact]
+    public async Task VerifyAsync_NullCredentialProtector_ReturnsDecryptFailed_NoThrow()
+    {
+        var stub = CreateStub();
+        await SeedAccountAsync(stub, "u-pv-null-protector");
+        await SeedRawSecretHashAsync(stub, "u-pv-null-protector", ProtectAssembled(BuildAssembled("600000", 32, 32)));
+        var service = new PasswordVerificationService(stub, new NullCredentialProtector(), NullLogger<PasswordVerificationService>.Instance);
+
+        var result = await service.VerifyAsync("u-pv-null-protector", "Secret123!", TestContext.Current.CancellationToken);
+
+        Assert.False(result.Verified);
+        Assert.Equal(PasswordVerificationFailureCodes.PasswordDecryptFailed, result.FailureCode);
+    }
+
+    [Fact]
+    public void SharedCore_NullCredentialProtector_ReturnsDecryptFailed_NoThrow()
+    {
+        var blob = ProtectAssembled(BuildAssembled("600000", 32, 32));
+        var protector = new NullCredentialProtector();
+
+        Assert.Equal(PasswordVerificationFailureCodes.PasswordDecryptFailed, PasswordCredentialVerifier.VerifyPlaintext(protector, blob, "Secret123!"));
+        Assert.Equal(PasswordVerificationFailureCodes.PasswordDecryptFailed, PasswordCredentialVerifier.VerifyPlaintextWithUpgrade(protector, blob, "Secret123!", 600_000, out var upgraded));
+        Assert.Null(upgraded);
+        Assert.Equal(PasswordVerificationFailureCodes.PasswordDecryptFailed, PasswordCredentialVerifier.VerifyClientHash(protector, blob, Convert.ToHexString(RandomNumberGenerator.GetBytes(32))));
+    }
+
     private sealed class FormatExceptionProtector : ICredentialProtector
     {
         public string Protect(byte[] plainText) => throw new FormatException("invalid base64 blob");

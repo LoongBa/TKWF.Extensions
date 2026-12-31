@@ -60,7 +60,7 @@ public static class PasswordVerificationFailureCodes
     /// <summary>口令不匹配（<c>PASSWORD_MISMATCH</c>）。</summary>
     public const string PasswordMismatch = "PASSWORD_MISMATCH";
 
-    /// <summary>存储密文解保护失败（密钥变更/非法 blob——<c>PASSWORD_DECRYPT_FAILED</c>）。</summary>
+    /// <summary>存储密文解保护失败（密钥变更/非法 blob/protector 不可用如 <c>NullCredentialProtector</c> 一律 fail-closed——<c>PASSWORD_DECRYPT_FAILED</c>）。</summary>
     public const string PasswordDecryptFailed = "PASSWORD_DECRYPT_FAILED";
 
     /// <summary>组装格式畸形（段数/迭代数越界/非法盐长/hash 长度不符/非法 base64——<c>PASSWORD_FORMAT_INVALID</c>）。</summary>

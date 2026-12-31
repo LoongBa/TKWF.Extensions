@@ -37,7 +37,8 @@ internal static class PasswordCredentialVerifier
     /// <summary>
     /// 解保护存储 blob 并做组装格式全量预检（段数/迭代数范围/盐长/hash 长度/严格 base64）。
     /// <para>失败语义：空 blob → <see cref="PasswordVerificationFailureCodes.PasswordNotSet"/>；
-    /// 解保护抛 <see cref="CryptographicException"/> → <see cref="PasswordVerificationFailureCodes.PasswordDecryptFailed"/>；
+    /// 解保护抛 <see cref="CryptographicException"/> 或 protector 不可用（<see cref="InvalidOperationException"/>，
+    /// 如未配置密钥时的 <c>NullCredentialProtector</c>）→ <see cref="PasswordVerificationFailureCodes.PasswordDecryptFailed"/>（fail-closed）；
     /// 格式不合法 → <see cref="PasswordVerificationFailureCodes.PasswordFormatInvalid"/>。</para>
     /// </summary>
     internal static AssembledCredentialResult UnprotectAssembled(ICredentialProtector protector, string secretHash)
@@ -60,6 +61,12 @@ internal static class PasswordCredentialVerifier
             // 生产 protector（AesGcmCredentialProtector）对非 base64 blob 抛 FormatException——与既有
             // PasswordAuthenticationProvider 语义一致映射为格式错误（不把坏 blob 变成未处理异常）
             return AssembledCredentialResult.Fail(PasswordVerificationFailureCodes.PasswordFormatInvalid);
+        }
+        catch (InvalidOperationException)
+        {
+            // protector 不可用/未就绪（如未配置 CredentialProtectionKeyBase64 时的 NullCredentialProtector，
+            // 其 Unprotect 抛 InvalidOperationException）→ fail-closed 归一为解密失败，不把异常冒泡到调用方（DMP-Lite 反馈，BR-50）
+            return AssembledCredentialResult.Fail(PasswordVerificationFailureCodes.PasswordDecryptFailed);
         }
 
         if (!TryDecodeAssembled(assembled, out var hash, out var iterations, out var saltLength))

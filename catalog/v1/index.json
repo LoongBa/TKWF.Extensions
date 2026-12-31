@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-31.1",
-  "generatedAt": "2026-12-31T11:07:41Z",
+  "generatedAt": "2026-12-31T13:36:59Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "088292fb9bba846e94dfdd642fae28d2316de682"
+    "commit": "4f593c7571b4bd6697894c9a7214fce3396720f9"
   },
   "framework": {
     "baseline": "4.10.248",
@@ -148,7 +148,7 @@
         "security"
       ],
       "released": {
-        "version": "0.30.0"
+        "version": "0.31.0"
       },
       "detail": "extensions/AuthCenter.json"
     },
@@ -158,7 +158,7 @@
       "kind": "abstractions",
       "status": "active",
       "released": {
-        "version": "0.8.1"
+        "version": "0.9.0"
       },
       "detail": "extensions/AuthCenter.Abstractions.json"
     },

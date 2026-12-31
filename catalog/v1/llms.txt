@@ -1,6 +1,6 @@
 # TKWF.Extensions Catalog (llms.txt)
 
-generatedAt: 2026-12-31T11:07:41Z | commit: 088292fb9bba846e94dfdd642fae28d2316de682 | framework: 4.10.248
+generatedAt: 2026-12-31T13:36:59Z | commit: 4f593c7571b4bd6697894c9a7214fce3396720f9 | framework: 4.10.248
 总共 68 条（main 38 / abstractions 15 / platform 11 / tool 1 / retired 3）；详情见 extensions/{id}.json
 
 - Account [active/0.6.1] 账户锁定与密码重置 — 账户锁定/解锁、密码重置流程、登录历史与异常检测（消费 SecurityLog 查询）。
@@ -18,7 +18,7 @@ generatedAt: 2026-12-31T11:07:41Z | commit: 088292fb9bba846e94dfdd642fae28d2316d
 - AuditLogging.Web [active/0.1.0] 审计业务读面 Web 端点 — 业务审计受控 REST 读面（列表安全 DTO + 受控详情），opt-in。
   keywords: 审计, REST, 读面, web
   detail: extensions/AuditLogging.Web.json
-- AuthCenter [active/0.30.0] 认证中心 — 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌；启动期诊断 AC-DIAG-001~009/010~013/015；标准协议面 v1（2a Discovery/JWKS/UserInfo/Introspect/Revoke/EndSession + 2b 授权码 /authorize /token /client_credentials，默认关，KeyRing 统一）；WP-C 标准登录交互与因子编排（D1 服务端口令写核）；WP-D SCIM 2.0 子集与账号迁移导出/导入（默认关）。
+- AuthCenter [active/0.31.0] 认证中心 — 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌；启动期诊断 AC-DIAG-001~009/010~013/015；标准协议面 v1（2a Discovery/JWKS/UserInfo/Introspect/Revoke/EndSession + 2b 授权码 /authorize /token /client_credentials，默认关，KeyRing 统一）；WP-C 标准登录交互与因子编排（D1 服务端口令写核）；WP-D SCIM 2.0 子集与账号迁移导出/导入（默认关）。
   keywords: 认证, 登录, 令牌, JWT, IdP
   detail: extensions/AuthCenter.json
 - AuthCenter.Client [active/0.1.0] 认证中心客户端 — 认证中心私有便捷面的无状态薄客户端（v0.1.0：业务兑票 typed client + RFC 9457 errorCode 类型化异常 + DI 注册 + 测试 handler）；不启用扩展、零实体零 SG1、不建表；不是完整 SDK，标准 OIDC/OAuth2 接入走标准库。

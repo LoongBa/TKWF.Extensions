@@ -56,30 +56,44 @@
     "adr": []
   },
   "released": {
-    "version": "0.10.2",
-    "tag": "AuditLogging/v0.10.2",
-    "date": "2026-12-30",
+    "version": "0.11.0",
+    "tag": "AuditLogging/v0.11.0",
+    "date": "2026-12-31",
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.10.2-preview.3",
-    "aheadOfLatestTag": 3,
-    "date": "2026-12-30"
+    "version": "0.11.0",
+    "aheadOfLatestTag": 0,
+    "date": "2026-12-31"
   },
   "releases": [
+    {
+      "version": "0.11.0",
+      "tag": "AuditLogging/v0.11.0",
+      "date": "2026-12-31",
+      "frameworkBaseline": "4.10.248",
+      "breaking": true,
+      "adaptation": {
+        "required": true,
+        "axes": [
+          "contract",
+          "runtime",
+          "dependency"
+        ],
+        "doc": "docs/适配通知/v0.11.0-AuditLogging-Writer领域自治整改-适配通知.md",
+        "summary": null
+      }
+    },
     {
       "version": "0.10.2",
       "tag": "AuditLogging/v0.10.2",
       "date": "2026-12-30",
-      "frameworkBaseline": "4.10.237",
+      "frameworkBaseline": null,
       "breaking": false,
       "adaptation": {
-        "required": false,
-        "axes": [
-          "runtime",
-          "build"
-        ],
-        "doc": "docs/适配通知/2026-12-30-存量包补发-无破坏变更-适配通知.md",
+        "required": "unknown",
+        "axes": [],
+        "doc": null,
         "summary": null
       }
     },
@@ -121,27 +135,15 @@
         "doc": null,
         "summary": null
       }
-    },
-    {
-      "version": "0.9.0",
-      "tag": "AuditLogging/v0.9.0",
-      "date": "2026-11-28",
-      "frameworkBaseline": null,
-      "breaking": false,
-      "adaptation": {
-        "required": "unknown",
-        "axes": [],
-        "doc": null,
-        "summary": null
-      }
     }
   ],
   "latestAdaptation": {
-    "required": false,
-    "breaking": false,
+    "required": true,
+    "breaking": true,
     "axes": [
+      "contract",
       "runtime",
-      "build"
+      "dependency"
     ]
   },
   "notes": [

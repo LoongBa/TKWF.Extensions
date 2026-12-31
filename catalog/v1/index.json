@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-31.1",
-  "generatedAt": "2026-12-31T02:54:32Z",
+  "generatedAt": "2026-12-31T11:07:41Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "356e61b79fe24c17656a6fe0706bbf242af95041"
+    "commit": "088292fb9bba846e94dfdd642fae28d2316de682"
   },
   "framework": {
     "baseline": "4.10.248",
@@ -101,7 +101,7 @@
         "security"
       ],
       "released": {
-        "version": "0.10.2"
+        "version": "0.11.0"
       },
       "detail": "extensions/AuditLogging.json"
     },
@@ -111,7 +111,7 @@
       "kind": "abstractions",
       "status": "active",
       "released": {
-        "version": "0.3.0"
+        "version": "0.4.0"
       },
       "detail": "extensions/AuditLogging.Abstractions.json"
     },
@@ -148,7 +148,7 @@
         "security"
       ],
       "released": {
-        "version": "0.29.1"
+        "version": "0.30.0"
       },
       "detail": "extensions/AuthCenter.json"
     },
@@ -386,7 +386,7 @@
         "integration"
       ],
       "released": {
-        "version": "0.4.1"
+        "version": "0.5.0"
       },
       "detail": "extensions/Emailing.json"
     },
@@ -1000,7 +1000,7 @@
         "workflow"
       ],
       "released": {
-        "version": "0.13.2"
+        "version": "0.14.0"
       },
       "detail": "extensions/WeChatOperations.json"
     }

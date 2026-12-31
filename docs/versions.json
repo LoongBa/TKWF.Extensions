@@ -40,14 +40,14 @@
       "created": "2026-12-30"
     },
     "AuditLogging": {
-      "version": "0.10.2",
-      "tag": "AuditLogging/v0.10.2",
-      "created": "2026-12-30"
+      "version": "0.11.0",
+      "tag": "AuditLogging/v0.11.0",
+      "created": "2026-12-31"
     },
     "AuditLogging.Abstractions": {
-      "version": "0.3.0",
-      "tag": "AuditLogging.Abstractions/v0.3.0",
-      "created": "2026-12-30"
+      "version": "0.4.0",
+      "tag": "AuditLogging.Abstractions/v0.4.0",
+      "created": "2026-12-31"
     },
     "AuditLogging.Web": {
       "version": "0.1.0",
@@ -55,8 +55,8 @@
       "created": "2026-11-28"
     },
     "AuthCenter": {
-      "version": "0.29.1",
-      "tag": "AuthCenter/v0.29.1",
+      "version": "0.30.0",
+      "tag": "AuthCenter/v0.30.0",
       "created": "2026-12-31"
     },
     "AuthCenter.Abstractions": {
@@ -130,9 +130,9 @@
       "created": "2026-12-25"
     },
     "Emailing": {
-      "version": "0.4.1",
-      "tag": "Emailing/v0.4.1",
-      "created": "2026-12-30"
+      "version": "0.5.0",
+      "tag": "Emailing/v0.5.0",
+      "created": "2026-12-31"
     },
     "Emailing.Abstractions": {
       "version": "0.1.1",
@@ -355,9 +355,9 @@
       "created": "2026-12-25"
     },
     "WeChatOperations": {
-      "version": "0.13.2",
-      "tag": "WeChatOperations/v0.13.2",
-      "created": "2026-12-30"
+      "version": "0.14.0",
+      "tag": "WeChatOperations/v0.14.0",
+      "created": "2026-12-31"
     }
   }
 }

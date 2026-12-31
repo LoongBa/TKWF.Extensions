@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `356e61b` · framework `4.10.248`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `088292f` · framework `4.10.248`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -8,10 +8,10 @@
 | Account.Abstractions | abstractions | active | 0.1.2 |  |
 | Analytics | main | active | 0.1.1 | spec 文件驱动分析查询，flint JsonDocument 单一真相透传。 |
 | Approval | main | active | 0.5.0 | 流程定义/审批实例/审批任务 + 状态机 + 或签/会签 + 委派/加签/抄送/超时，不依赖外部工作流引擎。 |
-| AuditLogging | main | active | 0.10.2 | 审计日志持久化（FreeSql）+ SG1 实体 + 查询 API + 统计聚合与清理。 |
-| AuditLogging.Abstractions | abstractions | active | 0.3.0 |  |
+| AuditLogging | main | active | 0.11.0 | 审计日志持久化（FreeSql）+ SG1 实体 + 查询 API + 统计聚合与清理。 |
+| AuditLogging.Abstractions | abstractions | active | 0.4.0 |  |
 | AuditLogging.Web | main | active | 0.1.0 | 业务审计受控 REST 读面（列表安全 DTO + 受控详情），opt-in。 |
-| AuthCenter | main | active | 0.29.1 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌；启动期诊断 AC-DIAG-001~009/010~013/015；标准协议面 v1（2a Discovery/JWKS/UserInfo/Introspect/Revoke/EndSession + 2b 授权码 /authorize /token /client_credentials，默认关，KeyRing 统一）；WP-C 标准登录交互与因子编排（D1 服务端口令写核）；WP-D SCIM 2.0 子集与账号迁移导出/导入（默认关）。 |
+| AuthCenter | main | active | 0.30.0 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌；启动期诊断 AC-DIAG-001~009/010~013/015；标准协议面 v1（2a Discovery/JWKS/UserInfo/Introspect/Revoke/EndSession + 2b 授权码 /authorize /token /client_credentials，默认关，KeyRing 统一）；WP-C 标准登录交互与因子编排（D1 服务端口令写核）；WP-D SCIM 2.0 子集与账号迁移导出/导入（默认关）。 |
 | AuthCenter.Abstractions | abstractions | active | 0.8.1 |  |
 | AuthCenter.Client | main | active | 0.1.0 | 认证中心私有便捷面的无状态薄客户端（v0.1.0：业务兑票 typed client + RFC 9457 errorCode 类型化异常 + DI 注册 + 测试 handler）；不启用扩展、零实体零 SG1、不建表；不是完整 SDK，标准 OIDC/OAuth2 接入走标准库。 |
 | AuthSurface | main | active | 0.6.2 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。 |
@@ -25,7 +25,7 @@
 | Dashboard | main | active | 0.1.4 | Metrics 展示层：JSON 描述符 + Widget 数据查询，不引入图表库。 |
 | DataDictionary | main | active | 0.4.0 | 数据字典集中管理（定义 + 项 + 按编码查询），VEntity 读模型联邦。 |
 | DataPort | main | active | 0.3.0 | 数据导入导出三层架构（核心运行库 + MiniExcel Provider + SG1 持久化），FileHash 幂等，批次重放；CreatedBy 按当前用户写入。 |
-| Emailing | main | active | 0.4.1 | SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。 |
+| Emailing | main | active | 0.5.0 | SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。 |
 | Emailing.Abstractions | abstractions | active | 0.1.1 |  |
 | FeatureManagement | main | active | 0.5.1 | 特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API（写侧 AllowedProviders fail-closed 校验）。 |
 | Federation | main | active | 0.22.0 | 认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。 |
@@ -68,4 +68,4 @@
 | UI.Abstractions | abstractions | active | 0.1.1 |  |
 | WeChatChannels | main | active | 0.2.1 | 公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生。 |
 | WeChatChannels.Abstractions | abstractions | active | 0.3.0 |  |
-| WeChatOperations | main | active | 0.13.2 | 公众号运营：素材/回复规则/菜单发布链/订阅统计/交互日志 + 消息网关（路由/幂等/转发/熔断）。 |
+| WeChatOperations | main | active | 0.14.0 | 公众号运营：素材/回复规则/菜单发布链/订阅统计/交互日志 + 消息网关（路由/幂等/转发/熔断）。 |

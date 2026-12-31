@@ -55,13 +55,13 @@
       "created": "2026-11-28"
     },
     "AuthCenter": {
-      "version": "0.29.0",
-      "tag": "AuthCenter/v0.29.0",
+      "version": "0.29.1",
+      "tag": "AuthCenter/v0.29.1",
       "created": "2026-12-31"
     },
     "AuthCenter.Abstractions": {
-      "version": "0.8.0",
-      "tag": "AuthCenter.Abstractions/v0.8.0",
+      "version": "0.8.1",
+      "tag": "AuthCenter.Abstractions/v0.8.1",
       "created": "2026-12-31"
     },
     "AuthCenter.Client": {

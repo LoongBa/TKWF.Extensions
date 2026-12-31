@@ -87,8 +87,11 @@ namespace TKWF.Ext.AuditLogging
             services.TryAddSingleton<IAuditMaskingPolicy>(sp =>
                 new DefaultAuditMaskingPolicy(sp.GetRequiredService<IOptions<AuditLoggingOptions>>().Value.AdditionalSensitiveFields));
 
-            // 业务事实审计门面——接线型 TryAddScoped（ctor IServiceProvider+ILogger+..., 懒解析 DataService）
-            services.TryAddScoped<IBusinessAuditWriter, BusinessAuditWriter>();
+            // 业务事实审计门面——v0.11.0 领域自治整改：IBusinessAuditWriter : IDomainService，实现继承 DomainServiceBase
+            // （DataService 经 User.Use<BusinessAuditEntityDataService>() 懒加载）→ AddConstructibleService（接口可构造守卫工厂）；
+            // 可选消费方经非守卫投影 IBusinessAuditWriterAvailability 判定装配（避免探测守卫工厂误判）。
+            services.AddConstructibleService<IBusinessAuditWriter, BusinessAuditWriter>();
+            services.TryAddSingleton<IBusinessAuditWriterAvailability, BusinessAuditWriterAvailability>();
 
             // 业务事实审计查询门面——接口 : IDomainService → AddConstructibleService
             services.AddConstructibleService<IBusinessAuditQueryService, BusinessAuditQueryService>();

@@ -38,7 +38,7 @@ public abstract class AuthenticationUserHelperBase<TUserInfo> : DomainUserHelper
         DomainUser<TUserInfo> user, string userName, string credential, string authInfo)
     {
         var smsVerification = user.GetService<ISmsVerificationService>();
-        var accountDataService = user.GetService<AuthAccountEntityDataService>();
+        var accountDataService = user.Use<AuthAccountEntityDataService>();
 
         var verified = await smsVerification.VerifyCodeAsync(new SmsVerifyRequest(userName, credential, SmsScenes.Login));
         if (!verified.Verified) throw new AuthenticationException("SMS_CODE_MISMATCH");

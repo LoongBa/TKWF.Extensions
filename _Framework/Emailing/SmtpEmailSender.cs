@@ -3,10 +3,11 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using MailKit.Net.Smtp;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
+using TKW.Framework.Domain;
+using TKW.Framework.Domain.Interception;
 
 namespace TKWF.Ext.Emailing
 {
@@ -17,26 +18,20 @@ namespace TKWF.Ext.Emailing
     /// <para>V0.2.0：配置化发送重试（指数退避）——<see cref="EmailingOptions.RetryCount"/> 次额外重试，
     /// 每次失败按 <see cref="EmailingOptions.RetryBaseDelayMilliseconds"/> 指数退避；取消时不再重试，
     /// 最终失败仍异常静默（记录 Failed + ErrorMessage + 保存 + Warning，不抛给调用方）。</para>
-    /// <para>A5 Store-debt cleanup：删除 IEmailRecordStore/EmailRecordStore（DataService 薄包装伪层），
-    /// 本发送器直接经 <see cref="IServiceProvider"/> C1 延迟解析 <see cref="EmailRecordEntityDataService"/>，
-    /// 并通过 <c>SaveRecordSafeAsync</c> 保留原有异常静默语义（写记录失败仅 LogWarning，不阻塞发送）。</para>
+    /// <para>A5 Store-debt cleanup：删除 IEmailRecordStore/EmailRecordStore（DataService 薄包装伪层）。
+    /// v0.5.0（领域自治整改）：DataService 经框架公开 <see cref="StaticDomainInterceptor.CurrentContext"/> 取当前域用户后
+    /// <c>user.Use&lt;EmailRecordEntityDataService&gt;()</c>（与业务同 Scope/UoW；禁止直接 DI 解析 DataService——throw-factory 守卫）；
+    /// 非域帧调用（无 ambient user）时记录跳过并 LogWarning（不静默），发送本身不受影响。</para>
     /// </summary>
     internal sealed class SmtpEmailSender : IEmailSender
     {
-        private readonly IServiceProvider _serviceProvider;
-        private EmailRecordEntityDataService? _recordDataService;
         private readonly IOptions<EmailingOptions> _options;
         private readonly ILogger<SmtpEmailSender> _logger;
 
-        private EmailRecordEntityDataService RecordDataService =>
-            _recordDataService ??= _serviceProvider.GetRequiredService<EmailRecordEntityDataService>();
-
         public SmtpEmailSender(
-            IServiceProvider serviceProvider,
             IOptions<EmailingOptions> options,
             ILogger<SmtpEmailSender> logger)
         {
-            _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
             _options = options ?? throw new ArgumentNullException(nameof(options));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
@@ -124,12 +119,22 @@ namespace TKWF.Ext.Emailing
             }
         }
 
-        /// <summary>异常静默写记录——Upsert 失败仅记 Warning，不阻塞发送（替代已删除 Store 的静默语义）。</summary>
+        /// <summary>异常静默写记录——Upsert 失败仅记 Warning，不阻塞发送（替代已删除 Store 的静默语义）。
+        /// v0.5.0：经当前域 AOP 帧 ambient user（<see cref="StaticDomainInterceptor.CurrentContext"/>）解析 DataService；
+        /// 无 ambient user（非域帧）时显式 Warning 跳过记录（不静默）。</summary>
         private async Task SaveRecordSafeAsync(EmailRecordEntity record, CancellationToken ct)
         {
             try
             {
-                await RecordDataService.UpsertAsync(record, ct);
+                var user = StaticDomainInterceptor.CurrentContext?.DomainUser;
+                if (user is null)
+                {
+                    _logger.LogWarning(
+                        "邮件记录保存跳过：当前不在域 AOP 帧内（StaticDomainInterceptor.CurrentContext.DomainUser 不可用）: To={To}, Subject={Subject}",
+                        record.To, record.Subject);
+                    return;
+                }
+                await user.Use<EmailRecordEntityDataService>().UpsertAsync(record, ct);
             }
             catch (Exception ex)
             {

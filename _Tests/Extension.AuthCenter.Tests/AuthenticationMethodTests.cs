@@ -88,7 +88,7 @@ public class AuthenticationMethodTests
         });
 
         service = new AccountCredentialService(
-            stub, Options.Create(domainOptions), Options.Create(authOptions), protector, stub.ServiceProvider!,
+            stub, Options.Create(domainOptions), Options.Create(authOptions), protector,
             NullLogger<AccountCredentialService>.Instance, clock);
 
         return new FactorHost

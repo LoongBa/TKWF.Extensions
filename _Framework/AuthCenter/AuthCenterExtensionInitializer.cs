@@ -108,14 +108,14 @@ public partial class AuthCenterExtensionInitializer<TUserInfo> : ExtensionInitia
         // v0.25.0 WP-F + v0.28.0 + v0.26.0 WP-C + v0.27.0 WP-D：启动期配置诊断（AC-DIAG-001~009 + 010/011/013/015）——先于 KeyRing 预检，
         // 避免密钥 fail-fast 掩盖配置诊断；Error 项先记日志再 fail-fast，Warning 项仅告警不阻断既有消费方启动；
         // AC-DIAG-008 ④：仅解析 ICredentialProtector 普通单例（不调用、不探测守卫工厂服务、不建作用域）；
-        // AC-DIAG-009：在 sysScope.System 内 GetOptionalService<IBusinessAuditWriter>() 判可用（不探测守卫工厂接口）
+        // AC-DIAG-009：在 sysScope.System 内 GetOptionalService<IBusinessAuditWriterAvailability>() 判可用（非守卫投影，不探测守卫工厂接口）
         AuthCenterStartupDiagnostics.LogAndThrowIfErrors(
             logger,
             options,
             AuthCenterStartupDiagnostics.ResolveIsMemoryRateLimit(sp),
             endpointOptions,
             new AuthCenterStartupPrerequisites(sp.GetService<ICredentialProtector>() is not (null or NullCredentialProtector)),
-            sysScope.System.GetOptionalService<IBusinessAuditWriter>() is not null);
+            sysScope.System.GetOptionalService<IBusinessAuditWriterAvailability>() is not null);
 
         // v0.28.0：KeyRing 单一实例预检（T2 AuthCenterSigningKeyRingProvider.EnsureLoaded()）——失败映射
         // AC-DIAG-011（配置模式 KeyRing 构建 fail-loud）/ AC-DIAG-012（manifest 加载失败或 Active kid ≠ CurrentKid）

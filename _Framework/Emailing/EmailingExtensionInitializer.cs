@@ -35,8 +35,8 @@ namespace TKWF.Ext.Emailing
         /// </summary>
         public override void ConfigureServices(IServiceCollection services)
         {
-            // A5 Store-debt cleanup：IEmailRecordStore/EmailRecordStore（DataService 薄包装伪层）已删除——
-            // SmtpEmailSender 直接经 IServiceProvider 解析 EmailRecordEntityDataService（SG1 自动注册）。
+            // A5 Store-debt cleanup：IEmailRecordStore/EmailRecordStore（DataService 薄包装伪层）已删除。
+            // v0.5.0 领域自治整改：SmtpEmailSender 写记录经域帧 ambient user（CurrentContext.DomainUser）→ User.Use<EmailRecordEntityDataService>()，禁直接 DI 解析。
             services.TryAddScoped<IEmailSender, SmtpEmailSender>();
         }
     }

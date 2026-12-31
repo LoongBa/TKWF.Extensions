@@ -1,13 +1,13 @@
 namespace TKWF.Ext.AuditLogging
 {
     /// <summary>
-    /// 审计落库失败处置策略。
-    /// <para><c>FailOpen=true</c>（默认）：审计写失败不阻断业务调用，但**必须**触发 <see cref="IAuditFailureHook"/>（不静默）。
-    /// <c>FailOpen=false</c>：受管场景 fail-closed——审计写失败向上抛出。</para>
+    /// 审计落库失败处置策略（v0.11.0 起缺省 fail-closed——P7 不静默）。
+    /// <para><c>FailOpen=false</c>（默认）：审计写失败向上抛出（仍触发 <see cref="IAuditFailureHook"/> + 诊断计数）——审计不得静默丢失。
+    /// <c>FailOpen=true</c>：显式 opt-in 的 fail-open——审计写失败不阻断业务调用，但仍<b>必须</b>触发 <see cref="IAuditFailureHook"/>（不静默）。</para>
     /// </summary>
     public class AuditFailurePolicyOptions
     {
-        public bool FailOpen { get; set; } = true;
+        public bool FailOpen { get; set; } = false;
     }
 
     /// <summary>

@@ -61,6 +61,11 @@ internal sealed class WpdFakePermissionChecker : IPermissionChecker
     }
 }
 
+/// <summary>测试用 Availability 标记（非守卫投影；仅 withAuditWriter=true 时注册）。</summary>
+internal sealed class WpdBusinessAuditWriterAvailability : IBusinessAuditWriterAvailability
+{
+}
+
 internal sealed class WpdFakeBusinessAuditWriter : IBusinessAuditWriter
 {
     public List<BusinessAuditEntry> Entries { get; } = [];
@@ -226,7 +231,11 @@ internal sealed class WpdTestHost : IDisposable
         services.AddSingleton<IPermissionChecker>(permissions);
         services.AddSingleton<IAccountCredentialService>(credential);
         if (audit is not null)
+        {
             services.AddSingleton<IBusinessAuditWriter>(audit);
+            // v0.11.0：IBusinessAuditWriter : IDomainService 守卫工厂——可用性经非守卫投影 marker 判定
+            services.AddSingleton<IBusinessAuditWriterAvailability, WpdBusinessAuditWriterAvailability>();
+        }
         if (withTransactionManager)
         {
             services.AddSingleton<ITransactionManager>(sp => new FreeSqlTransactionManager(

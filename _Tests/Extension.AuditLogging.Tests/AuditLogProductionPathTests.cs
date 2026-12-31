@@ -26,15 +26,15 @@ public class AuditLogProductionPathTests
     {
         var fsql = TestFreeSqlFactory.CreateSqlite("Data Source=:memory:", isDevelopment: true);
         fsql.CodeFirst.SyncStructure<AuditLogEntity>();
+        fsql.CodeFirst.SyncStructure<BusinessAuditEntity>();
         return fsql;
     }
 
     /// <summary>
     /// 构建消费方生产形态 DI：Initializer ConfigureServices + FreeSql 基础设施。
-    /// <para>DataService 双路径：<c>Use&lt;具体类&gt;()</c> NoAop 直建（IEntityDAC 从 DI 解析，红线合规）——
-    /// 生产经 SG 消费方聚合 throw-factory 注册（仅满足 ValidateOnBuild）；<b>接线型 Store 的 C1 延迟解析源</b>则需
-    /// DataService 普通 DI <b>可构造</b>（wiring 边界测试镜像——对齐 ProductionDataServiceResolutionTests 的
-    /// AddConstructibleDataService 形态，非 throw-factory）。</para>
+    /// <para>v0.11.0 领域自治：DataService 经 <c>User.Use&lt;具体类&gt;()</c> NoAop 直建（IEntityDAC 从 DI 解析，红线合规）；
+    /// <b>不注册</b> <see cref="IDomainUser"/> / DataService（IDomainUser 永不注册 DI，D01；DataService 生产为 throw-factory）；
+    /// 接线型 Store 经普通 DI 解析后在域 AOP 帧内写入（<see cref="TKW.Framework.Domain.Interception.StaticDomainInterceptor.CurrentContext"/>）。</para>
     /// </summary>
     private static ServiceProvider CreateProvider(IFreeSql fsql)
     {
@@ -49,12 +49,7 @@ public class AuditLogProductionPathTests
         services.AddSingleton<UnitOfWorkManager>();
         services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<AuditLogEntity>, FreeSqlEntityDAC<AuditLogEntity>>();
-
-        // 接线型 Store 的 DataService 解析源（普通 DI 可构造——wiring 边界测试镜像；DataService ctor 需 IDomainUser + IEntityDAC；
-        // ⚠️ 测试内部桩非生产注册——生产 DataService 经 User.Use<具体类>() NoAop 直建，IDomainUser 永不注册 DI（D01）。
-        // T3 候选：DataService 可构造工厂形态待框架统一。）
-        services.AddScoped<IDomainUser>(_ => new StubDomainUser());
-        services.AddScoped<AuditLogEntityDataService>();
+        services.AddSingleton<IEntityDAC<BusinessAuditEntity>, FreeSqlEntityDAC<BusinessAuditEntity>>();
 
         return services.BuildServiceProvider();
     }
@@ -145,8 +140,9 @@ public class AuditLogProductionPathTests
         Assert.Equal(1, stats.Failed);
     }
 
-    /// <summary>接线型生产路径哨兵：Store 经普通 DI 解析（主框架 AuditLogFilter 的 GetService 解析链）且落库生效——
-    /// 修复真实生产故障：旧 ctor 注入 IDomainUser（永不注册 DI）致 GetService 构造失败、审计落库静默失效。</summary>
+    /// <summary>接线型生产路径哨兵：Store 经普通 DI 解析（主框架 AuditLogFilter 的 GetService 解析链）且帧内落库生效——
+    /// 修复真实生产故障：旧 ctor 注入 IDomainUser（永不注册 DI）致 GetService 构造失败、审计落库静默失效；
+    /// v0.11.0 起写入须处域 AOP 帧内（StaticDomainInterceptor.CurrentContext 取当前域用户 → user.Use&lt;DataService&gt;()）。</summary>
     [Fact]
     public async Task Store_From_PlainDi_SavesAuditEntry()
     {
@@ -159,7 +155,8 @@ public class AuditLogProductionPathTests
         Assert.NotNull(store);
         Assert.IsType<AuditLogWriter>(store);
 
-        await store!.SaveAsync(new AuditLogEntry(
+        var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo("user-42", "测试用户") };
+        await AuditLoggingTestHost.RunInFrameAsync(sp, user, () => store!.SaveAsync(new AuditLogEntry(
             UserName: "testuser",
             UserId: "u123",
             ServiceName: "OrderService",
@@ -169,15 +166,45 @@ public class AuditLogProductionPathTests
             DurationMs: 42,
             Success: true,
             Exception: null,
-            CorrelationId: "corr-prod-1"), CancellationToken.None);
+            CorrelationId: "corr-prod-1"), CancellationToken.None));
 
         // 落库断言（经 DataService 业务方法回查——红线：断言不经裸 fsql.Select）
-        var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo("user-42", "测试用户") };
         var saved = await user.Use<AuditLogEntityDataService>()
             .EntityGetAsync(e => e.CorrelationId == "corr-prod-1", CancellationToken.None);
         Assert.NotNull(saved);
         Assert.Equal("testuser", saved!.UserName);
         Assert.Equal("OrderService", saved.ServiceName);
         Assert.True(saved.Success);
+    }
+
+    /// <summary>v0.11.0 业务审计门面生产路径：帧内 <c>user.Use&lt;IBusinessAuditWriter&gt;()</c>（守卫工厂）→
+    /// 真实 DataService 落库。</summary>
+    [Fact]
+    public async Task Use_IBusinessAuditWriter_InFrame_PersistsBusinessAudit()
+    {
+        using var fsql = CreateInMemoryFreeSql();
+        using var sp = CreateProvider(fsql);
+        DomainUser<TestUserInfo>.BindScope(sp);
+        var user = new DomainUser<TestUserInfo> { UserInfo = new TestUserInfo("user-42", "测试用户") };
+
+        await AuditLoggingTestHost.RunInFrameAsync(sp, user, async () =>
+        {
+            var writer = user.Use<IBusinessAuditWriter>();
+            await writer.SaveStrictAsync(new BusinessAuditEntry(
+                Actor: AuditActor.User("user-42", "测试用户"),
+                Target: new AuditTarget("auth", "prod-1"),
+                ActionType: AuditActionType.Updated,
+                ExecutionTime: DateTimeOffset.UtcNow,
+                Summary: "prod path",
+                CorrelationId: "corr-business-prod-1"), CancellationToken.None);
+        });
+
+        var saved = await user.Use<BusinessAuditEntityDataService>()
+            .EntityGetAsync(e => e.CorrelationId == "corr-business-prod-1", CancellationToken.None);
+        Assert.NotNull(saved);
+        Assert.Equal("User", saved!.ActorType);
+        Assert.Equal("user-42", saved.ActorId);
+        Assert.Equal("auth", saved.TargetType);
+        Assert.Equal("prod-1", saved.TargetId);
     }
 }

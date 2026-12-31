@@ -1,6 +1,6 @@
 # TKWF.Ext.AuditLogging 审计日志扩展技术规范
 
-**状态**: 核心业务扩展 (Core Business Extension) | **版本**: v0.10.2（已发布 tag `AuditLogging/v0.10.2`，2026-12-30——D-008 UTC 修复：`ExecutionTime` 取 `UtcDateTime`、`CreateTime` `UtcNow`）；前版 v0.10.1 / v0.10.0（已发布 tag `AuditLogging/v0.10.0`，2026-12-24；沿革：V0.9.1 配置分层整改 → V0.9.2 `SearchLogsAsync` REST POST 化 → **V0.10.0 v0.7 延后项收口：`IAuditActorProvider` 接线（空 Actor 派生/fail-closed）+ Permissions 集成（`IPermissionChecker` 优先 + 权限定义贡献者 5 键 + 删除 `AuditLogging.Query` 死键）+ v0.7.0 已实现项核实回写**；v0.10.0 后未打 tag 修复：`GetStatsAsync` REST POST 化〔REST002 闭环〕） | **框架**: .NET 10
+**状态**: 核心业务扩展 (Core Business Extension) | **版本**: v0.11.0（已发布 tag `AuditLogging/v0.11.0`，2026-12-31——Writer 领域自治整改：`IBusinessAuditWriter : IDomainService` + `BusinessAuditWriter : DomainServiceBase`（`User.Use<BusinessAuditEntityDataService>()`）+ `AddConstructibleService` + `IBusinessAuditWriterAvailability` 投影；`AuditLogWriter` 经 `StaticDomainInterceptor.CurrentContext.DomainUser` 解析 DataService；`FailOpen` 缺省 false fail-closed）；前版 v0.10.2（已发布 tag `AuditLogging/v0.10.2`，2026-12-30——D-008 UTC 修复：`ExecutionTime` 取 `UtcDateTime`、`CreateTime` `UtcNow`）；前版 v0.10.1 / v0.10.0（已发布 tag `AuditLogging/v0.10.0`，2026-12-24；沿革：V0.9.1 配置分层整改 → V0.9.2 `SearchLogsAsync` REST POST 化 → **V0.10.0 v0.7 延后项收口：`IAuditActorProvider` 接线（空 Actor 派生/fail-closed）+ Permissions 集成（`IPermissionChecker` 优先 + 权限定义贡献者 5 键 + 删除 `AuditLogging.Query` 死键）+ v0.7.0 已实现项核实回写**；v0.10.0 后未打 tag 修复：`GetStatsAsync` REST POST 化〔REST002 闭环〕） | **框架**: .NET 10
 
 **核心约束**: 方法级审计日志持久化、查询 API、统计聚合 + 保留天数清理、**管理 API（V0.4.0：`[GenerateController]` + ExcludeMethods 排除含 ArgumentsJson 标准 CRUD）**、异常静默处理、ORM 无关存储抽象、SG1 声明式实体
 
@@ -36,7 +36,7 @@
 
 - **查询抽象 (`IAuditLogQueryService`)**：V0.2.0 新增，扩展侧自建接口（不修改主框架）。按条件分页查询审计日志，返回 DTO 列表。
 
-- **持久化实现 (`AuditLogStore`)**：将 `AuditLogEntry` 映射为 `AuditLogEntity` 并持久化。异常静默处理（不阻塞业务）。
+- **持久化实现 (`AuditLogWriter`)**：将 `AuditLogEntry` 映射为 `AuditLogEntity` 并持久化（DataService 经当前域帧 `StaticDomainInterceptor.CurrentContext.DomainUser` → `user.Use<AuditLogEntityDataService>()`）。写失败按 `AuditFailurePolicyOptions.FailOpen`（缺省 false fail-closed：抛出并触发 hook/诊断；显式 true 才仅 Warning 不阻断）。
 
 - **查询实现 (`AuditLogQueryService`)**：V0.2.0 新增，internal sealed，FreeSql 查询 + 异常静默（Warning 日志 + 返回空结果）。
 
@@ -46,9 +46,9 @@
 
 ### 2. 安全语义
 
-- **异常静默**：写入/查询失败时记录 Warning 日志，不抛出异常（不阻塞业务调用）。
+- **失败策略（v0.11.0）**：缺省 `FailOpen=false` fail-closed——审计写入失败抛出并触发 `IAuditFailureHook` + 诊断计数；显式配置 `FailOpen=true` 才 opt-in fail-open（仍触发 hook/诊断，不静默）。查询门面失败仍 Warning + 空结果降级。
 
-- **TryAdd 语义**：`IAuditLogStore`（主框架契约）DI 注册用 `TryAddScoped`（接线型）——消费方自定义实现优先；扩展默认实现不覆盖消费方。`IAuditLogQueryService`/`IAuditLogAnalyticsService`（接口 `: IDomainService`）V0.4.3 起用 `AddConstructibleService`（接口守卫工厂 + 实现 throw-factory）——消费方经 `User.Use<接口>()` 解析。
+- **注册语义**：`IAuditLogStore`（主框架契约）DI 注册用 `TryAddScoped`（接线型，先注册优先）——消费方自定义实现优先。`IAuditLogQueryService`/`IAuditLogAnalyticsService`/`IBusinessAuditWriter`（接口 `: IDomainService`）用 `AddConstructibleService`（接口守卫工厂 + 实现 throw-factory）——消费方经 `User.Use<接口>()` 解析；`IBusinessAuditWriterAvailability` 为启用投影（`TryAddSingleton` 普通标记，仅 AuditLogging 启用时注册）。⚠️ `AddConstructibleService` 为 **last-wins**（后注册覆盖）：自定义 `IBusinessAuditWriter` 若经普通 DI 覆盖须在扩展 `ConfigureServices` 之后注册，且须自注册 `IBusinessAuditWriterAvailability`（否则可选探测方视为未装配）。
 
 - **Scoped 生命周期**：`IAuditLogStore` / `IAuditLogQueryService` Scoped，自动参与当前请求上下文。
 
@@ -77,11 +77,11 @@ public class XxxDomainInitializer : DomainHostInitializerBase<XxxUserInfo> { ...
 
 | 接口 | 实现 | 注册形态 | 消费方式 |
 |------|------|---------|---------|
-| `IAuditLogStore`（主框架契约） | `AuditLogStore` | **接线型 `TryAddScoped`**（ctor `IServiceProvider` + `ILogger`——无 IDomainUser） | 主框架 `AuditLogFilterAttribute` 经 `context.ServiceProvider.GetService<IAuditLogStore>()` 普通 DI 解析 |
+| `IAuditLogStore`（主框架契约） | `AuditLogWriter` | **接线型 `TryAddScoped`**（ctor `IServiceProvider` + `ILogger`——无 IDomainUser；DataService 经 `StaticDomainInterceptor.CurrentContext.DomainUser` → `user.Use<AuditLogEntityDataService>()`，非域帧 fail-loud） | 主框架 `AuditLogFilterAttribute` 经 `context.ServiceProvider.GetService<IAuditLogStore>()` 普通 DI 解析（AOP 帧内） |
 | `IAuditLogQueryService` | `AuditLogQueryService`（继承 `DomainServiceBase`） | **`AddConstructibleService`**（接口可构造守卫工厂 + 实现类 throw-factory） | `User.Use<IAuditLogQueryService>()` |
 | `IAuditLogAnalyticsService` | `AuditLogAnalyticsService`（继承 `DomainServiceBase`） | **`AddConstructibleService`** | `User.Use<IAuditLogAnalyticsService>()` |
 
-> **V0.4.3（V4.10.53 ADR90 领域自治根治）**：`IAuditLogStore` 是**主框架契约**（非 IDomainService，不可修改主框架），主框架过滤器经普通 DI 解析 → 实现为**接线型**（skill §4.2/§4.7-7）：ctor 改 `(IServiceProvider, ILogger)`，DataService 经 `IServiceProvider.GetRequiredService<AuditLogEntityDataService>()` C1 延迟解析——**修复真实生产故障**：旧 ctor 注入 IDomainUser（永不注册 DI）致 `GetService` 构造失败、审计落库静默失效；改后全 DI 可解析、审计落库生效。Query/Analytics 两门面接口已标 `: IDomainService` → 继承 `DomainServiceBase`（经基类 `User` 取上下文）+ `[DiContractIgnore]` + 注册改 `AddConstructibleService`（消费方统一 `User.Use<接口>()` 解析）。
+> **V0.4.3（V4.10.53 ADR90 领域自治根治；v0.11.0 更新）**：`IAuditLogStore` 是**主框架契约**（非 IDomainService，不可修改主框架），主框架过滤器经普通 DI 解析 → 实现为**接线型**（skill §4.2/§4.7-7）：ctor `(IServiceProvider, ILogger)`（全 DI 可解析，不注入 `IDomainUser`）；**v0.11.0 起 DataService 不再由 DI 解析**——改经框架公开 `StaticDomainInterceptor.CurrentContext.DomainUser` → `user.Use<AuditLogEntityDataService>()`（非域帧 fail-loud；上文 v0.4.3 旧行「`IServiceProvider.GetRequiredService` 延迟解析」已弃用）。Query/Analytics 两门面接口已标 `: IDomainService` → 继承 `DomainServiceBase`（经基类 `User` 取上下文）+ `[DiContractIgnore]` + 注册改 `AddConstructibleService`（消费方统一 `User.Use<接口>()` 解析）；`IBusinessAuditWriter` v0.11.0 同改 `: IDomainService`；`FailOpen` 缺省 false fail-closed（「异常静默」仅指查询/清理门面降级，不指写入）。
 
 ### 2. 启用审计日志过滤器
 
@@ -314,10 +314,10 @@ Console.WriteLine($"清理审计日志 {deleted} 条");
 - **推翻 v0.3.0 "无管理端点/单条删除"限定**（ADR-AuditLogging-管理API与删除端点）
 
 ### V0.6.0（已发布 tag `AuditLogging/v0.6.0`，2026-11-27）
-- **业务事实审计面**：`BusinessAuditEntity`（表 `TKWF_BusinessAudit`，内容列显式 `[MaxLength(-1)]`）+ `IBusinessAuditWriter`（接线型；域帧 `User.GetService<T>()`，系统帧 `provider.GetRequiredService<T>()`）+ 查询门面 `IBusinessAuditQueryService`（裁剪 DTO，不含 Before/After）。
+- **业务事实审计面**：`BusinessAuditEntity`（表 `TKWF_BusinessAudit`，内容列显式 `[MaxLength(-1)]`）+ `IBusinessAuditWriter`（v0.11.0 起 `: IDomainService`；域帧 `User.Use<IBusinessAuditWriter>()`，系统帧 `System.Use<IBusinessAuditWriter>()`；可选探测 `IBusinessAuditWriterAvailability`）+ 查询门面 `IBusinessAuditQueryService`（裁剪 DTO，不含 Before/After）。
 - **新契约包** `TKWF.Ext.AuditLogging.Abstractions`（消费方只引契约）：Actor/Target/Action、脱敏/失败/访问策略、事件载荷、业务审计查询、Options。
 - **脱敏单源（G3）**：`IAuditMaskingPolicy` 在 store 层统一应用——调用审计 `ArgumentsJson` 与业务审计 `Before/After`（默认字段集 + `AdditionalSensitiveFields`）。
-- **失败信号（G7）**：同步 `IAuditFailureHook` + `IAuditDiagnostics`（替代静默；默认 fail-open 不阻断业务但必触发 hook，可切 fail-closed）。
+- **失败信号（G7）**：同步 `IAuditFailureHook` + `IAuditDiagnostics`（替代静默；v0.11.0 缺省 fail-closed 抛出，显式 `FailOpen=true` 可 opt-in fail-open 仍必触发 hook）。
 - **不可抵赖（G4）**：管理端点默认排除单条删除（`ExcludeMethods` 含 `DeleteAsync`/`AdminDeleteAsync`，append-only）。
 - **清理收敛（G12）**：`PurgeAsync`（有界轮次 + 取消 + 失败可见）；旧 `CleanupExpiredAsync` 委托之（保留静默契约）。
 - **访问策略（G5）**：`IAuditAccessPolicy` 接入业务查询（`QueryOwn` 需已认证；敏感操作 fail-closed）。

@@ -58,7 +58,7 @@ public class AccountProvisioningServiceTests
                 u, Options.Create(domainOptions), Options.Create(authOptions), protector));
             // v0.26.0 WP-C：写核经 User.Use<IAccountCredentialService>/ICredentialWriteCore 懒加载（单实现双注册）
             services.AddSingleton<IAccountCredentialService>(sp => new AccountCredentialService(
-                u, Options.Create(domainOptions), Options.Create(authOptions), protector, sp,
+                u, Options.Create(domainOptions), Options.Create(authOptions), protector,
                 NullLogger<AccountCredentialService>.Instance));
             services.AddSingleton<ICredentialWriteCore>(sp => (ICredentialWriteCore)sp.GetRequiredService<IAccountCredentialService>());
             if (recording is not null)

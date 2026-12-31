@@ -26,7 +26,7 @@ namespace TKWF.Ext.AuditLogging
         private IAuditAccessPolicy Policy => _policy ??= User.Use<IAuditAccessPolicy>();
 
         private IBusinessAuditWriter? _writer;
-        private IBusinessAuditWriter Writer => _writer ??= User.GetService<IBusinessAuditWriter>();
+        private IBusinessAuditWriter Writer => _writer ??= User.Use<IBusinessAuditWriter>();
 
         private readonly IReadOnlyList<IAuditFacetReader> _readers;
 

@@ -15,11 +15,12 @@ using TKW.Framework.Domain.Interfaces;
 namespace TKWF.Ext.Emailing.Tests;
 
 /// <summary>
-/// SmtpEmailSender 测试（A5 Store-debt cleanup 后）——记录写入经真实 EmailRecordEntityDataService + SQLite 内存库。
+/// SmtpEmailSender 测试（A5 Store-debt cleanup 后；v0.5.0 领域自治整改）——记录写入经真实
+/// <see cref="EmailRecordEntityDataService"/>（域帧内经 ambient user <c>User.Use</c> 解析）+ SQLite 内存库。
 /// </summary>
 public class SmtpEmailSenderTests
 {
-    private static (SmtpEmailSender Sender, IFreeSql Fsql, FakeLogger<SmtpEmailSender> Logger) CreateSender(
+    private static (SmtpEmailSender Sender, IFreeSql Fsql, FakeLogger<SmtpEmailSender> Logger, IServiceProvider Provider) CreateSender(
         bool isEnabled = true,
         string smtpHost = "localhost",
         int smtpPort = 25)
@@ -43,15 +44,9 @@ public class SmtpEmailSenderTests
         services.AddSingleton<UnitOfWorkManager>();
         services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<EmailRecordEntity>, FreeSqlEntityDAC<EmailRecordEntity>>();
-        services.AddSingleton(sp =>
-        {
-            var user = new StubDomainUser { ServiceProvider = sp };
-            return (EmailRecordEntityDataService)ActivatorUtilities.CreateInstance(
-                sp, typeof(EmailRecordEntityDataService), user);
-        });
         var provider = services.BuildServiceProvider();
-        var sender = new SmtpEmailSender(provider, options, logger);
-        return (sender, fsql, logger);
+        var sender = new SmtpEmailSender(options, logger);
+        return (sender, fsql, logger, provider);
     }
 
     private static List<EmailRecordEntity> SavedRecords(IFreeSql fsql)
@@ -60,7 +55,7 @@ public class SmtpEmailSenderTests
     [Fact]
     public async Task SendAsync_NullMessage_LogsWarningAndDoesNotThrow()
     {
-        var (sender, fsql, logger) = CreateSender();
+        var (sender, fsql, logger, _) = CreateSender();
 
         await sender.SendAsync(null!, ct: TestContext.Current.CancellationToken);
 
@@ -72,7 +67,7 @@ public class SmtpEmailSenderTests
     [Fact]
     public async Task SendAsync_Disabled_LogsWarningAndDoesNotThrow()
     {
-        var (sender, fsql, logger) = CreateSender(isEnabled: false);
+        var (sender, fsql, logger, _) = CreateSender(isEnabled: false);
         var message = new EmailMessage { To = "test@example.com", Subject = "Hello" };
 
         await sender.SendAsync(message, ct: TestContext.Current.CancellationToken);
@@ -85,7 +80,7 @@ public class SmtpEmailSenderTests
     [Fact]
     public async Task SendAsync_SmtpConnectionFails_LogsWarningAndRecordsFailure()
     {
-        var (sender, fsql, logger) = CreateSender(smtpHost: "127.0.0.1", smtpPort: 19999);
+        var (sender, fsql, logger, provider) = CreateSender(smtpHost: "127.0.0.1", smtpPort: 19999);
         var message = new EmailMessage
         {
             To = "test@example.com",
@@ -93,19 +88,19 @@ public class SmtpEmailSenderTests
             Body = "Hello"
         };
 
-        await sender.SendAsync(message, ct: TestContext.Current.CancellationToken);
+        await EmailingTestFrame.RunInFrameAsync(provider, () => sender.SendAsync(message, TestContext.Current.CancellationToken));
 
         var records = SavedRecords(fsql);
         Assert.Single(records);
         Assert.Equal("Failed", records[0].Status);
         Assert.NotNull(records[0].ErrorMessage);
-        Assert.Contains("邮件发送失败", logger.Warnings[0]);
+        Assert.Contains(logger.Warnings, w => w.Contains("邮件发送失败"));
     }
 
     [Fact]
     public async Task SendAsync_UsesDefaultFrom_WhenMessageFromIsNull()
     {
-        var (sender, fsql, _) = CreateSender();
+        var (sender, fsql, _, provider) = CreateSender();
         var message = new EmailMessage
         {
             To = "test@example.com",
@@ -113,7 +108,7 @@ public class SmtpEmailSenderTests
             Subject = "Test From Default"
         };
 
-        await sender.SendAsync(message, ct: TestContext.Current.CancellationToken);
+        await EmailingTestFrame.RunInFrameAsync(provider, () => sender.SendAsync(message, TestContext.Current.CancellationToken));
 
         var records = SavedRecords(fsql);
         Assert.Single(records);
@@ -121,40 +116,25 @@ public class SmtpEmailSenderTests
     }
 
     [Fact]
-    public void Constructor_NullProvider_Throws()
+    public void Constructor_NullOptionsOrLogger_Throws()
     {
         var logger = new FakeLogger<SmtpEmailSender>();
         var options = Options.Create(new EmailingOptions());
-        Assert.Throws<ArgumentNullException>(() => new SmtpEmailSender(null!, options, logger));
+        Assert.Throws<ArgumentNullException>(() => new SmtpEmailSender(null!, logger));
+        Assert.Throws<ArgumentNullException>(() => new SmtpEmailSender(options, null!));
     }
 
-    private sealed class StubDomainUser : IDomainUser
+    [Fact]
+    public async Task SendAsync_OutsideDomainFrame_RecordsSkippedWithWarning_NoThrow()
     {
-        public IServiceProvider? ServiceProvider { get; set; }
-        public string SessionKey => "test-session";
-        public bool IsAuthenticated => false;
-        public bool IsSystemActor => false;
-        public IUserInfo? UserInfo => null;
-        public long? TenantId => null;
-        public bool IsNoAuditActive => false;
-        public string? UserId => null;
-        public string? UserName => null;
-        public bool IsInRole(string role) => false;
+        var (sender, fsql, logger, _) = CreateSender(smtpHost: "127.0.0.1", smtpPort: 19999);
+        var message = new EmailMessage { To = "test@example.com", Subject = "Test", Body = "Hello" };
 
-        public TDomainService Use<TDomainService>() where TDomainService : IDomainService
-        {
-            if (ServiceProvider is null) throw new NotSupportedException("Stub: Use<T> 未注入 ServiceProvider");
-            return (TDomainService)ActivatorUtilities.CreateInstance(ServiceProvider, typeof(TDomainService), this);
-        }
+        await sender.SendAsync(message, TestContext.Current.CancellationToken);
 
-        public TService GetService<TService>() where TService : notnull
-        {
-            if (ServiceProvider is null) throw new NotSupportedException("Stub: GetService<T> 未注入 ServiceProvider");
-            return ServiceProvider.GetRequiredService<TService>();
-        }
-
-        public TService GetOptionalService<TService>() where TService : class => null!;
-        public IEnumerable<TService> GetServices<TService>() where TService : notnull => [];
+        Assert.Empty(SavedRecords(fsql));
+        Assert.Contains(logger.Warnings, w => w.Contains("域 AOP 帧"));
+        Assert.Contains(logger.Warnings, w => w.Contains("邮件发送失败"));
     }
 
     private sealed class FakeLogger<T> : ILogger<T>
@@ -164,10 +144,12 @@ public class SmtpEmailSenderTests
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
         public bool IsEnabled(LogLevel logLevel) => true;
+
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
-            if (logLevel == LogLevel.Warning) Warnings.Add(formatter(state, exception));
-            else if (logLevel == LogLevel.Information) Informations.Add(formatter(state, exception));
+            var text = formatter(state, exception);
+            if (logLevel == LogLevel.Warning) Warnings.Add(text);
+            else if (logLevel == LogLevel.Information) Informations.Add(text);
         }
     }
 }

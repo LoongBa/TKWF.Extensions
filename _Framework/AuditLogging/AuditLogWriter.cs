@@ -4,7 +4,9 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using TKW.Framework.Domain;
 using TKW.Framework.Domain.Events;
+using TKW.Framework.Domain.Interception;
 using TKW.Framework.Domain.Interception.Auditing;
 
 namespace TKWF.Ext.AuditLogging
@@ -13,14 +15,14 @@ namespace TKWF.Ext.AuditLogging
     /// 调用审计写入器——实现主框架 <see cref="IAuditLogStore"/> 契约的**接线型**组件（非 IDomainService）。
     /// <para>
     /// 形态（V0.6.x 统一 Writer 范式，对齐 <see cref="BusinessAuditWriter"/>）：构造注入基础设施
-    /// （masking / failure hook / diagnostics / options），DataService 经 <see cref="IServiceProvider"/> 延迟解析；
+    /// （masking / failure hook / diagnostics / options），DataService 经框架公开 <c>StaticDomainInterceptor.CurrentContext.DomainUser</c> → <c>user.Use&lt;AuditLogEntityDataService&gt;()</c>（v0.11.0：不缓存、非域帧 fail-loud）；
     /// 不注入 <see cref="TKW.Framework.Domain.Interfaces.IDomainUser"/>（永不注册 DI），不直接使用
     /// <c>IFreeSql</c> / <c>IEntityDAC</c>（数据访问红线）。
     /// </para>
     /// <para>
     /// 写入语义：脱敏后落库；成功后可发布 <c>AuditLogPersisted</c>；失败恒触发
     /// <see cref="IAuditFailureHook"/> + 诊断计数，并按 <see cref="AuditFailurePolicyOptions.FailOpen"/>
-    /// 决定吞/抛（默认 fail-open）。事件默认关（<see cref="AuditEventPublishingOptions.PublishEvents"/>）。
+    /// 决定吞/抛（v0.11.0 缺省 fail-closed；显式 FailOpen=true 才 opt-in fail-open）。事件默认关（<see cref="AuditEventPublishingOptions.PublishEvents"/>）。
     /// </para>
     /// </summary>
     internal sealed class AuditLogWriter : IAuditLogStore
@@ -33,11 +35,21 @@ namespace TKWF.Ext.AuditLogging
         private readonly bool _failOpen;
         private readonly bool _publishEvents;
 
-        private AuditLogEntityDataService? _dataService;
         private ILocalEventBus? _eventBus;
 
-        private AuditLogEntityDataService DataService
-            => _dataService ??= _serviceProvider.GetRequiredService<AuditLogEntityDataService>();
+        /// <summary>
+        /// 解析本次调用所属域帧的 DataService（v0.11.0 整改：DataService throw-factory 禁止直接 DI 解析，且
+        /// <see cref="IAuditLogStore"/> 为框架契约接线型——经框架公开 <see cref="StaticDomainInterceptor.CurrentContext"/>
+        /// 取当前域用户后 <c>user.Use&lt;AuditLogEntityDataService&gt;()</c>，与业务同 Scope/UoW；不在域帧时 fail-loud）。
+        /// 不缓存 DataService（同一 Scope 可能跨帧/跨用户，按调用取当前帧）。
+        /// </summary>
+        private static AuditLogEntityDataService ResolveDataService()
+        {
+            var user = StaticDomainInterceptor.CurrentContext?.DomainUser
+                ?? throw new InvalidOperationException(
+                    "AuditLogWriter 必须在域 AOP 帧内调用（StaticDomainInterceptor.CurrentContext.DomainUser 不可用）——请检查 [AuditLog] 调用路径。");
+            return user.Use<AuditLogEntityDataService>();
+        }
 
         public AuditLogWriter(
             IServiceProvider serviceProvider,
@@ -53,7 +65,7 @@ namespace TKWF.Ext.AuditLogging
             _masking = masking ?? throw new ArgumentNullException(nameof(masking));
             _failureHook = failureHook ?? throw new ArgumentNullException(nameof(failureHook));
             _diagnostics = diagnostics ?? throw new ArgumentNullException(nameof(diagnostics));
-            _failOpen = failurePolicy?.Value.FailOpen ?? true;
+            _failOpen = failurePolicy?.Value.FailOpen ?? false;
             _publishEvents = eventPublishing?.Value.PublishEvents ?? false;
         }
 
@@ -64,7 +76,7 @@ namespace TKWF.Ext.AuditLogging
             try
             {
                 var entity = MapToEntity(entry);
-                await DataService.EntityCreateAsync(entity, ct);
+                await ResolveDataService().EntityCreateAsync(entity, ct);
 
                 if (_publishEvents)
                 {

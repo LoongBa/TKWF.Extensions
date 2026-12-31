@@ -51,6 +51,8 @@
     <ProjectReference Include="..\..\_Framework\SmsCode\TKWF.Ext.SmsCode.csproj" />
     <!-- V0.6.0（SSO 立项，ADR-SSO）：SSO 消费面契约包——测试断言 ISsoAccountQueryService/ISsoChannelMapService 返回 DTO 类型 -->
     <ProjectReference Include="..\..\_Framework\AuthCenter.Abstractions\TKWF.Ext.AuthCenter.Abstractions.csproj" />
+    <!-- v0.11.0 领域自治整改（R2 C3）：真实装配集成用例——引用 AuditLogging 主包（真实 Initializer + IBusinessAuditWriter） -->
+    <ProjectReference Include="..\..\_Framework\AuditLogging\TKWF.Ext.AuditLogging.csproj" />
     <!-- C 基座（2026-10-04）：共享测试设施——TestUserInfo/TestMetaContext/TestUserHelper 去重复样板 -->
     <ProjectReference Include="..\Extension.Testing.Shared\TKWF.Ext.Testing.Shared.csproj" />
     <PackageReference Include="TKWF.Core" Condition="'$(UseLocalFw)' != 'true'" />

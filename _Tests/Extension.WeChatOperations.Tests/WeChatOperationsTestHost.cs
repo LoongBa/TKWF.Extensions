@@ -628,7 +628,8 @@ internal sealed class TestDomainUser : IDomainUser
     public TService GetService<TService>() where TService : notnull
         => (Provider ?? throw new NotSupportedException("Stub: Provider 未注入")).GetRequiredService<TService>();
 
-    public TService GetOptionalService<TService>() where TService : class => null!;
+    public TService GetOptionalService<TService>() where TService : class
+        => Provider?.GetService<TService>()!;
     public IEnumerable<TService> GetServices<TService>() where TService : notnull => [];
 }
 

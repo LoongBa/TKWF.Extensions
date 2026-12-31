@@ -8,6 +8,7 @@ using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.Interception.Auditing;
+using TKWF.Ext.Testing.Shared;
 
 namespace TKWF.Ext.AuditLogging.Tests;
 
@@ -204,6 +205,98 @@ public class AuditLoggingExtensionInitializerTests
         Assert.Contains("IAuditLogAnalyticsService", ex.Message);
     }
 
+    // ── 类4：IBusinessAuditWriter AddConstructibleService（领域服务门面，v0.11.0 领域自治）──
+
+    [Fact]
+    public void ConfigureServices_Registers_IBusinessAuditWriter_GuardFactory()
+    {
+        var services = new ServiceCollection();
+        new AuditLoggingExtensionInitializer<AuditLoggingUserInfo>().ConfigureServices(services);
+
+        // AddConstructibleService：接口注册为可构造守卫工厂（非实现映射），Scoped 生命周期
+        var descriptor = services.FirstOrDefault(d => d.ServiceType == typeof(IBusinessAuditWriter));
+
+        Assert.NotNull(descriptor);
+        Assert.Null(descriptor!.ImplementationType);
+        Assert.NotNull(descriptor.ImplementationFactory);
+        Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
+    }
+
+    [Fact]
+    public void ConfigureServices_Registers_BusinessAuditWriter_ThrowFactory()
+    {
+        var services = new ServiceCollection();
+        new AuditLoggingExtensionInitializer<AuditLoggingUserInfo>().ConfigureServices(services);
+
+        // 实现类注册为 throw-factory——禁止直接 DI 解析，必须经 User.Use<IBusinessAuditWriter>() 创建
+        var descriptor = services.FirstOrDefault(d => d.ServiceType == typeof(BusinessAuditWriter));
+        Assert.NotNull(descriptor);
+        Assert.NotNull(descriptor!.ImplementationFactory);
+
+        var provider = services.BuildServiceProvider();
+        Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<BusinessAuditWriter>());
+    }
+
+    [Fact]
+    public void BusinessAuditWriterInterface_OutsideUseScope_Throws()
+    {
+        // AddConstructibleService 的 CurrentAopUser 守卫——非 User.Use<T>() 调用链内解析即抛（DI004 运行期兜底）
+        var services = new ServiceCollection();
+        services.AddLogging();
+        new AuditLoggingExtensionInitializer<AuditLoggingUserInfo>().ConfigureServices(services);
+        var provider = services.BuildServiceProvider();
+
+        var ex = Assert.Throws<DomainGuardException>(() => provider.GetRequiredService<IBusinessAuditWriter>());
+        Assert.Contains("领域架构守卫", ex.Message);
+        Assert.Contains("IBusinessAuditWriter", ex.Message);
+    }
+
+    [Fact]
+    public async Task BusinessAuditWriter_InFrame_Use_Resolvable()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(
+            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        new AuditLoggingExtensionInitializer<AuditLoggingUserInfo>().ConfigureServices(services);
+        using var provider = services.BuildServiceProvider();
+        DomainUser<TestUserInfo>.BindScope(provider);
+        var user = AuditLoggingTestHost.CreateUser();
+
+        var writer = await AuditLoggingTestHost.RunInFrameAsync(
+            provider, user, () => Task.FromResult(user.Use<IBusinessAuditWriter>()));
+
+        Assert.NotNull(writer);
+    }
+
+    [Fact]
+    public void ConfigureServices_Registers_BusinessAuditWriterAvailability_Marker()
+    {
+        // Availability marker 非守卫投影：普通 DI 单例，仅随扩展 ConfigureServices 注册
+        var services = new ServiceCollection();
+        new AuditLoggingExtensionInitializer<AuditLoggingUserInfo>().ConfigureServices(services);
+
+        var descriptor = services.FirstOrDefault(d => d.ServiceType == typeof(IBusinessAuditWriterAvailability));
+        Assert.NotNull(descriptor);
+        Assert.Equal(ServiceLifetime.Singleton, descriptor!.Lifetime);
+
+        var provider = services.BuildServiceProvider();
+        Assert.NotNull(provider.GetRequiredService<IBusinessAuditWriterAvailability>());
+    }
+
+    [Fact]
+    public void ConfigureServices_Marker_TryAdd_DoesNotOverrideConsumerMarker()
+    {
+        var services = new ServiceCollection();
+        var consumer = new ConsumerAvailability();
+        // 消费方等价自定义 marker 先注册 → TryAddSingleton 不应覆盖
+        services.AddSingleton<IBusinessAuditWriterAvailability>(consumer);
+        new AuditLoggingExtensionInitializer<AuditLoggingUserInfo>().ConfigureServices(services);
+
+        var provider = services.BuildServiceProvider();
+        Assert.Same(consumer, provider.GetRequiredService<IBusinessAuditWriterAvailability>());
+    }
+
     // ── Options ──
 
     [Fact]
@@ -239,5 +332,10 @@ public class AuditLoggingExtensionInitializerTests
     {
         public Task SaveAsync(AuditLogEntry entry, CancellationToken ct = default)
             => Task.CompletedTask;
+    }
+
+    /// <summary>测试专用消费方 Availability 标记（验证 TryAdd 不覆盖）。</summary>
+    private sealed class ConsumerAvailability : IBusinessAuditWriterAvailability
+    {
     }
 }

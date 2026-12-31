@@ -42,8 +42,7 @@ internal sealed class MigrationBundleTooLargeException : Exception
 /// <c>MIGRATION_AUDIT_UNAVAILABLE</c> 零写入）→ 每账号独立 UoW（失败回滚该条 + 记入 Items，不中断整包）。</item>
 /// <item>密码写路径：一律经 <see cref="IAccountCredentialService.RestorePasswordHashAsync"/>
 /// （<c>Source = AuthFactorSources.Migration</c>），不绕过单写核直写口令列。</item>
-/// <item>业务事实审计：<see cref="IBusinessAuditWriter"/> 经 ctor 可空 <see cref="IServiceProvider"/> / <c>User.GetOptionalService</c> 解析
-/// （**禁 <c>User.Use&lt;IBusinessAuditWriter&gt;()</c>**）；安全审计经 <c>User.Use&lt;ISecurityLogSink&gt;()</c>（best-effort）。</item>
+/// <item>业务事实审计：<see cref="IBusinessAuditWriter"/> 可用性经非守卫投影 <see cref="IBusinessAuditWriterAvailability"/> 判定，装配后经 <c>User.Use&lt;IBusinessAuditWriter&gt;()</c> 解析（v0.11.0 领域自治）；安全审计经 <c>User.Use&lt;ISecurityLogSink&gt;()</c>（best-effort）。</item>
 /// </list>
 /// </summary>
 [DiContractIgnore]
@@ -87,7 +86,7 @@ internal sealed class AccountMigrationService : DomainServiceBase, IAccountMigra
     private readonly IOptions<AuthCenterOptions> _authOptions;
     private readonly ICredentialProtector _credentialProtector;
     private readonly IRateLimitCheck _rateLimit;
-    private readonly IServiceProvider? _serviceProvider;
+
     private readonly ILogger<AccountMigrationService>? _logger;
 
     private AuthAccountEntityDataService? _accountsDs;
@@ -110,13 +109,12 @@ internal sealed class AccountMigrationService : DomainServiceBase, IAccountMigra
         IOptions<AuthCenterOptions> authOptions,
         ICredentialProtector credentialProtector,
         IRateLimitCheck rateLimit,
-        IServiceProvider? serviceProvider = null,
         ILogger<AccountMigrationService>? logger = null) : base(user)
     {
         _authOptions = authOptions ?? throw new ArgumentNullException(nameof(authOptions));
         _credentialProtector = credentialProtector ?? throw new ArgumentNullException(nameof(credentialProtector));
         _rateLimit = rateLimit ?? throw new ArgumentNullException(nameof(rateLimit));
-        _serviceProvider = serviceProvider;
+
         _logger = logger;
     }
 
@@ -595,13 +593,11 @@ internal sealed class AccountMigrationService : DomainServiceBase, IAccountMigra
 
     private IBusinessAuditWriter? ResolveBusinessAuditWriter()
     {
-        if (_serviceProvider is not null)
-        {
-            var fromContainer = _serviceProvider.GetService(typeof(IBusinessAuditWriter)) as IBusinessAuditWriter;
-            if (fromContainer is not null)
-                return fromContainer;
-        }
-        return User.GetOptionalService<IBusinessAuditWriter>();
+        // v0.11.0：IBusinessAuditWriter : IDomainService（守卫工厂）。可用性经非守卫投影判定，装配后经 User.Use 解析
+        // （已装配但构造/解析损坏的异常原样传播，不吞成"未装配"）。
+        if (User.GetOptionalService<IBusinessAuditWriterAvailability>() is null)
+            return null;
+        return User.Use<IBusinessAuditWriter>();
     }
 
     private static DomainException AuditUnavailable(Exception? inner = null)

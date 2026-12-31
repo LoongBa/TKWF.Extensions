@@ -718,7 +718,6 @@ public class PasswordCapabilityTests
                 Options.Create(new DomainOptions()),
                 Options.Create(effectiveAuthOptions),
                 CreateProtector(),
-                sp,
                 NullLogger<AccountCredentialService>.Instance));
             services.AddSingleton<ICredentialWriteCore>(sp => (ICredentialWriteCore)sp.GetRequiredService<IAccountCredentialService>());
             register?.Invoke(services, user);

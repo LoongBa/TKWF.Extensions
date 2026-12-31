@@ -3,24 +3,27 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using TKW.Framework.CodeGeneration;
+using TKW.Framework.Domain;
+using TKW.Framework.Domain.Interfaces;
 
 namespace TKWF.Ext.AuditLogging
 {
     /// <summary>
-    /// 业务事实审计写入器（<b>接线型</b>，非 <c>IDomainService</c>）。
-    /// <para>域帧 <c>User.Use&lt;IBusinessAuditWriter&gt;()</c>；系统帧 <c>provider.GetRequiredService&lt;IBusinessAuditWriter&gt;()</c>。</para>
-    /// <para>写失败：诊断计数 + 同步失败回调（恒触发、异常隔离）+ 按 <see cref="AuditFailurePolicyOptions.FailOpen"/> 决定吞/抛。
+    /// 业务事实审计写入器（领域服务门面实现——<c>IBusinessAuditWriter : IDomainService</c>，v0.11.0 领域自治整改）。
+    /// <para>域帧 <c>User.Use&lt;IBusinessAuditWriter&gt;()</c>；系统帧 <c>BeginSystemScopeAsync</c> + <c>System.Use&lt;IBusinessAuditWriter&gt;()</c>。
+    /// DataService 经基类 <c>User.Use&lt;BusinessAuditEntityDataService&gt;()</c> 懒加载（禁直接 DI 解析——DataService throw-factory 守卫）。</para>
+    /// <para>写失败：诊断计数 + 同步失败回调（恒触发、异常隔离）+ 按 <see cref="AuditFailurePolicyOptions.FailOpen"/> 决定吞/抛（缺省 fail-closed）。
     /// Actor 显式优先；为空时经可选 <see cref="IAuditActorProvider"/> 派生（V0.10.0）；仍为空 → fail-closed 抛
     /// <see cref="ArgumentNullException"/>。</para>
     /// </summary>
-    internal sealed class BusinessAuditWriter : IBusinessAuditWriter
+    [DiContractIgnore]
+    internal sealed class BusinessAuditWriter : DomainServiceBase, IBusinessAuditWriter
     {
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-        private readonly IServiceProvider _serviceProvider;
         private readonly ILogger<BusinessAuditWriter> _logger;
         private readonly IAuditMaskingPolicy _masking;
         private readonly IAuditFailureHook _failureHook;
@@ -30,22 +33,22 @@ namespace TKWF.Ext.AuditLogging
         private BusinessAuditEntityDataService? _dataService;
 
         private BusinessAuditEntityDataService DataService
-            => _dataService ??= _serviceProvider.GetRequiredService<BusinessAuditEntityDataService>();
+            => _dataService ??= User.Use<BusinessAuditEntityDataService>();
 
         public BusinessAuditWriter(
-            IServiceProvider serviceProvider,
+            IDomainUser user,
             ILogger<BusinessAuditWriter> logger,
             IAuditMaskingPolicy masking,
             IAuditFailureHook failureHook,
             AuditDiagnostics diagnostics,
             IOptions<AuditFailurePolicyOptions> failurePolicy)
+            : base(user)
         {
-            _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _masking = masking ?? throw new ArgumentNullException(nameof(masking));
             _failureHook = failureHook ?? throw new ArgumentNullException(nameof(failureHook));
             _diagnostics = diagnostics ?? throw new ArgumentNullException(nameof(diagnostics));
-            _failOpen = failurePolicy?.Value.FailOpen ?? true;
+            _failOpen = failurePolicy?.Value.FailOpen ?? false;
         }
 
         public async Task SaveAsync(BusinessAuditEntry entry, CancellationToken ct = default)
@@ -119,7 +122,7 @@ namespace TKWF.Ext.AuditLogging
             if (entry.Actor is not null)
                 return entry;
 
-            var provider = _serviceProvider.GetService<IAuditActorProvider>();
+            var provider = User.GetOptionalService<IAuditActorProvider>();
             var resolved = provider?.ResolveActor();
             if (resolved is null)
                 throw new ArgumentNullException(nameof(entry.Actor),

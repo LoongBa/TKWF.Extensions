@@ -28,8 +28,7 @@ namespace TKWF.Ext.AuthCenter;
 /// <para>其后只做协议映射/预校验编排/写路径委托既有门面（DI004 合规：全部经 <c>User.Use&lt;T&gt;()</c> 懒加载；零 ORM/裸 DAC）。
 /// 单 UoW（<see cref="ITransactionManager"/> 缺失降级 + Warning）；停用定序：先 <c>IAuthAccountService.UpdateAsync(IsEnabled=false)</c>
 /// 触发标准面 <c>SubjectDisabled</c> 联动，再 <c>ITokenService.RevokeAllForUserAsync(uid,"scim-deactivate")</c> 幂等。</para>
-/// <para>业务事实审计：<see cref="IBusinessAuditWriter"/> 经 <c>User.GetOptionalService&lt;IBusinessAuditWriter&gt;()</c> 解析
-/// （非 <c>IDomainService</c>，**禁 <c>User.Use&lt;&gt;()</c>**）；缺失/写失败仅 Warning（SCIM 场景不阻断业务）。</para>
+/// <para>业务事实审计：可用性经 <c>User.GetOptionalService&lt;IBusinessAuditWriterAvailability&gt;()</c> 投影判定，装配后经 <c>User.Use&lt;IBusinessAuditWriter&gt;()</c> 解析（v0.11.0 IBusinessAuditWriter : IDomainService）；缺失/写失败仅 Warning（SCIM 场景不阻断业务）。</para>
 /// </summary>
 [DiContractIgnore]
 internal sealed class ScimUserService : DomainServiceBase, IScimUserService
@@ -1208,7 +1207,7 @@ internal sealed class ScimUserService : DomainServiceBase, IScimUserService
         return $"{baseUrl}{ScimV2Prefix}/Users/{Uri.EscapeDataString(uid)}";
     }
 
-    // ─── 审计（SecurityLog 经 User.Use；业务事实经 GetOptionalService，禁 User.Use<IBusinessAuditWriter>） ───
+    // ─── 审计（SecurityLog 经 User.Use；业务事实经 Availability 投影 + User.Use<IBusinessAuditWriter>） ───
 
     private async Task WriteClientAuthFailedAsync(string clientId, string reason, CancellationToken ct)
     {
@@ -1259,14 +1258,14 @@ internal sealed class ScimUserService : DomainServiceBase, IScimUserService
     {
         try
         {
-            var writer = User.GetOptionalService<IBusinessAuditWriter>();
-            if (writer is null)
+            if (User.GetOptionalService<IBusinessAuditWriterAvailability>() is null)
             {
                 _logger?.LogWarning(
                     "SCIM 业务事实审计写入门面（IBusinessAuditWriter）未装配——跳过业务审计（Summary={Summary}, UId={UId}）",
                     summary, uid);
                 return;
             }
+            var writer = User.Use<IBusinessAuditWriter>();
             await writer.SaveStrictAsync(new BusinessAuditEntry(
                 Actor: AuditActor.Service(clientId),
                 Target: new AuditTarget("AuthCenter.Account", uid),

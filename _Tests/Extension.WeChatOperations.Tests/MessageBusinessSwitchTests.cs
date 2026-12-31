@@ -201,7 +201,11 @@ public class MessageBusinessSwitchTests : WeChatOperationsTestHost
     public async Task Facade_Set_WritesBusinessAudit()
     {
         var writer = new RecordingBusinessAuditWriter();
-        ConfigureExtraServices = s => s.AddSingleton<IBusinessAuditWriter>(writer);
+        ConfigureExtraServices = s =>
+        {
+            s.AddSingleton<IBusinessAuditWriter>(writer);
+            s.AddSingleton<IBusinessAuditWriterAvailability, TestBusinessAuditWriterAvailability>();
+        };
         using var _ = this;
         var (_, user) = BindScope();
 
@@ -222,7 +226,11 @@ public class MessageBusinessSwitchTests : WeChatOperationsTestHost
     public async Task Facade_AuditStrictFailure_RestoresSwitchWrite()
     {
         var writer = new RecordingBusinessAuditWriter { ThrowOnStrict = true };
-        ConfigureExtraServices = s => s.AddSingleton<IBusinessAuditWriter>(writer);
+        ConfigureExtraServices = s =>
+        {
+            s.AddSingleton<IBusinessAuditWriter>(writer);
+            s.AddSingleton<IBusinessAuditWriterAvailability, TestBusinessAuditWriterAvailability>();
+        };
         using var _ = this;
         var (_, user) = BindScope();
         var service = user.Use<IMessageBusinessService>();
@@ -380,6 +388,11 @@ public class MessageBusinessSwitchTests : WeChatOperationsTestHost
     }
 
     // ═══════════════════ 辅助 ═══════════════════
+
+    /// <summary>测试用 Availability 标记（非守卫投影；随 fake writer 同步注册）。</summary>
+    private sealed class TestBusinessAuditWriterAvailability : IBusinessAuditWriterAvailability
+    {
+    }
 
     private sealed class RecordingBusinessAuditWriter : IBusinessAuditWriter
     {

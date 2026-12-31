@@ -141,12 +141,12 @@ public sealed class MessageBusinessService : DomainServiceBase, IMessageBusiness
         bool enabled, string? before, MessageBusinessStateDto state, CancellationToken ct)
     {
         if (User.IsNoAuditActive) return;
-        var writer = User.GetOptionalService<IBusinessAuditWriter>();
-        if (writer is null)
+        if (User.GetOptionalService<IBusinessAuditWriterAvailability>() is null)
         {
             _logger?.LogWarning("消息业务总开关写入：IBusinessAuditWriter 未注册（AuditLogging 未启用）——本次写操作无业务审计留痕");
             return;
         }
+        var writer = User.Use<IBusinessAuditWriter>();
 
         await writer.SaveStrictAsync(new BusinessAuditEntry(
             AuditActor.User(User.UserId ?? "unknown", User.UserName),

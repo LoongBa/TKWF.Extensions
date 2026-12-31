@@ -562,7 +562,6 @@ public class AccountMigrationServiceTests
             Options.Create(target.AuthOptions),
             target.Provider.GetRequiredService<ICredentialProtector>(),
             target.RateLimit,
-            serviceProvider: target.Provider,
             logger: null);
         target.Audit!.FailOnCallNumber = 2;   // 第 1 次 = pre 汇总审计成功；第 2 次 = post 审计失败
 

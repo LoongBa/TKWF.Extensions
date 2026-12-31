@@ -37,7 +37,7 @@ public class AuthRelationModelTests
             services.AddSingleton<IAuthAccountService>(new AuthAccountService(
                 u, Options.Create(new DomainOptions()), Options.Create(options), protector));
             services.AddSingleton<IAccountCredentialService>(sp => new AccountCredentialService(
-                u, Options.Create(new DomainOptions()), Options.Create(options), protector, sp,
+                u, Options.Create(new DomainOptions()), Options.Create(options), protector,
                 NullLogger<AccountCredentialService>.Instance));
             services.AddSingleton<ICredentialWriteCore>(sp => (ICredentialWriteCore)sp.GetRequiredService<IAccountCredentialService>());
         });

@@ -71,11 +71,16 @@ public class AccountCredentialServiceTests
                 u, Options.Create(domainOptions), Options.Create(authOptions), protector));
             services.AddSingleton<IAccountCredentialService>(_ => service!);
             services.AddSingleton<ICredentialWriteCore>(_ => service!);
-            if (audit is not null) services.AddSingleton<IBusinessAuditWriter>(audit);
+            if (audit is not null)
+            {
+                services.AddSingleton<IBusinessAuditWriter>(audit);
+                // v0.11.0：IBusinessAuditWriter : IDomainService 守卫工厂——可用性经非守卫投影 marker 判定
+                services.AddSingleton<IBusinessAuditWriterAvailability, TestBusinessAuditWriterAvailability>();
+            }
         });
 
         service = new AccountCredentialService(
-            stub, Options.Create(domainOptions), Options.Create(authOptions), protector, stub.ServiceProvider!,
+            stub, Options.Create(domainOptions), Options.Create(authOptions), protector,
             NullLogger<AccountCredentialService>.Instance);
 
         return new Host
@@ -584,6 +589,11 @@ public class AccountCredentialServiceTests
     }
 
     // ── 辅助类 ────────────────────────────────────────────────────────
+
+    /// <summary>测试用 Availability 标记（非守卫投影，随 fake writer 同步注册）。</summary>
+    private sealed class TestBusinessAuditWriterAvailability : IBusinessAuditWriterAvailability
+    {
+    }
 
     private sealed class RecordingBusinessAuditWriter : IBusinessAuditWriter
     {

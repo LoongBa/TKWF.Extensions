@@ -48,9 +48,8 @@ internal interface ICredentialWriteCore : IDomainService
 /// 因素落库经 <see cref="IAuthFactorService"/>（Bind/Reset；Reset 显式 <c>incrementTokenVersion</c>）/
 /// rehash-on-login 经 <see cref="UpgradeHashAsync"/>（唯一写回路径）。</para>
 /// <para>审计：SecurityLog 直写（<c>ISecurityLogSink</c> 最佳努力，失败降级日志）/ 业务审计 <see cref="IBusinessAuditWriter"/>
-/// 经 ctor 可空 <see cref="IServiceProvider"/>.GetService 解析（未装配跳过；装配时 <c>SaveStrictAsync</c> 失败即传播，
-/// 由调用方 UoW 回滚；<b>禁</b> <c>User.Use&lt;IBusinessAuditWriter&gt;()</c>——非 IDomainService）——不记哈希/盐/明文。</para>
-/// <para>DI004：领域依赖经基类 <c>User.Use&lt;T&gt;()</c> 懒加载；构造仅注入非域基础设施（Options / 保护器 / 时间源 / 可空审计解析 / 日志）。
+/// 可用性经 <c>User.GetOptionalService&lt;IBusinessAuditWriterAvailability&gt;()</c> 投影判定，装配后经 <c>User.Use&lt;IBusinessAuditWriter&gt;()</c> 解析（v0.11.0 IBusinessAuditWriter : IDomainService）；未装配跳过，装配时 <c>SaveStrictAsync</c> 失败即传播并由调用方 UoW 回滚——不记哈希/盐/明文。</para>
+/// <para>DI004：领域依赖经基类 <c>User.Use&lt;T&gt;()</c> 懒加载；构造仅注入非域基础设施（Options / 保护器 / 时间源 / 日志）。
 /// <c>[DiContractIgnore]</c>：运行时手写注册，豁免 SG1a DI001 误报。</para>
 /// </summary>
 [DiContractIgnore]
@@ -62,7 +61,6 @@ internal sealed class AccountCredentialService : DomainServiceBase, IAccountCred
     private readonly IOptions<AuthCenterOptions> _authOptions;
     private readonly ICredentialProtector _credentialProtector;
     private readonly TimeProvider _timeProvider;
-    private readonly IServiceProvider? _serviceProvider;
     private readonly ILogger<AccountCredentialService> _logger;
 
     private AuthAccountEntityDataService? _accountDataService;
@@ -79,7 +77,6 @@ internal sealed class AccountCredentialService : DomainServiceBase, IAccountCred
         IOptions<DomainOptions> domainOptions,
         IOptions<AuthCenterOptions> authOptions,
         ICredentialProtector credentialProtector,
-        IServiceProvider? serviceProvider,
         ILogger<AccountCredentialService> logger,
         TimeProvider? timeProvider = null)
         : base(user)
@@ -87,7 +84,6 @@ internal sealed class AccountCredentialService : DomainServiceBase, IAccountCred
         _domainOptions = domainOptions ?? throw new ArgumentNullException(nameof(domainOptions));
         _authOptions = authOptions ?? throw new ArgumentNullException(nameof(authOptions));
         _credentialProtector = credentialProtector ?? throw new ArgumentNullException(nameof(credentialProtector));
-        _serviceProvider = serviceProvider;
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
@@ -399,12 +395,13 @@ internal sealed class AccountCredentialService : DomainServiceBase, IAccountCred
         }
     }
 
-    /// <summary>可空业务审计（IBusinessAuditWriter 经 ctor IServiceProvider.GetService 解析；未装配跳过；严格写入失败即传播）。</summary>
+    /// <summary>可空业务审计（可用性经非守卫投影 <see cref="IBusinessAuditWriterAvailability"/> 判定；装配后经
+    /// <c>User.Use&lt;IBusinessAuditWriter&gt;()</c> 解析——守卫工厂不得裸 DI 解析；严格写入失败即传播）。</summary>
     private async Task WriteBusinessAuditAsync(
         string uid, string? actorUid, string actionType, IReadOnlyDictionary<string, object?> attributes, CancellationToken ct)
     {
-        var writer = _serviceProvider?.GetService<IBusinessAuditWriter>();
-        if (writer is null) return;
+        if (User.GetOptionalService<IBusinessAuditWriterAvailability>() is null) return;
+        var writer = User.Use<IBusinessAuditWriter>();
 
         var entry = new BusinessAuditEntry(
             Actor: AuditActor.User(string.IsNullOrWhiteSpace(actorUid) ? uid : actorUid),

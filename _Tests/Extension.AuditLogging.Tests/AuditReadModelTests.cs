@@ -46,9 +46,6 @@ public class AuditReadModelTests
         services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<AuditLogEntity>, FreeSqlEntityDAC<AuditLogEntity>>();
         services.AddSingleton<IEntityDAC<BusinessAuditEntity>, FreeSqlEntityDAC<BusinessAuditEntity>>();
-        services.AddSingleton<IDomainUser>(user);
-        services.AddScoped<AuditLogEntityDataService>();
-        services.AddScoped<BusinessAuditEntityDataService>();
         services.AddScoped<IAuditFacetReader>(_ => new InvocationFacetReader(user));
         services.AddScoped<IAuditFacetReader>(_ => new BusinessFacetReader(user));
         services.AddSingleton<IAuditAccessPolicy>(policy ?? new AllowAllPolicy());
@@ -67,9 +64,9 @@ public class AuditReadModelTests
         };
     }
 
-    private static async Task<AuditLogEntity> SeedAsync(ServiceProvider sp, string method, string correlationId)
+    private static async Task<AuditLogEntity> SeedAsync(StubDomainUser user, string method, string correlationId)
     {
-        var ds = sp.GetRequiredService<AuditLogEntityDataService>();
+        var ds = user.Use<AuditLogEntityDataService>();
         var entity = new AuditLogEntity
         {
             UserId = "u1",
@@ -90,8 +87,8 @@ public class AuditReadModelTests
     {
         using var fsql = CreateFsql();
         var host = Build(fsql);
-        await SeedAsync(host.Sp, "DoA", "c-1");
-        await SeedAsync(host.Sp, "DoB", "c-2");
+        await SeedAsync(host.User, "DoA", "c-1");
+        await SeedAsync(host.User, "DoB", "c-2");
 
         var page = await host.Facade.QueryAsync(AuditFacet.Invocation, new AuditFacetQuery());
 
@@ -118,9 +115,9 @@ public class AuditReadModelTests
     {
         using var fsql = CreateFsql();
         var host = Build(fsql);
-        var first = await SeedAsync(host.Sp, "Do1", "c-1");
-        await SeedAsync(host.Sp, "Do2", "c-2");
-        await SeedAsync(host.Sp, "Do3", "c-3");
+        var first = await SeedAsync(host.User, "Do1", "c-1");
+        await SeedAsync(host.User, "Do2", "c-2");
+        await SeedAsync(host.User, "Do3", "c-3");
 
         var rows = await host.Facade.GetIncrementalAsync(AuditFacet.Invocation, first.Id, 10);
 
@@ -133,8 +130,8 @@ public class AuditReadModelTests
     {
         using var fsql = CreateFsql();
         var host = Build(fsql);
-        await SeedAsync(host.Sp, "DoA", "same");
-        await SeedAsync(host.Sp, "DoB", "other");
+        await SeedAsync(host.User, "DoA", "same");
+        await SeedAsync(host.User, "DoB", "other");
 
         var result = await host.Facade.GetByCorrelationAsync("same");
 
@@ -147,8 +144,8 @@ public class AuditReadModelTests
     {
         using var fsql = CreateFsql();
         var host = Build(fsql);
-        await SeedAsync(host.Sp, "DoA", "c-1");
-        await SeedAsync(host.Sp, "DoB", "c-2");
+        await SeedAsync(host.User, "DoA", "c-1");
+        await SeedAsync(host.User, "DoB", "c-2");
 
         using var ms = new MemoryStream();
         var count = await host.Export.ExportAsync(
@@ -191,7 +188,7 @@ public class AuditReadModelTests
         using var fsql = CreateFsql();
         var host = Build(fsql);
         for (var i = 0; i < 201; i++)
-            await SeedAsync(host.Sp, $"M{i}", $"c{i}");
+            await SeedAsync(host.User, $"M{i}", $"c{i}");
 
         using var ms = new MemoryStream();
         var count = await host.Export.ExportAsync(
@@ -207,9 +204,9 @@ public class AuditReadModelTests
     {
         using var fsql = CreateFsql();
         var host = Build(fsql);
-        var first = await SeedBusinessAsync(host.Sp, 5, "A");
-        await SeedBusinessAsync(host.Sp, 5, "B");
-        await SeedBusinessAsync(host.Sp, 5, "C");
+        var first = await SeedBusinessAsync(host.User, 5, "A");
+        await SeedBusinessAsync(host.User, 5, "B");
+        await SeedBusinessAsync(host.User, 5, "C");
 
         var user = new StubDomainUser("u1", 5, true) { ServiceProvider = host.Sp };
         var svc = new BusinessAuditQueryService(user, NullLogger<BusinessAuditQueryService>.Instance);
@@ -233,10 +230,10 @@ public class AuditReadModelTests
     }
 
     private static async Task<BusinessAuditEntity> SeedBusinessAsync(
-        ServiceProvider sp, long tenantId, string action,
+        StubDomainUser user, long tenantId, string action,
         string? beforeJson = null, string? afterJson = null)
     {
-        var ds = sp.GetRequiredService<BusinessAuditEntityDataService>();
+        var ds = user.Use<BusinessAuditEntityDataService>();
         var entity = new BusinessAuditEntity
         {
             TenantId = tenantId,
@@ -271,7 +268,7 @@ public class AuditReadModelTests
     {
         using var fsql = CreateFsql();
         var host = Build(fsql);
-        var entity = await SeedBusinessAsync(host.Sp, 5, "A", "{\"a\":1}", "{\"a\":2}");
+        var entity = await SeedBusinessAsync(host.User, 5, "A", "{\"a\":1}", "{\"a\":2}");
         var user = new StubDomainUser("u1", 5, true) { ServiceProvider = host.Sp };
         var svc = new BusinessAuditQueryService(user, NullLogger<BusinessAuditQueryService>.Instance);
 
@@ -288,7 +285,7 @@ public class AuditReadModelTests
         using var fsql = CreateFsql();
         var host = Build(fsql);
         for (var i = 0; i < 6; i++)
-            await SeedAsync(host.Sp, $"X{i}", $"c{i}");
+            await SeedAsync(host.User, $"X{i}", $"c{i}");
 
         var export = new AuditExportService(host.User, NullLogger<AuditExportService>.Instance,
             Microsoft.Extensions.Options.Options.Create(new AuditExportOptions { MaxRows = 5 }), host.Sp.GetServices<IAuditFacetReader>());
@@ -305,13 +302,13 @@ public class AuditReadModelTests
     {
         using var fsql = CreateFsql();
         var host = Build(fsql, new ThrowingWriter());
-        var record = await SeedAsync(host.Sp, "DoX", "c-x");
+        var record = await SeedAsync(host.User, "DoX", "c-x");
         var svc = new AuditPrivilegedDeleteService(host.User, host.Sp.GetServices<IAuditFacetReader>());
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => svc.DeleteAsync(AuditFacet.Invocation, record.Id, "test"));
 
-        var ds = host.Sp.GetRequiredService<AuditLogEntityDataService>();
+        var ds = host.User.Use<AuditLogEntityDataService>();
         var still = await ds.EntityGetAsync(x => x.Id == record.Id);
         Assert.NotNull(still);
     }

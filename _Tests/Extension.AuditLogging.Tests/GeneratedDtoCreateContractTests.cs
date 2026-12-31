@@ -53,9 +53,7 @@ public class GeneratedDtoCreateContractTests
         services.AddSingleton<DomainScopeConcurrencyGuard>();
         services.AddSingleton<IEntityDAC<AuditLogEntity>, FreeSqlEntityDAC<AuditLogEntity>>();
 
-        // 仅测试桩：普通 DI 可构造解析源（生产 IDomainUser 永不注册 DI，经 DomainServiceBase 基类 User）
-        services.AddScoped<IDomainUser>(_ => new StubDomainUser());
-        services.AddScoped<AuditLogEntityDataService>();
+        // 不注册 IDomainUser / DataService（生产形态：DataService 经 User.Use<具体类>() NoAop 直建，IDomainUser 永不注册 DI）
         return services.BuildServiceProvider();
     }
 

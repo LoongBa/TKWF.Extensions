@@ -1,6 +1,6 @@
 # TKWF.Ext.SmsCode 短信验证码扩展技术规范
 
-**状态**: 短信验证码引擎（实体型——SG1 数据底座） | **版本**: V0.3.1（已发布 tag `SmsCode/v0.3.1`，2026-12-26；前版 V0.2.0 功能线 2026-12-22——Phase 2c：契约抽 `SmsCode.Abstractions`、场景闭集扩 register/bind/reset、`SmsMessage` 模板变量、AuthCenter 短信委托本引擎） | **框架**: .NET 10 | **依赖**: 主框架 TKWF.Domain（IDomainService / DomainServiceBase / [Options]）+ FreeSql（实体持久化）+ `TKWF.Ext.SmsCode.Abstractions` + `TKWF.Ext.Captcha.Abstrtractions`（门禁契约，**可空依赖**，L2——Captcha 未装配时仅门禁场景守卫异常）+ TKWF.CodeGeneration（SG1 纯 Analyzer）
+**状态**: 短信验证码引擎（实体型——SG1 数据底座） | **版本**: V0.3.2（已发布 tag `SmsCode/v0.3.2`，2026-12-31——防御性修复：`SmsCodeService` scene 空白/null 归 `UnknownScene`，不再抛 Dictionary null 键 `ArgumentNullException`）；前版 V0.3.1（已发布 tag `SmsCode/v0.3.1`，2026-12-26；前版 V0.2.0 功能线 2026-12-22——Phase 2c：契约抽 `SmsCode.Abstractions`、场景闭集扩 register/bind/reset、`SmsMessage` 模板变量、AuthCenter 短信委托本引擎） | **框架**: .NET 10 | **依赖**: 主框架 TKWF.Domain（IDomainService / DomainServiceBase / [Options]）+ FreeSql（实体持久化）+ `TKWF.Ext.SmsCode.Abstractions` + `TKWF.Ext.Captcha.Abstrtractions`（门禁契约，**可空依赖**，L2——Captcha 未装配时仅门禁场景守卫异常）+ TKWF.CodeGeneration（SG1 纯 Analyzer）
 
 **核心约束**: X' 冻结项（Subject 不透明键控不叫 Phone / 错误契约分层 / sender 适配）/ SHA256 小写 hex + FixedTimeEquals 恒定时间比对 / 单次消费 CAS / 重发作废旧码（ExpireAt 置 now）/ FailedAttempts 连续失败作废 / 频控键独立前缀 `smscode:`（**严禁复用 AuthCenter `sms-ip:` 桶**）/ 门禁内联 Q6 + m7 守卫（fail-closed）/ 表 `TKWF_SmsCode` 只增语义
 

@@ -1,6 +1,6 @@
 # SMS 验证码扩展（TKWF.Ext.SmsCode）使用指南
 
-> **版本**：v0.3.1（已发布 tag `SmsCode/v0.3.1`，2026-12-26；前版 v0.2.0 功能线 2026-12-22——Phase 2c：契约抽 `SmsCode.Abstractions`；场景闭集扩 login/register/bind/reset；`SmsMessage` 加性模板变量 Code/Scene/ExpiresInMinutes；AuthCenter v0.19.0 短信委托本引擎）
+> **版本**：v0.3.2（已发布 tag `SmsCode/v0.3.2`，2026-12-31——防御性修复：scene 空白/null 归 `UnknownScene`，不再抛 Dictionary null 键异常）；前版 v0.3.1（已发布 tag `SmsCode/v0.3.1`，2026-12-26；前版 v0.2.0 功能线 2026-12-22——Phase 2c：契约抽 `SmsCode.Abstractions`；场景闭集扩 login/register/bind/reset；`SmsMessage` 加性模板变量 Code/Scene/ExpiresInMinutes；AuthCenter v0.19.0 短信委托本引擎）
 > **关联**：[开发方案](./v0.1.0-SmsCode-Captcha-开发方案.md)（契约冻结与设计裁定）、[设计梳理](./验证能力谱系与模块架构-设计梳理.md)（谱系基座）、DMP-Lite `v0.10.8` 需求转达（契约需求源）
 > **配套**：人机验证扩展 `TKWF.Ext.Captcha`（+ `.Captcha.Abstractions`）——SmsCode 场景门禁区经契约包可空依赖
 

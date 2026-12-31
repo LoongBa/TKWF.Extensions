@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2026-12-31.1",
-  "generatedAt": "2026-12-31T14:40:18Z",
+  "generatedAt": "2026-12-31T14:59:46Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "bdb8a15dccccfefdac8a240414395dbfec09c331"
+    "commit": "cee0b3da7a59e46d92322b7229752f8a2ab65011"
   },
   "framework": {
     "baseline": "4.10.249",
@@ -148,7 +148,7 @@
         "security"
       ],
       "released": {
-        "version": "0.31.0"
+        "version": "0.31.1"
       },
       "detail": "extensions/AuthCenter.json"
     },
@@ -867,7 +867,7 @@
         "security"
       ],
       "released": {
-        "version": "0.3.1"
+        "version": "0.3.2"
       },
       "detail": "extensions/SmsCode.json"
     },

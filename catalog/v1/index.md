@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `bdb8a15` · framework `4.10.249`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `cee0b3d` · framework `4.10.249`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -11,7 +11,7 @@
 | AuditLogging | main | active | 0.11.0 | 审计日志持久化（FreeSql）+ SG1 实体 + 查询 API + 统计聚合与清理。 |
 | AuditLogging.Abstractions | abstractions | active | 0.4.0 |  |
 | AuditLogging.Web | main | active | 0.1.0 | 业务审计受控 REST 读面（列表安全 DTO + 受控详情），opt-in。 |
-| AuthCenter | main | active | 0.31.0 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌；启动期诊断 AC-DIAG-001~009/010~013/015；标准协议面 v1（2a Discovery/JWKS/UserInfo/Introspect/Revoke/EndSession + 2b 授权码 /authorize /token /client_credentials，默认关，KeyRing 统一）；WP-C 标准登录交互与因子编排（D1 服务端口令写核）；WP-D SCIM 2.0 子集与账号迁移导出/导入（默认关）。 |
+| AuthCenter | main | active | 0.31.1 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌；启动期诊断 AC-DIAG-001~009/010~013/015；标准协议面 v1（2a Discovery/JWKS/UserInfo/Introspect/Revoke/EndSession + 2b 授权码 /authorize /token /client_credentials，默认关，KeyRing 统一）；WP-C 标准登录交互与因子编排（D1 服务端口令写核）；WP-D SCIM 2.0 子集与账号迁移导出/导入（默认关）。 |
 | AuthCenter.Abstractions | abstractions | active | 0.9.0 |  |
 | AuthCenter.Client | main | active | 0.1.0 | 认证中心私有便捷面的无状态薄客户端（v0.1.0：业务兑票 typed client + RFC 9457 errorCode 类型化异常 + DI 注册 + 测试 handler）；不启用扩展、零实体零 SG1、不建表；不是完整 SDK，标准 OIDC/OAuth2 接入走标准库。 |
 | AuthSurface | main | active | 0.6.2 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。 |
@@ -60,7 +60,7 @@
 | Sms.Abstractions | abstractions | active | 0.1.0 |  |
 | Sms.Aliyun | platform | active | 0.1.0 | 阿里云短信提供方：ACS3-HMAC-SHA256 V3 签名 + SendSms，纯 HttpClient 零第三方 SDK。 |
 | Sms.TencentCloud | platform | active | 0.1.0 | 腾讯云短信提供方：TC3-HMAC-SHA256 + SendSms 2021-01-11 + 模板/参数映射，纯 HttpClient。 |
-| SmsCode | main | active | 0.3.1 | 短信验证码引擎：SHA256 存储 + 单次消费 CAS + 重发作废旧码 + 频控独立桶 + CAPTCHA 门禁。 |
+| SmsCode | main | active | 0.3.2 | 短信验证码引擎：SHA256 存储 + 单次消费 CAS + 重发作废旧码 + 频控独立桶 + CAPTCHA 门禁。 |
 | SmsCode.Abstractions | abstractions | active | 0.2.1 |  |
 | Tagging | main | active | 0.5.0 | 标签存储扩展：批量匹配（AC 自动机 DictMatch）+ Options 配置 + 聚合 SQL 下推。 |
 | TrustCenter | main | active | 0.5.1 | 应用间信任中枢：应用注册（白名单/scope/AES-GCM credential）+ token2（ES256 独立密钥/JWKS）+ accesscode。 |

@@ -55,8 +55,8 @@
       "created": "2026-11-28"
     },
     "AuthCenter": {
-      "version": "0.31.0",
-      "tag": "AuthCenter/v0.31.0",
+      "version": "0.31.1",
+      "tag": "AuthCenter/v0.31.1",
       "created": "2026-12-31"
     },
     "AuthCenter.Abstractions": {
@@ -305,9 +305,9 @@
       "created": "2026-12-25"
     },
     "SmsCode": {
-      "version": "0.3.1",
-      "tag": "SmsCode/v0.3.1",
-      "created": "2026-12-26"
+      "version": "0.3.2",
+      "tag": "SmsCode/v0.3.2",
+      "created": "2026-12-31"
     },
     "SmsCode.Abstractions": {
       "version": "0.2.1",

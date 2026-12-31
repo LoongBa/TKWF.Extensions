@@ -15,7 +15,8 @@ namespace TKWF.Ext.AuthCenter;
 /// <para>AuthCenter 不再持有 <c>ISmsSender</c>/<c>SmsRecordEntity</c>/内建 Provider/短信频控配置；全部发送/校验/频控/
 /// 场景/存储/发送渠道由 SmsCode 扩展拥有（单源）。本服务只做：引擎解析（<c>User.Use&lt;ISmsCodeService&gt;()</c> 帧内懒加载）、
 /// SmsCode 类型化结果 → AuthCenter 公开异常契约映射（见下表）。</para>
-/// <para>错误映射：CaptchaFailed→<c>CAPTCHA_FAILED</c>(400)；UnknownScene→<c>INVALID_SCENE</c>(400)；
+/// <para>错误映射：必填参数缺失/空白（request 空 / phone / scene / code）→<c>INVALID_ARGUMENT</c>(400，不进入 SmsCode 引擎——防 null 键 Dictionary 抛 500)；
+/// CaptchaFailed→<c>CAPTCHA_FAILED</c>(400)；UnknownScene→<c>INVALID_SCENE</c>(400)；
 /// ScopeMissing→<c>SCOPE_MISSING</c>(400)；RateLimited→429（<c>RATE_LIMITED</c>，透传真实 RetryAfterSeconds）；
 /// SenderUnavailable→<c>SMS_SENDER_NOT_CONFIGURED</c>(503)；
 /// NotFound/Expired/Mismatch→<c>SMS_CODE_NOT_FOUND</c>/<c>SMS_CODE_EXPIRED</c>/<c>SMS_CODE_MISMATCH</c>(400)；
@@ -50,6 +51,10 @@ public sealed class SmsVerificationService : DomainServiceBase, ISmsVerification
         }
     }
 
+    /// <summary>必填参数缺失/空白 → 400 INVALID_ARGUMENT（与 /login/ticket 等既有参数错误口径一致；防 null 键 Dictionary 异常冒泡 500）。</summary>
+    private static DomainException InvalidArgument()
+        => new("请求参数缺失或非法（phone/scene/code 必填）") { ErrorCode = "INVALID_ARGUMENT" };
+
     private static ServiceNotConfiguredException NotEnabled(Exception inner)
         => new("SmsCode:ISmsCodeService", "SMS_CODE_ENGINE_NOT_ENABLED", inner)
             { ErrorCode = "SMS_CODE_ENGINE_NOT_ENABLED" };
@@ -57,6 +62,9 @@ public sealed class SmsVerificationService : DomainServiceBase, ISmsVerification
     /// <inheritdoc />
     public async Task SendCodeAsync(SendSmsCodeRequest request, CancellationToken ct = default)
     {
+        if (request is null || string.IsNullOrWhiteSpace(request.Phone) || string.IsNullOrWhiteSpace(request.Scene))
+            throw InvalidArgument();
+
         var result = await SmsCode.SendCodeAsync(request.Scene, request.Phone, request.Phone, request.CaptchaToken, ct);
         if (result.Sent) return;
 
@@ -83,6 +91,10 @@ public sealed class SmsVerificationService : DomainServiceBase, ISmsVerification
     /// <inheritdoc />
     public async Task<SmsVerifyResponse> VerifyCodeAsync(SmsVerifyRequest request, CancellationToken ct = default)
     {
+        if (request is null || string.IsNullOrWhiteSpace(request.Phone)
+            || string.IsNullOrWhiteSpace(request.Scene) || string.IsNullOrWhiteSpace(request.Code))
+            throw InvalidArgument();
+
         var result = await SmsCode.VerifyCodeAsync(request.Scene, request.Phone, request.Code, ct);
         if (result.Verified) return new SmsVerifyResponse(true);
 

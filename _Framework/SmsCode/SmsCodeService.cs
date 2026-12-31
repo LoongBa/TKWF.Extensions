@@ -60,7 +60,7 @@ internal sealed class SmsCodeService : DomainServiceBase, ISmsCodeService
         string? captchaToken, CancellationToken ct = default)
     {
         // (0) 场景校验——未知场景 fail-closed（不落入任何频控键，防换场景绕限）
-        if (!_options.Value.Scenes.TryGetValue(scene, out var scenePolicy))
+        if (string.IsNullOrWhiteSpace(scene) || !_options.Value.Scenes.TryGetValue(scene, out var scenePolicy))
             return new SmsCodeSendResult(false, SmsCodeSendFailure.UnknownScene, null);
 
         // (0.5) 作用域解析——null = 租户缺失
@@ -191,7 +191,7 @@ internal sealed class SmsCodeService : DomainServiceBase, ISmsCodeService
         CancellationToken ct = default)
     {
         // (0) 场景校验——未知场景 fail-closed（不落入任何频控键，防换场景绕限）
-        if (!_options.Value.Scenes.ContainsKey(scene))
+        if (string.IsNullOrWhiteSpace(scene) || !_options.Value.Scenes.ContainsKey(scene))
             return new SmsCodeVerifyResult(false, SmsCodeFailure.UnknownScene);
 
         // (0.5) 作用域解析——null = 租户缺失

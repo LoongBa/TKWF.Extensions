@@ -50,6 +50,58 @@ public class SmsVerificationServiceTests
         return (new SmsVerificationService(stub), fake);
     }
 
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", "login")]
+    [InlineData("   ", "login")]
+    [InlineData("13800138000", null)]
+    [InlineData("13800138000", "  ")]
+    public async Task SendCode_MissingPhoneOrScene_ThrowsInvalidArgument400(string? phone, string? scene)
+    {
+        var (service, engine) = CreateService();
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() =>
+            service.SendCodeAsync(new SendSmsCodeRequest(phone!, scene!), TestContext.Current.CancellationToken));
+
+        Assert.Equal("INVALID_ARGUMENT", ex.ErrorCode);
+        Assert.Null(engine.LastScene);   // 不进入 SmsCode 引擎（防 Dictionary null 键 500）
+    }
+
+    [Fact]
+    public async Task SendCode_NullRequest_ThrowsInvalidArgument400()
+    {
+        var (service, _) = CreateService();
+        var ex = await Assert.ThrowsAsync<DomainException>(() =>
+            service.SendCodeAsync(null!, TestContext.Current.CancellationToken));
+        Assert.Equal("INVALID_ARGUMENT", ex.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData(null, null, null)]
+    [InlineData("", "123456", "login")]
+    [InlineData("13800138000", "", "login")]
+    [InlineData("13800138000", "123456", null)]
+    [InlineData("13800138000", "   ", "login")]
+    public async Task VerifyCode_MissingPhoneCodeOrScene_ThrowsInvalidArgument400(string? phone, string? code, string? scene)
+    {
+        var (service, engine) = CreateService();
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() =>
+            service.VerifyCodeAsync(new SmsVerifyRequest(phone!, code!, scene!), TestContext.Current.CancellationToken));
+
+        Assert.Equal("INVALID_ARGUMENT", ex.ErrorCode);
+        Assert.Null(engine.LastScene);
+    }
+
+    [Fact]
+    public async Task VerifyCode_NullRequest_ThrowsInvalidArgument400()
+    {
+        var (service, _) = CreateService();
+        var ex = await Assert.ThrowsAsync<DomainException>(() =>
+            service.VerifyCodeAsync(null!, TestContext.Current.CancellationToken));
+        Assert.Equal("INVALID_ARGUMENT", ex.ErrorCode);
+    }
+
     [Fact]
     public async Task SendCode_DelegatesToSmsCode_WithSceneSubjectDeliveryAndCaptchaToken()
     {

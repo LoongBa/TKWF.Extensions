@@ -1,7 +1,7 @@
 # BD-013：`POST /api/auth/logout` 双映射冲突（框架 SG2 AuthController vs 扩展 ITokenLogoutEndpoint）——扩展侧评估与回执
 
 > **发起**：2026-12-31 主协调转达（DMP-Lite Bearer E2E 实测 `POST /api/auth/logout` → 500 `AmbiguousMatchException`）｜**转达对象**：框架组（`ses_d38cb9702ffeBSSuADzgBXyeKA`）｜**抄送**：主协调（`ses_d39ec2ad7ffeg05E3KMfV6aNDo`）
-> **状态**：⏳ 待框架组评审回执（扩展侧未改源码、未绕行；收到结论后按 A+/B 执行并回传主协调）
+> **状态**：✅ 框架组已回执，**定案 A+（机制升级版）**——框架目标 v4.10.250 候选批（待用户经主协调确认立项）；扩展侧同意并零代码改动预期（仅指南补「`/api/auth/*` 唯一归属」说明，随框架落版后执行）｜回执依据：`../_TKWF/docs/02-迭代开发/V4/BD-013-logout双映射冲突-框架组评估回执.md`（commit `9bc9cecd`）
 
 ## 一、事实与证据
 
@@ -36,3 +36,4 @@
 |------|------|-----------|
 | 2026-12-31 | 扩展侧完成根因定位与方案评估，向主协调回传评估（delivered=true） | 本会话 `ses_d397c0ab4ffeYymlfJ8ccJCcl3` |
 | 2026-12-31 | 按用户指示向框架组会话 `ses_d38cb9702ffeBSSuADzgBXyeKA` 转发前因后果、评估与 A+ 建议，请框架组复核评审并回传 | 见本文件 §一–§三；框架组回执前扩展侧不改源码、不绕行 |
+| 2026-12-31 | 框架组 oracle R1 PASS WITH CONDITIONS 回执：**定案 A+（机制升级版）**——① 框架契约路径接入 `ApiExposeSpec` 单源（`IAuthController` 接口级 `[ApiExpose(ExposeRest=false)]`，GraphQL 保留、`/api/login` 不动）；② 不改基路径/默认路由推导；③ 启动期路由占用登记全覆盖（SG2 挂载 + AuthEndpoints 挂载即登记；跨通道同模板同方法启动期 `InvalidOperationException` 取代请求期 500）+ 负例/变异；④ `DomainClientUser.LogoutAsync` 语义边界文档化（框架不引扩展自动路由 P13）；⑤ 台账登记。驳回 B/C。目标框架 **v4.10.250** 候选批（用户确认立项后开工，档位 2 两轮 R1/R2 + 新 ADR；适配通知破坏性；REST-only 消费方迁 GraphQL/tsclient/自声明门面/`/api/login`）；明确**扩展侧零代码改动**（保持 `POST /api/auth/logout`，指南补「`/api/auth/*` 唯一归属」说明）；DMP 过渡可临时改 `TKWF:Api:Modules:AuthCenter:Prefix` 或等修复复验；B-014 独立排期不并入 | `../_TKWF/docs/02-迭代开发/V4/BD-013-logout双映射冲突-框架组评估回执.md`（commit `9bc9cecd`）；扩展组回复同意 A+，已回传主协调提请用户确认立项 |

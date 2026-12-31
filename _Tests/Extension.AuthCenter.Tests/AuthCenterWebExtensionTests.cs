@@ -291,6 +291,28 @@ public sealed class AuthCenterWebExtensionTests
     }
 
     [Fact]
+    public void Logout_EndpointMetadata_RequireAuthorization_AndUniqueMapping()
+    {
+        // BD-013 / 框架 v4.10.250（A+）：/api/auth/* 唯一归属 AuthCenter 扩展——POST /api/auth/logout 仅 1 条映射，
+        // 且端点元数据带 RequireAuthorization（不依赖框架 HttpAuthenticationOptions 前缀匿名通道，框架已移除
+        // /api/auth/login|logout 生命线前缀；匿名端点凭 AllowAnonymous 元数据、认证端点凭 RequireAuthorization 元数据）。
+        var endpoints = AuthCenterEndpointHost.Server.Services
+            .GetServices<Microsoft.AspNetCore.Routing.EndpointDataSource>()
+            .SelectMany(ds => ds.Endpoints)
+            .OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>()
+            .Where(e => e.RoutePattern.RawText is { } raw
+                && raw.TrimEnd('/').EndsWith("/logout", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        var endpoint = Assert.Single(endpoints);
+        var methods = endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IHttpMethodMetadata>()?.HttpMethods;
+        Assert.NotNull(methods);
+        Assert.Contains("POST", methods!);
+        Assert.Contains(endpoint.Metadata, m => m is Microsoft.AspNetCore.Authorization.IAuthorizeData);
+        Assert.DoesNotContain(endpoint.Metadata, m => m is Microsoft.AspNetCore.Authorization.IAllowAnonymous);
+    }
+
+    [Fact]
     public async Task TicketExchange_Success_ReturnsTokenResponse()
     {
         var client = AuthCenterEndpointHost.Server.CreateClient();

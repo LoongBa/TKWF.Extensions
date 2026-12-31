@@ -1,6 +1,6 @@
 # TKWF.Ext.AuthCenter.Abstractions 认证中心契约抽象
 
-**状态**: 契约抽象（ADR48 L2 依赖倒置 / ADR-AuthCenter-归层与命名） | **版本**: **V0.7.0（已发布 tag `AuthCenter.Abstractions/v0.7.0`，2026-12-30；新增 `IPasswordVerificationService`/`IAccountProvisioningService` 契约，纯新增无破坏）**；前版 V0.6.0（已发布 tag `AuthCenter.Abstractions/v0.6.0`，2026-12-25；前版 V0.4.0 功能线 2026-12-22 Phase 3：wire DTO + 12 端点契约切片迁入） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（`IDomainService`——`User.Use<T>()` 帧内解析准入）+ `TKWF.CodeGeneration.Abstractions`（仅 `[ApiExpose]` 属性契约，非 SG1 分析器）+ `TKWF.Federation.Abstractions`（`FederatedTicketPayload`——D03 1.4 供给层契约）
+**状态**: 契约抽象（ADR48 L2 依赖倒置 / ADR-AuthCenter-归层与命名） | **版本**: **V0.8.1（已发布 tag `AuthCenter.Abstractions/v0.8.1`，2026-12-31——合并批次契约（v0.8.0：ILoginInteractionCoordinator/IAuthorizationCodeIssuer/IAuthenticationMethod/ISecondFactorProofVerifier/IAccountCredentialService/IAccountMigrationService + AuthFactorSources 迁入 + AuthCenterPermissionNames +3）＋ v0.8.1 XML 文档补 `PASSWORD_DECRYPT_FAILED` 含 protector 不可用语义）**／**前版本**: **V0.7.0（已发布 tag `AuthCenter.Abstractions/v0.7.0`，2026-12-30；新增 `IPasswordVerificationService`/`IAccountProvisioningService` 契约，纯新增无破坏）**；前版 V0.6.0（已发布 tag `AuthCenter.Abstractions/v0.6.0`，2026-12-25；前版 V0.4.0 功能线 2026-12-22 Phase 3：wire DTO + 12 端点契约切片迁入） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（`IDomainService`——`User.Use<T>()` 帧内解析准入）+ `TKWF.CodeGeneration.Abstractions`（仅 `[ApiExpose]` 属性契约，非 SG1 分析器）+ `TKWF.Federation.Abstractions`（`FederatedTicketPayload`——D03 1.4 供给层契约）
 
 ## 定位
 

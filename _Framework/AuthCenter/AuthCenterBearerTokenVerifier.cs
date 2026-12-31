@@ -14,8 +14,9 @@ namespace TKWF.Ext.AuthCenter;
 /// <para>域钩子注册（<see cref="AuthCenterExtensionInitializer{TUserInfo}"/>.ConfigureServices）：
 /// <c>TryAddScoped&lt;IBearerTokenVerifier, AuthCenterBearerTokenVerifier&gt;()</c>——接线型适配器归 Domain 钩子
 /// （Web 钩子注册扩展普通类型会撞 <c>TKWF_SG1b_WEBEXT_001</c> Error，Oracle P0-1）。</para>
-/// <para>验签：游客帧存在（UseWebSession 装配）→ <c>actor.Use&lt;ITokenVerifier&gt;()</c>（AOP 帧内供给守卫工厂）；
-/// 无游客帧（极简宿主/隔离测试）→ 回落 <c>services.GetRequiredService&lt;ITokenVerifier&gt;()</c>。
+/// <para>验签：游客帧存在（<c>UseWebSession</c> 装配）→ <c>actor.Use&lt;ITokenVerifier&gt;()</c>（AOP 帧内供给守卫工厂）；
+/// 无游客帧 → 回落 <c>services.GetRequiredService&lt;ITokenVerifier&gt;()</c>（仅当消费方手工注册普通实现时可用，如隔离测试；
+/// 生产宿主未装配 UseWebSession 时该回落会撞守卫工厂，故生产须装配 UseWebSession——ADR160 定 actor 可为游客帧/无帧回落解析，本注为守卫工厂机制推论）。
 /// 无效令牌由 <see cref="ITokenVerifier"/> 抛 <see cref="System.Security.Authentication.AuthenticationException"/>。</para>
 /// <para>结果映射：<see cref="TokenValidationResult"/> → <see cref="BearerTokenVerificationResult"/>——顶层
 /// <c>UserId/Jti/ExpiresAtUtc</c> 与 <see cref="AuthCenterTokenClaimKeys"/> 规范键按同规则构建（Claims 补齐规范化值）。</para>

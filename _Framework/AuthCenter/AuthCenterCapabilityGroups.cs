@@ -57,7 +57,7 @@ internal static class AuthCenterCapabilityGroups
         new(Token, typeof(ITokenLogoutEndpoint), typeof(TokenLogoutEndpointAdapter), s => s.AddConstructibleService<ITokenLogoutEndpoint, TokenLogoutEndpointAdapter>()),
         new(Token, typeof(ITokenVerifyEndpoint), typeof(TokenVerifyEndpointAdapter), s => s.AddConstructibleService<ITokenVerifyEndpoint, TokenVerifyEndpointAdapter>()),
 
-        // ── Account（16：10 + V0.21.0 管理端 2 + V0.25.0 口令校验/账号供应 2 + v0.26.0 WP-C 服务端写核 2） ──
+        // ── Account（17：10 + V0.21.0 管理端 2 + V0.25.0 口令校验/账号供应 2 + v0.26.0 WP-C 服务端写核 2 + v0.31.0 C4 无帧只读状态端口 1） ──
         new(Account, typeof(IAuthAccountQueryService), typeof(AuthAccountQueryService), s => s.AddConstructibleService<IAuthAccountQueryService, AuthAccountQueryService>()),
         new(Account, typeof(ISsoAccountQueryService), typeof(AuthAccountQueryService), s => s.AddConstructibleService<ISsoAccountQueryService, AuthAccountQueryService>()),
         new(Account, typeof(IAuthAccountService), typeof(AuthAccountService), s => s.AddConstructibleService<IAuthAccountService, AuthAccountService>()),
@@ -65,6 +65,8 @@ internal static class AuthCenterCapabilityGroups
         new(Account, typeof(IAuthFactorService), typeof(AuthFactorService), s => s.AddConstructibleService<IAuthFactorService, AuthFactorService>()),
         new(Account, typeof(IFreezeService), typeof(FreezeService), s => s.AddConstructibleService<IFreezeService, FreezeService>()),
         new(Account, typeof(IFreezeStateProvider), typeof(FreezeStateProvider), s => s.AddConstructibleService<IFreezeStateProvider, FreezeStateProvider>()),
+        // v0.31.0 C4（EduPlatform A″ restorer）：无 AOP 帧只读账号状态端口（接线型 Scoped——DI 注入 IEntityReadOnlyDAC）
+        new(Account, typeof(IAccountStatusReadPort), typeof(AccountStatusReadPort), s => s.TryAddScoped<IAccountStatusReadPort, AccountStatusReadPort>()),
         new(Account, typeof(IExternalIdentityService), typeof(PlatformAccountMapService), s => s.AddConstructibleService<IExternalIdentityService, PlatformAccountMapService>()),
         new(Account, typeof(IExternalIdentityProvisioningService), typeof(ExternalIdentityProvisioningService), s => s.AddConstructibleService<IExternalIdentityProvisioningService, ExternalIdentityProvisioningService>()),
         new(Account, typeof(IWeakIdentityCleanupService), typeof(WeakIdentityCleanupService), s => s.AddConstructibleService<IWeakIdentityCleanupService, WeakIdentityCleanupService>()),

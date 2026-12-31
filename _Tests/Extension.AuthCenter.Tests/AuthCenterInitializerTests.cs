@@ -249,7 +249,7 @@ public class AuthCenterInitializerTests
     {
         Assert.Equal(8, AuthCenterCapabilityGroups.Groups.Count);
         Assert.NotEmpty(AuthCenterCapabilityGroups.Registrations);
-        Assert.Equal(72, AuthCenterCapabilityGroups.Registrations.Count); // 58 + 2b OAuth +3 + WP-C Account +2/LoginInteraction +6 + WP-D Lifecycle +3（Account 16 / OAuth 14 / LoginInteraction 6 / Lifecycle 3）
+        Assert.Equal(73, AuthCenterCapabilityGroups.Registrations.Count); // 58 + 2b OAuth +3 + WP-C Account +2/LoginInteraction +6 + WP-D Lifecycle +3 + v0.31.0 Account/StatusReadPort +1（Account 17 / OAuth 14 / LoginInteraction 6 / Lifecycle 3）
         var keys = AuthCenterCapabilityGroups.Registrations.Select(r => (r.Group, r.ServiceType, r.ImplementationType)).ToList();
         Assert.Equal(keys.Count, keys.Distinct().Count());
         Assert.All(AuthCenterCapabilityGroups.Registrations, r => Assert.Contains(r.Group, AuthCenterCapabilityGroups.Groups));
@@ -286,7 +286,7 @@ public class AuthCenterInitializerTests
         // IBearerTokenVerifier 为接线型 TryAddScoped 适配器——仅接口描述符 ImplementationType 指向实现，无独立 throw-factory 描述符）
         foreach (var reg in AuthCenterCapabilityGroups.Registrations)
         {
-            if (reg.ServiceType == typeof(IBearerTokenVerifier))
+            if (reg.ServiceType == typeof(IBearerTokenVerifier) || reg.ServiceType == typeof(IAccountStatusReadPort))
             {
                 Assert.Contains(services, d => d.ServiceType == reg.ServiceType && d.ImplementationType == reg.ImplementationType);
                 continue;

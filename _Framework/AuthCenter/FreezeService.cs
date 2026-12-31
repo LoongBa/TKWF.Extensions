@@ -58,8 +58,7 @@ internal sealed class FreezeService : DomainServiceBase, IFreezeService
 
         // 幂等：同 (UId, Reason, Scope) 的活跃行不重复建（方案 §4.6）——快路径查重
         var existing = await DataService.EntityGetAsync(
-            f => f.UId == uid && f.Reason == reason && f.Scope == AccountScope
-              && f.ReleasedAt == null && (f.FreezeEnd == null || f.FreezeEnd > now), ct);
+            AccountFreezePredicates.ForUidReasonScope(uid, reason, AccountScope, now), ct);
         if (existing != null)
             return existing;
 
@@ -81,8 +80,7 @@ internal sealed class FreezeService : DomainServiceBase, IFreezeService
         // ⚠️ 复核条件必须含自己刚插行（f.Id == created.Id 兜底）——FreezeEnd 已过期的行不满足活跃判据，
         //    否则查不到自己导致 First() 崩溃（Freeze_WithFreezeEnd_AutoExpires 实证）。
         var active = await DataService.EntitySelectAsync(
-            f => f.UId == uid && f.Reason == reason && f.Scope == AccountScope
-              && f.ReleasedAt == null && (f.FreezeEnd == null || f.FreezeEnd > now || f.Id == created.Id), ct: ct);
+            AccountFreezePredicates.ForUidReasonScopeOrId(uid, reason, AccountScope, now, created.Id), ct: ct);
         var winner = active.OrderBy(f => f.Id).First();
         if (winner.Id != created.Id)
         {
@@ -107,8 +105,7 @@ internal sealed class FreezeService : DomainServiceBase, IFreezeService
 
         var now = DateTime.UtcNow;
         var active = await DataService.EntitySelectAsync(
-            f => f.UId == uid && f.Reason == reason && f.ReleasedAt == null
-              && (f.FreezeEnd == null || f.FreezeEnd > now), ct: ct);
+            AccountFreezePredicates.ForUidReason(uid, reason, now), ct: ct);
         await ReleaseRowsAsync(active, operatorName, now, ct);
         if (active.Count > 0)
         {
@@ -124,7 +121,7 @@ internal sealed class FreezeService : DomainServiceBase, IFreezeService
 
         var now = DateTime.UtcNow;
         var active = await DataService.EntitySelectAsync(
-            f => f.UId == uid && f.ReleasedAt == null && (f.FreezeEnd == null || f.FreezeEnd > now), ct: ct);
+            AccountFreezePredicates.ForUid(uid, now), ct: ct);
         await ReleaseRowsAsync(active, operatorName, now, ct);
         if (active.Count > 0)
         {
@@ -140,10 +137,9 @@ internal sealed class FreezeService : DomainServiceBase, IFreezeService
         var now = DateTime.UtcNow;
         var hit = scope.HasValue
             ? await DataService.EntityGetAsync(
-                f => f.UId == uid && f.Scope == scope.Value && f.ReleasedAt == null
-                  && (f.FreezeEnd == null || f.FreezeEnd > now), ct)
+                AccountFreezePredicates.ForUidScope(uid, scope.Value, now), ct)
             : await DataService.EntityGetAsync(
-                f => f.UId == uid && f.ReleasedAt == null && (f.FreezeEnd == null || f.FreezeEnd > now), ct);
+                AccountFreezePredicates.ForUid(uid, now), ct);
         return hit != null;
     }
 
@@ -153,7 +149,7 @@ internal sealed class FreezeService : DomainServiceBase, IFreezeService
         ArgumentException.ThrowIfNullOrWhiteSpace(uid);
         var now = DateTime.UtcNow;
         return await DataService.EntitySelectAsync(
-            f => f.UId == uid && f.ReleasedAt == null && (f.FreezeEnd == null || f.FreezeEnd > now),
+            AccountFreezePredicates.ForUid(uid, now),
             orderBy: q => q.OrderBy(x => x.CreatedAt), ct: ct);
     }
 

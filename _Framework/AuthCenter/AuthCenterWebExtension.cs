@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.Security.Authentication;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
@@ -90,32 +88,8 @@ public sealed class AuthCenterWebExtension<TUserInfo> : IWebExtension
 
         var restoreUser = RestoreUser;
         Func<HttpContext, BearerTokenVerificationResult, CancellationToken, Task<DomainUser<TUserInfo>>> restorer =
-            (ctx, verification, _) => restoreUser(ctx, ToTokenValidationResult(verification));
+            (ctx, verification, _) => restoreUser(ctx, AuthCenterBearerClaimMapper.ToTokenValidationResult(verification));
         app.UseMiddleware<BearerTokenAuthenticationMiddleware<TUserInfo>>(restorer);
-    }
-
-    /// <summary>typed 验签结果 → 消费方 <see cref="TokenValidationResult"/>（规范键经 <see cref="AuthCenterTokenClaimKeys"/> 单源读取；
-    /// 缺键/形态非法 fail-closed <c>TOKEN_CLAIMS_INVALID</c> → 框架中间件 restorer 域恒 401）。</summary>
-    private static TokenValidationResult ToTokenValidationResult(BearerTokenVerificationResult verification)
-    {
-        var claims = verification.Claims;
-        if (!claims.TryGetValue(AuthCenterTokenClaimKeys.AuthType, out var authType) || string.IsNullOrWhiteSpace(authType))
-            throw new AuthenticationException(AuthCenterTokenClaimKeys.InvalidClaimsCode);
-        if (!claims.TryGetValue(AuthCenterTokenClaimKeys.AuthLevel, out var authLevelText)
-            || string.IsNullOrWhiteSpace(authLevelText)
-            || !int.TryParse(authLevelText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var authLevel))
-            throw new AuthenticationException(AuthCenterTokenClaimKeys.InvalidClaimsCode);
-        var channelType = claims.TryGetValue(AuthCenterTokenClaimKeys.ChannelType, out var rawChannelType)
-            ? rawChannelType
-            : null;
-        return new TokenValidationResult(
-            verification.UserId,
-            authType,
-            authLevel,
-            verification.Jti,
-            verification.ExpiresAtUtc.UtcDateTime,
-            claims,
-            channelType);
     }
 
     /// <summary>

@@ -3,6 +3,8 @@ type record public sealed TKWF.Ext.AuthCenter.AccountExportRequest (bool Include
 type class public static TKWF.Ext.AuthCenter.AccountProvisioningConflictCodes
   field public const string AccountExists = "ACCOUNT_EXISTS"
   field public const string PhoneAlreadyBound = "PHONE_ALREADY_BOUND"
+type record public sealed TKWF.Ext.AuthCenter.AccountStatus (bool Exists, bool IsEnabled, bool IsFrozen)
+  property public bool IsActive { get; }
 type record public sealed TKWF.Ext.AuthCenter.AdminAccountDetailDto (string UId, bool IsEnabled, int TokenVersion, DateTime CreateTime, DateTime UpdateTime, int AuthLevel, string ? Nickname, string ? Avatar, string ? Email, IReadOnlyList < AdminFactorViewDto > Factors)
 type record public sealed TKWF.Ext.AuthCenter.AdminAccountItemDto (string UId, bool IsEnabled, int TokenVersion, DateTime CreateTime, DateTime UpdateTime)
 type record public sealed TKWF.Ext.AuthCenter.AdminAccountPageDto (long Total, IReadOnlyList < AdminAccountItemDto > Items)
@@ -67,6 +69,8 @@ type interface public TKWF.Ext.AuthCenter.IAccountMigrationService : IDomainServ
   method Task ExportAsync(AccountExportRequest request, Stream destination, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.IAccountProvisioningService : IDomainService
   method Task < ProvisionAccountResult > ProvisionAsync(ProvisionAccountRequest request, CancellationToken ct = default)
+type interface public TKWF.Ext.AuthCenter.IAccountStatusReadPort
+  method Task < AccountStatus > GetStatusAsync(string uid, CancellationToken ct = default)
 type interface public TKWF.Ext.AuthCenter.IAdminAccountsEndpoint : IDomainService
   [ApiExpose ( RestRoute = "/admin/accounts" , RestMethod = "GET" , ExposeGraphQL = false )] [RequirePermission ( AuthCenterPermissionNames . Admin )] method Task < AdminAccountPageDto > ListAccountsAsync(int skip = 0, int take = 20, string ? keyword = null, bool ? isEnabled = null, CancellationToken ct = default)
   [ApiExpose ( RestRoute = "/admin/accounts/{uid}" , RestMethod = "DELETE" , ExposeGraphQL = false )] [RequirePermission ( AuthCenterPermissionNames . Admin )] method Task < bool > DeleteAccountAsync(string uid, CancellationToken ct = default)

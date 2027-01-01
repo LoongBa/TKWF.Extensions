@@ -185,9 +185,9 @@
       "created": "2026-12-25"
     },
     "Federation.WeChat": {
-      "version": "0.20.0",
-      "tag": "Federation.WeChat/v0.20.0",
-      "created": "2026-12-25"
+      "version": "0.21.0",
+      "tag": "Federation.WeChat/v0.21.0",
+      "created": "2027-01-01"
     },
     "Federation.WeChat.MessageGateway": {
       "version": "0.1.2",

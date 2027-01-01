@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `fa4490f` · framework `4.10.250`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `310ce20` · framework `4.10.250`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -36,7 +36,7 @@
 | Federation.Microsoft | platform | active | 0.3.2 | Microsoft 平台 OIDC 通道（pairwise 复合编码 + tenant 端点模板 + iss 正则白名单）。 |
 | Federation.Oidc | platform | active | 0.4.0 | 通用 OIDC 通道基座：OidcChannelBase + 薄委托 Utility.OAuthClient + 自托管 IdP 直配。 |
 | Federation.QQ | platform | active | 0.4.2 | QQ 互联连接器（出站-only 精简形态）：code→access_token→/me→openid 一次性链，用户级 token 不缓存。 |
-| Federation.WeChat | platform | active | 0.20.0 | 微信公众号连接器：oauth/event 双通道 + 事件回复 handler 三件套 + 菜单与模板消息出站 API + 凭证解析可插拔。 |
+| Federation.WeChat | platform | active | 0.21.0 | 微信公众号连接器：oauth/event 双通道 + 事件回复 handler 三件套 + 菜单与模板消息出站 API + 凭证解析可插拔。 |
 | Federation.WeChat.MessageGateway | platform | active | 0.1.2 | 微信消息网关核心判定（路由规则/幂等键/转发决策降级链/熔断），纯逻辑零持久化零 DI。 |
 | Federation.WeCom | platform | active | 0.5.0 | 企业微信网关库：双授权流 + 通讯录回调三道闸门（ReceiveId 校验 + echostr）+ external_uid 双策略。 |
 | FileManagement | main | active | 0.5.0 | 目录树 + 文件元数据 SHA256/去重 + 版本化 + 配额（用户级）+ 上传 10 步安全链。 |

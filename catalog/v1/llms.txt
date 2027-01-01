@@ -1,6 +1,6 @@
 # TKWF.Extensions Catalog (llms.txt)
 
-generatedAt: 2027-01-01T08:40:04Z | commit: be37d87c21b7916578cc4709bf0a436e1e1fad36 | framework: 4.10.250
+generatedAt: 2027-01-01T09:33:59Z | commit: dc001980fbefa26dafc485e781d7af044ed115a9 | framework: 4.10.250
 总共 68 条（main 38 / abstractions 15 / platform 11 / tool 1 / retired 3）；详情见 extensions/{id}.json
 
 - Account [active/0.6.1] 账户锁定与密码重置 — 账户锁定/解锁、密码重置流程、登录历史与异常检测（消费 SecurityLog 查询）。
@@ -24,7 +24,7 @@ generatedAt: 2027-01-01T08:40:04Z | commit: be37d87c21b7916578cc4709bf0a436e1e1f
 - AuthCenter.Client [active/0.1.0] 认证中心客户端 — 认证中心私有便捷面的无状态薄客户端（v0.1.0：业务兑票 typed client + RFC 9457 errorCode 类型化异常 + DI 注册 + 测试 handler）；不启用扩展、零实体零 SG1、不建表；不是完整 SDK，标准 OIDC/OAuth2 接入走标准库。
   keywords: 认证中心, 客户端, HttpClient, typed client, 兑票
   detail: extensions/AuthCenter.Client.json
-- AuthSurface [active/0.6.2] 授权面 — 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。
+- AuthSurface [active/0.7.0] 授权面 — 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。
   keywords: 兑换码, 授权面, 我的应用, 批次, 尝试日志
   detail: extensions/AuthSurface.json
 - BackgroundJobs [active/0.5.0] 后台任务持久化增强 — 执行历史与业务结果追踪 + 历史清理任务。

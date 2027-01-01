@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `be37d87` · framework `4.10.250`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `dc00198` · framework `4.10.250`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -14,7 +14,7 @@
 | AuthCenter | main | active | 0.32.1 | 认证中心：登录/令牌体系（RS256+黑名单+Refresh rotation）、认证矩阵 Provider、外部 IdP 桥接、登录保护、票据换令牌；启动期诊断 AC-DIAG-001~009/010~013/015；标准协议面 v1（2a Discovery/JWKS/UserInfo/Introspect/Revoke/EndSession + 2b 授权码 /authorize /token /client_credentials，默认关，KeyRing 统一）；WP-C 标准登录交互与因子编排（D1 服务端口令写核）；WP-D SCIM 2.0 子集与账号迁移导出/导入（默认关）。 |
 | AuthCenter.Abstractions | abstractions | active | 0.9.0 |  |
 | AuthCenter.Client | main | active | 0.1.0 | 认证中心私有便捷面的无状态薄客户端（v0.1.0：业务兑票 typed client + RFC 9457 errorCode 类型化异常 + DI 注册 + 测试 handler）；不启用扩展、零实体零 SG1、不建表；不是完整 SDK，标准 OIDC/OAuth2 接入走标准库。 |
-| AuthSurface | main | active | 0.6.2 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。 |
+| AuthSurface | main | active | 0.7.0 | 口令兑换体系（SHA256+CAS+频控）与我的应用聚合，含批次管理端、批次模板 payload 与兑换尝试日志审计。 |
 | BackgroundJobs | main | active | 0.5.0 | 执行历史与业务结果追踪 + 历史清理任务。 |
 | BackgroundJobs.Quartz | main | active | 0.1.1 | Quartz AdoJobStore 一键封装（12 表自动建表/集群配置）。 |
 | BlobStoring | main | active | 0.5.0 | 二进制大对象本地文件系统存储 + FreeSql 记录 + FileStream 流式下载。 |

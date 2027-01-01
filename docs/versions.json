@@ -75,9 +75,9 @@
       "created": "2026-10-05"
     },
     "AuthSurface": {
-      "version": "0.6.2",
-      "tag": "AuthSurface/v0.6.2",
-      "created": "2026-12-30"
+      "version": "0.7.0",
+      "tag": "AuthSurface/v0.7.0",
+      "created": "2027-01-01"
     },
     "BackgroundJobs": {
       "version": "0.5.0",

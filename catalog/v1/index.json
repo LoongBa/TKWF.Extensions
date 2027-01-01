@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2027-01-01.1",
-  "generatedAt": "2027-01-01T08:40:04Z",
+  "generatedAt": "2027-01-01T09:33:59Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
     "ref": "main",
-    "commit": "be37d87c21b7916578cc4709bf0a436e1e1fad36"
+    "commit": "dc001980fbefa26dafc485e781d7af044ed115a9"
   },
   "framework": {
     "baseline": "4.10.250",
@@ -206,7 +206,7 @@
         "identity"
       ],
       "released": {
-        "version": "0.6.2"
+        "version": "0.7.0"
       },
       "detail": "extensions/AuthSurface.json"
     },

@@ -4,9 +4,10 @@ using System.Collections.Generic;
 namespace TKWF.Ext.AuthSurface;
 
 /// <summary>
-/// 批次统计分桶（T-2 统计口径契约——DataService 原子分桶载体）：
-/// expired = Status==0 且 expire_at_utc≤now（时间派生，禁按 Status==2 落库计数）；pending = Status==0 且 (null∥&gt;now)；
-/// redeemed = Status==1；revoked = Status==3；total 由头列 GeneratedCount 提供（非分桶）。
+/// 批次统计分桶（T-2 统计口径契约——DataService 原子分桶载体，唯一分类规则见 `CodeBatchStatsBucketizer`）：
+/// expired = Status==2（已翻转过期态）**或**（Status==0 且 expire_at_utc≤now，未尝试过期码时间派生）；
+/// pending = Status==0 且 (null∥&gt;now)；redeemed = Status==1；revoked = Status==3；total 由头列 GeneratedCount 提供（非分桶）。
+/// 注：「禁按 Status==2 落库计数」指<strong>批次</strong>状态不参与码级过期判定，码级 Status==2 与时间派生过期同归 expired。
 /// </summary>
 /// <param name="RedeemedCount">已兑计数（Status==1）。</param>
 /// <param name="ExpiredCount">过期计数（Status==0 且过期——时间派生）。</param>
@@ -19,8 +20,8 @@ public sealed record CodeBatchStatsDto(
     int PendingCount);
 
 /// <summary>
-/// 兑换码批次 DTO（v0.3.0 批次管理端）——批次头基础 + 统计指标（T-2 统计口径契约：
-/// expired = Status==0 且 expire_at_utc≤now（时间派生，禁按 Status==2 落库计数）；pending = Status==0 且 (null∥&gt;now)；
+/// 兑换码批次 DTO（v0.3.0 批次管理端）——批次头基础 + 统计指标（T-2 统计口径契约，唯一分类规则见 `CodeBatchStatsBucketizer`：
+/// expired = Status==2（已翻转过期态）或（Status==0 且 expire_at_utc≤now，未尝试过期码时间派生）；pending = Status==0 且 (null∥&gt;now)；
 /// redeemed = Status==1；revoked = Status==3；total = GeneratedCount（DRAFT 为 0）；不变式 total = redeemed+pending+expired+revoked；
 /// 批次码行生成时继承头 expire_at_utc——口径一律按码行逐码判定）。
 /// </summary>
@@ -96,7 +97,9 @@ public sealed record CreateCodeBatchRequest(
     string? PayloadTemplate = null);
 
 /// <summary>
-/// 批次列表过滤（T-2）——状态/渠道/创建时间范围/名称模糊/Test 标记。
+/// 批次列表过滤（T-2）——状态/渠道/创建时间范围/名称模糊/Test 标记；v0.7.0（BD-007）加性新增 TargetAppId 精确过滤。
+/// <para>SQL 下推：所有条件经表达式树 WHERE 下推（<c>GetBatchesAsync</c> 的 <c>EntitySelectAsync</c>/<c>CountAsync</c>
+/// 与 <c>GetBatchSummaryAsync</c> 的聚合查询共用同一条件清单 <see cref="CodeBatchFilterAxes"/>）。</para>
 /// </summary>
 /// <param name="Status">状态过滤（null=全部：0 DRAFT/1 GENERATING/2 GENERATED/3 REVOKED）。</param>
 /// <param name="Channel">渠道精确过滤（null=全部）。</param>
@@ -104,13 +107,42 @@ public sealed record CreateCodeBatchRequest(
 /// <param name="EndTime">创建时间上界（UTC，含）。</param>
 /// <param name="NameKeyword">名称模糊（Contains）。</param>
 /// <param name="Test">Test 过滤（null=全部）。</param>
+/// <param name="TargetAppId">目标应用精确过滤（null=全部；与 Channel 同语义，精确匹配；v0.7.0 / BD-007 加性新增——末位可选参，位置 Deconstruct 元数 6→7）。</param>
 public sealed record CodeBatchFilter(
     int? Status = null,
     string? Channel = null,
     DateTime? StartTime = null,
     DateTime? EndTime = null,
     string? NameKeyword = null,
-    bool? Test = null);
+    bool? Test = null,
+    string? TargetAppId = null);
+
+/// <summary>
+/// 批次聚合统计摘要（v0.7.0 / BD-008——**全部**匹配 filter 的批次聚合，无 pageSize=100 分页截断）。
+/// <para>口径与 <see cref="CodeBatchDto"/>/<see cref="CodeBatchStatsDto"/> 逐项一致（同一分桶规则，时间派生过期按单次捕获的 now 判定）：
+/// <c>GeneratedCount</c> = Σ Batch.GeneratedCount；<c>RedeemedCount</c> = 全部匹配批次 Status==1 码行数；
+/// <c>PendingCount</c> = Status==0 且未过期（ExpireAtUtc null 或 &gt; now）；<c>ExpiredCount</c> = Status==2 或（Status==0 且 ExpireAtUtc &lt;= now）；
+/// <c>RevokedCount</c> = Status==3；<c>RedeemRate</c> = GeneratedCount&gt;0 ? RedeemedCount/GeneratedCount : 0（聚合率非批均率）。</para>
+/// <para>不变式（无并发写入时）：<c>GeneratedCount == RedeemedCount + PendingCount + ExpiredCount + RevokedCount</c>；
+/// <c>BatchCount == GetBatchesAsync(filter, 1, 1).Total</c>；summary 各计数 == 全部匹配批次逐批统计之和（含 &gt;100 批）。</para>
+/// <para>⚠️ 非快照语义：实现为 3 个 SQL 聚合查询（批次 COUNT、批次 SUM GeneratedCount、码行 GROUP BY 分桶），不在同一事务快照内——
+/// 并发生成/兑换/吊销进行中时瞬时可能轻微不守恒（最终一致）；now 单次捕获仅保证时间派生口径一致（仪表盘场景尽力一致）。</para>
+/// </summary>
+/// <param name="BatchCount">匹配 filter 的批次总数（含 DRAFT/GENERATING；= GetBatchesAsync.Total）。</param>
+/// <param name="GeneratedCount">Σ Batch.GeneratedCount（total 口径）。</param>
+/// <param name="RedeemedCount">已兑码行总数（Status==1）。</param>
+/// <param name="PendingCount">未兑未过期码行总数（Status==0 且未过期）。</param>
+/// <param name="ExpiredCount">过期码行总数（Status==2 或 Status==0 且 ExpireAtUtc&lt;=now）。</param>
+/// <param name="RevokedCount">已吊销码行总数（Status==3）。</param>
+/// <param name="RedeemRate">聚合兑换率（RedeemedCount/GeneratedCount；GeneratedCount=0 为 0）。</param>
+public sealed record CodeBatchSummaryDto(
+    int BatchCount,
+    long GeneratedCount,
+    long RedeemedCount,
+    long PendingCount,
+    long ExpiredCount,
+    long RevokedCount,
+    double RedeemRate);
 
 /// <summary>
 /// 批次详情 DTO（T-2）——批次头基础 + 统计 + 派生标志。

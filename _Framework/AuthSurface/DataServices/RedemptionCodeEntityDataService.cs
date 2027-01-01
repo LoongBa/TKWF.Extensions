@@ -143,36 +143,26 @@ partial class RedemptionCodeEntityDataService(IDomainUser user, IEntityDAC<Redem
         foreach (var row in rows)
         {
             var id = row.BatchId ?? 0;                  // IN 过滤后 null 不可达——纯类型兜底
-            if (!result.TryGetValue(id, out var stats))
-                result[id] = stats = new CodeBatchStatsDto(0, 0, 0, 0);
-            long count = row.Count;
-            if (row.Status == 3) stats = stats with { RevokedCount = (int)(stats.RevokedCount + count) };
-            else if (row.Status == 2 || row.IsExpired) stats = stats with { ExpiredCount = (int)(stats.ExpiredCount + count) };
-            else if (row.Status == 1) stats = stats with { RedeemedCount = (int)(stats.RedeemedCount + count) };
-            else stats = stats with { PendingCount = (int)(stats.PendingCount + count) };
-            result[id] = stats;
+            result.TryGetValue(id, out var stats);
+            long redeemed = stats?.RedeemedCount ?? 0;
+            long expired = stats?.ExpiredCount ?? 0;
+            long revoked = stats?.RevokedCount ?? 0;
+            long pending = stats?.PendingCount ?? 0;
+            CodeBatchStatsBucketizer.Apply(row.Status, row.IsExpired, row.Count, ref redeemed, ref expired, ref revoked, ref pending);
+            result[id] = CodeBatchStatsBucketizer.ToBatchStats(redeemed, expired, revoked, pending);
         }
         return result;
     }
 
-    /// <summary>码行 C# 分桶（共享口径：red/exp/rev/pend——见 <see cref="GetStatsByBatchIdAsync"/>）。</summary>
+    /// <summary>码行 C# 分桶（v0.7.0：分类规则单源 <see cref="CodeBatchStatsBucketizer"/>，与全量聚合读模型共用）。</summary>
     private static CodeBatchStatsDto Bucketize(List<RedemptionCodeEntity> rows, DateTime now)
     {
-        int redeemed = 0, expired = 0, revoked = 0;
+        long redeemed = 0, expired = 0, revoked = 0, pending = 0;
         foreach (var r in rows)
         {
-            switch (r.Status)
-            {
-                case 1: redeemed++; break;
-                case 2: expired++; break;      // 已翻转过期态（MarkExpiredAsync）——与时间派生过期同桶（不变式 total=Σ 恒成立）
-                case 3: revoked++; break;
-                case 0 when r.ExpireAtUtc is { } exp && exp <= now: expired++; break;
-            }
+            var isExpired = r.Status == 0 && r.ExpireAtUtc is { } exp && exp <= now;
+            CodeBatchStatsBucketizer.Apply(r.Status, isExpired, 1, ref redeemed, ref expired, ref revoked, ref pending);
         }
-        return new CodeBatchStatsDto(
-            RedeemedCount: redeemed,
-            ExpiredCount: expired,
-            RevokedCount: revoked,
-            PendingCount: rows.Count - redeemed - expired - revoked);
+        return CodeBatchStatsBucketizer.ToBatchStats(redeemed, expired, revoked, pending);
     }
 }

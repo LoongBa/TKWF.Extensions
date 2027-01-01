@@ -39,8 +39,20 @@ public interface ICodeBatchService : IDomainService
     /// <summary>删除批次（仅 DRAFT 物理删——无已生成码）；不存在 → <see cref="BatchErrorCodes.BatchNotFound"/>；非 DRAFT → <see cref="BatchErrorCodes.BatchNotEditable"/>。</summary>
     Task DeleteBatchAsync(long batchId, CancellationToken ct = default);
 
-    /// <summary>批次列表分页 + 每批统计（filter：状态/渠道/创建时间范围/名称模糊/Test；pageSize 截断 ≤100；统计口径见 <see cref="CodeBatchDto"/>）。</summary>
+    /// <summary>批次列表分页 + 每批统计（filter：状态/渠道/创建时间范围/名称模糊/Test/TargetAppId；pageSize 截断 ≤100；统计口径见 <see cref="CodeBatchDto"/>）。
+    /// <para>v0.7.0 / BD-007：<see cref="CodeBatchFilter.TargetAppId"/> 精确过滤经表达式谓词 SQL WHERE 下推（非内存过滤）。</para></summary>
     Task<CodeBatchPageDto> GetBatchesAsync(CodeBatchFilter filter, int page, int pageSize, CancellationToken ct = default);
+
+    /// <summary>
+    /// 批次聚合统计摘要（v0.7.0 / BD-008）——**全部**匹配 <paramref name="filter"/> 的批次聚合（无 pageSize=100 分页截断；
+    /// 消费方无需逐页循环求和）。口径与 <see cref="CodeBatchDto"/>/<see cref="CodeBatchStatsDto"/> 逐项一致（见 <see cref="CodeBatchSummaryDto"/>）：
+    /// BatchCount = 匹配批次总数（= GetBatchesAsync.Total）；GeneratedCount = Σ GeneratedCount；
+    /// Redeemed/Pending/Expired/Revoked = 全部匹配批次码行分桶（时间派生过期按 now 单次捕获）；RedeemRate = 聚合兑换率。
+    /// <para>实现：3 个 SQL 聚合查询下推（批次 COUNT + 批次 SUM GeneratedCount + 视图 TKWFV_CodeBatchCodeStats GROUP BY 码分桶，零逐页/零全量拉取/零裸 ORM）。</para>
+    /// <para>⚠️ 非快照语义：三查询不在同一事务快照内——并发生成/兑换/吊销进行中时瞬时可能轻微不守恒（最终一致）；now 单次捕获仅保证时间派生口径一致。
+    /// 生产启用本方法前须 DBA 先执行新视图 ViewSql（见使用指南 §六 / 适配通知）。</para>
+    /// </summary>
+    Task<CodeBatchSummaryDto> GetBatchSummaryAsync(CodeBatchFilter? filter = null, CancellationToken ct = default);
 
     /// <summary>批次详情 + 统计 + 派生标志（PartialRevoked = Status==2 且 0&lt;RevokedCount&lt;PendingCount+ExpiredCount）；不存在 → <see cref="BatchErrorCodes.BatchNotFound"/>。</summary>
     Task<CodeBatchDetailDto> GetBatchAsync(long batchId, CancellationToken ct = default);
@@ -76,6 +88,10 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
     private RedemptionCodeEntityDataService? _codeDataService;
     private RedemptionCodeEntityDataService CodeDataService
         => _codeDataService ??= User.Use<RedemptionCodeEntityDataService>();
+
+    private CodeBatchCodeStatsViewDataService? _statsViewDataService;
+    private CodeBatchCodeStatsViewDataService StatsViewDataService
+        => _statsViewDataService ??= User.Use<CodeBatchCodeStatsViewDataService>();
 
     public CodeBatchService(
         IDomainUser user,
@@ -223,16 +239,9 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
         var p = Math.Max(page, 1);
         var size = Math.Clamp(pageSize, 1, 100);            // 截断 ≤100（方案 §4.2）
 
-        // 过滤谓词（C# 侧组合 + 参数替换归一——EntitySelectAsync 表达式下推；null 参数不生成 IS NULL 的坑由谓词显式处理）
-        var f = filter ?? new CodeBatchFilter();
-        var parts = new List<System.Linq.Expressions.Expression<Func<CodeBatchEntity, bool>>>();
-        if (f.Status is { } st) parts.Add(e => e.Status == st);
-        if (f.Channel is { } ch) parts.Add(e => e.Channel == ch);
-        if (f.StartTime is { } s) parts.Add(e => e.CreateTime >= s);
-        if (f.EndTime is { } en) parts.Add(e => e.CreateTime <= en);
-        if (f.NameKeyword is { Length: > 0 } kw) parts.Add(e => e.Name.Contains(kw));
-        if (f.Test is { } t) parts.Add(e => e.Test == t);
-        System.Linq.Expressions.Expression<Func<CodeBatchEntity, bool>>? predicate = parts.Count == 0 ? null : CombineAnd(parts);
+        // 过滤谓词（v0.7.0 谓词单源 CodeBatchFilterAxes——7 轴含 TargetAppId；表达式下推 EntitySelectAsync/CountAsync SQL WHERE；
+        // null 参数不生成 IS NULL 的坑由谓词显式处理）
+        var predicate = CodeBatchFilterAxes.BuildBatchPredicate(filter);
 
         // v0.3.1：SQL 分页下推（skip/take 实参）+ CountAsync 计数——替代 V0.3.0 全量取 + 内存分页
         var total = (int)await BatchDataService.CountAsync(predicate, ct);
@@ -253,6 +262,26 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
             }
         }
         return new CodeBatchPageDto(items, total);
+    }
+
+    /// <inheritdoc />
+    public async Task<CodeBatchSummaryDto> GetBatchSummaryAsync(CodeBatchFilter? filter = null, CancellationToken ct = default)
+    {
+        var f = filter ?? new CodeBatchFilter();
+        var now = DateTime.UtcNow;   // 单次捕获：三查询共用同一时间派生口径（禁各自捕获 UtcNow）
+        var predicate = CodeBatchFilterAxes.BuildBatchPredicate(f);
+        var batchCount = (int)await BatchDataService.CountAsync(predicate, ct);
+        var generated = await BatchDataService.SumGeneratedCountAsync(predicate, ct);
+        var stats = await StatsViewDataService.GetAggregateStatsAsync(f, now, ct);
+        var rate = generated > 0 ? (double)stats.RedeemedCount / generated : 0;
+        return new CodeBatchSummaryDto(
+            batchCount,
+            generated,
+            stats.RedeemedCount,
+            stats.PendingCount,
+            stats.ExpiredCount,
+            stats.RevokedCount,
+            rate);
     }
 
     /// <inheritdoc />
@@ -380,26 +409,6 @@ internal sealed class CodeBatchService : DomainServiceBase, ICodeBatchService
             RevokedCount: s.RevokedCount,
             RedeemRate: b.GeneratedCount > 0 ? (double)s.RedeemedCount / b.GeneratedCount : 0,
             HasPayload: !string.IsNullOrEmpty(b.PayloadTemplateEncrypted));
-
-    /// <summary>组合多个谓词（AND）——共享单一参数、AndAlso 拼接（避免 Expression.Invoke——FreeSql 表达式翻译兼容性）。</summary>
-    private static System.Linq.Expressions.Expression<Func<CodeBatchEntity, bool>> CombineAnd(
-        IReadOnlyList<System.Linq.Expressions.Expression<Func<CodeBatchEntity, bool>>> parts)
-    {
-        var target = System.Linq.Expressions.Expression.Parameter(typeof(CodeBatchEntity), "e");
-        var visitor = new ParameterReplaceVisitor(target);
-        var body = visitor.Visit(parts[0].Body);
-        for (var i = 1; i < parts.Count; i++)
-            body = System.Linq.Expressions.Expression.AndAlso(body, visitor.Visit(parts[i].Body));
-        return System.Linq.Expressions.Expression.Lambda<Func<CodeBatchEntity, bool>>(body, target);
-    }
-
-    /// <summary>表达式参数替换（组合谓词归一为共享参数）。</summary>
-    private sealed class ParameterReplaceVisitor(System.Linq.Expressions.ParameterExpression target)
-        : System.Linq.Expressions.ExpressionVisitor
-    {
-        protected override System.Linq.Expressions.Expression VisitParameter(System.Linq.Expressions.ParameterExpression node)
-            => target;
-    }
 
     /// <summary>CSPRNG 随机大写字母数字后缀（<see cref="RandomNumberGenerator.GetInt32(int)"/> 内部无模偏差）。</summary>
     private static string NewRandomSuffix(int length)

@@ -1,6 +1,8 @@
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using TKW.Framework.CodeGeneration;
 using TKWF.Ext.AuthCenter;
 using TKWF.Ext.Testing.Shared;
 using TKW.Framework.Domain;
@@ -38,6 +40,7 @@ internal static class AuthSurfaceTestHost
     [
         typeof(UserRedemptionHistoryView),
         typeof(UserAppsView),
+        typeof(CodeBatchCodeStatsView),   // v0.7.0 BD-008 聚合统计读模型（只读 DAC）
     ];
 
     /// <summary>注册全部实体真实 FreeSqlEntityDAC——IEntityDAC（读写 DataService）+ IEntityReadOnlyDAC（VEntity 只读）。</summary>
@@ -84,6 +87,12 @@ SELECT g.""Id"", g.""UserId"", g.""AppId"", a.""AppName"", g.""Scopes"", g.""Val
 FROM ""TKWF_AuthGrant"" g
 INNER JOIN ""TKWF_AuthAccount"" ac ON g.""UserId"" = ac.""UId""
 LEFT JOIN ""TKWF_AuthApp"" a ON g.""AppId"" = a.""AppId""");
+        // v0.7.0（BD-008）：批次码统计读模型视图——从 VEntity 的 DomainGenerateCode(ViewSqlSQLite) 单源读取（防测试 SQL 漂移）
+        var statsViewAttr = typeof(CodeBatchCodeStatsView).GetCustomAttribute<DomainGenerateCodeAttribute>()
+            ?? throw new InvalidOperationException("CodeBatchCodeStatsView 缺 DomainGenerateCodeAttribute");
+        if (string.IsNullOrWhiteSpace(statsViewAttr.ViewSqlSQLite))
+            throw new InvalidOperationException("CodeBatchCodeStatsView 缺 ViewSqlSQLite");
+        fsql.Ado.ExecuteNonQuery(statsViewAttr.ViewSqlSQLite);
     }
 
     /// <summary>创建使用 SQLite 内存库的 IFreeSql + 建表建视图（每次调用新连接 = 独立内存库）。</summary>

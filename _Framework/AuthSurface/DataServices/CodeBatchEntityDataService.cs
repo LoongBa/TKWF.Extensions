@@ -1,8 +1,11 @@
 ﻿using System;
+using System.Linq;
+using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Interfaces;
+using TKW.Framework.Domain.Query;
 using TKWF.Ext.AuthSurface.DTOs;
 
 namespace TKWF.Ext.AuthSurface;
@@ -68,5 +71,16 @@ partial class CodeBatchEntityDataService(IDomainUser user, IEntityDAC<CodeBatchE
         var batch = await EntityGetAsync(e => e.Id == id, ct);
         if (batch is null || batch.Status != 0) return false;
         return await EntityDeleteBatchAsync(new[] { id }, ct) > 0;
+    }
+
+    /// <summary>
+    /// 匹配 filter 的批次 GeneratedCount 合计（v0.7.0 BD-008 聚合门面）——<c>AggregateSumAsync</c> SQL SUM 下推
+    /// （<c>(long)</c> 宽化防跨批次 int 溢出；空集返回 0）；predicate 由 <see cref="CodeBatchFilterAxes.BuildBatchPredicate"/> 构造。
+    /// </summary>
+    public async Task<long> SumGeneratedCountAsync(Expression<Func<CodeBatchEntity, bool>>? predicate, CancellationToken ct = default)
+    {
+        var query = Query;
+        if (predicate is not null) query = query.Where(predicate);
+        return await query.AggregateSumAsync(e => (long)e.GeneratedCount, ct);
     }
 }

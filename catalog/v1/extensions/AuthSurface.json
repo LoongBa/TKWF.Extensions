@@ -129,7 +129,8 @@
     "axes": []
   },
   "notes": [
-    "v0.5.0：TKWF_CodeBatch 加 PayloadTemplateEncrypted（HasPayload 派生）；新表 TKWF_RedemptionAttempt + 3 索引；RedemptionAttemptRetentionDays 默认 90；无 ViewSql 变更。"
+    "v0.5.0：TKWF_CodeBatch 加 PayloadTemplateEncrypted（HasPayload 派生）；新表 TKWF_RedemptionAttempt + 3 索引；RedemptionAttemptRetentionDays 默认 90；无 ViewSql 变更。",
+    "v0.7.0（BD-007 + BD-008，tag 待批准）：CodeBatchFilter 末位加性新增 TargetAppId（精确过滤 SQL WHERE 下推）；ICodeBatchService.GetBatchSummaryAsync(filter, ct) 聚合统计门面（CodeBatchSummaryDto：BatchCount/GeneratedCount/Redeemed/Pending/Expired/Revoked/RedeemRate；全量匹配批次无 100 分页截断；3 个 SQL 聚合查询下推，非快照语义）；新增只读 VEntity 读模型 CodeBatchCodeStatsView / 视图 TKWFV_CodeBatchCodeStats（RedemptionCode N:1 INNER JOIN CodeBatch，PG/SQLite 双方言，ExposeGraphqlQuery=false；生产 DBA 先执行 ViewSql 再换 DLL）；cost.tables 6→7（4 表 + 3 视图）。"
   ],
   "assemblyRole": "core",
   "maturity": "beta",
@@ -168,7 +169,7 @@
   ],
   "cost": {
     "setup": "medium",
-    "tables": 6,
+    "tables": 7,
     "migrations": true,
     "externalServices": []
   }

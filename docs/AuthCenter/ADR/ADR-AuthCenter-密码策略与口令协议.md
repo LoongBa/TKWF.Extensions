@@ -6,6 +6,8 @@
 > **性质**：密码能力**策略面**裁定——身份域 ADR 已定归属与链路（验证/修改/找回），本 ADR 补足**协议形态 / 限流接线 / 锁定与冻结边界 / 密码策略面 / TokenVersion 触发点**五组裁定
 >
 > **修订注记（2026-12-30，用户裁定 D1；由 `ADR-AuthCenter-OIDC标准协议与可替换性目标架构` D1 取代）**：本 ADR **决策 1（§五 第 1 条）「统一 SecurePassword 协议、服务端零明文、客户端派生 clientHash」已被取代**——标准路径改为**服务端加盐哈希**（复用框架 `PasswordHasher`，PBKDF2-SHA256 自描述多参数可配、常量时间比较、可重哈希），客户端派生哈希（SecurePassword）不再作为标准登录协议，退为过渡/非标准面。**过渡安排**：既有客户端派生 PBKDF2 记录（`{iterations}.{b64salt}.{b64hash}`）可由服务端 PBKDF2 直接校验并平滑重哈希（无需强制全量重置）；**新写入走服务端盐哈希**；登录协议切换归 **WP-C**（第 3 批），本批（第 1 批 WP-E）仅新增服务端校验门面 `IPasswordVerificationService` 与供应侧服务端哈希 `IAccountProvisioningService`，**不改旧登录协议、不改密码存储格式**。决策 2~7（频控/冻结/TokenVersion/策略面/SecurityLog 日志）维持不变。过渡窗口私有面边界见台账 **B-014**；本文原文保留不改。
+>
+> **修订注记（2027-01-01，BD-014 / AuthCenter v0.32.0 断代替换）**：**找回完成入口已挂服务端写核**——`IPasswordResetService` 三完成方法改为服务端明文 `newPassword`，委托 `IAccountCredentialService.SetPasswordAsync`（本 ADR 决策 5「复杂度挂 SetPassword/CompleteReset 单入口强制校验」自此在找回路径真正生效）；删除 legacy `newClientHash+salt` 完成重载；`CompleteResetSmsAsync` 删除客户端 `phone`（服务端派生主手机验码）。决策 1 的 SecurePassword 过渡面收窄至登录/改密/管理员设密（见新 ADR `ADR-AuthCenter-找回完成服务端明文契约`）。
 
 ---
 

@@ -12,6 +12,7 @@ using TKW.Framework.Domain.AuthController;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Utility.RateLimitChecks;
 using TKWF.Ext.SecurityLog;
+using TKWF.Ext.SmsCode;
 
 namespace TKWF.Ext.AuthCenter.Tests;
 
@@ -422,50 +423,366 @@ public class PasswordCapabilityTests
 
     // ── 找回：SMS 统一完成（P1-NEW-1——clientHash 语义） ───────────────
 
-    /// <summary>P1-NEW-1：SMS 找回统一完成——验证码校验通过 → 设新密码（SecurePassword clientHash）+ TokenVersion++。</summary>
+    /// <summary>P1-NEW-1 / v0.32.0 BD-014：SMS 找回统一完成——服务端派生主手机验码通过 → 服务端明文设密（单一写核）+ TokenVersion++。</summary>
     [Fact]
     public async Task CompleteResetSms_ValidCode_SetsNewPassword()
     {
         var stub = CreateStub(out _, register: (services, user) =>
         {
             services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
-            services.AddSingleton<IAuthAccountService>(CreateAuthAccountService(user));
             services.AddSingleton<ISmsVerificationService>(new FakeSmsVerificationService(verifyResult: true));
         });
         await SeedAccountAsync(stub, "u-sms-reset", "13800000501");
-        var service = new PasswordResetService(stub, stub.ServiceProvider!, CreateRateLimit(), Options.Create(new AuthCenterOptions()), NullLogger<PasswordResetService>.Instance);
+        var service = CreateResetService(stub);
 
-        var newSalt = NewSalt();
-        await service.CompleteResetSmsAsync("u-sms-reset", "13800000501", "123456",
-            ClientHash("NewSecret456!", Convert.FromHexString(newSalt)), newSalt, ct: TestContext.Current.CancellationToken);
+        await service.CompleteResetSmsAsync("u-sms-reset", "123456", "NewSecret456!", ct: TestContext.Current.CancellationToken);
 
         var reloaded = await stub.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-sms-reset", ct: TestContext.Current.CancellationToken);
         var factor = await GetPasswordFactorAsync(stub, "u-sms-reset");
         Assert.False(string.IsNullOrEmpty(factor!.SecretHash));   // protected blob 落库（Password 因子行）
         Assert.Equal(1, reloaded!.TokenVersion);                       // TokenVersion++
+        // v0.32.0（BD-014）：服务端随机盐明文哈希可服务端校验（ Provisioning/明文重置后登录须走服务端验明文）
+        Assert.Null(PasswordCredentialVerifier.VerifyPlaintext(CreateProtector(), factor.SecretHash, "NewSecret456!"));
+        Assert.Equal("PASSWORD_MISMATCH", PasswordCredentialVerifier.VerifyPlaintext(CreateProtector(), factor.SecretHash, "WrongSecret!"));
+        var history = await stub.Use<PasswordHistoryEntityDataService>().GetRecentAsync("u-sms-reset", 10, ct: TestContext.Current.CancellationToken);
+        Assert.Single(history);
     }
 
-    /// <summary>P1-NEW-1：SMS 找回完成——验证码校验失败 → 抛 SMS_CODE_MISMATCH，不改写。</summary>
+    /// <summary>P1-NEW-1 / v0.32.0 BD-014：SMS 找回完成——验证码校验失败 → DomainException(SMS_CODE_MISMATCH)，不改写。</summary>
     [Fact]
     public async Task CompleteResetSms_InvalidCode_Throws_NoWrite()
     {
         var stub = CreateStub(out _, register: (services, user) =>
         {
             services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
-            services.AddSingleton<IAuthAccountService>(CreateAuthAccountService(user));
             services.AddSingleton<ISmsVerificationService>(new FakeSmsVerificationService(verifyResult: false));
         });
         await SeedAccountAsync(stub, "u-sms-reset2", "13800000502");
-        var service = new PasswordResetService(stub, stub.ServiceProvider!, CreateRateLimit(), Options.Create(new AuthCenterOptions()), NullLogger<PasswordResetService>.Instance);
+        var service = CreateResetService(stub);
 
-        var newSalt = NewSalt();
-        var ex = await Assert.ThrowsAsync<AuthenticationException>(() => service.CompleteResetSmsAsync(
-            "u-sms-reset2", "13800000502", "000000",
-            ClientHash("NewSecret456!", Convert.FromHexString(newSalt)), newSalt, ct: TestContext.Current.CancellationToken));
-        Assert.Equal("SMS_CODE_MISMATCH", ex.Message);
+        var ex = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.DomainException>(() => service.CompleteResetSmsAsync(
+            "u-sms-reset2", "000000", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("SMS_CODE_MISMATCH", ex.ErrorCode);
         var reloaded = await stub.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-sms-reset2", ct: TestContext.Current.CancellationToken);
         Assert.Null(await GetPasswordFactorAsync(stub, "u-sms-reset2"));   // 未改写
         Assert.Equal(0, reloaded!.TokenVersion);
+    }
+
+    // ── v0.32.0 BD-014：服务端明文找回完成契约（三通道 / 策略 / 绑定 / 单次消费 / 并发 / 审计） ──
+
+    [Fact]
+    public async Task CompleteResetWithCode_Plaintext_SetsPassword_TokenVersionBumped()
+    {
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+        });
+        await SeedAccountAsync(stub, "u-res-email-ok", "13800000901");
+        await SeedEmailResetCodeAsync(stub, "u-res-email-ok", "87654321");
+        var service = CreateResetService(stub);
+
+        await service.CompleteResetWithCodeAsync("u-res-email-ok", "87654321", "NewSecret456!", ct: TestContext.Current.CancellationToken);
+
+        var factor = await GetPasswordFactorAsync(stub, "u-res-email-ok");
+        Assert.NotNull(factor);
+        Assert.Null(PasswordCredentialVerifier.VerifyPlaintext(CreateProtector(), factor!.SecretHash, "NewSecret456!"));
+        var reloaded = await stub.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-res-email-ok", ct: TestContext.Current.CancellationToken);
+        Assert.Equal(1, reloaded!.TokenVersion);
+
+        // 单次消费：同码二次完成失败（已消费记录不在未消费集），不再写
+        var ex = await Assert.ThrowsAsync<AuthenticationException>(() =>
+            service.CompleteResetWithCodeAsync("u-res-email-ok", "87654321", "AnotherPass3!", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("RESET_CODE_NOT_FOUND", ex.Message);
+        Assert.Equal("PASSWORD_MISMATCH", PasswordCredentialVerifier.VerifyPlaintext(CreateProtector(), factor.SecretHash, "AnotherPass3!"));
+        var reloaded2 = await stub.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-res-email-ok", ct: TestContext.Current.CancellationToken);
+        Assert.Equal(1, reloaded2!.TokenVersion);
+    }
+
+    [Fact]
+    public async Task CompleteResetVerified_Plaintext_SetsPassword_TokenVersionBumped()
+    {
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+        });
+        await SeedAccountAsync(stub, "u-res-verified-ok", "13800000902");
+        var service = CreateResetService(stub);
+
+        await service.CompleteResetVerifiedAsync("u-res-verified-ok", "NewSecret456!", ct: TestContext.Current.CancellationToken);
+
+        var factor = await GetPasswordFactorAsync(stub, "u-res-verified-ok");
+        Assert.NotNull(factor);
+        Assert.Null(PasswordCredentialVerifier.VerifyPlaintext(CreateProtector(), factor!.SecretHash, "NewSecret456!"));
+        var reloaded = await stub.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-res-verified-ok", ct: TestContext.Current.CancellationToken);
+        Assert.Equal(1, reloaded!.TokenVersion);
+    }
+
+    [Fact]
+    public async Task CompleteResetWithCode_PasswordPolicyViolation_Throws_NoWrite_AndCodeConsumed()
+    {
+        var options = AuthenticationTestHost.CreateOptions();
+        var stub = CreateStub(out _, authOptions: options, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+        });
+        await SeedAccountAsync(stub, "u-res-policy", "13800000903");
+        await SeedEmailResetCodeAsync(stub, "u-res-policy", "87654322");
+        var service = CreateResetService(stub, options);
+
+        var ex = await Assert.ThrowsAsync<AuthenticationException>(() =>
+            service.CompleteResetWithCodeAsync("u-res-policy", "87654322", "weak", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("PASSWORD_POLICY_VIOLATION", ex.Message);
+        Assert.Null(await GetPasswordFactorAsync(stub, "u-res-policy"));
+        var reloaded = await stub.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-res-policy", ct: TestContext.Current.CancellationToken);
+        Assert.Equal(0, reloaded!.TokenVersion);
+
+        // R1-4：单次消费自动提交不回退（无 [Transactional]）——同码二次完成失败（已消费记录不在未消费集）
+        var ex2 = await Assert.ThrowsAsync<AuthenticationException>(() =>
+            service.CompleteResetWithCodeAsync("u-res-policy", "87654322", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("RESET_CODE_NOT_FOUND", ex2.Message);
+        Assert.Null(await GetPasswordFactorAsync(stub, "u-res-policy"));
+    }
+
+    [Fact]
+    public async Task CompleteResetSms_ExistingPasswordFactor_RotatesHashBumpsTokenVersionOnce()
+    {
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+            services.AddSingleton<ISmsVerificationService>(new FakeSmsVerificationService(verifyResult: true));
+        });
+        await SeedAccountAsync(stub, "u-res-existing", "13800000910");
+        // 既有 Password 因子账号（真实「忘记密码」主力场景）：先经服务端写核设旧密（MustChange=true，TokenVersion 0→1）
+        var write = await stub.Use<IAccountCredentialService>().SetPasswordAsync(
+            new SetPasswordRequest("u-res-existing", "OldSecret123!", MustChangePassword: true), ct: TestContext.Current.CancellationToken);
+        Assert.True(write.Succeeded);
+        var service = CreateResetService(stub);
+
+        await service.CompleteResetSmsAsync("u-res-existing", "123456", "NewSecret456!", ct: TestContext.Current.CancellationToken);
+
+        var reloaded = await stub.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-res-existing", ct: TestContext.Current.CancellationToken);
+        Assert.Equal(2, reloaded!.TokenVersion);   // 既存因子 ResetAsync incrementTokenVersion 恰 +1（1→2）
+        var factor = await GetPasswordFactorAsync(stub, "u-res-existing");
+        Assert.NotNull(factor);
+        Assert.False(factor!.MustChange);          // 重置清 MustChange
+        Assert.Null(PasswordCredentialVerifier.VerifyPlaintext(CreateProtector(), factor.SecretHash!, "NewSecret456!"));
+        Assert.Equal("PASSWORD_MISMATCH", PasswordCredentialVerifier.VerifyPlaintext(CreateProtector(), factor.SecretHash!, "OldSecret123!"));
+        var history = await stub.Use<PasswordHistoryEntityDataService>().GetRecentAsync("u-res-existing", 10, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(2, history.Count);            // 旧密 + 新密各 1 条
+    }
+
+    [Fact]
+    public async Task CompleteResetVerified_CredentialWriteFailureWithoutCode_ThrowsInvalidOperation()
+    {
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+            services.AddSingleton<IAccountCredentialService>(new NullFailureCredentialService());
+        });
+        await SeedAccountAsync(stub, "u-res-nullcode", "13800000913");
+        var service = CreateResetService(stub);
+
+        var ex = await Assert.ThrowsAsync<System.InvalidOperationException>(() =>
+            service.CompleteResetVerifiedAsync("u-res-nullcode", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+        Assert.Contains("凭据写核失败但未返回失败码", ex.Message, StringComparison.Ordinal);
+        Assert.Null(await GetPasswordFactorAsync(stub, "u-res-nullcode"));
+    }
+
+    [Fact]
+    public async Task CompleteResetSms_VerifierThrows_PassesThroughDomainAndRateLimitExceptions()
+    {
+        var fakeSms = new FakeSmsVerificationService(verifyResult: false)
+        {
+            ThrowOnVerify = new TKW.Framework.Domain.Exceptions.DomainException("SMS_CODE_EXPIRED") { ErrorCode = "SMS_CODE_EXPIRED" },
+        };
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+            services.AddSingleton<ISmsVerificationService>(fakeSms);
+        });
+        await SeedAccountAsync(stub, "u-res-passthrough", "13800000914");
+        var service = CreateResetService(stub);
+
+        var ex = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.DomainException>(() =>
+            service.CompleteResetSmsAsync("u-res-passthrough", "123456", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("SMS_CODE_EXPIRED", ex.ErrorCode);
+        Assert.Null(await GetPasswordFactorAsync(stub, "u-res-passthrough"));
+
+        fakeSms.ThrowOnVerify = new TKW.Framework.Domain.Exceptions.RateLimitedException(
+            TKW.Framework.Utility.RateLimitChecks.RetryAfterSeconds.From(TimeSpan.FromSeconds(30)), "sms:13800000914:reset");
+        var rl = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.RateLimitedException>(() =>
+            service.CompleteResetSmsAsync("u-res-passthrough", "123456", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("RATE_LIMITED", rl.ErrorCode);
+        Assert.Null(await GetPasswordFactorAsync(stub, "u-res-passthrough"));
+    }
+
+    [Fact]
+    public async Task CompleteResetVerified_PasswordReuse_ThrowsReuseRejected()
+    {
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+        });
+        await SeedAccountAsync(stub, "u-res-reuse", "13800000904");
+        var service = CreateResetService(stub);
+
+        await service.CompleteResetVerifiedAsync("u-res-reuse", "FirstPass1!", ct: TestContext.Current.CancellationToken);
+
+        var ex = await Assert.ThrowsAsync<AuthenticationException>(() =>
+            service.CompleteResetVerifiedAsync("u-res-reuse", "FirstPass1!", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("PASSWORD_REUSE_REJECTED", ex.Message);
+        var reloaded = await stub.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-res-reuse", ct: TestContext.Current.CancellationToken);
+        Assert.Equal(1, reloaded!.TokenVersion);   // 失败不递增
+    }
+
+    [Fact]
+    public async Task CompleteResetVerified_BlankPassword_ThrowsPasswordRequired()
+    {
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+        });
+        await SeedAccountAsync(stub, "u-res-blank", "13800000905");
+        var service = CreateResetService(stub);
+
+        var ex = await Assert.ThrowsAsync<AuthenticationException>(() =>
+            service.CompleteResetVerifiedAsync("u-res-blank", "   ", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("PASSWORD_REQUIRED", ex.Message);
+        Assert.Null(await GetPasswordFactorAsync(stub, "u-res-blank"));
+    }
+
+    [Fact]
+    public async Task CompleteResetSms_FrozenAccount_ThrowsFrozen()
+    {
+        var fakeSms = new FakeSmsVerificationService(verifyResult: true);
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+            services.AddSingleton<ISmsVerificationService>(fakeSms);
+        });
+        await SeedAccountAsync(stub, "u-res-frz-sms", "13800000906");
+        await stub.Use<IFreezeService>().FreezeAsync("u-res-frz-sms", "manual", null, null, ct: TestContext.Current.CancellationToken);
+        var service = CreateResetService(stub);
+
+        var ex = await Assert.ThrowsAsync<AuthenticationException>(() =>
+            service.CompleteResetSmsAsync("u-res-frz-sms", "123456", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("ACCOUNT_FROZEN", ex.Message);
+        Assert.Equal(0, fakeSms.VerifyCount);   // 冻结互斥先于验码（未触达验证码引擎）
+    }
+
+    [Fact]
+    public async Task CompleteResetVerified_FrozenAccount_ThrowsFrozen()
+    {
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+        });
+        await SeedAccountAsync(stub, "u-res-frz-verified", "13800000907");
+        await stub.Use<IFreezeService>().FreezeAsync("u-res-frz-verified", "manual", null, null, ct: TestContext.Current.CancellationToken);
+        var service = CreateResetService(stub);
+
+        var ex = await Assert.ThrowsAsync<AuthenticationException>(() =>
+            service.CompleteResetVerifiedAsync("u-res-frz-verified", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("ACCOUNT_FROZEN", ex.Message);
+    }
+
+    [Fact]
+    public async Task CompleteResetSms_UsesPrimaryPhoneOfResolvedAccount_RejectsOtherAccountsPhoneCode()
+    {
+        // R1-1：identifier 解析账号 A（主手机 phoneA）；攻击者持账号 B 手机（phoneB）收到的码尝试重置 A → 必须以 A 的主手机验码而失败
+        var fakeSms = new FakeSmsVerificationService(
+            r => (r.Phone == "13800000912" && r.Code == "999999") || (r.Phone == "13800000911" && r.Code == "123456"));
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+            services.AddSingleton<ISmsVerificationService>(fakeSms);
+        });
+        await SeedAccountAsync(stub, "u-res-bind-a", "13800000911");
+        await SeedAccountAsync(stub, "u-res-bind-b", "13800000912");
+        var service = CreateResetService(stub);
+
+        // 攻击路径：账号 B 手机的有效码用于重置账号 A → 拒绝（A 的主手机验码不通过），零写
+        var ex = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.DomainException>(() =>
+            service.CompleteResetSmsAsync("u-res-bind-a", "999999", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("SMS_CODE_MISMATCH", ex.ErrorCode);
+        Assert.NotNull(fakeSms.LastRequest);
+        Assert.Equal("13800000911", fakeSms.LastRequest!.Phone);   // 服务端派生 A 的主手机（非调用方自报）
+        Assert.Equal(SmsScenes.Reset, fakeSms.LastRequest.Scene);
+        Assert.Null(await GetPasswordFactorAsync(stub, "u-res-bind-a"));
+        var reloaded = await stub.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-res-bind-a", ct: TestContext.Current.CancellationToken);
+        Assert.Equal(0, reloaded!.TokenVersion);
+
+        // 正常路径：账号 A 主手机收到的码 → 成功
+        await service.CompleteResetSmsAsync("u-res-bind-a", "123456", "NewSecret456!", ct: TestContext.Current.CancellationToken);
+        var factor = await GetPasswordFactorAsync(stub, "u-res-bind-a");
+        Assert.NotNull(factor);
+        Assert.Null(PasswordCredentialVerifier.VerifyPlaintext(CreateProtector(), factor!.SecretHash, "NewSecret456!"));
+    }
+
+    [Fact]
+    public async Task CompleteResetSms_NoPrimaryPhone_ThrowsPhoneNotBound()
+    {
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+            services.AddSingleton<ISmsVerificationService>(new FakeSmsVerificationService(verifyResult: true));
+        });
+        await stub.Use<AuthAccountEntityDataService>().CreateAsync(new AuthAccountEntity { UId = "u-res-nophone" }, ct: TestContext.Current.CancellationToken);
+        var service = CreateResetService(stub);
+
+        var ex = await Assert.ThrowsAsync<AuthenticationException>(() =>
+            service.CompleteResetSmsAsync("u-res-nophone", "123456", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("PHONE_NOT_BOUND", ex.Message);
+        Assert.Null(await GetPasswordFactorAsync(stub, "u-res-nophone"));
+    }
+
+    [Fact]
+    public async Task CompleteResetWithCode_Concurrent_SingleConsumption_OneSucceeds()
+    {
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+        });
+        await SeedAccountAsync(stub, "u-res-race", "13800000908");
+        await SeedEmailResetCodeAsync(stub, "u-res-race", "87654323");
+        var service = CreateResetService(stub);
+
+        async Task<Exception?> AttemptAsync(string pwd)
+        {
+            try
+            {
+                await service.CompleteResetWithCodeAsync("u-res-race", "87654323", pwd, ct: TestContext.Current.CancellationToken);
+                return null;
+            }
+            catch (Exception ex)
+            {
+                return ex;
+            }
+        }
+
+        var outcomes = await Task.WhenAll(AttemptAsync("NewSecret456!"), AttemptAsync("AnotherPass3!"));
+        Assert.Equal(1, outcomes.Count(e => e is null));
+        Assert.All(outcomes.Where(e => e is not null), e => Assert.IsType<AuthenticationException>(e));
+        var reloaded = await stub.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-res-race", ct: TestContext.Current.CancellationToken);
+        Assert.Equal(1, reloaded!.TokenVersion);   // 写核仅一次
+    }
+
+    [Fact]
+    public async Task CompleteResetVerified_WritesSecurityLog_WithoutSecrets()
+    {
+        var sink = new CapturingSecurityLogSink();
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<ISecurityLogSink>(sink);
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+        });
+        await SeedAccountAsync(stub, "u-res-audit", "13800000909");
+        var service = CreateResetService(stub);
+
+        await service.CompleteResetVerifiedAsync("u-res-audit", "NewSecret456!", ct: TestContext.Current.CancellationToken);
+
+        var entry = Assert.Single(sink.Entries, e => e.EventType == SecurityLogEventTypes.PasswordChange);
+        Assert.DoesNotContain("NewSecret456!", entry.Detail ?? string.Empty, StringComparison.Ordinal);
     }
 
     /// <summary>P0-NEW-1 安全回归哨兵：重置码生成须加密安全路径（RandomNumberGenerator——弃 new Random 可预测种子）。</summary>
@@ -570,22 +887,20 @@ public class PasswordCapabilityTests
         Assert.Equal("ACCOUNT_FROZEN", ex.Message);
     }
 
-    /// <summary>v0.9.1 裁定④：冻结账号禁止完成找回（CompleteResetWithCodeAsync 抛 ACCOUNT_FROZEN）。</summary>
+    /// <summary>v0.9.1 裁定④ / v0.32.0 BD-014：冻结账号禁止完成找回（CompleteResetWithCodeAsync 明文签名仍抛 ACCOUNT_FROZEN）。</summary>
     [Fact]
     public async Task CompleteReset_FrozenAccount_ThrowsFrozen()
     {
         var stub = CreateStub(out _, register: (services, user) =>
         {
             services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
-            services.AddSingleton<IAuthAccountService>(CreateAuthAccountService(user));
         });
         await SeedAccountAsync(stub, "u-res-frz2", "13800000405");
         await stub.Use<IFreezeService>().FreezeAsync("u-res-frz2", "manual", DateTime.UtcNow.AddHours(1), null, ct: TestContext.Current.CancellationToken);   // 临时冻结
-        var service = new PasswordResetService(stub, stub.ServiceProvider!, CreateRateLimit(), Options.Create(new AuthCenterOptions()), NullLogger<PasswordResetService>.Instance);
+        var service = CreateResetService(stub);
 
-        var newSalt = NewSalt();
         var ex = await Assert.ThrowsAsync<System.Security.Authentication.AuthenticationException>(
-            () => service.CompleteResetWithCodeAsync("u-res-frz2", "12345678", ClientHash("NewSecret456!", Convert.FromHexString(newSalt)), newSalt, ct: TestContext.Current.CancellationToken));
+            () => service.CompleteResetWithCodeAsync("u-res-frz2", "12345678", "NewSecret456!", ct: TestContext.Current.CancellationToken));
         Assert.Equal("ACCOUNT_FROZEN", ex.Message);
     }
 
@@ -694,6 +1009,22 @@ public class PasswordCapabilityTests
 
     // ── 测试桩 ───────────────────────────────────────────────────────
 
+    /// <summary>v0.32.0 BD-014：找回门面测试宿主（Options/RateLimit/Logger 显式直构——与既有用例同形态）。</summary>
+    private static PasswordResetService CreateResetService(StubDomainUser stub, AuthCenterOptions? options = null)
+        => new(stub, stub.ServiceProvider!, CreateRateLimit(), Options.Create(options ?? AuthenticationTestHost.CreateOptions()),
+            NullLogger<PasswordResetService>.Instance);
+
+    /// <summary>v0.32.0 BD-014：直种 Email 找回重置码（SHA256 hex 散列——不依赖 Email 投递/静态 LastMessage 桩）。</summary>
+    private static Task SeedEmailResetCodeAsync(StubDomainUser stub, string uid, string code)
+        => stub.Use<PasswordResetCodeEntityDataService>().CreateAsync(new PasswordResetCodeEntity
+        {
+            UId = uid,
+            Channel = "email",
+            CodeHash = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(code))),
+            ExpireAt = DateTime.UtcNow.AddMinutes(10),
+            IsConsumed = false,
+        }, ct: TestContext.Current.CancellationToken);
+
     private static StubDomainUser CreateStub(
         out IFreeSql fsql,
         Action<IServiceCollection, StubDomainUser>? register = null,
@@ -736,15 +1067,37 @@ public class PasswordCapabilityTests
         }
     }
 
-    /// <summary>Fake ISmsVerificationService（P1-NEW-1 测试桩——verify 结果可配置；SendCode 直成功）。</summary>
+    /// <summary>Fake ISmsVerificationService（P1-NEW-1 测试桩——verify 结果可配置（固定 bool / 按请求谓词）；可注入异常模拟真实引擎抛错；捕获最后请求/调用计数）。</summary>
     private sealed class FakeSmsVerificationService : ISmsVerificationService
     {
         private readonly bool _verifyResult;
+        private readonly Func<SmsVerifyRequest, bool>? _verify;
         public FakeSmsVerificationService(bool verifyResult) => _verifyResult = verifyResult;
+        public FakeSmsVerificationService(Func<SmsVerifyRequest, bool> verify) => _verify = verify;
+
+        public Exception? ThrowOnVerify { get; set; }
+        public SmsVerifyRequest? LastRequest { get; private set; }
+        public int VerifyCount { get; private set; }
 
         public Task SendCodeAsync(SendSmsCodeRequest request, System.Threading.CancellationToken ct = default)
             => Task.CompletedTask;
         public Task<SmsVerifyResponse> VerifyCodeAsync(SmsVerifyRequest request, System.Threading.CancellationToken ct = default)
-            => Task.FromResult(new SmsVerifyResponse(_verifyResult));
+        {
+            VerifyCount++;
+            LastRequest = request;
+            if (ThrowOnVerify is not null) throw ThrowOnVerify;
+            return Task.FromResult(new SmsVerifyResponse(_verify?.Invoke(request) ?? _verifyResult));
+        }
+    }
+
+    /// <summary>code-reviewer P3-3(b)：凭据写核返回 Succeeded=false 且 FailureCode=null 的非法结果（防御分支测试）。</summary>
+    private sealed class NullFailureCredentialService : IAccountCredentialService
+    {
+        public Task<CredentialWriteResult> SetPasswordAsync(SetPasswordRequest request, System.Threading.CancellationToken ct = default)
+            => Task.FromResult(new CredentialWriteResult(false, null));
+        public Task<CredentialWriteResult> ChangePasswordAsync(ChangePasswordRequest request, System.Threading.CancellationToken ct = default)
+            => throw new NotSupportedException();
+        public Task<CredentialWriteResult> RestorePasswordHashAsync(RestorePasswordHashRequest request, System.Threading.CancellationToken ct = default)
+            => throw new NotSupportedException();
     }
 }

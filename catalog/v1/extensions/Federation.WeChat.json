@@ -138,7 +138,9 @@
       "data"
     ]
   },
-  "notes": [],
+  "notes": [
+    "v0.21.0（BD-008 修复，tag 待用户批准）：NewsReplyTemplateV2/NewsReplyArticle 由位置记录主构造参数改无参构造 + init 属性（保留位置构造重载），.NET 10 ConfigurationBinder 按属性级 ConfigurationKeyName 正确绑定 snake_case（enabled/articles/ttl_seconds、title/description/link/pic_url）；带下划线键只认 snake_case（PascalCase TtlSeconds/PicUrl 不绑定；单词键大小写不敏感）；空壳/无效模板落 Warning 并回退下级模板链；JSON 反序列化与代码内位置构造保持（位置记录合成 Deconstruct 不再生成，仓库内无调用）；回归测试 WechatReplyOptionsBindingTests 4 例 + WechatTemplateEventReplyHandlerTests 空壳回退/告警 1 例"
+  ],
   "maturity": "beta",
   "categories": [
     "wechat",

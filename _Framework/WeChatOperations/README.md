@@ -85,7 +85,7 @@ public class MyDomainInitializer : DomainHostInitializerBase<MyUserInfo> { ... }
 
 **凭证来源**（两源并存）：① `WeChatChannelConfigEntity`（DB——AES-GCM 密文，权威）；② `WeChatOptions.Channels`（`TKWF:Federation:WeChat` 节——降级）。DB 命中解密返回，未命中回退 Options；**出站解析的域用户取 ambient 帧**（`StaticDomainInterceptor.CurrentContext?.DomainUser`）——门面/事件帧内 DB 优先生效，非 AOP 帧自动降级 Options（Warning 留痕，不中断出站）。**下游端点鉴权令牌**（`DownstreamEndpointEntity.AuthTokenCipher`）同为 AES-GCM 密文落库——明文仅出站瞬时。
 
-**平台库图文模板配置（`TKWF:Federation:WeChat:EventReply` 节——`WechatEventReplyOptions`，模板解析链②③级）**：`DefaultNewsReplyTemplate`——全局默认图文模板（`NewsReplyTemplateV2` snake_case JSON：enabled/articles/ttl_seconds（articles 必填）；null = 未配置回退③④级）；`EnableBuiltInTestTemplate`——内置"链路测试"卡片开关（bool 默认 **false** 生产 fail-safe——绝不发测试卡片给真实用户；开发联调配 `appsettings.Development.json` 开启，装配即测图文 + 免登 ticket 闭环零 seed）。per-channel 静态模板 `WeChatChannelConfig.NewsReplyTemplate` 投影进 `Channel.Extra["news_reply"]` 统一解析面（模板链①级）。
+**平台库图文模板配置（`TKWF:Federation:WeChat:EventReply` 节——`WechatEventReplyOptions`，模板解析链②③级）**：`DefaultNewsReplyTemplate`——全局默认图文模板（`NewsReplyTemplateV2` snake_case JSON：enabled/articles/ttl_seconds（articles 必填）；null = 未配置回退③④级；**v0.21.0 起 Options 绑定仅认 snake_case 带下划线键 `ttl_seconds`/`pic_url`（PascalCase 不绑定），迁移见 `docs/适配通知/v0.21.0-Federation.WeChat-NewsReplyTemplate配置绑定修复-适配通知.md`**）；`EnableBuiltInTestTemplate`——内置"链路测试"卡片开关（bool 默认 **false** 生产 fail-safe——绝不发测试卡片给真实用户；开发联调配 `appsettings.Development.json` 开启，装配即测图文 + 免登 ticket 闭环零 seed）。per-channel 静态模板 `WeChatChannelConfig.NewsReplyTemplate` 投影进 `Channel.Extra["news_reply"]` 统一解析面（模板链①级）。
 
 ### 4. 使用门面
 

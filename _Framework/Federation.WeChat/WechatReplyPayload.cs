@@ -35,12 +35,42 @@ public sealed record WechatReplyPayload(
 /// 占位符可替换；V0.4.1 多图文模板结构）。
 /// <para>双绑定：<c>JsonPropertyName</c>（JSON 序列化/反序列化——Extra 存储面）+
 /// <c>ConfigurationKeyName</c>（Options 绑定面——appsettings 全局/通道模板配置，snake_case 一致）。</para>
+/// <para>⚠️ v0.21.0（BD-008 修复）：采用**无参构造 + init 属性**（非位置记录主构造参数）——.NET 10
+/// <c>ConfigurationBinder</c> 的构造参数绑定按参数名匹配配置键，不读取主构造参数上的
+/// <c>[property: ConfigurationKeyName]</c>；改为属性绑定时才按属性级 <c>ConfigurationKeyName</c> 生效
+/// （snake_case：<c>title/description/link/pic_url</c>；PascalCase <c>PicUrl</c> 不再绑定）。
+/// 保留位置构造重载供代码内构造与 JSON 反序列化（JSON 键仍 snake_case，经 <c>JsonPropertyName</c>）。</para>
 /// </summary>
-public sealed record NewsReplyArticle(
-    [property: JsonPropertyName("title"), ConfigurationKeyName("title")] string? Title,
-    [property: JsonPropertyName("description"), ConfigurationKeyName("description")] string? Description,
-    [property: JsonPropertyName("link"), ConfigurationKeyName("link")] string? Link,
-    [property: JsonPropertyName("pic_url"), ConfigurationKeyName("pic_url")] string? PicUrl);
+public sealed record NewsReplyArticle
+{
+    /// <summary>无参构造（ConfigurationBinder 属性绑定 / JSON 反序列化入口）。</summary>
+    public NewsReplyArticle() { }
+
+    /// <summary>位置构造（代码内构造便捷重载；参数名与属性同名——保留既有命名参数调用）。</summary>
+    public NewsReplyArticle(string? Title, string? Description, string? Link, string? PicUrl)
+    {
+        this.Title = Title;
+        this.Description = Description;
+        this.Link = Link;
+        this.PicUrl = PicUrl;
+    }
+
+    /// <summary>图文标题（配置键 <c>title</c>）。</summary>
+    [JsonPropertyName("title"), ConfigurationKeyName("title")]
+    public string? Title { get; init; }
+
+    /// <summary>图文描述（配置键 <c>description</c>）。</summary>
+    [JsonPropertyName("description"), ConfigurationKeyName("description")]
+    public string? Description { get; init; }
+
+    /// <summary>图文跳转链接（配置键 <c>link</c>）。</summary>
+    [JsonPropertyName("link"), ConfigurationKeyName("link")]
+    public string? Link { get; init; }
+
+    /// <summary>图文封面图 URL（配置键 <c>pic_url</c>；缺失 = 无图）。</summary>
+    [JsonPropertyName("pic_url"), ConfigurationKeyName("pic_url")]
+    public string? PicUrl { get; init; }
+}
 
 /// <summary>
 /// 多图文模板 DTO（<c>Channel.Extra["news_reply"]</c> JSON——V0.4.1
@@ -53,8 +83,32 @@ public sealed record NewsReplyArticle(
 /// <para>双绑定：<c>JsonPropertyName</c>（JSON 存储面）+ <c>ConfigurationKeyName</c>
 /// （Options 绑定面——<see cref="WechatEventReplyOptions.DefaultNewsReplyTemplate"/> 与
 /// <see cref="WeChatChannelConfig.NewsReplyTemplate"/> 的 appsettings snake_case 配置键一致）。</para>
+/// <para>⚠️ v0.21.0（BD-008 修复）：无参构造 + init 属性（非位置记录主构造参数）——确保 .NET 10
+/// <c>ConfigurationBinder</c> 按属性级 <c>ConfigurationKeyName</c> 绑定 snake_case
+/// （<c>enabled/articles/ttl_seconds</c>；PascalCase 不再绑定）；保留位置构造重载（代码内构造）。</para>
 /// </summary>
-public sealed record NewsReplyTemplateV2(
-    [property: JsonPropertyName("enabled"), ConfigurationKeyName("enabled")] bool? Enabled,
-    [property: JsonPropertyName("articles"), ConfigurationKeyName("articles")] IReadOnlyList<NewsReplyArticle>? Articles,
-    [property: JsonPropertyName("ttl_seconds"), ConfigurationKeyName("ttl_seconds")] int? TtlSeconds);
+public sealed record NewsReplyTemplateV2
+{
+    /// <summary>无参构造（ConfigurationBinder 属性绑定 / JSON 反序列化入口）。</summary>
+    public NewsReplyTemplateV2() { }
+
+    /// <summary>位置构造（代码内构造便捷重载；参数名与属性同名——保留既有命名参数调用）。</summary>
+    public NewsReplyTemplateV2(bool? Enabled, IReadOnlyList<NewsReplyArticle>? Articles, int? TtlSeconds)
+    {
+        this.Enabled = Enabled;
+        this.Articles = Articles;
+        this.TtlSeconds = TtlSeconds;
+    }
+
+    /// <summary>模板启用开关（配置键 <c>enabled</c>）。</summary>
+    [JsonPropertyName("enabled"), ConfigurationKeyName("enabled")]
+    public bool? Enabled { get; init; }
+
+    /// <summary>多图文条目（配置键 <c>articles</c>；1..8 篇，必填）。</summary>
+    [JsonPropertyName("articles"), ConfigurationKeyName("articles")]
+    public IReadOnlyList<NewsReplyArticle>? Articles { get; init; }
+
+    /// <summary>票据 TTL 秒（配置键 <c>ttl_seconds</c>；null = 缺省配置）。</summary>
+    [JsonPropertyName("ttl_seconds"), ConfigurationKeyName("ttl_seconds")]
+    public int? TtlSeconds { get; init; }
+}

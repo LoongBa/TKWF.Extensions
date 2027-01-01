@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
 using TKW.Framework.Domain.Interfaces;
@@ -51,9 +52,11 @@ public class WechatTemplateEventReplyHandler : WechatEventReplyHandlerBase
         ILogger? logger = null) : base(user, logger)
     {
         _replyOptions = options;
+        _logger = logger ?? NullLogger.Instance;
     }
 
     private readonly Microsoft.Extensions.Options.IOptions<WechatEventReplyOptions>? _replyOptions;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// 兜底分支（模板驱动）：读 <c>Channel.Extra["news_reply"]</c> 模板 → 构造图文回复载荷。
@@ -71,10 +74,13 @@ public class WechatTemplateEventReplyHandler : WechatEventReplyHandlerBase
         // 模板解析链（4 级）：① Channel.Extra["news_reply"]（per-channel：静态投影/DB 动态权威层）
         // → ② Options.DefaultNewsReplyTemplate（全局默认）→ ③ EnableBuiltInTestTemplate 内置测试卡片（开发期）
         // → ④ null（纯文本模式——不回复图文）。①②③ 相互独立来源，逐级回退；全空且无内置 → null。
-        var template = ReadMultiNewsTemplate(ctx.Channel?.Extra)
-            ?? _replyOptions?.Value.DefaultNewsReplyTemplate
-            ?? (_replyOptions?.Value.EnableBuiltInTestTemplate == true ? BuiltInTestTemplate : null);
-        if (template is null or { Enabled: not true } || template.Articles is not { Count: > 0 })
+        // v0.21.0（BD-008 审核 P2-1）：属性绑定下 PascalCase/错键会产出「全 null 空壳」实例——不得当作有效模板
+        // 短路遮蔽下级链；空壳/无效（enabled 非 true 或 articles 空）落 Warning 后按未配置继续下级链；
+        // 显式 enabled=false 仍按 Oracle P0-2 静默不回复（统一语义）。
+        var template = ResolveTemplate(ctx);
+        if (template is null || template.Enabled is false)
+            return null;
+        if (template.Enabled is not true || template.Articles is not { Count: > 0 })
             return null;
 
         // v0.7.0 uid 绑定门（RequireUidForTicket=true 且编排层未富化 uid → 不回复——
@@ -105,6 +111,48 @@ public class WechatTemplateEventReplyHandler : WechatEventReplyHandlerBase
         var articles = BuildArticles(template, ctx, ticketResult?.Url ?? testTicketUrl, ticketResult?.Ticket);
 
         return new WechatReplyPayload(News: articles);
+    }
+
+    /// <summary>
+    /// 模板解析链求值（v0.21.0 BD-008 审核 P2-1）：逐级候选校验——空壳（全 null）/ 无效（enabled 非 true 或 articles 空）
+    /// 落 Warning 并按未配置继续下级链；显式 <c>enabled=false</c> 原样返回（调用方静默不回复，不回落下级）；
+    /// 有效模板（<c>enabled=true</c> + <c>articles</c> 非空）返回；③ 内置测试卡片门控 <c>EnableBuiltInTestTemplate</c>。
+    /// </summary>
+    private NewsReplyTemplateV2? ResolveTemplate(WechatEventContext ctx)
+    {
+        var fromChannel = EvaluateCandidate(ReadMultiNewsTemplate(ctx.Channel?.Extra), "Channel.Extra[\"news_reply\"]");
+        if (fromChannel is not null) return fromChannel;
+
+        var fromGlobal = EvaluateCandidate(_replyOptions?.Value.DefaultNewsReplyTemplate, "DefaultNewsReplyTemplate");
+        if (fromGlobal is not null) return fromGlobal;
+
+        return _replyOptions?.Value.EnableBuiltInTestTemplate == true ? BuiltInTestTemplate : null;
+    }
+
+    /// <summary>候选模板校验：null / 空壳 / 无效 → Warning + null（继续下级）；显式 disabled / 有效 → 原样返回。</summary>
+    private NewsReplyTemplateV2? EvaluateCandidate(NewsReplyTemplateV2? template, string source)
+    {
+        if (template is null) return null;
+
+        // 空壳判定：配置段存在但未命中任何 snake_case 键（典型 = 旧 PascalCase 键/拼写错误，.NET 10 属性绑定静默产出全 null）
+        if (template.Enabled is null && template.Articles is null && template.TtlSeconds is null)
+        {
+            _logger.LogWarning(
+                "微信图文模板配置未绑定任何有效键（来源 {Source}）——请检查配置键须为 snake_case（enabled/articles/ttl_seconds，每篇 title/description/link/pic_url；PascalCase 不再绑定，见 v0.21.0 BD-008）；已按未配置处理并继续下级模板链",
+                source);
+            return null;
+        }
+
+        if (template.Enabled == false)
+            return template;   // 显式关闭：静默不回复（Oracle P0-2——不回落下级）
+
+        if (template.Enabled == true && template.Articles is { Count: > 0 })
+            return template;
+
+        _logger.LogWarning(
+            "微信图文模板配置无效（来源 {Source}：enabled 非 true 或 articles 为空/未绑定）——已按未配置处理并继续下级模板链（v0.21.0 BD-008）",
+            source);
+        return null;
     }
 
     /// <summary>内置测试模板判定（ReferenceEquals 精确比对——唯一内置静态实例，防同名模板误判）。</summary>

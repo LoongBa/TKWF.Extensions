@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using TKW.Framework.Domain;
 using TKWF.Ext.Federation;
 
@@ -280,6 +281,33 @@ public class WechatTemplateEventReplyHandlerTests : WeChatChannelTestHost
         Assert.NotNull(reply);
         Assert.Contains("<MsgType><![CDATA[news]]></MsgType>", reply!.Content);
         Assert.Contains("<Title><![CDATA[全局默认 u-global]]></Title>", reply.Content);
+    }
+
+    /// <summary>v0.21.0（BD-008 审核 P2-1）：空壳模板（旧 PascalCase/错键绑定产出全 null 实例，经 WeChatChannelSource
+    /// 序列化为 <c>{"enabled":null,"articles":null,"ttl_seconds":null}</c>）不得遮蔽下级模板链——落 Warning 并回退②全局默认。</summary>
+    [Fact]
+    public async Task Template_UnboundShell_FallsBackToGlobalDefault_AndLogsWarning()
+    {
+        using var _ = this;
+        var logger = new CapturingLogger();
+        var (_, user) = BindTestScope(services =>
+        {
+            services.Configure<WechatEventReplyOptions>(o => o.DefaultNewsReplyTemplate = new NewsReplyTemplateV2(
+                Enabled: true,
+                Articles: [new NewsReplyArticle("全局兜底 {uid}", "global", "https://global.example.com/x", null)],
+                TtlSeconds: null));
+            services.AddSingleton<ILogger>(logger);
+        });
+        var handler = user.Use<WechatTemplateEventReplyHandler>();
+
+        var reply = await handler.HandleAsync(
+            TemplateEvent("wx-shell", uid: "u-shell", openId: "openid-shell"),
+            CancellationToken.None);
+
+        Assert.NotNull(reply);
+        Assert.Contains("<MsgType><![CDATA[news]]></MsgType>", reply!.Content);
+        Assert.Contains("<Title><![CDATA[全局兜底 u-shell]]></Title>", reply.Content);
+        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("snake_case", StringComparison.Ordinal));
     }
 
     /// <summary>模板解析链第三级：EnableBuiltInTestTemplate=true 且 ①② 均空 → 内置"链路测试"卡片
@@ -676,6 +704,16 @@ public class WechatTemplateEventReplyHandlerTests : WeChatChannelTestHost
     /// <para>wx-template：完整模板 enabled=true；wx-no-template：无 news_reply 键（Oracle P0-2）；
     /// wx-disabled：enabled=false；wx-no-enabled：无 enabled 字段；wx-corrupt：非法 JSON。</para>
     /// </summary>
+    /// <summary>测试用日志捕获（断言 Warning 可观测——v0.21.0 BD-008 P2-1）。</summary>
+    private sealed class CapturingLogger : ILogger
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Entries.Add((logLevel, formatter(state, exception)));
+    }
+
     private sealed class FakeChannelRegistry : IChannelRegistry
     {
         public List<ChannelConfig> Channels { get; set; } = new()
@@ -710,6 +748,17 @@ public class WechatTemplateEventReplyHandlerTests : WeChatChannelTestHost
                 {
                     ["news_reply"] =
                         """{"enabled":false,"articles":[{"title":"禁用模板","description":"disabled","link":"https://example.com/x"}]}""",
+                },
+            },
+            new()
+            {
+                ChannelId = "wx-shell",
+                PlatformType = "wechat",
+                IsEnabled = true,
+                Extra = new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    // 旧 PascalCase 键绑定失败后 WeChatChannelSource 序列化产物（属性全 null 空壳）
+                    ["news_reply"] = """{"enabled":null,"articles":null,"ttl_seconds":null}""",
                 },
             },
             new()

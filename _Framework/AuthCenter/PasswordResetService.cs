@@ -176,6 +176,13 @@ internal sealed class PasswordResetService : DomainServiceBase, IPasswordResetSe
         var account = await ResolveAccountAsync(identifier, ct);
         await EnsureNotFrozenAsync(account, ct);   // v0.9.1 裁定④：冻结与找回互斥——冻结中禁止自助找回（fail-closed，完成路径同拦）
         var uid = account.UId;
+        // D-011（v0.32.1）：Email 重置码完成频控（IRateLimitCheck 点检查，镜像 SmsCode verify 语义——15min 窗按账号 UId 计数，防无限枚举；
+        // 计数调用而非活跃记录：成功/失败均消耗额度；频控先于码读取/比对，不泄露码状态）
+        var verifyKey = $"pwd:reset-email-verify:{uid}";
+        var maxAttempts = Math.Max(_authOptions.Value.PasswordPolicy.ResetEmailVerifyAttemptsPerWindow, 1);
+        if (!_rateLimit.TryAcquire(verifyKey, maxAttempts, TimeSpan.FromMinutes(15), out _))
+            throw new RateLimitedException(
+                RetryAfterSeconds.From(_rateLimit.GetRetryAfter(verifyKey, TimeSpan.FromMinutes(15))), verifyKey);
         var record = await CodeDataService.GetLastUnconsumedAsync(uid, "email", ct)
                      ?? throw new AuthenticationException("RESET_CODE_NOT_FOUND");
         if (record.ExpireAt < DateTime.UtcNow)

@@ -198,6 +198,9 @@ public class PasswordPolicyOptions
     /// <summary>Email 找回重发间隔（秒，默认 60——对齐 SMS 重发频控；Email 发起独立频控窗口）。</summary>
     public int ResetEmailResendIntervalSeconds { get; set; } = 60;
 
+    /// <summary>Email 找回重置码完成校验尝试上限（15min 窗，按账号 UId 桶；默认 5——镜像 SmsCode <c>VerifyAttemptsPerWindow</c>；超限抛 <c>RateLimitedException</c> RATE_LIMITED；≤0 按 1 兜底）。</summary>
+    public int ResetEmailVerifyAttemptsPerWindow { get; set; } = 5;
+
     /// <summary>Email 找回主题模板（默认 "找回密码验证码"——自建占位符纯文本，不引 PrintTemplates；支持 {code} 占位符）。</summary>
     public string ResetEmailSubjectTemplate { get; set; } = "找回密码验证码";
 

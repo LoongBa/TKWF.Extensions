@@ -33,7 +33,9 @@ public interface IPasswordResetService : IDomainService
     /// （<c>ACCOUNT_NOT_FOUND</c> / <c>ACCOUNT_FROZEN</c> / <c>RESET_CODE_NOT_FOUND</c> / <c>RESET_CODE_EXPIRED</c> /
     /// <c>RESET_CODE_INVALID</c> / <c>RESET_CODE_CONSUMED</c>）；凭据写核拒绝 → <see cref="System.Security.Authentication.AuthenticationException"/>
     /// （复用 <see cref="CredentialWriteFailureCodes"/>：<c>PASSWORD_REQUIRED</c> / <c>PASSWORD_POLICY_VIOLATION</c> /
-    /// <c>PASSWORD_REUSE_REJECTED</c>）。重置码在校验通过即消费（自动提交，不因后续设密失败回退）。</para></summary>
+    /// <c>PASSWORD_REUSE_REJECTED</c>）；校验尝试超频控上限（15min 窗按账号 UId，默认 5 次，<c>PasswordPolicyOptions.ResetEmailVerifyAttemptsPerWindow</c>）→
+    /// <c>RateLimitedException</c>（<c>RATE_LIMITED</c>，<c>Scope=pwd:reset-email-verify:{uid}</c>）。
+    /// 重置码在校验通过即消费（自动提交，不因后续设密失败回退）。</para></summary>
     Task CompleteResetWithCodeAsync(string identifier, string resetCode, string newPassword, CancellationToken ct = default);
 
     /// <summary>完成找回（SMS 通道统一方法）——账号解析 → 冻结互斥 → 服务端按账号主手机派生验码目标

@@ -617,6 +617,95 @@ public class PasswordCapabilityTests
     }
 
     [Fact]
+    public async Task CompleteResetWithCode_ExceedsVerifyAttempts_ThrowsRateLimited_NoWrite()
+    {
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+        });
+        await SeedAccountAsync(stub, "u-res-ratelimit", "13800000915");
+        await SeedEmailResetCodeAsync(stub, "u-res-ratelimit", "87654324");
+        var service = CreateResetService(stub);   // 默认 ResetEmailVerifyAttemptsPerWindow=5
+
+        // 5 次错码允许（各自计 1 次额度）
+        for (var i = 0; i < 5; i++)
+        {
+            var bad = await Assert.ThrowsAsync<AuthenticationException>(() =>
+                service.CompleteResetWithCodeAsync("u-res-ratelimit", "11111111", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+            Assert.Equal("RESET_CODE_INVALID", bad.Message);
+        }
+
+        // 第 6 次（即使正确码）→ 频控拒绝，零写、不泄露码状态
+        var ex = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.RateLimitedException>(() =>
+            service.CompleteResetWithCodeAsync("u-res-ratelimit", "87654324", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.Equal("pwd:reset-email-verify:u-res-ratelimit", ex.Scope);
+        Assert.InRange(ex.RetryAfterSeconds, 1, 15 * 60);
+        Assert.Null(await GetPasswordFactorAsync(stub, "u-res-ratelimit"));
+        var reloaded = await stub.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-res-ratelimit", ct: TestContext.Current.CancellationToken);
+        Assert.Equal(0, reloaded!.TokenVersion);
+    }
+
+    [Fact]
+    public async Task CompleteResetWithCode_VerifyAttemptsPerWindow_Configurable()
+    {
+        var options = AuthenticationTestHost.CreateOptions();
+        options.PasswordPolicy.ResetEmailVerifyAttemptsPerWindow = 2;
+        var stub = CreateStub(out _, authOptions: options, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+        });
+        await SeedAccountAsync(stub, "u-res-ratelimit-cfg", "13800000916");
+        await SeedEmailResetCodeAsync(stub, "u-res-ratelimit-cfg", "87654325");
+        var service = CreateResetService(stub, options);
+
+        for (var i = 0; i < 2; i++)
+        {
+            var bad = await Assert.ThrowsAsync<AuthenticationException>(() =>
+                service.CompleteResetWithCodeAsync("u-res-ratelimit-cfg", "11111111", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+            Assert.Equal("RESET_CODE_INVALID", bad.Message);
+        }
+
+        var ex = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.RateLimitedException>(() =>
+            service.CompleteResetWithCodeAsync("u-res-ratelimit-cfg", "87654325", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        Assert.Null(await GetPasswordFactorAsync(stub, "u-res-ratelimit-cfg"));
+    }
+
+    [Fact]
+    public async Task CompleteResetWithCode_SuccessConsumesQuota_ThenOverLimitThrowsRateLimited()
+    {
+        var stub = CreateStub(out _, register: (services, user) =>
+        {
+            services.AddSingleton<IAuthAccountQueryService>(new AuthAccountQueryService(user));
+        });
+        await SeedAccountAsync(stub, "u-res-ratelimit-ok", "13800000917");
+        await SeedEmailResetCodeAsync(stub, "u-res-ratelimit-ok", "87654326");
+        var service = CreateResetService(stub);   // 默认 5 次额度
+
+        // 第 1 次成功（消耗 1 次额度）
+        await service.CompleteResetWithCodeAsync("u-res-ratelimit-ok", "87654326", "NewSecret456!", ct: TestContext.Current.CancellationToken);
+
+        // 之后 4 次（码已消费 → RESET_CODE_NOT_FOUND）各消耗额度 2..5
+        for (var i = 0; i < 4; i++)
+        {
+            var bad = await Assert.ThrowsAsync<AuthenticationException>(() =>
+                service.CompleteResetWithCodeAsync("u-res-ratelimit-ok", "87654326", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+            Assert.Equal("RESET_CODE_NOT_FOUND", bad.Message);
+        }
+
+        // 第 6 次 → 频控拒绝（证明成功尝试计入桶，非仅失败计数）
+        var ex = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.RateLimitedException>(() =>
+            service.CompleteResetWithCodeAsync("u-res-ratelimit-ok", "87654326", "NewSecret456!", ct: TestContext.Current.CancellationToken));
+        Assert.Equal("RATE_LIMITED", ex.ErrorCode);
+        var reloaded = await stub.Use<AuthAccountEntityDataService>().GetByUIdAsync("u-res-ratelimit-ok", ct: TestContext.Current.CancellationToken);
+        Assert.Equal(1, reloaded!.TokenVersion);   // 原密码未被后续失败改写
+        var factor = await GetPasswordFactorAsync(stub, "u-res-ratelimit-ok");
+        Assert.NotNull(factor);
+        Assert.Null(PasswordCredentialVerifier.VerifyPlaintext(CreateProtector(), factor!.SecretHash!, "NewSecret456!"));
+    }
+
+    [Fact]
     public async Task CompleteResetVerified_PasswordReuse_ThrowsReuseRejected()
     {
         var stub = CreateStub(out _, register: (services, user) =>

@@ -29,6 +29,9 @@
 4. **顺序与事务语义（R1-4 实证）**：先冻结互斥 + 验码/重置码校验 + 单次消费，再写核（策略拒绝不向未证明身份方泄露）；`IPasswordResetService`/`PasswordResetService` 无 `[Transactional]`（AuthCenter 全域零 `[Transactional]`）→ 无共享事务、各 DataService 写操作自动提交；写核失败时单次消费已持久化不回退（防暴力重试），测试锁定同码二次失败。
 5. **指南活文档收窄（R2-1）**：`认证中心-使用指南.md` §0 SecurePassword 协议适用范围收窄为 B-014 过渡面；找回完成改服务端明文并注明复杂度由服务端强制；登录验证影响同步披露。
 
+### 修订注记（2027-01-01，v0.32.1 / D-011 清零）
+`CompleteResetWithCodeAsync`（Email 重置码完成）追加 `IRateLimitCheck` 点检查频控（15min 窗按账号 `UId` 上限 `PasswordPolicyOptions.ResetEmailVerifyAttemptsPerWindow`，默认 5；成功/失败均计额度；超限抛 `RateLimitedException` `RATE_LIMITED` + 真实 `Retry-After`，`Scope=pwd:reset-email-verify:{uid}`）——决策 3 的异常分段自此 Email 路径亦含 `RateLimitedException`（与 SMS 路径经 `ISmsVerificationService` 透传的 429 同族）。以桶点检查替代原 D-011 登记的"FailedAttempts 作废列"（无 DDL/实体改动；枚举面测算：固定窗 15min×5 次 → 30min TTL 内 ≤10 次/码、日 ~480 次 vs 8 位码 10⁸ 熵，枚举成功概率 ~10⁻⁶/日，密码学不可行）。
+
 ### 备选与否决
 
 | 备选 | 否决理由 |

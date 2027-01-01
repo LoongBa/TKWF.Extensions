@@ -55,8 +55,8 @@
       "created": "2026-11-28"
     },
     "AuthCenter": {
-      "version": "0.32.0",
-      "tag": "AuthCenter/v0.32.0",
+      "version": "0.32.1",
+      "tag": "AuthCenter/v0.32.1",
       "created": "2027-01-01"
     },
     "AuthCenter.Abstractions": {

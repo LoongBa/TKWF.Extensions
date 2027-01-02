@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `b3289d7` · framework `4.10.250`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `cf63ff3` · framework `4.10.250`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -28,7 +28,7 @@
 | Emailing | main | active | 0.5.0 | SMTP/MailKit 邮件发送 + FreeSql 发送记录 + 指数退避重试；契约在 Emailing.Abstractions。 |
 | Emailing.Abstractions | abstractions | active | 0.1.1 |  |
 | FeatureManagement | main | active | 0.5.1 | 特性开关：编译期接口判定 + Provider 链分层值 + 类型化读写 + 变更事件广播 + 管理 API（写侧 AllowedProviders fail-closed 校验）。 |
-| Federation | main | active | 0.22.0 | 认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。 |
+| Federation | main | active | 0.23.0 | 认证体系对外连接层：平台 IdP 连接 + 编排 + /feberation/* 端点，多通道注册与事件回复链。 |
 | Federation.Abstractions | abstractions | active | 0.7.1 |  |
 | Federation.Alipay | platform | active | 0.4.0 | 支付宝开放平台连接器：RSA2 双向签名 + oauth token/user info + 通知验签（出站换取链）。 |
 | Federation.DingTalk | platform | active | 0.5.0 | 钉钉开放平台连接器：扫码/跳转登录 + 事件回调三道闸门（验签/解密/receiveid）+ 加密 JSON 应答。 |
@@ -36,7 +36,7 @@
 | Federation.Microsoft | platform | active | 0.3.2 | Microsoft 平台 OIDC 通道（pairwise 复合编码 + tenant 端点模板 + iss 正则白名单）。 |
 | Federation.Oidc | platform | active | 0.4.0 | 通用 OIDC 通道基座：OidcChannelBase + 薄委托 Utility.OAuthClient + 自托管 IdP 直配。 |
 | Federation.QQ | platform | active | 0.4.2 | QQ 互联连接器（出站-only 精简形态）：code→access_token→/me→openid 一次性链，用户级 token 不缓存。 |
-| Federation.WeChat | platform | active | 0.21.0 | 微信公众号连接器：oauth/event 双通道 + 事件回复 handler 三件套 + 菜单与模板消息出站 API + 凭证解析可插拔。 |
+| Federation.WeChat | platform | active | 0.22.0 | 微信公众号连接器：oauth/event 双通道 + 事件回复 handler 三件套 + 菜单与模板消息出站 API + 凭证解析可插拔。 |
 | Federation.WeChat.MessageGateway | platform | active | 0.1.2 | 微信消息网关核心判定（路由规则/幂等键/转发决策降级链/熔断），纯逻辑零持久化零 DI。 |
 | Federation.WeCom | platform | active | 0.5.0 | 企业微信网关库：双授权流 + 通讯录回调三道闸门（ReceiveId 校验 + echostr）+ external_uid 双策略。 |
 | FileManagement | main | active | 0.5.0 | 目录树 + 文件元数据 SHA256/去重 + 版本化 + 配额（用户级）+ 上传 10 步安全链。 |
@@ -63,9 +63,9 @@
 | SmsCode | main | active | 0.3.2 | 短信验证码引擎：SHA256 存储 + 单次消费 CAS + 重发作废旧码 + 频控独立桶 + CAPTCHA 门禁。 |
 | SmsCode.Abstractions | abstractions | active | 0.2.1 |  |
 | Tagging | main | active | 0.5.0 | 标签存储扩展：批量匹配（AC 自动机 DictMatch）+ Options 配置 + 聚合 SQL 下推。 |
-| TrustCenter | main | active | 0.5.1 | 应用间信任中枢：应用注册（白名单/scope/AES-GCM credential）+ token2（ES256 独立密钥/JWKS）+ accesscode。 |
+| TrustCenter | main | active | 0.6.0 | 应用间信任中枢：应用注册（白名单/scope/AES-GCM credential）+ token2（ES256 独立密钥/JWKS）+ accesscode。 |
 | TrustCenter.Abstractions | abstractions | active | 0.4.0 |  |
 | UI.Abstractions | abstractions | active | 0.1.1 |  |
-| WeChatChannels | main | active | 0.2.1 | 公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生 + 通道治理（连通性测试/结构化影响预检/业务审计/权限定义）。 |
-| WeChatChannels.Abstractions | abstractions | active | 0.3.0 |  |
-| WeChatOperations | main | active | 0.14.0 | 公众号运营：素材/回复规则/菜单发布链/订阅统计/交互日志 + 消息网关（路由/幂等/转发/熔断）。 |
+| WeChatChannels | main | active | 0.3.0 | 公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生 + 通道治理（连通性测试/结构化影响预检/业务审计/权限定义）。 |
+| WeChatChannels.Abstractions | abstractions | active | 0.4.0 |  |
+| WeChatOperations | main | active | 0.15.0 | 公众号运营：素材/回复规则/菜单发布链/订阅统计/交互日志 + 消息网关（路由/幂等/转发/熔断）。 |

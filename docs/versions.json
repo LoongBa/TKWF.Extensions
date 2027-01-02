@@ -145,9 +145,9 @@
       "created": "2026-12-25"
     },
     "Federation": {
-      "version": "0.22.0",
-      "tag": "Federation/v0.22.0",
-      "created": "2026-12-30"
+      "version": "0.23.0",
+      "tag": "Federation/v0.23.0",
+      "created": "2027-01-02"
     },
     "Federation.Abstractions": {
       "version": "0.7.1",
@@ -185,9 +185,9 @@
       "created": "2026-12-25"
     },
     "Federation.WeChat": {
-      "version": "0.21.0",
-      "tag": "Federation.WeChat/v0.21.0",
-      "created": "2027-01-01"
+      "version": "0.22.0",
+      "tag": "Federation.WeChat/v0.22.0",
+      "created": "2027-01-02"
     },
     "Federation.WeChat.MessageGateway": {
       "version": "0.1.2",
@@ -320,9 +320,9 @@
       "created": "2026-12-30"
     },
     "TrustCenter": {
-      "version": "0.5.1",
-      "tag": "TrustCenter/v0.5.1",
-      "created": "2026-12-30"
+      "version": "0.6.0",
+      "tag": "TrustCenter/v0.6.0",
+      "created": "2027-01-02"
     },
     "TrustCenter.Abstractions": {
       "version": "0.4.0",
@@ -345,19 +345,19 @@
       "created": "2026-10-01"
     },
     "WeChatChannels": {
-      "version": "0.2.1",
-      "tag": "WeChatChannels/v0.2.1",
-      "created": "2026-12-25"
+      "version": "0.3.0",
+      "tag": "WeChatChannels/v0.3.0",
+      "created": "2027-01-02"
     },
     "WeChatChannels.Abstractions": {
-      "version": "0.3.0",
-      "tag": "WeChatChannels.Abstractions/v0.3.0",
-      "created": "2026-12-25"
+      "version": "0.4.0",
+      "tag": "WeChatChannels.Abstractions/v0.4.0",
+      "created": "2027-01-02"
     },
     "WeChatOperations": {
-      "version": "0.14.0",
-      "tag": "WeChatOperations/v0.14.0",
-      "created": "2026-12-31"
+      "version": "0.15.0",
+      "tag": "WeChatOperations/v0.15.0",
+      "created": "2027-01-02"
     }
   }
 }

@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
   "catalogVersion": "2027-01-02.1",
-  "generatedAt": "2027-01-02T09:56:11Z",
+  "generatedAt": "2027-01-02T11:29:46Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
-    "ref": "docs/fr28-eval",
-    "commit": "b3289d7fd3354985b2ea8944f825831ba2a9df5e"
+    "ref": "main",
+    "commit": "cf63ff3d296d93c5ef796bc7671a8d2b92226fc7"
   },
   "framework": {
     "baseline": "4.10.250",
@@ -431,7 +431,7 @@
         "authentication"
       ],
       "released": {
-        "version": "0.22.0"
+        "version": "0.23.0"
       },
       "detail": "extensions/Federation.json"
     },
@@ -511,7 +511,7 @@
       "kind": "platform",
       "status": "active",
       "released": {
-        "version": "0.21.0"
+        "version": "0.22.0"
       },
       "detail": "extensions/Federation.WeChat.json"
     },
@@ -912,7 +912,7 @@
         "security"
       ],
       "released": {
-        "version": "0.5.1"
+        "version": "0.6.0"
       },
       "detail": "extensions/TrustCenter.json"
     },
@@ -972,7 +972,7 @@
         "integration"
       ],
       "released": {
-        "version": "0.2.1"
+        "version": "0.3.0"
       },
       "detail": "extensions/WeChatChannels.json"
     },
@@ -982,7 +982,7 @@
       "kind": "abstractions",
       "status": "active",
       "released": {
-        "version": "0.3.0"
+        "version": "0.4.0"
       },
       "detail": "extensions/WeChatChannels.Abstractions.json"
     },
@@ -1000,7 +1000,7 @@
         "workflow"
       ],
       "released": {
-        "version": "0.14.0"
+        "version": "0.15.0"
       },
       "detail": "extensions/WeChatOperations.json"
     }

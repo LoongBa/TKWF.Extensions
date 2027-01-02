@@ -75,6 +75,7 @@
     "guide": "docs/WeChatOperations/微信公众号运营扩展-使用指南.md"
   },
   "notes": [
+    "V0.15.0（FR-28）：WeChatOperationsChannelUsageGuard 结构化升级（ChannelUsageReport：ReplyRule/MenuSnapshot/GatewayRouteRule/DownstreamEndpoint 计数项）；菜单出站（拉取/发布/删除）对停用通道 fail-closed 抛 CHANNEL_DISABLED；状态聚合 Connected 纳入 IsEnabled（停用 detail=channel disabled）；IChannelUsageGuard/IChannelConfigService 依赖 MinVersion 0.4.0-preview.0",
     "V0.13.0：E1 新增运营通道目录端点 GET /api/wechat-ops/channels（仅 WeChatOperations.Query，ExposeGraphQL=false；瘦 DTO ChannelId/DisplayName/Alias/IsEnabled/ChannelForm/HasCredentials/Source=Db/Static 零凭证）+ 状态聚合改走内部 IWeChatChannelCatalogReader（去掉 WeChatChannels.Query 传递依赖）；端点 38→39；E3 方案 A 边界（ops 写路径不加通道硬校验）",
     "V0.12.0：4 个非 wire 方法撤出 catalog 契约面（IMenuInternalService/IReplyRuleInternalService 非 catalog C# 接口 + 类方法 [GenerateIgnore]）；DeleteReplyRuleAsync 保留（REST 真实消费）；wire 38 端点不变"
   ]

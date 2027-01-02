@@ -1,6 +1,6 @@
 # 扩展目录（catalog v1）
 
-> 自动生成（build/gen-catalog.ps1）；commit `dc00198` · framework `4.10.250`。手工编辑会被 -Check 门禁覆盖。
+> 自动生成（build/gen-catalog.ps1）；commit `b3289d7` · framework `4.10.250`。手工编辑会被 -Check 门禁覆盖。
 
 | 扩展 | kind | 状态 | 版本 | 说明 |
 |------|------|------|------|------|
@@ -66,6 +66,6 @@
 | TrustCenter | main | active | 0.5.1 | 应用间信任中枢：应用注册（白名单/scope/AES-GCM credential）+ token2（ES256 独立密钥/JWKS）+ accesscode。 |
 | TrustCenter.Abstractions | abstractions | active | 0.4.0 |  |
 | UI.Abstractions | abstractions | active | 0.1.1 |  |
-| WeChatChannels | main | active | 0.2.1 | 公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生。 |
+| WeChatChannels | main | active | 0.2.1 | 公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生 + 通道治理（连通性测试/结构化影响预检/业务审计/权限定义）。 |
 | WeChatChannels.Abstractions | abstractions | active | 0.3.0 |  |
 | WeChatOperations | main | active | 0.14.0 | 公众号运营：素材/回复规则/菜单发布链/订阅统计/交互日志 + 消息网关（路由/幂等/转发/熔断）。 |

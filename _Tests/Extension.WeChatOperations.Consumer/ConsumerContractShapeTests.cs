@@ -212,6 +212,8 @@ public class ConsumerContractShapeTests
             (typeof(IChannelConfigService).GetMethod("GetAsync")!, "/wechat-channels/channels/by-app/{appId}", "GET"),
             (typeof(IChannelConfigService).GetMethod("GetByChannelIdAsync")!, "/wechat-channels/channels/{channelId}", "GET"),
             (typeof(IChannelConfigService).GetMethod("DeleteChannelAsync")!, "/wechat-channels/channels/{id}", "DELETE"),
+            (typeof(IChannelConfigService).GetMethod("GetUsageAsync")!, "/wechat-channels/channels/{id}/usage", "GET"),
+            (typeof(IChannelConfigService).GetMethod("TestConnectivityAsync")!, "/wechat-channels/channels/{id}/connectivity-test", "POST"),
         };
 
         foreach (var (method, route, verb) in cases)

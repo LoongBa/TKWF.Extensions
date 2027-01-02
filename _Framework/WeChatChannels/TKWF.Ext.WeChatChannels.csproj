@@ -15,6 +15,7 @@
     <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
     <MinVerTagPrefix>WeChatChannels/v</MinVerTagPrefix>
+    <MinVerMinimumMajorMinor>0.3</MinVerMinimumMajorMinor>
     <PackageId>TKWF.Ext.WeChatChannels</PackageId>
     <Description>TKWF 扩展：微信公众号通道底座（WeChatChannels——多通道接入管理：通道配置 CRUD（凭证 AES-GCM 密文落库）/ DB 凭证解析两源并存 / 通道注册源（IChannelSource Priority=100）/ 能力派生——2026-11-05 自 WeChatOperations 拆分下沉；平台模式装配，零运营依赖）</Description>
   </PropertyGroup>
@@ -28,6 +29,14 @@
     <ProjectReference Include="..\Federation.WeChat\TKWF.Federation.WeChat.csproj" />
     <!-- 权限契约包（[RequirePermission]——契约接口标注在 Abstractions；实现经接口继承；S2 依赖修正） -->
     <ProjectReference Include="..\Permissions.Abstractions\TKWF.Ext.Permissions.Abstractions.csproj" />
+    <!-- 业务审计契约包（V0.3.0：IBusinessAuditWriter/Availability 可选消费——未启用 AuditLogging 的宿主跳过+Warning，
+         不加 [TKWFExtensionDependency] 硬声明，沿用 WeChatOperations 先例） -->
+    <ProjectReference Include="..\AuditLogging.Abstractions\TKWF.Ext.AuditLogging.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 连通性测试按通道本地节流（IMemoryCache 绝对过期；P15 键含租户维度） -->
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
   </ItemGroup>
 
   <ItemGroup>

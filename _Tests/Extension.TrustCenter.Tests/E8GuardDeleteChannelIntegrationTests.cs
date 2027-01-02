@@ -8,6 +8,7 @@ using TKW.Framework.Domain;
 using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.FreeSql;
 using TKW.Framework.Domain.Interfaces;
+using TKW.Framework.Domain.Transactions;
 using TKWF.Ext.Testing.Shared;
 using TKWF.Ext.WeChatChannels;
 
@@ -43,6 +44,7 @@ public sealed class E8GuardDeleteChannelIntegrationTests : TestHostBase
         services.AddSingleton<WeChatChannelConfigEntityDataService>();
         services.AddSingleton<AuthorizationCodeEntityDataService>();
         services.AddOptions<WeChatChannelsOptions>().Configure(o => o.IsProduction = false);
+        services.AddSingleton<ITransactionManager>(new RecordingTransactionManager());
     }
 
     [Fact]

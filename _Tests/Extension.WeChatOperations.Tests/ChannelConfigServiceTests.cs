@@ -105,7 +105,7 @@ public class ChannelConfigServiceTests : WeChatOperationsTestHost
         Assert.Equal(before!.AppSecretCipher, after.AppSecretCipher);   // 密文保持（未覆盖）
     }
 
-    /// <summary>SaveChannelAsync 新建 ChannelId 冲突 → 拒绝（唯一索引 UX——预查语义）。</summary>
+    /// <summary>SaveChannelAsync 新建 ChannelId 冲突 → 拒绝（唯一索引 UX——预查 DomainException CHANNEL_ID_IN_USE）。</summary>
     [Fact]
     public async Task SaveAsync_ChannelIdConflict_Throws()
     {
@@ -116,11 +116,12 @@ public class ChannelConfigServiceTests : WeChatOperationsTestHost
             Id: null, ChannelId: "ch-dup", AppId: "wx-dup-1", DisplayName: "第一", IsEnabled: true,
             ChannelType: "wechat_event"), ct: TestContext.Current.CancellationToken);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveChannelAsync(new SaveChannelRequest(
+        var ex = await Assert.ThrowsAsync<DomainException>(() => service.SaveChannelAsync(new SaveChannelRequest(
             Id: null, ChannelId: "ch-dup",   // 同 ChannelId
             AppId: "wx-dup-2", DisplayName: "第二", IsEnabled: true,
             ChannelType: "wechat_event"), ct: TestContext.Current.CancellationToken));
 
+        Assert.Equal("CHANNEL_ID_IN_USE", ex.ErrorCode);
         Assert.Contains("冲突", ex.Message);
     }
 

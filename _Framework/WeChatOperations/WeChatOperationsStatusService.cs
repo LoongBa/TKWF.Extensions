@@ -14,9 +14,8 @@ namespace TKWF.Ext.WeChatOperations;
 /// 系统状态聚合门面（DMP-Lite 5.8 "系统状态"页四张状态卡聚合——公众号连接状态 / 今日消息量 /
 /// 自动回复命中率 / 转发成功率）。
 /// <para>职责：只读聚合查询（<see cref="GetStatusSummaryAsync"/> 一次返回四卡数据源）——
-/// ① <b>公众号连接状态</b>：channel 目录条目存在（<see cref="IWeChatChannelCatalogReader.GetCatalogEntryAsync"/> 命中——
-/// DB 权威行 + 运行时静态源并集，仅 <c>WeChatOperations.Query</c> 权限，<b>不再</b>传递要求 <c>WeChatChannels.Query</c>）
-/// 且凭证可解析（条目 <see cref="WeChatChannelCatalogEntry.HasCredentials"/>——密文非空/静态源凭证非空）→ Connected=true；
+/// ① <b>公众号连接状态</b>：channel 目录条目存在且 <c>IsEnabled=true</c>（<see cref="WeChatChannelCatalogEntry.IsEnabled"/>；
+/// V0.3.0 起停用一律 Connected=false）+ 凭证可解析（<see cref="WeChatChannelCatalogEntry.HasCredentials"/>）→ Connected=true；
 /// ② <b>今日消息量 / 自动回复命中率</b>：<see cref="InteractionLogEntity"/> 当日（UTC 自然日半开区间）
 /// 消息计数 + 有回复记录（<see cref="InteractionLogEntity.ReplyContent"/> 非空 或
 /// <see cref="InteractionLogEntity.ReplyMaterialId"/> 非空）占比；③ <b>转发成功率</b>：
@@ -79,7 +78,11 @@ public sealed class WeChatOperationsStatusService : DomainServiceBase, IWeChatOp
         if (!string.IsNullOrWhiteSpace(channelId))
         {
             var channel = await ChannelCatalog.GetCatalogEntryAsync(channelId, ct);
-            if (channel is not null && channel.HasCredentials)
+            if (channel is not null && !channel.IsEnabled)
+            {
+                detail = "channel disabled";
+            }
+            else if (channel is not null && channel.HasCredentials)
             {
                 connected = true;
                 detail = "channel config found";
@@ -133,9 +136,8 @@ public sealed class WeChatOperationsStatusService : DomainServiceBase, IWeChatOp
 /// Oracle P1 DTO 投影安全：连接判定只暴露布尔结果 <see cref="Connected"/>，凭证可解析性经
 /// <see cref="WeChatChannelCatalogEntry.HasCredentials"/> 布尔投影消费，解密仅出站瞬时）。
 /// </summary>
-/// <param name="Connected">公众号连接状态（channel 目录条目存在且凭证可解析 → true）。</param>
-/// <param name="ConnectedDetail">连接状态明细（"channel config found" / "channel config found but credentials missing"
-/// / "no channel config"——消费方可直接展示或本地化映射）。</param>
+/// <param name="Connected">公众号连接状态（channel 目录条目存在、IsEnabled=true 且凭证可解析 → true；停用/缺凭证/无配置 → false）。</param>
+/// <param name="ConnectedDetail">连接状态明细（"channel config found" / "channel config found but credentials missing" / "channel disabled" / "no channel config"——消费方可直接展示或本地化映射）。</param>
 /// <param name="TodayMessageCount">今日消息量（<see cref="InteractionLogEntity"/> 当日 UTC 自然日
 /// [UtcNow.Date, +1 天) 条数——含命中与未命中全部消息）。</param>
 /// <param name="AutoReplyHitRate">自动回复命中率（0..1——当日有回复记录的消息

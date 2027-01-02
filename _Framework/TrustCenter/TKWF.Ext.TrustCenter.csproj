@@ -15,6 +15,7 @@
     <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
     <MinVerTagPrefix>TrustCenter/v</MinVerTagPrefix>
+    <MinVerMinimumMajorMinor>0.6</MinVerMinimumMajorMinor>
     <PackageId>TKWF.Ext.TrustCenter</PackageId>
     <Description>TKWF 扩展：信任中心（TrustCenter，纯信任内核——2026-10-09 自 Federation 剥离）——应用注册（SsoClientEntity）/ token2（ES256 独立密钥域 + JWKS）/ 密封票据（面①）+ OAuth 授权码（面②，拆分命名 ADR109 D4）；内网中枢零外部协议依赖（Federation 对外连接层经 TrustCenter.Abstractions 契约消费）</Description>
   </PropertyGroup>

@@ -1,6 +1,6 @@
 # ADR-WeChatChannels-FR28通道治理契约与领域归属
 
-> **状态**：已定案（随 `docs/WeChatChannels/v0.3.0-FR28通道治理契约补齐-开发方案.md` 立项；Oracle R1/R2 **PASS WITH CONDITIONS**，C-01~C-07 条件已闭环，见开发方案 §变更记录）
+> **状态**：已定案并实施（随 `docs/WeChatChannels/v0.3.0-FR28通道治理契约补齐-开发方案.md` 实施；Oracle R1/R2 **PASS WITH CONDITIONS**，C-01~C-07 已闭环；`code-reviewer` 两轮条件闭环；审核报告 `docs/WeChatChannels/v0.3.0-FR28通道治理契约补齐-审核报告.md`；待用户同意 tag/本地部署）
 > **日期**：2027-01-02｜**口径变更**：本 ADR 决策 5（业务审计归扩展领域）与决策 6（H2 直接退役手写端点不留包装）**取代 20270102 扩展组旧版评估回复（commit `2b440543`）相应口径**；已重传 DMP 主协调，DMP 批次 9j 通道 `PlatformBusinessAudit` 为过渡态、扩展 v0.3.0 交付后切换。
 > **关联**：DMP-Lite `docs/_Archive/协同/20270102-转达-扩展组-FR28微信多通道对齐要点.md`；`docs/转达回复-DMP-Lite-FR28微信多通道对齐评估.md`；扩展原则 P1/P2/P3/P5/P7/P9/P11/P13/P14
 
@@ -58,12 +58,12 @@
 - **探测原语**：`Federation.WeChat.WeChatApiClient` 增加探测方法（`ProbeCredentialsAsync(appId, ct)`）：经同一 `IWeChatCredentialResolver`（DB 优先降级 Options，与运行时同源）取凭证明文，**不复用/不写入**生产 access_token 缓存（避免假成功与缓存污染），直连 `cgi-bin/token` 验证并丢弃 token，只回结构化结果（成功/错误码/耗时）。
 - **超时/频控归领域 Options**（P13）：`TKWF:WeChatChannels` 新增 `ConnectivityTestTimeoutSeconds`（默认 5）与 `ConnectivityTestMinIntervalSeconds`（默认 2，按通道进程内节流，经 `IMemoryCache` 实现）；超时/节流/上游错误均映射稳定错误码；调用方取消透传不包装成上游错误。
 - **行为**：允许对停用通道执行测试（诊断目的，不改变启停状态；停用阻断的是业务链路而非显式诊断；指南/适配通知必须保留该例外理由）；`id` 不存在抛 `DomainException` `CHANNEL_NOT_FOUND`；平台库未装配（`User.GetService<WeChatApiClient>()` 为 null）→ 抛 `DomainException` `WECHAT_CLIENT_NOT_CONFIGURED`（fail-closed）。
-- **上游副作用披露（C-03）**：`cgi-bin/token` 成功会签发新 access_token 并使微信侧旧 token 失效（约 5 分钟宽限）；生产缓存中的旧 token 在宽限后可能出现一次 `40001/42001` 失败并由 `GetAccessTokenAsync` 清缓存自愈。这是标准 token 探测的已知代价（不引入 `stable_token` 第二套协议）；指南/适配通知/管理页提示必须明文披露“测试可能使正在使用的 token 短暂失效一次”。
+- **上游副作用披露（C-03 / P2-3 订正）**：`cgi-bin/token` 成功会签发新 access_token 并使微信侧旧 token 失效（约 5 分钟宽限）。**仅 `SendTemplateMessageAsync`（模板消息）遇 40001/42001 自动清缓存重试一次**；菜单发布/拉取/删除、OAuth 等直接使用本地缓存 token 的出站调用在本地缓存过期（提前 5 分钟刷新，最长约 2 小时）前可能持续返回 `40001/42001`，需重试/清缓存/重启进程或等待过期。这是标准 token 探测的已知代价（不引入 `stable_token` 第二套协议）；指南/适配通知/管理页提示必须如实披露该影响（不得写“短暂失效一次”）；`Microsoft.Extensions.Http` 默认 Information 日志会记录含 secret query 的 URL（既有 `GetAccessTokenAsync` 同模式），生产建议置 Warning 或过滤。
 - **否决方案**：新开 `IWeChatChannelConnectivityService` 独立门面（新增控制器与权限面、无领域收益）；DMP 直用 `WeChatApiClient`（依赖平台库具体类、绕过权限/凭证安全）；复用 `GetAccessTokenAsync` 缓存路径（缓存假成功/污染生产缓存）。
 
 ### 决策 4：影响范围预检 = 结构化守卫 SPI + 管理门面查询；停用/出站 fail-closed
 
-- **守卫 SPI 断代升级**（内部测试期 P11）：`IChannelUsageGuard.CheckAsync(channelId, ct)` 返回 `ChannelUsageReport(IReadOnlyList<ChannelUsageItem> Items)`（`InUse` 为派生属性 `Items.Count > 0`，单一事实源）；`ChannelUsageItem(string Domain, string Category, int Count, string Reason)`；空/空白 channelId 返回空报告；删除 `ChannelUsageCheck`（无兼容壳）。
+- **守卫 SPI 断代升级**（内部测试期 P11）：`IChannelUsageGuard.CheckAsync(channelId, ct)` 返回 `ChannelUsageReport(IReadOnlyList<ChannelUsageItem> Items)`（`InUse` 为派生属性 `Items.Count > 0`，单一事实源）；`ChannelUsageItem(string Domain, string Category, long Count, string Reason)`；空/空白 channelId 返回空报告；删除 `ChannelUsageCheck`（无兼容壳）。
 - **门面查询**：`IChannelConfigService.GetUsageAsync(long id, ct)` 返回 `Task<ChannelUsageReport?>`（不存在 null，与查询语义一致；非 null 时聚合全部注册守卫）；REST `GET /api/wechat-channels/channels/{id}/usage`（`WeChatChannels.Query`、`ExposeGraphQL=false`）。
 - **删除门禁同源**：`DeleteChannelAsync` 复用 `GetUsageAsync`/聚合报告，任一 `Items` 非空即抛 `DomainException` `CHANNEL_IN_USE`（消息含各条 `Reason`）——预检与删除判定同函数，消除双源。
 - **三域守卫实现升级**（各自返回结构化计数项，量用 DataService 聚合原语）：
@@ -117,5 +117,5 @@
 
 | 日期 | 变更 |
 |---|---|
-| 2027-01-02 | 初稿——FR-28 新增/调整项最优方案定案（决策 1-7），随 v0.3.0 开发方案立项并送 Oracle 评审 |
+| 2027-01-02 | 实施收口——code-reviewer 两轮条件闭环（P1 探测脱敏、P2 节流/依赖 MinVersion/上游副作用披露订正/真实 AuditLogging+Recording 事务约定、P3 N-1~N-7）；审核报告与台账落盘；L0/L1/L2/门禁全绿（健康自检 P0/P1=0、P2 HK-E5×6 为 tag 前预期；未打 tag） |
 | 2027-01-02 | Oracle R1/R2 PASS WITH CONDITIONS 条件闭环（C-01~C-07）：补 ChannelId/AppId 冲突错误码；审计 `IsNoAuditActive`/事务/Commit 后派发事件/失败注入测试定案；探测上游 token 失效副作用披露；`User.GetService<WeChatApiClient>` 解析定案；口径反转重传标注（取代旧回执）；守卫异常传播与停用诊断例外入契约/指南 |

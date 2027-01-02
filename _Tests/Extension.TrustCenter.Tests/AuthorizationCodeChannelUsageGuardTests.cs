@@ -64,7 +64,11 @@ public sealed class AuthorizationCodeChannelUsageGuardTests : TestHostBase
 
         var hit = await user.Use<AuthorizationCodeChannelUsageGuard>().CheckAsync("ch-code", ct);
         Assert.True(hit.InUse);
-        Assert.Contains("授权码", hit.Reason);
+        var item = Assert.Single(hit.Items);
+        Assert.Equal("TrustCenter", item.Domain);
+        Assert.Equal("AuthorizationCode", item.Category);
+        Assert.Equal(1, item.Count);
+        Assert.Contains("授权码", item.Reason);
 
         Assert.False((await user.Use<AuthorizationCodeChannelUsageGuard>().CheckAsync("ch-other", ct)).InUse);
     }

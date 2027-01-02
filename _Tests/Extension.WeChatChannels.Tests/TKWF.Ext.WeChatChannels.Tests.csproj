@@ -49,6 +49,8 @@
     <ProjectReference Include="..\..\_Framework\Federation.Abstractions\TKWF.Federation.Abstractions.csproj" />
     <!-- C 基座（TestHostBase/TestUserInfo/TestMetaContext/TestUserHelper） -->
     <ProjectReference Include="..\Extension.Testing.Shared\TKWF.Ext.Testing.Shared.csproj" />
+    <!-- 真实 AuditLogging 集成测试（FR-28 P2-4）：真实 Initializer + IBusinessAuditWriter 守卫工厂 + BusinessAuditEntity 落库 -->
+    <ProjectReference Include="..\..\_Framework\AuditLogging\TKWF.Ext.AuditLogging.csproj" />
     <PackageReference Include="TKWF.Core" Condition="'$(UseLocalFw)' != 'true'" />
     <PackageReference Include="TKWF.Domain" Condition="'$(UseLocalFw)' != 'true'" />
     <PackageReference Include="TKWF.Domain.Web" Condition="'$(UseLocalFw)' != 'true'" />

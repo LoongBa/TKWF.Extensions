@@ -38,9 +38,9 @@ public static class WeChatChannelCatalogSources
 /// 通道目录瘦投影（内部读契约；<b>不含凭证明文/密文</b>）。字段与运营面目录 DTO 对齐但独立于 wire 契约，
 /// 不携带主键/时间戳/凭证信息。
 /// </summary>
-/// <param name="ChannelId">唯一寻址值（ops 端点只接受它，不接受 Alias）。</param>
+/// <param name="ChannelId">管理/内部寻址唯一值（ops 端点只接受它，不接受 Alias）。</param>
 /// <param name="DisplayName">展示名（DB 行取存储值；静态源退化为 ChannelId）。</param>
-/// <param name="Alias">对外别名（仅展示/诊断，不用于寻址；可空）。</param>
+/// <param name="Alias">对外路由别名（可空；仅 Federation 外部入口按 alias/ChannelId 双键解析；管理/运营面不按 alias 寻址）。</param>
 /// <param name="IsEnabled">启用状态（UI 过滤可用通道的权威信号）。</param>
 /// <param name="ChannelForm">通道形态（mp_service/mp_subscription/mini_program/work_wechat；静态源缺省 mp_service）。</param>
 /// <param name="HasCredentials">是否已配置凭证（明文/密文均不回显，仅布尔指示可出站）。</param>

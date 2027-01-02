@@ -84,6 +84,8 @@ public class IChannelConfigServiceContractTests
     [InlineData(nameof(IChannelConfigService.GetAsync), "/wechat-channels/channels/by-app/{appId}", "GET")]
     [InlineData(nameof(IChannelConfigService.GetByChannelIdAsync), "/wechat-channels/channels/{channelId}", "GET")]
     [InlineData(nameof(IChannelConfigService.DeleteChannelAsync), "/wechat-channels/channels/{id}", "DELETE")]
+    [InlineData(nameof(IChannelConfigService.GetUsageAsync), "/wechat-channels/channels/{id}/usage", "GET")]
+    [InlineData(nameof(IChannelConfigService.TestConnectivityAsync), "/wechat-channels/channels/{id}/connectivity-test", "POST")]
     public void GovernanceEndpoints_ExposeRest_GraphQLClosed(string methodName, string route, string verb)
     {
         var m = Contract.GetMethod(methodName)!;
@@ -93,6 +95,49 @@ public class IChannelConfigServiceContractTests
         Assert.Equal(route, expose.RestRoute);
         Assert.Equal(verb, expose.RestMethod);
         Assert.False(expose.ExposeGraphQL);
+    }
+
+    /// <summary>V0.3.0 新增契约：GetUsageAsync（Query 权限，返回 ChannelUsageReport?）/ TestConnectivityAsync（Manage 权限，返回结构化结果）。</summary>
+    [Fact]
+    public void Governance_Usage_And_Connectivity_Contract_Declared()
+    {
+        var usage = Contract.GetMethod(nameof(IChannelConfigService.GetUsageAsync));
+        Assert.NotNull(usage);
+        Assert.Equal(typeof(Task<ChannelUsageReport?>), usage!.ReturnType);
+        Assert.Equal("WeChatChannels.Query", usage.GetCustomAttribute<RequirePermissionAttribute>()!.Permissions[0]);
+
+        var test = Contract.GetMethod(nameof(IChannelConfigService.TestConnectivityAsync));
+        Assert.NotNull(test);
+        Assert.Equal(typeof(Task<WeChatChannelConnectivityResult>), test!.ReturnType);
+        Assert.Equal("WeChatChannels.Manage", test.GetCustomAttribute<RequirePermissionAttribute>()!.Permissions[0]);
+    }
+
+    /// <summary>V0.3.0 错误码常量单源：关键错误码取值稳定（供消费方错误映射）。</summary>
+    [Fact]
+    public void ErrorCodes_Constants_Values_Stable()
+    {
+        Assert.Equal("CHANNEL_IN_USE", WeChatChannelErrorCodes.ChannelInUse);
+        Assert.Equal("CHANNEL_ALIAS_IN_USE", WeChatChannelErrorCodes.ChannelAliasInUse);
+        Assert.Equal("CHANNEL_ID_IN_USE", WeChatChannelErrorCodes.ChannelIdInUse);
+        Assert.Equal("CHANNEL_APPID_IN_USE", WeChatChannelErrorCodes.ChannelAppIdInUse);
+        Assert.Equal("CHANNEL_CREDENTIAL_INVALID", WeChatChannelErrorCodes.ChannelCredentialInvalid);
+        Assert.Equal("CHANNEL_ID_IMMUTABLE", WeChatChannelErrorCodes.ChannelIdImmutable);
+        Assert.Equal("CHANNEL_APPID_IMMUTABLE", WeChatChannelErrorCodes.ChannelAppIdImmutable);
+        Assert.Equal("CHANNEL_DISABLED", WeChatChannelErrorCodes.ChannelDisabled);
+        Assert.Equal("WECHAT_CREDENTIAL_MISSING", WeChatChannelErrorCodes.WeChatCredentialMissing);
+        Assert.Equal("WECHAT_CLIENT_NOT_CONFIGURED", WeChatChannelErrorCodes.WeChatClientNotConfigured);
+        Assert.Equal("CONNECTIVITY_TEST_RATE_LIMITED", WeChatChannelErrorCodes.ConnectivityTestRateLimited);
+    }
+
+    /// <summary>V0.3.0 权限定义贡献者：扩展自身声明 WeChatChannels.Query/Manage（消费方不再重复定义）。</summary>
+    [Fact]
+    public void PermissionContributor_Declares_ChannelPermissions()
+    {
+        var context = new PermissionDefinitionContext();
+        new WeChatChannelsPermissionDefinitionContributor().Define(context);
+        var names = context.Definitions.Select(d => d.Name).ToArray();
+        Assert.Contains("WeChatChannels.Query", names);
+        Assert.Contains("WeChatChannels.Manage", names);
     }
 
     /// <summary>wire DTO：SaveChannelRequest 承载凭证明文可选（null = 保持既有密文）；同契约包（消费方零传输层漂移）。</summary>

@@ -30,7 +30,7 @@ namespace TKWF.Ext.TrustCenter;
 /// </summary>
 [TKWFExtension("TrustCenter")]
     [TKWFExtensionCapability(ServiceType = typeof(IToken2Service), QuerySurface = "FullIQueryable")]
-    [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.WeChatChannels.IChannelUsageGuard), MinVersion = "0.1.2")]
+    [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.WeChatChannels.IChannelUsageGuard), MinVersion = "0.4.0-preview.0")]
     public class TrustCenterExtensionInitializer<TUserInfo> : ExtensionInitializer<TUserInfo>
     where TUserInfo : class, IUserInfo, new()
 {

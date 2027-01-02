@@ -34,7 +34,7 @@ namespace TKWF.Ext.Federation;
 /// </summary>
 [TKWFExtension("Federation")]
     [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.AuthCenter.ISsoAccountQueryService), MinVersion = "0.2.0-preview.0")]
-    [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.WeChatChannels.IChannelUsageGuard), MinVersion = "0.1.2")]
+    [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.WeChatChannels.IChannelUsageGuard), MinVersion = "0.4.0-preview.0")]
     public class FederationExtensionInitializer<TUserInfo> : ExtensionInitializer<TUserInfo>
     where TUserInfo : class, IUserInfo, new()
 {

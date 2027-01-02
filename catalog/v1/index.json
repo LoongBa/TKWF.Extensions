@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
-  "catalogVersion": "2027-01-01.1",
-  "generatedAt": "2027-01-01T09:33:59Z",
+  "catalogVersion": "2027-01-02.1",
+  "generatedAt": "2027-01-02T09:56:11Z",
   "source": {
     "repo": "LoongBa/TKWF.Extensions",
-    "ref": "main",
-    "commit": "dc001980fbefa26dafc485e781d7af044ed115a9"
+    "ref": "docs/fr28-eval",
+    "commit": "b3289d7fd3354985b2ea8944f825831ba2a9df5e"
   },
   "framework": {
     "baseline": "4.10.250",
@@ -966,7 +966,7 @@
       "status": "active",
       "maturity": "beta",
       "title": "微信通道底座",
-      "summary": "公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生。",
+      "summary": "公众号通道配置（凭证 AES-GCM 密文 + 四唯一键）+ DB 凭证解析两源并存 + 通道注册源 + 能力派生 + ",
       "categories": [
         "wechat",
         "integration"

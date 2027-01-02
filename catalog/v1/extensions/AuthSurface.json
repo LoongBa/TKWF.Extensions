@@ -52,8 +52,8 @@
     "nuget": "unknown"
   },
   "head": {
-    "version": "0.7.0",
-    "aheadOfLatestTag": 0,
+    "version": "0.7.0-preview.1",
+    "aheadOfLatestTag": 1,
     "date": "2027-01-01"
   },
   "releases": [

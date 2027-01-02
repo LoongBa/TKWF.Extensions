@@ -298,6 +298,53 @@ public class MenuServiceTests : WeChatOperationsTestHost
         Assert.Contains("配置不存在", ex.Message);
     }
 
+    /// <summary>V0.3.0 停用出站 fail-closed：停用通道的菜单拉取/发布/删除在调微信前抛 DomainException CHANNEL_DISABLED（handler 0 调用）。</summary>
+    [Fact]
+    public async Task DisabledChannel_MenuOutbound_ThrowsChannelDisabled_NoHttpCall()
+    {
+        var counting = new CountingHandler();
+        Handler = counting;
+        using var _ = this;
+        var (provider, user) = BindScope();
+        var ct = TestContext.Current.CancellationToken;
+        await user.Use<IChannelConfigService>().SaveChannelAsync(new SaveChannelRequest(
+            Id: null, ChannelId: "ch-menu-disabled", AppId: "wx-menu-disabled", DisplayName: "停用号", IsEnabled: false,
+            ChannelType: "wechat_event", AppSecret: "menu-secret"), ct);
+        var service = user.Use<IMenuService>();
+
+        var publishEx = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.DomainException>(() =>
+            RunInFrameAsync(provider, user, () => service.PublishAsync("ch-menu-disabled", new PublishMenuRequest(MenuV1), ct)));
+        Assert.Equal("CHANNEL_DISABLED", publishEx.ErrorCode);
+
+        var getEx = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.DomainException>(() =>
+            RunInFrameAsync(provider, user, () => service.GetCurrentAsync("ch-menu-disabled", ct)));
+        Assert.Equal("CHANNEL_DISABLED", getEx.ErrorCode);
+
+        var deleteEx = await Assert.ThrowsAsync<TKW.Framework.Domain.Exceptions.DomainException>(() =>
+            RunInFrameAsync(provider, user, async () =>
+            {
+                await user.Use<IMenuInternalService>().DeleteAsync("ch-menu-disabled", ct);
+                return true;
+            }));
+        Assert.Equal("CHANNEL_DISABLED", deleteEx.ErrorCode);
+        Assert.Equal(0, counting.Calls);
+    }
+
+    private sealed class CountingHandler : System.Net.Http.HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+
+        protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(
+            System.Net.Http.HttpRequestMessage request, CancellationToken ct)
+        {
+            Calls++;
+            return Task.FromResult(new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new System.Net.Http.StringContent("""{"access_token":"t","expires_in":7200}""", System.Text.Encoding.UTF8, "application/json"),
+            });
+        }
+    }
+
     /// <summary>种子公众号配置（经 IChannelConfigService 生产路径写入）。</summary>
     private static async Task SeedConfigAsync(DomainUser<TestUserInfo> user)
     {

@@ -65,7 +65,11 @@ public sealed class FollowChannelUsageGuardTests : TestHostBase
         var guard = user.Use<FollowChannelUsageGuard>();
         var hit = await guard.CheckAsync("ch-event", ct);
         Assert.True(hit.InUse);
-        Assert.Contains("关注事件", hit.Reason);
+        var item = Assert.Single(hit.Items);
+        Assert.Equal("Federation", item.Domain);
+        Assert.Equal("FollowEvent", item.Category);
+        Assert.Equal(1, item.Count);
+        Assert.Contains("关注事件", item.Reason);
 
         Assert.False((await guard.CheckAsync("ch-other", ct)).InUse);
     }
@@ -92,7 +96,9 @@ public sealed class FollowChannelUsageGuardTests : TestHostBase
 
         var hit = await user.Use<FollowChannelUsageGuard>().CheckAsync("ch-state", ct);
         Assert.True(hit.InUse);
-        Assert.Contains("关注状态", hit.Reason);
+        var item = Assert.Single(hit.Items);
+        Assert.Equal("FollowState", item.Category);
+        Assert.Contains("关注状态", item.Reason);
     }
 
     [Fact]

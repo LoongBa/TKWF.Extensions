@@ -40,7 +40,7 @@ namespace TKWF.Ext.WeChatChannels;
 [TKWFExtension("WeChatChannels")]
 [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.Federation.IChannelRegistry), MinVersion = "0.2.0")]
 [TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.Federation.IChannelSource), MinVersion = "0.2.0")]
-[TKWFExtensionDependency(DependencyType = typeof(TKWF.Federation.WeChat.IWeChatCredentialResolver), MinVersion = "0.17.0")]
+[TKWFExtensionDependency(DependencyType = typeof(TKWF.Federation.WeChat.IWeChatCredentialResolver), MinVersion = "0.22.0-preview.0")]
 public class WeChatChannelsExtensionInitializer<TUserInfo> : ExtensionInitializer<TUserInfo>
     where TUserInfo : class, IUserInfo, new()
 {
@@ -58,6 +58,8 @@ public class WeChatChannelsExtensionInitializer<TUserInfo> : ExtensionInitialize
     {
         // Options 默认值兜底（SG1 [Options] 消费方自动绑定 TKWF:WeChatChannels 节）
         services.AddOptions<WeChatChannelsOptions>();
+        // 连通性测试按通道本地节流（IMemoryCache 绝对过期；TryAdd 不覆盖宿主缓存）
+        services.TryAddSingleton<Microsoft.Extensions.Caching.Memory.IMemoryCache, Microsoft.Extensions.Caching.Memory.MemoryCache>();
 
         // E4 密钥管理（对齐 AuthCenter/AuthSurface/WeChatOperations 先例）：keyed ISymmetricKeyProvider 单例
         // （FileSymmetricKeyProvider——构造即加载：生产缺密钥 fail-fast / 开发随机兜底；惰性构造首次解析门面触发）

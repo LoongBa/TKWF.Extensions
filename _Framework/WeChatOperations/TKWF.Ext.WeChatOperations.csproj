@@ -19,6 +19,7 @@
     <!-- V0.4.0 曾开 ImplicitUsings 绕行（主框架 SG1 模板缺 using System.Collections.Generic）——4.10.81 模板修复后回退（2026-10-18） -->
     <IsPackable>true</IsPackable>
     <MinVerTagPrefix>WeChatOperations/v</MinVerTagPrefix>
+    <MinVerMinimumMajorMinor>0.15</MinVerMinimumMajorMinor>
     <PackageId>TKWF.Ext.WeChatOperations</PackageId>
     <Description>TKWF 扩展：微信公众号运营（素材/回复规则/菜单/订阅统计/交互日志/消息转发网关/运营配置面——数据底座，通讯走平台库 Federation.WeChat）</Description>
     <!-- 骨架阶段（实体型，尚无 Initializer——门面任务补）：Federation.WeChat 平台库自身 ProjectReference 了 TKWF.Ext.Federation

@@ -42,13 +42,35 @@ public interface IChannelConfigService : IDomainService
     [ApiExpose(RestRoute = "/wechat-channels/channels/{channelId}", RestMethod = "GET", ExposeGraphQL = false)]
     Task<WeChatChannelConfigDto?> GetByChannelIdAsync(string channelId, CancellationToken ct = default);
 
+    /// <summary>通道引用影响报告（聚合全部已注册 <see cref="IChannelUsageGuard"/>，删除门禁与预检同源；<paramref name="id"/> 不存在 → null）。
+    /// <para><b>守卫异常语义（C-07）</b>：任一守卫读取异常直接传播（不吞、不降级、不重试）——调用方按“检查失败=操作失败”处理。</para>
+    /// <para>REST：<c>GET /api/wechat-channels/channels/{id}/usage</c>（权限 <c>WeChatChannels.Query</c>；<c>ExposeGraphQL=false</c>）。</para></summary>
+    [RequirePermission("WeChatChannels.Query")]
+    [ApiExpose(RestRoute = "/wechat-channels/channels/{id}/usage", RestMethod = "GET", ExposeGraphQL = false)]
+    Task<ChannelUsageReport?> GetUsageAsync(long id, CancellationToken ct = default);
+
+    /// <summary>通道连通性测试（真实出站校验当前生效凭证；不返回/记录任何凭证与 access_token）。
+    /// <para>REST：<c>POST /api/wechat-channels/channels/{id}/connectivity-test</c>（权限 <c>WeChatChannels.Manage</c>；<c>ExposeGraphQL=false</c>）。</para>
+    /// <para>实现约定：对停用通道允许测试（诊断行为不改变启停）；<paramref name="id"/> 不存在抛 <c>DomainException</c>
+    /// （ErrorCode=<see cref="WeChatChannelErrorCodes.ChannelNotFound"/>）；平台库微信客户端未装配抛 <c>DomainException</c>
+    /// （ErrorCode=<see cref="WeChatChannelErrorCodes.WeChatClientNotConfigured"/>）。</para></summary>
+    [RequirePermission("WeChatChannels.Manage")]
+    [ApiExpose(RestRoute = "/wechat-channels/channels/{id}/connectivity-test", RestMethod = "POST", ExposeGraphQL = false)]
+    Task<WeChatChannelConnectivityResult> TestConnectivityAsync(long id, CancellationToken ct = default);
+
     /// <summary>全部公众号配置列表（DTO 投影不含凭证密文）。<para>REST：<c>GET /api/wechat-channels/channels</c>。</para></summary>
     [RequirePermission("WeChatChannels.Query")]
     [ApiExpose(RestRoute = "/wechat-channels/channels", RestMethod = "GET")]
     Task<IReadOnlyList<WeChatChannelConfigDto>> ListChannelsAsync(CancellationToken ct = default);
 
     /// <summary>保存公众号配置——新（Id=0）创建 / 已有更新；<paramref name="request"/> 承载凭证明文
-    /// （AppSecret/Token/EncodingAESKey 为<b>明文</b>，null = 保持库中既有密文不变）——门面加密落库。
+    /// （AppSecret/Token/EncodingAESKey 为<b>明文</b>，null = 保持库中既有密文不变；<b>非 null 空白字符串拒绝</b>
+    /// <c>CHANNEL_CREDENTIAL_INVALID</c>；非空 = 加密覆盖/轮换；不支持清空）——门面加密落库。
+    /// <para><b>V0.3.0 校验/错误码</b>：ChannelId/AppId 为不变键（更新修改 → <c>CHANNEL_ID_IMMUTABLE</c>/<c>CHANNEL_APPID_IMMUTABLE</c>）；
+    /// ChannelId/AppId/Alias 冲突 → <c>DomainException</c>（ErrorCode=<c>CHANNEL_ID_IN_USE</c>/<c>CHANNEL_APPID_IN_USE</c>/<c>CHANNEL_ALIAS_IN_USE</c>）；
+    /// Alias 为对外路由别名（创建时一次性设定、不可变/不可清空；管理/运营面不按 Alias 寻址，按 ChannelId/Id）；
+    /// 目标不存在（更新）→ <c>CHANNEL_NOT_FOUND</c>；非法 Alias → <c>CHANNEL_ALIAS_INVALID</c>；改既有非空 Alias → <c>CHANNEL_ALIAS_IMMUTABLE</c>。
+    /// 写路径同事务可选写业务审计（失败回滚）。</para>
     /// <para>REST：<c>POST /api/wechat-channels/channels</c>（单复杂参数 SaveChannelRequest → [FromBody] 防 URL 凭证泄漏）。</para></summary>
     [RequirePermission("WeChatChannels.Manage")]
     [ApiExpose(RestRoute = "/wechat-channels/channels", RestMethod = "POST")]
@@ -56,9 +78,10 @@ public interface IChannelConfigService : IDomainService
 
     /// <summary>删除公众号配置（物理删——配置删除后出站凭证经 Options 降级解析）。
     /// <para>REST：<c>DELETE /api/wechat-channels/channels/{id}</c>（通道治理面删除——权限键 WeChatChannels.Manage）。</para>
-    /// <para><b>在用门禁（服务端权威）</b>：实现枚举 <see cref="IChannelUsageGuard"/>，任一报告在用即抛
-    /// <c>DomainException</c>（ErrorCode=<c>CHANNEL_IN_USE</c>）拒绝删除；<c>Reason</c> 面向终端用户；
-    /// 日志类/菜单版本放行。消费方无需另写 UI 侧计数预检（TOCTOU 不权威；覆盖范围 = 已注册守卫实现之和）。</para></summary>
+    /// <para><b>在用门禁（服务端权威）</b>：实现聚合全部 <see cref="IChannelUsageGuard"/>（与 <see cref="GetUsageAsync"/> 同源），
+    /// 任一报告引用即抛 <c>DomainException</c>（ErrorCode=<c>CHANNEL_IN_USE</c>）拒绝删除；<c>Reason</c> 面向终端用户；
+    /// 日志类/菜单版本放行。消费方可在停用/删除/改凭证前调用 <see cref="GetUsageAsync"/> 展示结构化影响预检
+    /// （服务端删除门禁仍为最终权威；覆盖范围 = 已注册守卫实现之和）。</para></summary>
     [RequirePermission("WeChatChannels.Manage")]
     [ApiExpose(RestRoute = "/wechat-channels/channels/{id}", RestMethod = "DELETE", ExposeGraphQL = false)]
     Task<bool> DeleteChannelAsync(long id, CancellationToken ct = default);

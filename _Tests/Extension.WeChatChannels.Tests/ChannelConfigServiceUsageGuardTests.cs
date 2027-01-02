@@ -19,17 +19,17 @@ public class ChannelConfigServiceUsageGuardTests : WeChatChannelsTestHost
     /// <summary>stub 守卫：仅对 <see cref="InUseChannelId"/> 报告在用（其余放行）。</summary>
     private sealed class StubUsageGuard : IChannelUsageGuard
     {
-        public Task<ChannelUsageCheck> CheckAsync(string channelId, CancellationToken ct = default)
+        public Task<ChannelUsageReport> CheckAsync(string channelId, CancellationToken ct = default)
             => Task.FromResult(channelId == InUseChannelId
-                ? new ChannelUsageCheck(true, "测试引用")
-                : new ChannelUsageCheck(false));
+                ? new ChannelUsageReport(new[] { new ChannelUsageItem("Test", "Reference", 1, "测试引用") })
+                : ChannelUsageReport.Empty);
     }
 
     /// <summary>第二守卫（恒放行）——与 <see cref="StubUsageGuard"/> 并存，验证多守卫枚举「一在用即拒」。</summary>
     private sealed class AlwaysClearGuard : IChannelUsageGuard
     {
-        public Task<ChannelUsageCheck> CheckAsync(string channelId, CancellationToken ct = default)
-            => Task.FromResult(new ChannelUsageCheck(false));
+        public Task<ChannelUsageReport> CheckAsync(string channelId, CancellationToken ct = default)
+            => Task.FromResult(ChannelUsageReport.Empty);
     }
 
     protected override void ConfigureHost(IServiceCollection services)

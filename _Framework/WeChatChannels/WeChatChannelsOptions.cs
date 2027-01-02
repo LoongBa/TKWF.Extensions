@@ -22,4 +22,10 @@ public class WeChatChannelsOptions
 
     /// <summary>生产模式（true=缺密钥拒绝启动，禁 dev 随机兜底；开发置 false）。</summary>
     public bool IsProduction { get; set; } = true;
+
+    /// <summary>连通性测试超时秒数（领域配置——默认 5；&lt;=0 按 5，&gt;30 按 30）。</summary>
+    public int ConnectivityTestTimeoutSeconds { get; set; } = 5;
+
+    /// <summary>连通性测试最小调用间隔秒数（领域配置——按通道进程内节流，默认 2；&lt;=0 按 2）。</summary>
+    public int ConnectivityTestMinIntervalSeconds { get; set; } = 2;
 }

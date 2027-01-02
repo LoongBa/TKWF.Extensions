@@ -1,13 +1,18 @@
 # public-api-surface v1 package=TKWF.Ext.WeChatChannels.Abstractions
-type record public sealed TKWF.Ext.WeChatChannels.ChannelUsageCheck (bool InUse, string ? Reason = null)
+type record public sealed TKWF.Ext.WeChatChannels.ChannelUsageItem (string Domain, string Category, long Count, string Reason)
+type record public sealed TKWF.Ext.WeChatChannels.ChannelUsageReport (IReadOnlyList < ChannelUsageItem > Items)
+  property public bool InUse { get; }
+  property public static ChannelUsageReport Empty { get; }
 type interface public TKWF.Ext.WeChatChannels.IChannelConfigService : IDomainService
   [ApiExpose ( RestRoute = "/wechat-channels/channels" , RestMethod = "GET" )] [RequirePermission ( "WeChatChannels.Query" )] method Task < IReadOnlyList < WeChatChannelConfigDto > > ListChannelsAsync(CancellationToken ct = default)
   [ApiExpose ( RestRoute = "/wechat-channels/channels" , RestMethod = "POST" )] [RequirePermission ( "WeChatChannels.Manage" )] method Task < long > SaveChannelAsync(SaveChannelRequest request, CancellationToken ct = default)
   [ApiExpose ( RestRoute = "/wechat-channels/channels/by-app/{appId}" , RestMethod = "GET" , ExposeGraphQL = false )] [RequirePermission ( "WeChatChannels.Query" )] method Task < WeChatChannelConfigDto ? > GetAsync(string appId, CancellationToken ct = default)
   [ApiExpose ( RestRoute = "/wechat-channels/channels/{channelId}" , RestMethod = "GET" , ExposeGraphQL = false )] [RequirePermission ( "WeChatChannels.Query" )] method Task < WeChatChannelConfigDto ? > GetByChannelIdAsync(string channelId, CancellationToken ct = default)
   [ApiExpose ( RestRoute = "/wechat-channels/channels/{id}" , RestMethod = "DELETE" , ExposeGraphQL = false )] [RequirePermission ( "WeChatChannels.Manage" )] method Task < bool > DeleteChannelAsync(long id, CancellationToken ct = default)
+  [ApiExpose ( RestRoute = "/wechat-channels/channels/{id}/connectivity-test" , RestMethod = "POST" , ExposeGraphQL = false )] [RequirePermission ( "WeChatChannels.Manage" )] method Task < WeChatChannelConnectivityResult > TestConnectivityAsync(long id, CancellationToken ct = default)
+  [ApiExpose ( RestRoute = "/wechat-channels/channels/{id}/usage" , RestMethod = "GET" , ExposeGraphQL = false )] [RequirePermission ( "WeChatChannels.Query" )] method Task < ChannelUsageReport ? > GetUsageAsync(long id, CancellationToken ct = default)
 type interface public TKWF.Ext.WeChatChannels.IChannelUsageGuard : IDomainService
-  method Task < ChannelUsageCheck > CheckAsync(string channelId, CancellationToken ct = default)
+  method Task < ChannelUsageReport > CheckAsync(string channelId, CancellationToken ct = default)
 type interface public TKWF.Ext.WeChatChannels.IWeChatChannelCatalogReader : IDomainService
   method Task < IReadOnlyList < WeChatChannelCatalogEntry > > ListCatalogAsync(CancellationToken ct = default)
   method Task < WeChatChannelCatalogEntry ? > GetCatalogEntryAsync(string channelId, CancellationToken ct = default)
@@ -17,3 +22,24 @@ type class public static TKWF.Ext.WeChatChannels.WeChatChannelCatalogSources
   field public const string Db = "Db"
   field public const string Static = "Static"
 type record public sealed TKWF.Ext.WeChatChannels.WeChatChannelConfigDto (long Id, string ChannelId, string AppId, string DisplayName, string ? Remark, bool IsEnabled, string ChannelType, string ? Alias, bool HasCredentials, DateTime CreateTime, DateTime UpdateTime, string ChannelForm = "mp_service", string Verification = "none")
+type record public sealed TKWF.Ext.WeChatChannels.WeChatChannelConnectivityResult (bool Success, string ? ErrorCode, string ? Message, int ? UpstreamErrCode, long LatencyMs, DateTime CheckedAtUtc)
+type class public static TKWF.Ext.WeChatChannels.WeChatChannelErrorCodes
+  field public const string ChannelAliasImmutable = "CHANNEL_ALIAS_IMMUTABLE"
+  field public const string ChannelAliasInUse = "CHANNEL_ALIAS_IN_USE"
+  field public const string ChannelAliasInvalid = "CHANNEL_ALIAS_INVALID"
+  field public const string ChannelAppIdImmutable = "CHANNEL_APPID_IMMUTABLE"
+  field public const string ChannelAppIdInUse = "CHANNEL_APPID_IN_USE"
+  field public const string ChannelCredentialInvalid = "CHANNEL_CREDENTIAL_INVALID"
+  field public const string ChannelDisabled = "CHANNEL_DISABLED"
+  field public const string ChannelIdImmutable = "CHANNEL_ID_IMMUTABLE"
+  field public const string ChannelIdInUse = "CHANNEL_ID_IN_USE"
+  field public const string ChannelInUse = "CHANNEL_IN_USE"
+  field public const string ChannelNotFound = "CHANNEL_NOT_FOUND"
+  field public const string ConnectivityTestRateLimited = "CONNECTIVITY_TEST_RATE_LIMITED"
+  field public const string WeChatClientNotConfigured = "WECHAT_CLIENT_NOT_CONFIGURED"
+  field public const string WeChatCredentialInvalid = "WECHAT_CREDENTIAL_INVALID"
+  field public const string WeChatCredentialMissing = "WECHAT_CREDENTIAL_MISSING"
+  field public const string WeChatIpNotAllowed = "WECHAT_IP_NOT_ALLOWED"
+  field public const string WeChatRateLimited = "WECHAT_RATE_LIMITED"
+  field public const string WeChatUpstreamError = "WECHAT_UPSTREAM_ERROR"
+  field public const string WeChatUpstreamTimeout = "WECHAT_UPSTREAM_TIMEOUT"

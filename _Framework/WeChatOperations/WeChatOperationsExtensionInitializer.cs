@@ -56,7 +56,9 @@ namespace TKWF.Ext.WeChatOperations;
 //   IChannelConfigService.GetByChannelIdAsync 解析通道配置；依赖方须先白名单 WeChatChannels）。
 // 2026-11-08（WO-10）：MinVersion 0.0.0-preview.0 → 0.1.0——WeChatChannels.Abstractions/v0.1.0/v0.1.1 已发布，
 //   DEP002 门控按引用程序集版本 SemVer 比较（0.1.x ≥ 0.1.0 编译门通过；对齐 Federation.Abstractions 首发后升正式版先例）
-[TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.WeChatChannels.IChannelConfigService), MinVersion = "0.1.0")]
+[TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.WeChatChannels.IChannelConfigService), MinVersion = "0.4.0-preview.0")]
+// V0.3.0（FR-28 通道治理）：守卫实现消费结构化 ChannelUsageReport（IChannelUsageGuard 新签名，契约包 0.4.0 起）
+[TKWFExtensionDependency(DependencyType = typeof(TKWF.Ext.WeChatChannels.IChannelUsageGuard), MinVersion = "0.4.0-preview.0")]
 // E1（CO-EXT-UI1010）：目录门面/状态聚合消费内部只读契约 IWeChatChannelCatalogReader（非 wire——替代状态聚合原
 //   IChannelConfigService.ListChannelsAsync 传递依赖）。该接口随 WeChatChannels.Abstractions 0.2.0 引入——
 //   依赖下限 = 0.2.0（与 tag `WeChatChannels.Abstractions/v0.2.0` 对齐，DEP002 按引用程序集版本比较）。

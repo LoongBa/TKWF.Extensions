@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using TKW.Framework.CodeGeneration;
 using TKW.Framework.Domain;
+using TKW.Framework.Domain.Exceptions;
 using TKW.Framework.Domain.Interfaces;
 using TKW.Framework.Domain.Transactions;
 using TKWF.Ext.Permissions.Abstractions;
@@ -312,6 +313,9 @@ public sealed class MenuService : DomainServiceBase, IMenuService
         var cfg = await User.Use<IChannelConfigService>().GetByChannelIdAsync(channelId, ct);
         if (cfg is null)
             throw new InvalidOperationException($"公众号配置不存在：ChannelId={channelId}（请先经 IChannelConfigService.SaveChannelAsync 配置）");
+        if (!cfg.IsEnabled)
+            throw new DomainException($"公众号通道已停用：ChannelId={channelId}")
+            { ErrorCode = WeChatChannelErrorCodes.ChannelDisabled };
         return cfg;
     }
 
@@ -388,6 +392,9 @@ internal sealed class MenuInternalService : DomainServiceBase, IMenuInternalServ
         var cfg = await User.Use<IChannelConfigService>().GetByChannelIdAsync(channelId, ct);
         if (cfg is null)
             throw new InvalidOperationException($"公众号配置不存在：ChannelId={channelId}（请先经 IChannelConfigService.SaveChannelAsync 配置）");
+        if (!cfg.IsEnabled)
+            throw new DomainException($"公众号通道已停用：ChannelId={channelId}")
+            { ErrorCode = WeChatChannelErrorCodes.ChannelDisabled };
         return cfg;
     }
 

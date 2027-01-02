@@ -33,6 +33,10 @@ public class WeChatChannelCatalogServiceTests : WeChatOperationsTestHost
             => throw new InvalidOperationException("channel write not used");
         public Task<bool> DeleteChannelAsync(long id, CancellationToken ct = default)
             => throw new InvalidOperationException("channel delete not used");
+        public Task<ChannelUsageReport?> GetUsageAsync(long id, CancellationToken ct = default)
+            => throw new InvalidOperationException("channel usage not used");
+        public Task<WeChatChannelConnectivityResult> TestConnectivityAsync(long id, CancellationToken ct = default)
+            => throw new InvalidOperationException("channel connectivity not used");
     }
 
     /// <summary>目录合并投影：DB 行 Source=Db + 静态 Options 通道 Source=Static；按 ChannelId 排序；DTO 零凭证字段。</summary>

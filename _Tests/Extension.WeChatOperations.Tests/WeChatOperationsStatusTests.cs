@@ -56,6 +56,24 @@ public class WeChatOperationsStatusTests : WeChatOperationsTestHost
         Assert.Equal("channel config found", status.ConnectedDetail);
     }
 
+    /// <summary>V0.3.0 停用语义：配置存在且凭证齐全但 IsEnabled=false → Connected=false + detail="channel disabled"。</summary>
+    [Fact]
+    public async Task GetStatusSummaryAsync_DisabledChannel_NotConnected()
+    {
+        using var _ = this;
+        var (_, user) = BindScope();
+        var channelService = user.Use<IChannelConfigService>();
+        await channelService.SaveChannelAsync(new SaveChannelRequest(
+            Id: null, ChannelId: Ch, AppId: "wx-status-disabled", DisplayName: "停用号", IsEnabled: false,
+            ChannelType: "wechat_event", AppSecret: "secret-status"), ct: TestContext.Current.CancellationToken);
+
+        var status = await user.Use<IWeChatOperationsStatusService>()
+            .GetStatusSummaryAsync(Ch, TestContext.Current.CancellationToken);
+
+        Assert.False(status.Connected);
+        Assert.Equal("channel disabled", status.ConnectedDetail);
+    }
+
     /// <summary>channel 配置存在但凭证未配置（无明文传入 → 密文为空，HasCredentials=false）→ Connected=false
     /// + detail 指明凭证缺失（连接判定含凭证可解析性）。</summary>
     [Fact]

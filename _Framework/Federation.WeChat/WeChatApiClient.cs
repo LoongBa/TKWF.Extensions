@@ -114,6 +114,143 @@ public sealed class WeChatApiClient
     }
 
     /// <summary>
+    /// 凭证明文连通性探测（不触碰 L1 <c>_tokenCache</c>——不复用缓存 token、不写入探测 token、不清理生产缓存）。
+    /// <para>经 <see cref="_resolver"/> 解析凭证明文（与生产出站同源：DB 优先降级 Options）；直连 <c>cgi-bin/token</c>
+    /// 校验后丢弃 access_token，只返回结构化结果（成功/错误码/errcode/耗时）；<c>Message</c> 脱敏限长，不含 token/secret/URL。</para>
+    /// <para>⚠️ 上游副作用：<c>cgi-bin/token</c> 成功签发新 token 会使微信侧旧 token 失效（约 5 分钟宽限）。<b>仅模板消息
+    /// <see cref="SendTemplateMessageAsync"/> 遇 40001/42001 自动清缓存重试一次</b>；菜单发布/拉取/删除、OAuth 等直接使用本地缓存
+    /// token 的出站调用在本地缓存过期（提前 5 分钟刷新，最长约 2 小时）前可能持续返回 40001/42001，需重试/清缓存/重启进程或等待过期；
+    /// <see cref="GetAccessTokenAsync"/> 命中本地缓存时不会校验上游/不会自动清缓存。</para>
+    /// <para>调用方取消原样抛出（<see cref="OperationCanceledException"/>）；超时（<see cref="TaskCanceledException"/> 且
+    /// ct 未取消 / HttpClient.Timeout）映射为 <c>WECHAT_UPSTREAM_TIMEOUT</c>。</para>
+    /// </summary>
+    public async Task<WeChatCredentialProbeResult> ProbeCredentialsAsync(string appId, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(appId);
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+        WeChatChannelConfig? credential;
+        try
+        {
+            credential = await _resolver.ResolveAsync(appId, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // 凭证解析异常：仅 InvalidOperationException（DbWeChatCredentialResolver 解密失败）归凭证无效；
+            // 其余异常（基础设施/未知）归上游错误；仅记录异常类型（不记录可能含敏感信息的消息/堆栈）
+            var isCredentialError = ex is InvalidOperationException;
+            _logger.LogWarning("微信凭证探测：凭证解析失败（appId={AppId}，异常类型={ExceptionType}）", appId, ex.GetType().Name);
+            return Fail(isCredentialError ? "WECHAT_CREDENTIAL_INVALID" : "WECHAT_UPSTREAM_ERROR",
+                isCredentialError ? "凭证解析失败" : "凭证解析异常", null);
+        }
+
+        if (credential is null || string.IsNullOrWhiteSpace(credential.AppSecret))
+            return Fail("WECHAT_CREDENTIAL_MISSING", "凭证未配置", null);
+
+        var url = $"{ApiBase}/cgi-bin/token?grant_type=client_credential&appid={Uri.EscapeDataString(credential.AppId)}&secret={Uri.EscapeDataString(credential.AppSecret)}";
+        string json;
+        try
+        {
+            using var resp = await _httpClient.GetAsync(url, ct);
+            json = await resp.Content.ReadAsStringAsync(ct);
+            if (!resp.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("微信凭证探测：上游 HTTP {StatusCode}（appId={AppId}）", (int)resp.StatusCode, appId);
+                return Fail("WECHAT_UPSTREAM_ERROR", $"微信上游 HTTP {(int)resp.StatusCode}", null);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (TaskCanceledException ex)
+        {
+            // HttpClient.Timeout（非调用方取消）→ 上游超时；其余 TaskCanceled 同归超时（调用方取消已在上方重抛）
+            _logger.LogWarning("微信凭证探测超时（appId={AppId}，异常类型={ExceptionType}）", appId, ex.GetType().Name);
+            return Fail("WECHAT_UPSTREAM_TIMEOUT", "微信上游超时", null);
+        }
+        catch (HttpRequestException ex)
+        {
+            // 不记录异常对象/消息（可能含请求 URL）；仅类型
+            _logger.LogWarning("微信凭证探测网络异常（appId={AppId}，异常类型={ExceptionType}）", appId, ex.GetType().Name);
+            return Fail("WECHAT_UPSTREAM_ERROR", "微信上游网络异常", null);
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return Fail("WECHAT_UPSTREAM_ERROR", "微信响应协议异常", null);
+
+            if (root.TryGetProperty("errcode", out var err)
+                && err.ValueKind == JsonValueKind.Number
+                && err.TryGetInt32(out var errCode)
+                && errCode != 0)
+            {
+                var rawMsg = root.TryGetProperty("errmsg", out var msgElem) && msgElem.ValueKind == JsonValueKind.String
+                    ? msgElem.GetString()
+                    : null;
+                var safeMsg = SanitizeMessage(rawMsg, credential.AppSecret) ?? "微信返回错误";
+                var code = errCode switch
+                {
+                    40001 or 40013 or 40125 or 41002 or 41004 or 40002 => "WECHAT_CREDENTIAL_INVALID",
+                    40164 => "WECHAT_IP_NOT_ALLOWED",
+                    45009 or 45011 or 45064 => "WECHAT_RATE_LIMITED",
+                    _ => "WECHAT_UPSTREAM_ERROR",
+                };
+                return Fail(code, safeMsg, errCode);
+            }
+
+            if (root.TryGetProperty("access_token", out var tokenElem)
+                && tokenElem.ValueKind == JsonValueKind.String
+                && !string.IsNullOrWhiteSpace(tokenElem.GetString()))
+            {
+                stopwatch.Stop();
+                return new WeChatCredentialProbeResult(true, null, "ok", null, stopwatch.ElapsedMilliseconds);
+            }
+
+            return Fail("WECHAT_UPSTREAM_ERROR", "微信响应缺少 access_token", null);
+        }
+        catch (JsonException ex)
+        {
+            // 不记录异常对象/响应体（响应/异常可能含敏感信息）
+            _logger.LogWarning("微信凭证探测响应解析失败（appId={AppId}，异常类型={ExceptionType}）", appId, ex.GetType().Name);
+            return Fail("WECHAT_UPSTREAM_ERROR", "微信响应解析失败", null);
+        }
+
+        WeChatCredentialProbeResult Fail(string errorCode, string message, int? upstreamErrCode)
+        {
+            stopwatch.Stop();
+            return new WeChatCredentialProbeResult(false, errorCode, message, upstreamErrCode, stopwatch.ElapsedMilliseconds);
+        }
+    }
+
+    private static readonly Regex SensitiveQueryPattern = new(
+        @"(?i)(secret|access_token|appsecret|app_secret|token)\s*[""']?\s*[:=]\s*[""']?[^""'\s&,}]+",
+        RegexOptions.Compiled);
+
+    private static readonly Regex UrlPattern = new(@"https?://\S+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>探测消息脱敏：移除 URL、凭证明文与敏感键值（key=value / key: value / JSON 形态）、压缩空白并限长（绝不回显 secret/access_token）。</summary>
+    private static string? SanitizeMessage(string? message, string? appSecret)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return null;
+        var normalized = message.Replace('\r', ' ').Replace('\n', ' ');
+        if (!string.IsNullOrEmpty(appSecret))
+            normalized = normalized.Replace(appSecret, "***", StringComparison.Ordinal);
+        normalized = UrlPattern.Replace(normalized, "[url]");
+        normalized = SensitiveQueryPattern.Replace(normalized, "$1=***");
+        normalized = normalized.Trim();
+        if (normalized.Length > 200) normalized = normalized[..200];
+        return normalized;
+    }
+
+    /// <summary>
     /// 用微信授权 code 换 openid（<c>sns/oauth2/access_token</c>——按发起授权绑定的 AppId 精确解析凭证，
     /// 微信 code 与 AppId 绑定；结果不缓存——一次性 code）。
     /// </summary>

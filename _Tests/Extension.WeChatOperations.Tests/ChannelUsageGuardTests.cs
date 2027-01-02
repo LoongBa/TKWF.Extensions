@@ -49,6 +49,60 @@ public class ChannelUsageGuardTests : WeChatOperationsTestHost
         Assert.Null(await channelService.GetByChannelIdAsync(channelId, ct));
     }
 
+    /// <summary>V0.3.0 结构化预检：GetUsageAsync 返回四类计数项（回复规则/菜单内容/网关路由/下游端点），
+    /// Count 准确、InUse 派生、删除门禁消息含多条原因。</summary>
+    [Fact]
+    public async Task GetUsageAsync_ReturnsStructuredCounts_ForReplyRuleMenuGatewayEndpoint()
+    {
+        using var _ = this;
+        var (_, user) = BindScope();
+        var ct = TestContext.Current.CancellationToken;
+        const string channelId = "ch-usage-structured";
+
+        var channelService = user.Use<IChannelConfigService>();
+        var id = await channelService.SaveChannelAsync(
+            new SaveChannelRequest(null, channelId, "wx-usage-structured", "结构化预检", IsEnabled: true), ct);
+
+        var ruleDs = user.Use<ReplyRuleEntityDataService>();
+        await ruleDs.EntityCreateAsync(new ReplyRuleEntity
+        {
+            ChannelId = channelId, SceneType = 2, TriggerKey = "a", ReplyText = "b", IsEnabled = true,
+            SortOrder = 1, CreateTime = DateTime.UtcNow, UpdateTime = DateTime.UtcNow,
+        }, ct);
+        await ruleDs.EntityCreateAsync(new ReplyRuleEntity
+        {
+            ChannelId = channelId, SceneType = 2, TriggerKey = "c", ReplyText = "d", IsEnabled = true,
+            SortOrder = 2, CreateTime = DateTime.UtcNow, UpdateTime = DateTime.UtcNow,
+        }, ct);
+        await user.Use<MenuSnapshotEntityDataService>().EntityCreateAsync(new MenuSnapshotEntity
+        {
+            ChannelId = channelId, MenuJson = "{\"button\":[]}", CreateTime = DateTime.UtcNow, UpdateTime = DateTime.UtcNow,
+        }, ct);
+        await user.Use<MessageRouteRuleEntityDataService>().EntityCreateAsync(new MessageRouteRuleEntity
+        {
+            ChannelId = channelId, Name = "rule", MsgType = "text", ForwardMode = 1, IsEnabled = true,
+            CreateTime = DateTime.UtcNow, UpdateTime = DateTime.UtcNow,
+        }, ct);
+        await user.Use<DownstreamEndpointEntityDataService>().EntityCreateAsync(new DownstreamEndpointEntity
+        {
+            ChannelId = channelId, Name = "ep", BaseUrl = "http://localhost", Path = "/hook", IsEnabled = true,
+            CreateTime = DateTime.UtcNow, UpdateTime = DateTime.UtcNow,
+        }, ct);
+
+        var report = await channelService.GetUsageAsync(id, ct);
+        Assert.NotNull(report);
+        Assert.True(report!.InUse);
+        Assert.Contains(report.Items, i => i.Domain == "WeChatOperations" && i.Category == "ReplyRule" && i.Count == 2 && i.Reason == "存在回复规则");
+        Assert.Contains(report.Items, i => i.Category == "MenuSnapshot" && i.Count == 1 && i.Reason == "存在菜单内容");
+        Assert.Contains(report.Items, i => i.Category == "GatewayRouteRule" && i.Count == 1 && i.Reason == "存在网关路由规则");
+        Assert.Contains(report.Items, i => i.Category == "DownstreamEndpoint" && i.Count == 1 && i.Reason == "存在下游端点");
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() => channelService.DeleteChannelAsync(id, ct));
+        Assert.Equal("CHANNEL_IN_USE", ex.ErrorCode);
+        Assert.Contains("回复规则", ex.Message);
+        Assert.Contains("菜单内容", ex.Message);
+    }
+
     [Fact]
     public async Task Delete_ChannelWithoutConfig_Succeeds()
     {

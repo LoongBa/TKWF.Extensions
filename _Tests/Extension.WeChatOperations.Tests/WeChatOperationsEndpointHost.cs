@@ -152,6 +152,12 @@ internal static class WeChatOperationsEndpointHost
 
         public Task<bool> DeleteChannelAsync(long id, CancellationToken ct = default)
             => Task.FromResult(true);
+
+        public Task<ChannelUsageReport?> GetUsageAsync(long id, CancellationToken ct = default)
+            => Task.FromResult<ChannelUsageReport?>(null);
+
+        public Task<WeChatChannelConnectivityResult> TestConnectivityAsync(long id, CancellationToken ct = default)
+            => Task.FromResult(new WeChatChannelConnectivityResult(true, null, "ok", null, 1, DateTime.UtcNow));
     }
 
     /// <summary>菜单门面 Fake——Invoked 捕获 + 固定返回（版本历史空列表/操作 null——零实体构造）。</summary>

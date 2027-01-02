@@ -1,6 +1,6 @@
 # TKWF.Ext.WeChatChannels.Abstractions 微信通道底座契约包技术规范
 
-**状态**: 契约抽象包（零实体、零 SG1、零 Initializer——对齐 Federation.Abstractions 先例） | **版本**: V0.3.0（已发布 tag `WeChatChannels.Abstractions/v0.3.0`，2026-12-25；前版 V0.2.0 E1：新增内部只读目录契约 `IWeChatChannelCatalogReader`；V0.1.2 通道治理面三端点补 REST + `IChannelUsageGuard`；V0.1.1 密钥键收口；首发 V0.1.0） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（IDomainService）+ `TKWF.CodeGeneration.Abstractions`（[ApiExpose]）+ `TKWF.Ext.Permissions.Abstractions`（[RequirePermission]）
+**状态**: 契约抽象包（零实体、零 SG1、零 Initializer——对齐 Federation.Abstractions 先例） | **版本**: V0.4.0（待 tag，目标版本；**V0.4.0 FR-28 通道治理补齐（破坏性 SPI 断代 + 加性契约）**：`IChannelUsageGuard` 改返回结构化 `ChannelUsageReport`/`ChannelUsageItem` 并删 `ChannelUsageCheck`；`IChannelConfigService` 新增 `GetUsageAsync`/`TestConnectivityAsync`；新增 `WeChatChannelConnectivityResult`/`WeChatChannelErrorCodes`；别名口径统一。前版 V0.3.0 2026-12-25 / V0.2.0 E1 内部只读目录契约 / V0.1.2 治理面三端点 + 在用守卫 / V0.1.1 密钥键收口 / V0.1.0 首发） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（IDomainService）+ `TKWF.CodeGeneration.Abstractions`（[ApiExpose]）+ `TKWF.Ext.Permissions.Abstractions`（[RequirePermission]）
 
 ---
 
@@ -10,10 +10,12 @@
 
 | 类型 | 说明 |
 |------|------|
-| `IChannelConfigService : IDomainService` | 通道配置门面契约——`GetAsync(appId)` / `GetByChannelIdAsync(channelId)` / `ListChannelsAsync()` / `SaveChannelAsync(SaveChannelRequest)` / `DeleteChannelAsync(id)`；`[RequirePermission("WeChatChannels.Query/Manage")]` + `[ApiExpose]`（**5 方法全部暴露 REST**：`GET /wechat-channels/channels` 列表 / `POST /wechat-channels/channels` 保存 / `GET /wechat-channels/channels/{channelId}` 单查 / `GET /wechat-channels/channels/by-app/{appId}` 按 AppId 单查 / `DELETE /wechat-channels/channels/{id}` 删除；后三者 `ExposeGraphQL=false` 只开 REST） |
-| `SaveChannelRequest` | wire DTO（AppSecret/Token/EncodingAESKey 明文可选，null = 保持既有密文；经 body 传输） |
+| `IChannelConfigService : IDomainService` | 通道配置门面契约——`GetAsync(appId)` / `GetByChannelIdAsync(channelId)` / `ListChannelsAsync()` / `SaveChannelAsync(SaveChannelRequest)` / `DeleteChannelAsync(id)` / **`GetUsageAsync(id)`（V0.4.0，Query，`GET /wechat-channels/channels/{id}/usage`，`ExposeGraphQL=false`）** / **`TestConnectivityAsync(id)`（V0.4.0，Manage，`POST /wechat-channels/channels/{id}/connectivity-test`，`ExposeGraphQL=false`）**；`[RequirePermission("WeChatChannels.Query/Manage")]` + `[ApiExpose]`（**7 方法全部暴露 REST**；除 `ListChannelsAsync`/`SaveChannelAsync` 外的 5 个方法显式 `ExposeGraphQL=false`） |
+| `SaveChannelRequest` | wire DTO（AppSecret/Token/EncodingAESKey 明文可选，**null = 保持既有密文；非 null 空白 = 拒绝 `CHANNEL_CREDENTIAL_INVALID`；不支持清空**；经 body 传输） |
 | `WeChatChannelConfigDto` | 投影 DTO（**不含凭证**——密文不回显；`HasCredentials` 布尔） |
-| `IChannelUsageGuard` / `ChannelUsageCheck` | 通道在用守卫 SPI（可选）——`DeleteChannelAsync` 枚举全部实现，任一 `InUse` 即拒删（`CHANNEL_IN_USE`）；运营数据属主实现（`WeChatOperationsChannelUsageGuard` / `FollowChannelUsageGuard` / `AuthorizationCodeChannelUsageGuard`），零实现 = 放行。**覆盖范围 = 已注册实现之和**（WeChatOperations 运营配置 + Federation 关注事件/状态 + TrustCenter 授权码；日志类/菜单版本显式放行） |
+| `IChannelUsageGuard` / `ChannelUsageReport` / `ChannelUsageItem` | **V0.4.0 断代**：`CheckAsync` 返回 `ChannelUsageReport(IReadOnlyList<ChannelUsageItem> Items)`（`InUse => Items.Count > 0` 派生）；`ChannelUsageItem(Domain, Category, long Count, Reason)`；删除 `ChannelUsageCheck`。`GetUsageAsync` 预检与 `DeleteChannelAsync` 门禁共用同一聚合；守卫读取异常直接传播（检查失败=操作失败）；空/空白 channelId 返回 `ChannelUsageReport.Empty` |
+| `WeChatChannelConnectivityResult` | 连通性测试结果（`Success/ErrorCode/Message/UpstreamErrCode/LatencyMs/CheckedAtUtc`；脱敏不含 token/密钥/URL） |
+| `WeChatChannelErrorCodes` | 领域错误码常量单源（`CHANNEL_NOT_FOUND/IN_USE/ALIAS_INVALID/ALIAS_IMMUTABLE/ALIAS_IN_USE/ID_IN_USE/APPID_IN_USE/CREDENTIAL_INVALID/ID_IMMUTABLE/APPID_IMMUTABLE/DISABLED` + 连通性 `WECHAT_*`/`CONNECTIVITY_TEST_RATE_LIMITED`） |
 | `IWeChatChannelCatalogReader` / `WeChatChannelCatalogEntry` / `WeChatChannelCatalogSources` | **V0.2.0（E1）内部只读目录契约**（非 wire：`: IDomainService`，无 `[RequirePermission]`、无 `[ApiExpose]`、不进 `[GenerateController]` catalog）——`ListCatalogAsync` / `GetCatalogEntryAsync`；条目字段 `ChannelId/DisplayName/Alias/IsEnabled/ChannelForm/HasCredentials/Source`（`Source` = `Db` / `Static`，零凭证明文/密文）；供 `WeChatOperations` 目录门面与状态聚合消费，避免经 `IChannelConfigService` 引入 `WeChatChannels.Query` 权限传递 |
 
 namespace：`TKWF.Ext.WeChatChannels`（跨程序集同 namespace——契约包与主包共享，消费方零歧义）。
@@ -39,6 +41,8 @@ var channels = user.Use<IChannelConfigService>().ListChannelsAsync(ct);
   - **发布前测试义务（契约包变更，按 Agents §8 测试纪律矩阵）**：受影响面 = 契约实现方（`WeChatChannels`）+ 编排消费方（`WeChatOperations`，经 `User.Use<IChannelConfigService>`）+ 契约实现库链路；建议 L2 全量回归随发布执行。
   - 消费方 SG2 按能力清单自动生成对应控制器端点。
 - **V0.2.0（2026-12-25，E1 / CO-EXT-UI1010，tag `WeChatChannels.Abstractions/v0.2.0`）**：新增 `IWeChatChannelCatalogReader` + `WeChatChannelCatalogEntry` + `WeChatChannelCatalogSources`（非 wire 内部只读目录契约，零凭证；`Source` 区分 DB 权威行 / 运行时静态源）。契约/端点增量，不改既有 `IChannelConfigService` 签名；`WeChatChannels.Abstractions` 0.2.0 + `WeChatChannels` 0.2.0 + `WeChatOperations` 0.13.0 同批交付。
-- **同步新增（V0.1.2）**：`IChannelUsageGuard`（在用守卫 SPI，`: IDomainService`）+ `ChannelUsageCheck` 记录——`DeleteChannelAsync` 枚举门禁；与上述三端点同属 V0.1.2 批次。
+- **V0.3.0（2026-12-25 已发布 tag `WeChatChannels.Abstractions/v0.3.0`）**：E1 配套版本头收口（无契约行为变更）。
+- **V0.4.0（2027-01-02，待 tag）**：FR-28 通道治理补齐（破坏性 SPI 断代 + 加性契约）——`IChannelUsageGuard.CheckAsync` 改返回 `ChannelUsageReport`/`ChannelUsageItem`、删 `ChannelUsageCheck`；`IChannelConfigService` 新增 `GetUsageAsync`/`TestConnectivityAsync`；新增 `WeChatChannelConnectivityResult`/`WeChatChannelErrorCodes`；别名口径统一（对外路由别名，管理面按 ChannelId）。消费方/联动扩展需同步重编并适配新守卫签名；`WeChatChannels` 主包新增权限定义贡献者（消费方删除重复 `WeChatChannels.*` 权限定义）。
+- **同步新增（V0.1.2）**：`IChannelUsageGuard`（在用守卫 SPI，`: IDomainService`）+ `ChannelUsageCheck` 记录——`DeleteChannelAsync` 枚举门禁；与上述三端点同属 V0.1.2 批次。**V0.4.0 断代**：`ChannelUsageCheck` 已删除，`CheckAsync` 改返回 `ChannelUsageReport`/`ChannelUsageItem`（见上 V0.4.0 条）。
 
 <!-- EOF -->

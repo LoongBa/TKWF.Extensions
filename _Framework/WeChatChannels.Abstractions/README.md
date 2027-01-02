@@ -1,6 +1,6 @@
 # TKWF.Ext.WeChatChannels.Abstractions 微信通道底座契约包技术规范
 
-**状态**: 契约抽象包（零实体、零 SG1、零 Initializer——对齐 Federation.Abstractions 先例） | **版本**: V0.4.0（待 tag，目标版本；**V0.4.0 FR-28 通道治理补齐（破坏性 SPI 断代 + 加性契约）**：`IChannelUsageGuard` 改返回结构化 `ChannelUsageReport`/`ChannelUsageItem` 并删 `ChannelUsageCheck`；`IChannelConfigService` 新增 `GetUsageAsync`/`TestConnectivityAsync`；新增 `WeChatChannelConnectivityResult`/`WeChatChannelErrorCodes`；别名口径统一。前版 V0.3.0 2026-12-25 / V0.2.0 E1 内部只读目录契约 / V0.1.2 治理面三端点 + 在用守卫 / V0.1.1 密钥键收口 / V0.1.0 首发） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（IDomainService）+ `TKWF.CodeGeneration.Abstractions`（[ApiExpose]）+ `TKWF.Ext.Permissions.Abstractions`（[RequirePermission]）
+**状态**: 契约抽象包（零实体、零 SG1、零 Initializer——对齐 Federation.Abstractions 先例） | **版本**: V0.4.0（已发布 tag `WeChatChannels.Abstractions/v0.4.0`，2027-01-02；**V0.4.0 FR-28 通道治理补齐（破坏性 SPI 断代 + 加性契约）**：`IChannelUsageGuard` 改返回结构化 `ChannelUsageReport`/`ChannelUsageItem` 并删 `ChannelUsageCheck`；`IChannelConfigService` 新增 `GetUsageAsync`/`TestConnectivityAsync`；新增 `WeChatChannelConnectivityResult`/`WeChatChannelErrorCodes`；别名口径统一。前版 V0.3.0 2026-12-25 / V0.2.0 E1 内部只读目录契约 / V0.1.2 治理面三端点 + 在用守卫 / V0.1.1 密钥键收口 / V0.1.0 首发） | **框架**: .NET 10 | **依赖**: `TKWF.Domain`（IDomainService）+ `TKWF.CodeGeneration.Abstractions`（[ApiExpose]）+ `TKWF.Ext.Permissions.Abstractions`（[RequirePermission]）
 
 ---
 
@@ -42,7 +42,7 @@ var channels = user.Use<IChannelConfigService>().ListChannelsAsync(ct);
   - 消费方 SG2 按能力清单自动生成对应控制器端点。
 - **V0.2.0（2026-12-25，E1 / CO-EXT-UI1010，tag `WeChatChannels.Abstractions/v0.2.0`）**：新增 `IWeChatChannelCatalogReader` + `WeChatChannelCatalogEntry` + `WeChatChannelCatalogSources`（非 wire 内部只读目录契约，零凭证；`Source` 区分 DB 权威行 / 运行时静态源）。契约/端点增量，不改既有 `IChannelConfigService` 签名；`WeChatChannels.Abstractions` 0.2.0 + `WeChatChannels` 0.2.0 + `WeChatOperations` 0.13.0 同批交付。
 - **V0.3.0（2026-12-25 已发布 tag `WeChatChannels.Abstractions/v0.3.0`）**：E1 配套版本头收口（无契约行为变更）。
-- **V0.4.0（2027-01-02，待 tag）**：FR-28 通道治理补齐（破坏性 SPI 断代 + 加性契约）——`IChannelUsageGuard.CheckAsync` 改返回 `ChannelUsageReport`/`ChannelUsageItem`、删 `ChannelUsageCheck`；`IChannelConfigService` 新增 `GetUsageAsync`/`TestConnectivityAsync`；新增 `WeChatChannelConnectivityResult`/`WeChatChannelErrorCodes`；别名口径统一（对外路由别名，管理面按 ChannelId）。消费方/联动扩展需同步重编并适配新守卫签名；`WeChatChannels` 主包新增权限定义贡献者（消费方删除重复 `WeChatChannels.*` 权限定义）。
+- **V0.4.0（2027-01-02，已发布 tag `WeChatChannels.Abstractions/v0.4.0`）**：FR-28 通道治理补齐（破坏性 SPI 断代 + 加性契约）——`IChannelUsageGuard.CheckAsync` 改返回 `ChannelUsageReport`/`ChannelUsageItem`、删 `ChannelUsageCheck`；`IChannelConfigService` 新增 `GetUsageAsync`/`TestConnectivityAsync`；新增 `WeChatChannelConnectivityResult`/`WeChatChannelErrorCodes`；别名口径统一（对外路由别名，管理面按 ChannelId）。消费方/联动扩展需同步重编并适配新守卫签名；`WeChatChannels` 主包新增权限定义贡献者（消费方删除重复 `WeChatChannels.*` 权限定义）。
 - **同步新增（V0.1.2）**：`IChannelUsageGuard`（在用守卫 SPI，`: IDomainService`）+ `ChannelUsageCheck` 记录——`DeleteChannelAsync` 枚举门禁；与上述三端点同属 V0.1.2 批次。**V0.4.0 断代**：`ChannelUsageCheck` 已删除，`CheckAsync` 改返回 `ChannelUsageReport`/`ChannelUsageItem`（见上 V0.4.0 条）。
 
 <!-- EOF -->

@@ -1,6 +1,6 @@
 # ADR-WeChatChannels-FR28通道治理契约与领域归属
 
-> **状态**：已定案并实施（随 `docs/WeChatChannels/v0.3.0-FR28通道治理契约补齐-开发方案.md` 实施；Oracle R1/R2 **PASS WITH CONDITIONS**，C-01~C-07 已闭环；`code-reviewer` 两轮条件闭环；审核报告 `docs/WeChatChannels/v0.3.0-FR28通道治理契约补齐-审核报告.md`；待用户同意 tag/本地部署）
+> **状态**：已定案并实施（随 `docs/WeChatChannels/v0.3.0-FR28通道治理契约补齐-开发方案.md` 实施；Oracle R1/R2 **PASS WITH CONDITIONS**，C-01~C-07 已闭环；`code-reviewer` 两轮条件闭环；审核报告 `docs/WeChatChannels/v0.3.0-FR28通道治理契约补齐-审核报告.md`；已打 6 个目标 tag 并本地部署（在线未发布））
 > **日期**：2027-01-02｜**口径变更**：本 ADR 决策 5（业务审计归扩展领域）与决策 6（H2 直接退役手写端点不留包装）**取代 20270102 扩展组旧版评估回复（commit `2b440543`）相应口径**；已重传 DMP 主协调，DMP 批次 9j 通道 `PlatformBusinessAudit` 为过渡态、扩展 v0.3.0 交付后切换。
 > **关联**：DMP-Lite `docs/_Archive/协同/20270102-转达-扩展组-FR28微信多通道对齐要点.md`；`docs/转达回复-DMP-Lite-FR28微信多通道对齐评估.md`；扩展原则 P1/P2/P3/P5/P7/P9/P11/P13/P14
 
